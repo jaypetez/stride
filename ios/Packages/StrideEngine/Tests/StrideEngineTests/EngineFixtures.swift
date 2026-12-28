@@ -16,4 +16,10 @@ enum EngineFixtures {
     static func danielsPlan(_ paramsJson: String, legacy: Bool) throws -> String {
         try EngineGoldenFixtures.shared.danielsPlanJson(paramsJson: paramsJson, legacy: legacy)
     }
+
+    /// The answer and the week of a made-up day of today-answer.json.
+    static func todayAnswer(_ name: String, imperial: Bool) throws -> (answer: String, week: String) {
+        let f = try EngineGoldenFixtures.shared.todayAnswer(name: name, imperial: imperial)
+        return (f.answerJson, f.weekJson)
+    }
 }

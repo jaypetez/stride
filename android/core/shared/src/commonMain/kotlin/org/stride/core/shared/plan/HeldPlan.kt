@@ -12,6 +12,7 @@ import org.stride.core.science.plan.hasHardWork
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.validatePlan
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.EASY_FOR_NOW
@@ -189,6 +190,16 @@ fun TrainingPlan.noLongerThan(shown: TrainingPlan, today: String, illness: Illne
     )
 }
 
+/**
+ * This plan, about to be saved over the one every screen shows as [shown], with today no longer than there ([noLongerThan])
+ * while that passes its limits. Itself while training is stopped.
+ */
+fun AdaptPlan.noLongerToday(shown: HeldPlan, today: String, illness: IllnessKind?): AdaptPlan {
+    if (shown.stopped) return this
+    val kept = plan.noLongerThan(shown.plan, today, illness)
+    return if (kept != plan && validatePlan(kept, context).valid) copy(plan = kept) else this
+}
+
 private fun isAdaptable(s: WorkoutSuggestion) = s.type != WorkoutType.REST && s.type != WorkoutType.RACE
 
 /** This day of an illness's [hold] with a pain stage on it too, which leaves [eased] of the plan: each limit once, [share] on both. */
@@ -243,3 +254,7 @@ private fun TrainingPlan.withDays(held: Map<String, HeldDay>): TrainingPlan = co
         if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
     }
 )
+
+/** No run moves onto or off a day the check-in holds. */
+fun PlanWeekModel.under(held: HeldPlan): PlanWeekModel =
+    if (held.days.isEmpty()) this else copy(days = days.map { if (held.holds(it.date)) it.copy(canEdit = false) else it })

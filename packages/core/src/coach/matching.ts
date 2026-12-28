@@ -6,7 +6,9 @@
  * wires cloud ingestion and its override endpoint onto it.
  *
  * - A session can be matched by a run on its local date or one day either side
- *   ({@link MATCH_WINDOW_DAYS}).
+ *   ({@link MATCH_WINDOW_DAYS}). A race is run on its own day or not at all
+ *   (#1280): it takes a run of its own local date only, a match made before
+ *   that date is not kept, and marking it done before then has no effect.
  * - The closest pairing wins: the same day first, then the distance/duration
  *   closest to plan, then the closest intensity, then the earliest session.
  * - Intensity is a 3-level ladder (easy < moderate < hard): planned from the
@@ -22,7 +24,7 @@
  * - A prior result's matches whose activity is no longer in the input (pruned
  *   past the 7-day Strava cache) are kept as they were: that is what makes the
  *   progress durable.
- * - User overrides always win over the matcher.
+ * - User overrides always win over the matcher (but see the race above).
  */
 import {
   type Activity,
@@ -254,10 +256,13 @@ export interface SessionMatch {
   actualLevel: IntensityLevel;
 }
 
+const isRace = (planned: PlannedSession): boolean => planned.session.type === 'race';
+
 /** Score one activity against one session; null when it cannot fulfil it. */
 function pairActivity(facts: ActivityFacts, planned: PlannedSession): SessionMatch | null {
   const dayGap = Math.abs(daysBetween(planned.date, facts.date));
-  if (dayGap > MATCH_WINDOW_DAYS) return null;
+  // A jog on the day before a race is not the race (#1280).
+  if (dayGap > (isRace(planned) ? 0 : MATCH_WINDOW_DAYS)) return null;
   const ratio = coverageRatio(planned.session, facts.distanceM, facts.durationSec);
   if (ratio < PARTIAL_MIN_RATIO) return null;
   const plannedLevel = plannedIntensityLevel(planned.session);
@@ -265,8 +270,7 @@ function pairActivity(facts: ActivityFacts, planned: PlannedSession): SessionMat
   // a marathon is run below the intensity a race is planned at. That takes the
   // distance on the day: hours on the feet are no finish when a runner drops out.
   const finished =
-    planned.session.type === 'race' &&
-    dayGap === 0 &&
+    isRace(planned) &&
     facts.distanceM >= COMPLETED_MIN_RATIO * (planned.session.targetDistanceM ?? Infinity);
   const hardEnough = finished || facts.level >= plannedLevel;
   const status = ratio >= COMPLETED_MIN_RATIO && hardEnough ? 'completed' : 'partial';
@@ -313,6 +317,34 @@ export function matchActivityToSession(
   return pairs[0]?.match ?? null;
 }
 
+/**
+ * A race was marked done before its day (#1280), as `asOfDate` or the mark's own
+ * time tells. `setAt` can be in UTC: the race's day starts nowhere before 10:00
+ * UTC on the day before (UTC+14), so a mark from before then is surely early.
+ */
+function markedDoneEarly(
+  planned: PlannedSession,
+  override: PlanProgressOverride,
+  asOfDate: string,
+): boolean {
+  if (!isRace(planned) || override.action !== 'done') return false;
+  return asOfDate < planned.date || override.setAt < `${addDays(planned.date, -1)}T10:00`;
+}
+
+/**
+ * Whether `override` marks a race of `plan` done before its day, as of `asOf`
+ * (ISO). {@link matchPlan} drops such a mark, so callers refuse it before it
+ * replaces the runner's saved mark.
+ */
+export function markedTooEarly(
+  plan: TrainingPlan,
+  override: PlanProgressOverride,
+  asOf: string,
+): boolean {
+  const planned = planSessions(plan).find((s) => s.key === override.key);
+  return planned !== undefined && markedDoneEarly(planned, override, toDateKey(asOf));
+}
+
 export interface MatchPlanOptions {
   /** The athlete's anchors, for each activity's intensity. Default: no anchors (all easy). */
   profile?: AthleteProfile;
@@ -345,6 +377,15 @@ export function matchPlan(
   for (const o of [...overrides].sort((a, b) => a.setAt.localeCompare(b.setAt))) {
     if (keys.has(o.key)) overrideByKey.set(o.key, o);
   }
+  // Dropped, not only passed over: it must not take effect by itself on the race's day.
+  for (const s of sessions) {
+    const o = overrideByKey.get(s.key);
+    if (o && markedDoneEarly(s, o, asOfDate)) overrideByKey.delete(s.key);
+  }
+  const races = new Map(sessions.filter(isRace).map((s) => [s.key, s.date]));
+  /** A race's match dated before the race was some other run's. */
+  const matchedEarly = (e: PlanProgressEntry): boolean =>
+    e.matchedAt !== undefined && toDateKey(e.matchedAt) < (races.get(e.key) ?? '');
 
   // Deduplicate by id (the last copy wins) and keep running activities only.
   const byId = new Map<string, Activity>();
@@ -364,6 +405,7 @@ export function matchPlan(
       keys.has(e.key) &&
       !byId.has(e.activityId) &&
       !removed.has(e.activityId) &&
+      !matchedEarly(e) &&
       action !== 'skipped' &&
       action !== 'unlink'
     ) {
@@ -416,7 +458,9 @@ export function matchPlan(
           ? { actualPaceSecPerKm: hit.facts.paceSecPerKm }
           : {}),
         matchedAt:
-          previous?.activityId === hit.facts.id && previous.matchedAt ? previous.matchedAt : asOf,
+          previous?.activityId === hit.facts.id && previous.matchedAt && !matchedEarly(previous)
+            ? previous.matchedAt
+            : asOf,
         source: 'matcher',
       };
     }

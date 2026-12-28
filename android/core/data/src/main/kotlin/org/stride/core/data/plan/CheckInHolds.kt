@@ -20,25 +20,15 @@ import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.IllnessAnswers
 import org.stride.core.shared.today.SickDays
-import org.stride.core.shared.today.holdingRaces as sharedHoldingRaces
 import org.stride.core.shared.today.over as sharedOver
 import org.stride.core.shared.today.planInHold as sharedPlanInHold
 
 /** What the kept check-ins mean today (core:shared, shared with iOS since IOS-114). */
 typealias CheckInHoldState = org.stride.core.shared.today.CheckInHoldState
 
-/*
- * [PlanDone.ran] has a race that was run over less than its distance, and no check-in ends with a warm-up ([wholeRaces]).
- * core:shared's rules do not ask for the distance, so these calls do: use them, not the shared ones.
- */
-
 /** [saved] as the check-ins leave it on [today] (core:shared). [ran] is [PlanDone.ran]; [view] is today's adapted view, when known. */
 fun CheckInHoldState.over(saved: TrainingPlan, ran: PlanProgress?, today: String, view: TrainingPlan? = null): HeldPlan =
-    sharedOver(saved, ran?.wholeRaces(saved), today, view)
-
-/** [saved] as today's rules left it, the receiver, without the targets of a race on a day of a pain stage saved in it (core:shared). */
-internal fun TrainingPlan.holdingRaces(saved: TrainingPlan, ran: PlanProgress?, today: String): TrainingPlan =
-    sharedHoldingRaces(saved, ran?.wholeRaces(saved), today)
+    sharedOver(saved, ran, today, view)
 
 /** [saved] as the check-in leaves it on [today], starting from today's adapted plan, the receiver (core:shared). */
 fun TodayAdaptation?.planInHold(
@@ -46,7 +36,7 @@ fun TodayAdaptation?.planInHold(
     state: CheckInHoldState,
     today: String,
     ran: PlanProgress? = null
-): TrainingPlan = sharedPlanInHold(saved, state, today, ran?.wholeRaces(saved))
+): TrainingPlan = sharedPlanInHold(saved, state, today, ran)
 
 /**
  * The kept answer and what may end it. The rules are core:shared's [IllnessAnswers]; callers take turns
@@ -93,6 +83,16 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         val next = before.answered(symptom, clock.today().toString()) ?: return
         last.value = GivenAnswer.of(before, next, clock.now().toEpochMilli())?.let { LastAnswer(demo, it) }
         write(next, demo)
+    }
+
+    /**
+     * The stop for a warning sign in a pain note: it was written, not tapped by mistake, so nothing can be taken back after
+     * it, also when the same stop was already kept. Core:shared's CheckInAnswers has the same rule for iOS.
+     */
+    suspend fun stopFromPainNote() {
+        val demo = holder.isDemo
+        last.value = null
+        write(kept(demo).answered(IllnessKind.CARDIAC, clock.today().toString()) ?: return, demo)
     }
 
     /** "I tapped this by mistake": puts back what the last answer replaced, only right after it. */

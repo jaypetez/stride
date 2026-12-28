@@ -43,33 +43,16 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.FormBand
 import org.stride.core.science.calendar.CalendarHeatmap
 import org.stride.core.science.calendar.Streaks
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.Activity as ScienceActivity
-import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
-import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.ReadinessLevel
-import org.stride.core.science.model.Units
 import org.stride.core.science.model.WellnessDay
-import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.science.plan.RecoveryDay
-import org.stride.core.science.plan.RunDistance
-import org.stride.core.science.plan.RunSpike
-import org.stride.core.science.plan.easeWorkout
-import org.stride.core.science.plan.recentRunSpike
-import org.stride.core.science.pmc.LoadOverview
-import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
-import org.stride.core.science.pmc.SportLoad
-import org.stride.core.science.pmc.loadOverview
-import org.stride.core.science.pmc.splitLoads
 import org.stride.core.science.vdot.VdotHistory
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.vdot.resolveCurrentVdot
-import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.readiness
-import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.fitness.FitnessVdot
 import org.stride.core.shared.fitness.fitnessCalendar
 import org.stride.core.shared.fitness.fitnessHrZones
@@ -82,7 +65,6 @@ import org.stride.core.shared.fitness.restingHrWindowStart
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.fitness.weeklyZones
 import org.stride.core.shared.fitness.zoneRunIds
-import org.stride.core.shared.fuel.leaves
 import org.stride.core.shared.metrics.ActivityIntensity
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
@@ -91,14 +73,11 @@ import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.whileStopped
 import org.stride.core.shared.readiness.RecoveryReadiness
-import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.RECENT_COUNT
 import org.stride.core.shared.today.TODAY_WEEK_SEC
 import org.stride.core.shared.today.TodayRows
 import org.stride.core.shared.today.lastWeekStart
-import org.stride.core.shared.today.suggestWorkout
-import org.stride.core.shared.today.suggestionInHold
-import org.stride.core.shared.today.todayNumbers
+import org.stride.core.shared.today.todayInsights
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -106,53 +85,8 @@ fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
 /** Week-over-week volume, shared with iOS (core:shared, RVP-020). */
 typealias WeeklyVolume = org.stride.core.shared.today.TodayVolume
 
-data class TodayInsights(
-    val today: String,
-    val form: DailyLoadPoint?,
-    val band: FormBand?,
-    val acwr: Double?,
-    val acwrFlag: AcwrFlag?,
-    val thisWeek: WeeklyVolume,
-    val lastWeek: WeeklyVolume,
-    /** The suggestion, null when there is none. Show it only [inRecovery] after a race and [after] today's check-in. */
-    val nextWorkout: WorkoutSuggestion?,
-    /** Readiness v1's score, which iOS shows; no Android screen reads it. Null without a resting HR in the last 37 days. */
-    val readiness: Readiness? = null,
-    /**
-     * What readiness v2 reads as of today, without the illness check-in ([org.stride.core.data.readiness.ReadinessRepository]
-     * adds it and builds the screen). [nextWorkout] is [suggestedWorkout] after v2, which only keeps or eases it.
-     */
-    val readinessInput: ReadinessV2Input = ReadinessV2Input(today, emptyList(), emptyList()),
-    val suggestedWorkout: WorkoutSuggestion? = null,
-    /** Total and running load side by side; null without any load. */
-    val load: LoadOverview? = null,
-    /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
-    val runSpike: RunSpike? = null,
-    /** The easy days after a fever ([after]). */
-    val recovering: Boolean = false
-) {
-    /** The same day inside the recovery block after a race: the suggestion is what [day] of it leaves. Null changes nothing. */
-    fun inRecovery(day: RecoveryDay?): TodayInsights = if (day == null) {
-        this
-    } else {
-        copy(nextWorkout = day.leaves(nextWorkout), suggestedWorkout = day.leaves(suggestedWorkout))
-    }
-
-    /**
-     * The same day after a check-in of [illness], in [phase] of its hold: readiness knows of it, and a suggestion it
-     * rules out is eased or gone.
-     */
-    fun after(illness: IllnessKind, phase: CheckInPhase? = null): TodayInsights {
-        // After a fever's rest days come easy ones; "rest until you are better" would no longer be true.
-        val recovering = illness == IllnessKind.SYSTEMIC && phase == CheckInPhase.EASY
-        return copy(
-            nextWorkout = nextWorkout?.let { illness.suggestionInHold(it, phase) },
-            suggestedWorkout = suggestedWorkout?.let { illness.suggestionInHold(it, phase) },
-            readinessInput = readinessInput.copy(illness = if (recovering) IllnessKind.ABOVE_NECK else illness),
-            recovering = recovering
-        )
-    }
-}
+/** What the training data says of today (core:shared, shared with iOS since IOS-116). */
+typealias TodayInsights = org.stride.core.shared.today.TodayInsights
 
 /** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */
 typealias RestingHrInsights = org.stride.core.shared.fitness.RestingHrInsights
@@ -305,36 +239,9 @@ class InsightsRepository @Inject constructor(
         }
     }.distinctUntilChanged().flowOn(dispatcher)
 
-    /**
-     * Today's insights: core:shared's [todayNumbers] and [suggestWorkout] over the rows they read, as on iOS, with what
-     * only Android shows added: readiness v2 and the total and running loads beside each other.
-     */
-    suspend fun today(db: StrideDatabase = holder.db): TodayInsights {
-        val today = clock.today().toKotlinLocalDate()
-        val rows = todayRows(db, today)
-        val numbers = todayNumbers(rows)
-        // Fatigue comes from total load; the load ratio that limits running comes from the runs alone.
-        val sportLoads = db.sportLoads(clock.zone())
-        val load = loadOverview(sportLoads, today.toString())
-        val readinessInput = db.recoverySources(clock.today()).input(today.toString())
-        val suggested = suggestWorkout(rows, numbers.form, load?.runningRatio)
-        return TodayInsights(
-            today = today.toString(),
-            form = numbers.form,
-            band = numbers.band,
-            acwr = numbers.acwr?.acwr,
-            acwrFlag = numbers.acwr?.flag,
-            thisWeek = numbers.thisWeek,
-            lastWeek = numbers.lastWeek,
-            // Readiness v2 only keeps or eases the suggestion.
-            nextWorkout = eased(suggested, readinessInput),
-            readiness = numbers.readiness,
-            readinessInput = readinessInput,
-            suggestedWorkout = suggested,
-            load = load,
-            runSpike = runSpike(sportLoads, rows.profile.units, today.toString())
-        )
-    }
+    /** Today's insights: core:shared's [todayInsights] over the rows it reads, as on iOS. */
+    suspend fun today(db: StrideDatabase = holder.db): TodayInsights =
+        todayInsights(todayRows(db, clock.today().toKotlinLocalDate()), db.sportLoads(clock.zone()), db.recoverySources(clock.today()))
 
     /** Only the rows Today needs: the last two calendar weeks, the last seven days and the most recent runs (AUD-036). */
     private suspend fun todayRows(db: StrideDatabase, today: KotlinLocalDate): TodayRows {
@@ -367,15 +274,6 @@ class InsightsRepository @Inject constructor(
             RecoveryReadiness.day(db.recoverySources(day), day.toString()).level == ReadinessLevel.LOW
         }.map { it.toString() }
     }
-
-    private fun loadOverview(loads: List<SportLoad>, today: String): LoadOverview? =
-        loads.takeIf { it.isNotEmpty() }?.let { loadOverview(splitLoads(it), today) }
-
-    private fun eased(suggested: WorkoutSuggestion?, input: ReadinessV2Input): WorkoutSuggestion? =
-        suggested?.let { easeWorkout(it, readinessV2(input)) }
-
-    private fun runSpike(loads: List<SportLoad>, units: Units, today: String): RunSpike? =
-        recentRunSpike(loads.filter { it.sportType in RUNNING_LOAD_SPORTS }.map { RunDistance(it.date, it.distanceM) }, today, units)
 
     /** Garmin resting HR over the 37-day readiness window ending today, with its trend; null without readings. */
     private suspend fun restingHr(db: StrideDatabase, today: LocalDate): RestingHrInsights? =

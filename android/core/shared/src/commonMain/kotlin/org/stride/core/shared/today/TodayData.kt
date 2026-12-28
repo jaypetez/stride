@@ -153,7 +153,7 @@ data class TodayData(
     val plan: TodayPlan?,
     /** What today's check-in described. [nextWorkout] keeps to its rules ([allows]), and so must anything built on this. */
     val illness: IllnessKind = IllnessKind.NONE,
-    /** Readiness v2, which Android shows in place of [readiness] and its score; null on iOS, which keeps v1. */
+    /** Readiness v2, which Android shows in place of [readiness] and its score; null in [TodaySession], whose readiness card keeps v1 until IOS-120. */
     val recovery: ReadinessV2? = null,
     /** Where the check-in's hold stands today; null without one. */
     val checkInPhase: CheckInPhase? = null
@@ -255,22 +255,22 @@ class TodaySession(private val request: TodayRequest, plan: TrainingPlan?) {
             // As with Android's: "Readiness high" beside a held day would invite the runner out. The plan's rules still read it.
             readiness = ready.takeIf { kept.illness == IllnessKind.NONE },
             hasPlan = plan != null,
-            plan = planToday(ready)
+            plan = planToday()
         )
     }
 
     /** A stop is said with or without a plan, whatever the plan's own rules make of the day. */
-    private fun planToday(ready: Readiness?): TodayPlan? {
+    private fun planToday(): TodayPlan? {
         if (kept.unreadable) return unreadableToday(request.today)
         val view = plan?.let { p ->
-            todayPlan(TodayPlanInputs(p, request, activities.map { it.toScience(null, zone) }, profile, ready, kept))
+            todayPlan(TodayPlanInputs(p, request, activities.map { it.toScience(null, zone) }, profile, kept))
         }
         return if (kept.stopped && view?.halted != true) stoppedToday(request.today) else view
     }
 }
 
 /** Resting HR inside the 37-day readiness window ending [today], oldest first. */
-private fun restingHr(wellness: List<DailyWellness>, today: LocalDate): List<WellnessDay> {
+internal fun restingHr(wellness: List<DailyWellness>, today: LocalDate): List<WellnessDay> {
     val from = today.minus(RHR_RECENT_DAYS + RHR_BASELINE_DAYS - 1, DateTimeUnit.DAY).toString()
     val asOf = today.toString()
     return wellness.filter { it.date in from..asOf }.sortedBy { it.date }

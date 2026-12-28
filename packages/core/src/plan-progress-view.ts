@@ -9,7 +9,13 @@ import {
   type TrainingPlan,
   type WorkoutType,
 } from '@stride/schemas';
-import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
+import {
+  markedTooEarly,
+  matchPlan,
+  mondayOnOrBefore,
+  planSessions,
+  summarizeProgress,
+} from './coach/matching';
 import { buildPlanSkeleton } from './coach/planner';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { addDays, toDateKey } from './science/dates';
@@ -240,7 +246,7 @@ export function resolveSessionKey(
 }
 
 /** Why a plan-progress override was refused. */
-export type MarkSessionError = 'no_plan' | 'not_found';
+export type MarkSessionError = 'no_plan' | 'not_found' | 'too_early';
 
 /** Upsert `override` into `overrides` (one per key, the new one wins). */
 export function withOverride(
@@ -255,7 +261,8 @@ export function withOverride(
 /**
  * Record the user's override of one session of the saved plan and re-match:
  * writes `plan-progress.json`. Overrides always win over the matcher, also
- * across later syncs.
+ * across later syncs. `too_early` for a race marked done before its day:
+ * nothing is written then, so an earlier mark stays.
  */
 export async function markPlanSession(
   store: LocalStore,
@@ -266,8 +273,9 @@ export async function markPlanSession(
   const plan = await store.loadPlan();
   if (!plan) return { error: 'no_plan' };
   if (!planSessions(plan).some((s) => s.key === key)) return { error: 'not_found' };
-  const [activities, profile] = await Promise.all([store.loadActivities(), store.loadProfile()]);
   const override: PlanProgressOverride = { key, action, setAt: nowIso };
+  if (markedTooEarly(plan, override, nowIso)) return { error: 'too_early' };
+  const [activities, profile] = await Promise.all([store.loadActivities(), store.loadProfile()]);
   const stored = await store.updatePlanProgress((prior) => {
     const current = prior?.planId === plan.id ? prior : null;
     return matchPlan(plan, activities, withOverride(current?.overrides ?? [], override), nowIso, {
@@ -289,5 +297,7 @@ export function markDemoPlanSession(
 ): { view: PlanProgressView } | { error: MarkSessionError } {
   const plan = demoProgressPlan(nowIso);
   if (!planSessions(plan).some((s) => s.key === key)) return { error: 'not_found' };
-  return { view: demoPlanProgressView(nowIso, [{ key, action, setAt: nowIso }]) };
+  const override: PlanProgressOverride = { key, action, setAt: nowIso };
+  if (markedTooEarly(plan, override, nowIso)) return { error: 'too_early' };
+  return { view: demoPlanProgressView(nowIso, [override]) };
 }

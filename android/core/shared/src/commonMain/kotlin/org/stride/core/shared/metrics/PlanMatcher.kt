@@ -16,6 +16,7 @@ import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.MATCH_WINDOW_DAYS
 import org.stride.core.science.plan.MatchPlanOptions
+import org.stride.core.science.plan.markedTooEarly
 import org.stride.core.science.plan.matchPlan
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.util.DateKeys
@@ -87,7 +88,8 @@ class PlanMatcher(
 
     /**
      * Matches with the stored rows as the prior. [extra] is a new user override (a mark), which replaces any stored
-     * one for its session. [asOf] is the reference instant (ISO-8601).
+     * one for its session; a race marked done before its day is no mark, so the stored one stays (#1280). [asOf] is the
+     * reference instant (ISO-8601).
      */
     fun match(
         storedEntries: List<PlanProgressRow>,
@@ -101,7 +103,8 @@ class PlanMatcher(
             entries = storedEntries.map { it.toModel() },
             overrides = storedOverrides.map { it.toModel() }
         )
-        val overrides = prior.overrides.filter { it.key != extra?.key } + listOfNotNull(extra)
+        val mark = extra?.takeUnless { markedTooEarly(plan, it, asOf) }
+        val overrides = prior.overrides.filter { it.key != mark?.key } + listOfNotNull(mark)
         val runs = candidates.map { a -> a.toScience(streams[a.id]?.takeIf { a.hasStreams }, zone) }
         val progress = matchPlan(plan, runs, overrides, asOf, MatchPlanOptions(profile = profile, prior = prior))
         return PlanProgressRows(

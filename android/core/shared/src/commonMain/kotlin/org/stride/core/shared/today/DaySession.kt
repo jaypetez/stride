@@ -1,0 +1,358 @@
+package org.stride.core.shared.today
+
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import org.stride.core.model.ActivityStreams
+import org.stride.core.model.DailyLoadPoint
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.ReadinessLevel
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.RecoveryDay
+import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.race.resolveRaceResults
+import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.science.wellness.ReadinessV2Input
+import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.ReadinessFacts
+import org.stride.core.shared.coach.planFacts
+import org.stride.core.shared.coach.readinessForCoach
+import org.stride.core.shared.fuel.RaceRun
+import org.stride.core.shared.fuel.dayOn
+import org.stride.core.shared.fuel.raceFinish
+import org.stride.core.shared.fuel.recoveryAfterRace
+import org.stride.core.shared.fuel.recoveryDaysToRead
+import org.stride.core.shared.fuel.wantsBlock
+import org.stride.core.shared.metrics.resolveAthleteProfile
+import org.stride.core.shared.metrics.toScience
+import org.stride.core.shared.metrics.zoneOrNull
+import org.stride.core.shared.morning.MorningReport
+import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.plan.AdaptInputs
+import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.AdaptRows
+import org.stride.core.shared.plan.AdaptState
+import org.stride.core.shared.plan.PlanAdapt
+import org.stride.core.shared.plan.PlanCalendar
+import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SessionModel
+import org.stride.core.shared.plan.WatchSession
+import org.stride.core.shared.plan.datedIn
+import org.stride.core.shared.plan.recoverySources
+import org.stride.core.shared.plan.sources
+import org.stride.core.shared.plan.sportLoads
+import org.stride.core.shared.plan.withoutPainWords
+import org.stride.core.shared.race.RacePlanInputs
+import org.stride.core.shared.race.raceDate
+import org.stride.core.shared.readiness.ReadinessScreenModel
+import org.stride.core.shared.readiness.RecoveryReadiness
+import org.stride.core.shared.session.SessionScreenModel
+import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.widget.TodayWidget
+import org.stride.core.shared.widget.TodayWidgets
+
+/**
+ * The stored rows today is worked out from, for an app that hands them over at once (iOS). [DaySession] refuses one without
+ * [AdaptRows.recovery] and `loads`, with a [now] of another day than [today] or with a zone it does not know.
+ */
+@Serializable
+data class DayRequest(
+    /** The [AdaptState] stored with the plan; null without a plan. */
+    val stateJson: String? = null,
+    val rows: AdaptRows = AdaptRows(),
+    /** YYYY-MM-DD in the phone's zone. */
+    val today: String,
+    /** The current instant in the phone's zone: its first ten characters are read as the day. */
+    val now: String,
+    val zone: String,
+    /** What the runner entered about the plan's race; null when nothing is stored. */
+    val racePlan: RacePlanInputs? = null,
+    /** The run the runner said did not replace today's session. */
+    val stillToDoFor: Long? = null
+)
+
+/** Today for the app's own screens. It says what was answered, which leaves the phone nowhere (ADR 0011). */
+@Serializable
+data class DayReport(
+    val answer: TodayAnswer,
+    val week: TodayWeekProgress,
+    /** Null when today could not be worked out. */
+    val readiness: ReadinessScreenModel?,
+    val checkIn: CheckInSummary,
+    /** A run today is not matched to the plan: ask whether it replaced the session before offering that. */
+    val askIfDone: Boolean,
+    /** The race is today and a check-in holds it: nothing may offer it. */
+    val noRacing: Boolean,
+    /** A check-in holds the plan's race, still to be run, or training is stopped: no countdown, target or splits for it. */
+    val raceHeld: Boolean,
+    /** The plan's race was run. */
+    val raceRun: Boolean
+)
+
+/** [SessionScreenState] as one flat model. */
+@Serializable
+data class SessionPage(
+    val kind: Kind,
+    /** Only for [Kind.SESSION]. */
+    val model: SessionScreenModel? = null,
+    /** Why training is stopped; only for [Kind.HALTED]. */
+    val messages: List<String> = emptyList(),
+    /** Set when a check-in rules the session out. */
+    val reason: String? = null
+) {
+    @Serializable
+    enum class Kind {
+        @SerialName("session")
+        SESSION,
+
+        @SerialName("halted")
+        HALTED,
+
+        @SerialName("none")
+        NONE,
+
+        @SerialName("waiting")
+        WAITING
+    }
+
+    companion object {
+        fun of(state: SessionScreenState): SessionPage = when (state) {
+            is SessionScreenState.Session -> SessionPage(Kind.SESSION, state.model)
+            is SessionScreenState.Halted -> SessionPage(Kind.HALTED, messages = state.messages)
+            is SessionScreenState.None -> SessionPage(Kind.NONE, reason = state.reason)
+            is SessionScreenState.Waiting -> SessionPage(Kind.WAITING)
+        }
+    }
+}
+
+/**
+ * Today over [request], the saved [plan] and what is [kept] of the check-ins, put together by the rules Android's screens use
+ * ([dayPicture]). Add the streams of [streamIds], then read [picture]. What cannot be read, is half filled or is about two days
+ * throws: [DayReader] turns that into a stop.
+ */
+class DaySession(
+    private val request: DayRequest,
+    state: AdaptState,
+    plan: TrainingPlan?,
+    private val kept: CheckInAnswers,
+    private val imperial: Boolean
+) {
+    private val today: LocalDate = LocalDate.parse(request.today)
+    private val zone: TimeZone = requireNotNull(zoneOrNull(request.zone)) { "unknown zone" }
+    private val nowEpochSec: Long = kotlin.time.Instant.parse(request.now).epochSeconds
+
+    init {
+        require(request.now.startsWith(request.today)) { "now is not today" }
+        requireNotNull(request.rows.recovery) { "no wellness days" }
+        requireNotNull(request.rows.loads) { "no activity loads" }
+    }
+
+    /** The day this is about. */
+    internal val date: String get() = request.today
+
+    private val rows = request.rows.copy(
+        activities = request.rows.activities.sortedWith(compareBy({ it.startEpochSec }, { it.id }))
+    )
+    private val streams = mutableMapOf<Long, ActivityStreams>()
+    private val stored = plan?.datedIn(zone)?.let { AdaptPlan(it, state.context ?: PlanGuardrailContext(), state.adaptation) }
+    private val inputs = stored?.let {
+        PlanAdapt.inputs(it.plan, rows.sources(it.plan, request.today, zone), request.today, request.now)
+    }
+
+    /** Activities whose streams the week's intensity split reads: started in the last 7 days, with streams. */
+    val streamIds: List<Long> = rows.activities.filter { it.startEpochSec >= nowEpochSec - TODAY_WEEK_SEC && it.hasStreams }.map { it.id }
+
+    /** The plan's resolved VDOT, for the coach's facts. */
+    internal val vdot: VdotResolution? get() = inputs?.resolved
+
+    fun addStreams(activityStreams: ActivityStreams) {
+        streams[activityStreams.activityId] = activityStreams
+    }
+
+    /** Everything about today, computed on first use, after the streams are in. */
+    val picture: DayPicture by lazy { compute() }
+
+    private fun compute(): DayPicture {
+        val day = request.today
+        val hold = if (stored == null || inputs == null) kept.state(day) else kept.state(day, stored, inputs, imperial, request.now)
+        val insights = todayInsights(todayRows(), rows.sportLoads(zone), rows.recoverySources(day))
+        val view = stored?.let { plan -> inputs?.let { with -> runCatching { viewOf(plan, with, hold) } } }
+        val lastRun = rows.activities.lastOrNull { it.sport.isRun }
+        return dayPicture(
+            DayParts(
+                insights = insights.inRecovery(recoveryDay(hold)),
+                wellness = rows.recovery.orEmpty().maxByOrNull { it.date },
+                lastRun = lastRun?.let { run -> TodayLastRun(run, rows.loads.orEmpty().firstOrNull { it.activityId == run.id }?.load) },
+                noActivities = rows.activities.isEmpty(),
+                saved = stored?.plan,
+                hasPlan = stored != null,
+                view = view?.getOrNull(),
+                viewFailed = view?.isFailure == true,
+                done = PlanDone(inputs?.progress, inputs?.ran),
+                hold = hold,
+                imperial = imperial,
+                stillToDoFor = request.stillToDoFor
+            )
+        )
+    }
+
+    private fun viewOf(plan: AdaptPlan, with: AdaptInputs, hold: CheckInHoldState): TodayAdaptation =
+        adaptedToday(plan, with, hold.spell(), with.ran, request.today, request.now) { hold.painPhase }
+
+    private fun todayRows() = TodayRows(
+        activities = rows.activities,
+        loads = rows.loads.orEmpty().associate { it.activityId to it.load },
+        dailyLoads = rows.dailyLoads.map { DailyLoadPoint(it.date, it.load, it.ctl, it.atl, it.tsb) },
+        restingHr = restingHr(rows.recovery.orEmpty(), today),
+        profile = resolveAthleteProfile(rows.profile, rows.activities, today, zone),
+        today = today,
+        now = request.now,
+        zone = zone,
+        streams = streams::get
+    )
+
+    /** Today in the recovery block after the plan's race; null before it, without one, and when the runner has no block. */
+    private fun recoveryDay(hold: CheckInHoldState): RecoveryDay? {
+        val plan = stored?.plan ?: return null
+        val raceDate = plan.raceDate()?.takeIf { request.today > it } ?: return null
+        val races = resolveRaceResults(rows.races.map { it.toScience() }, rows.raceOverrides.mapNotNull { it.toScience() })
+            .filter { it.isRace && it.date == raceDate }
+            .map { RaceRun(if (it.elapsedTime > 0) it.elapsedTime else it.movingTime, it.distance) }
+        val answers = request.racePlan?.takeIf { it.raceDate == raceDate } ?: RacePlanInputs(raceDate)
+        if (!answers.wantsBlock(raceFinish(plan, races, inputs?.progress, imperial))) return null
+        val low = recoveryDaysToRead(raceDate, request.today)
+            .filter { RecoveryReadiness.day(rows.recoverySources(it), it).level == ReadinessLevel.LOW }
+        return recoveryAfterRace(plan, raceDate, request.today, rows.activities, zone, hold, low)?.dayOn(request.today)
+    }
+
+    /** The wellness rows the morning report finds last night's sleep in. */
+    internal val wellness get() = rows.recovery.orEmpty()
+}
+
+/** Said when the saved plan or the rows could not be read. It names no answer: there may be none. */
+const val DAY_UNREADABLE = "Stride could not work out your training for today, so it shows none. Close Stride and open it again."
+
+/**
+ * Today for an app that must never show a workout it is not sure of. Whatever cannot be worked out is a stop: a request or a
+ * plan that cannot be read, a rule that fails. Nothing here throws, and no text says what was answered except [report].
+ *
+ * [report], [session], [plan] and [planWeek] are for the app's own screens. Everything else may leave it (a widget, a
+ * notification, Siri, a calendar, a watch, a service) and says "rest" or "easy" and never why.
+ */
+@Suppress("TooManyFunctions") // one per surface
+class DayReader(
+    private val today: String,
+    private val savedPlan: TrainingPlan?,
+    private val kept: CheckInAnswers,
+    private val imperial: Boolean,
+    read: () -> DaySession
+) {
+    private val session: DaySession? = runCatching(read).getOrNull()?.takeIf { it.date == today }
+
+    val streamIds: List<Long> get() = session?.streamIds.orEmpty()
+
+    fun addStreams(streams: ActivityStreams) {
+        session?.addStreams(streams)
+    }
+
+    /**
+     * Null as well when only today's session is not known, and no check-in says to rest: there is nothing to wait for. When the
+     * screen cannot be drawn from it, nothing else is: no surface offers a run on a day the app says it could not work out.
+     */
+    private val worked: DayPicture? by lazy {
+        session?.let { s -> runCatching { s.picture.also { reportOf(it, unread = false) } }.getOrNull() }
+            ?.takeIf { it.answer.kind != TodayAnswerKind.WAITING }
+    }
+    private val stopped: DayPicture by lazy { stoppedDay() }
+
+    /** [work] on today, and on a stopped day when that fails. */
+    private fun <T> of(work: (DayPicture) -> T): T = runCatching { work(worked ?: stopped) }.getOrElse { work(stopped) }
+
+    fun report(): DayReport = of { reportOf(it, unread = worked == null) }
+
+    private fun reportOf(day: DayPicture, unread: Boolean) = DayReport(
+        answer = day.answer,
+        week = day.week,
+        readiness = day.readiness.takeIf { !unread },
+        checkIn = if (unread) summaryUnread() else CheckInSummary.of(day.hold),
+        askIfDone = day.askIfDone,
+        noRacing = day.answer.noRacing,
+        raceHeld = day.plan?.raceDate()?.let { (day.hold.stopped && !day.raceRun) || day.raceHeld(it) } == true,
+        raceRun = day.raceRun
+    )
+
+    /** The page of session [index] on [date]. */
+    fun session(date: String, index: Int): SessionPage = of { SessionPage.of(it.session(date, index)) }
+
+    /** The saved plan as every screen draws it. Never save it: the days a check-in holds are eased in it. Null without a plan. */
+    val plan: TrainingPlan? get() = of { it.weekPlan }
+
+    /** One week of [plan] with what was done, the week of today without a [number]; null without a plan or such a week and while training is stopped. */
+    fun planWeek(number: Int?): PlanWeekModel? = of { it.planWeek(number) }
+
+    /** The session with [key] (`<date>.<index>`) of [plan]; null when it has none and while training is stopped. */
+    fun planSession(key: String): SessionModel? = of { it.planSession(key) }
+
+    /** The widget's snapshot and the Siri answer. */
+    fun widget(): TodayWidget = of { TodayWidgets.build(it.shownData, it.plan, it.progress, imperial) }
+
+    fun morningReport(): MorningReport = of { morningReport(it.shownData, session?.wellness.orEmpty(), imperial) }
+
+    /** The plan as a calendar file, stamped at [now] (an ISO-8601 instant); null without one and while training is stopped. */
+    fun ics(timeZone: String?, now: String): String? = of { day -> day.exported?.let { PlanCalendar.heldIcs(it, timeZone, now, imperial) } }
+
+    /** The plan whose sessions become calendar events; null without one and while training is stopped. */
+    fun exportedPlan(): TrainingPlan? = of { it.exported?.plan?.withoutPainWords() }
+
+    /** The coming week for the watch; empty without a plan and while training is stopped. */
+    fun watchWeek(): List<WatchSession> = of { it.watchWeek }
+
+    /** The coach's facts about the plan; null without one and while training is stopped: then nothing is asked. */
+    fun coachPlanFacts(): CoachFacts? = of { day ->
+        day.plan?.takeIf { !day.hold.stopped && day.answer.kind != TodayAnswerKind.HALTED }
+            ?.let { day.planFacts(it, today, if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC, session?.vdot) }
+    }
+
+    /** Readiness for the coach, without the runner's own answers; null under any check-in and when it is not worked out. */
+    fun coachReadiness(): ReadinessFacts? = of { day -> if (worked == null) null else day.readinessForCoach() }
+
+    private fun summaryUnread(): CheckInSummary =
+        (runCatching { CheckInSummary.of(kept.state(today)) }.getOrNull() ?: CheckInSummary.STOPPED).withPlanUnreadable()
+
+    /** A stop with [savedPlan] at rest, or without the plan when even that fails. */
+    private fun stoppedDay(): DayPicture =
+        runCatching { stoppedDay(savedPlan).also { it.shownPlan } }.getOrElse { stoppedDay(null) }
+
+    private fun stoppedDay(saved: TrainingPlan?): DayPicture {
+        val state = runCatching { kept.state(today) }.getOrNull()
+        val stops = state != null && state.stopped
+        val none = TodayVolume(0.0, 0.0, 0.0, 0)
+        val day = dayPicture(
+            DayParts(
+                insights = TodayInsights(today, null, null, null, null, none, none, null, readinessInput = NO_READINGS.copy(asOf = today)),
+                wellness = null,
+                lastRun = null,
+                noActivities = true,
+                saved = saved,
+                hasPlan = saved != null,
+                view = null,
+                viewFailed = true,
+                done = PlanDone(null, null),
+                hold = if (stops) state else CheckInHoldState(unreadable = true),
+                imperial = imperial
+            )
+        )
+        if (stops) return day
+        val said = listOf(DAY_UNREADABLE)
+        return day.copy(
+            data = day.data.copy(plan = day.data.plan?.copy(reasons = said)),
+            answer = day.answer.copy(messages = said)
+        )
+    }
+
+    private companion object {
+        val NO_READINGS = ReadinessV2Input("", emptyList(), emptyList())
+    }
+}

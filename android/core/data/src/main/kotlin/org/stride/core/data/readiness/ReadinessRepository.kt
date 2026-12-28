@@ -26,11 +26,7 @@ import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.wellness.SELF_REPORT_RANGE
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.readiness.ReadinessScreenModel
-import org.stride.core.shared.readiness.inPlainWords
 import org.stride.core.shared.readiness.readinessScreen
-import org.stride.core.shared.readiness.whileHeld
-import org.stride.core.shared.readiness.whileRecovering
-import org.stride.core.shared.today.CheckInPhase
 
 /**
  * Readiness v2 for the Today card and the readiness page, and the 10-second self-report behind it. The self-report is
@@ -56,26 +52,11 @@ class ReadinessRepository @Inject constructor(
 
     /** The same model from insights a screen already has. */
     fun screen(today: TodayInsights, adapted: TodayAdaptation?): ReadinessScreenModel =
-        readinessScreen(today.readinessInput, adapted, today.suggestedWorkout, today.nextWorkout)
-            .inPlainWords(
-                adapted?.let {
-                    it.planned.orEmpty() + it.today.orEmpty()
-                } ?: listOfNotNull(today.suggestedWorkout, today.nextWorkout)
-            )
-            .let { if (today.recovering) it.whileRecovering() else it }
-
-    /** [ReadinessScreenModel] with the kept pain answer, unless an illness already holds the day at least as much. */
-    private fun ReadinessScreenModel.after(kept: CheckInHoldState): ReadinessScreenModel {
-        val phase = kept.painPhase ?: return this
-        val ill = if (kept.unreadable) CheckInPhase.STOPPED else kept.hold?.phase
-        val inPlan = kept.pain?.takeIf { it.phase != null }?.inPlan ?: true
-        // The strictest phase comes first.
-        return if (ill != null && ill <= phase) this else whileHeld(phase, kept.pain?.advice?.messages?.firstOrNull(), inPlan)
-    }
+        today.readinessScreen(adapted)
 
     /** [screen] on a day with [kept] check-ins, as the readiness page shows it. */
     fun screen(today: TodayInsights, adapted: TodayAdaptation?, kept: CheckInHoldState): ReadinessScreenModel =
-        screen(today, adapted).after(kept)
+        today.readinessScreen(adapted, kept)
 
     /** Today's self-report; null until it is answered. */
     fun observeSelfReport(): Flow<SelfReport?> = combine(holder.current, clock.dates()) { db, _ -> db }

@@ -38,11 +38,11 @@ sends such a PR back.
 | Swift | the compiler in that Xcode; Swift 6 language mode | `project.yml` (`SWIFT_VERSION`) |
 | Simulators | iPhone 17 Pro, iPad Pro 13-inch (M5) | `.github/workflows/ios.yml` |
 | XcodeGen | 2.49.1 (SHA-256 checked) | `.github/workflows/ios.yml` |
-| SwiftLint | 0.65.1 (SHA-256 checked) | `.github/workflows/ios.yml` |
-| swift-format | the one bundled with that Xcode (`xcrun swift-format`) | the Xcode pin |
+| SwiftLint | 0.65.1 (SHA-256 checked) | `lint.sh` |
+| swift-format | the one in the Swift 6.3.3 Linux image (digest checked), the Swift of that Xcode | `lint.sh` |
 
-An Xcode upgrade is its own PR that changes the image, `XCODE_APP` and this
-table together, and keeps the `ios` workflow green. Apple's yearly minimum SDK
+An Xcode upgrade is its own PR that changes the image, `XCODE_APP`, the
+Swift image in `lint.sh` and this table together, and keeps the `ios` workflow green. Apple's yearly minimum SDK
 for uploads (each April) is the deadline for it.
 
 Swift packages are pinned to exact versions (`exactVersion` in
@@ -216,6 +216,7 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)'` | The same tests on an iPad. |
 | Signing | Simulator builds sign ad hoc (`CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -`, no team). Don't pass `CODE_SIGNING_ALLOWED=NO`: the Keychain refuses an unsigned app (`-34018`) and the Keychain tests fail. |
 | `xcodebuild test ... -only-testing:StrideTests` | Only the unit tests (any destination above). |
+| `./lint.sh` | The two linters below, as CI runs them. Needs Docker and no Mac; `--fix` applies swift-format. |
 | `swiftlint lint --strict` | SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)); any warning fails. |
 | `xcrun swift-format lint --strict --recursive Stride StrideWidgets StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
 | `xcrun swift-format format --in-place --recursive Stride StrideWidgets StrideTests StrideUITests` | Apply swift-format. |
@@ -247,7 +248,9 @@ Kotlin Multiplatform toolchain (a Kotlin or KMP line in
 those paths and manual runs always run it. The `ios` check is **not** part of the required `build` gate yet
 (IOS-072 decides that once the macOS jobs have proven stable).
 
-**What it does.** Two macOS jobs start together, `ios-tests (iphone)` and
+**What it does.** First `ios-lint`, on Linux and within minutes, runs swift-format and
+SwiftLint over the app and the engine package ([`lint.sh`](lint.sh)); on a format
+mismatch its log has the patch. No Mac is asked for until it passes. Then two macOS jobs start together, `ios-tests (iphone)` and
 `ios-tests (ipad)`, and each runs every test on its device (IOS-106):
 
 1. Select the pinned Xcode.
@@ -256,7 +259,7 @@ those paths and manual runs always run it. The `ios` check is **not** part of th
    package's own script changed (the Gradle and Kotlin/Native caches are read
    for that; only `main` writes them). The JDK 21 is the runner image's own
    (`JAVA_HOME_21_arm64`), never downloaded; the job fails if it is missing.
-3. *iPhone job:* the engine's Swift bridge tests, SwiftLint, swift-format.
+3. *iPhone job:* the engine's Swift bridge tests.
 4. `xcodegen generate` and `xcodebuild build-for-testing` (signed ad hoc, see
    Signing above). Swift package checkouts are cached
    (`-clonedSourcePackagesDirPath`), keyed on the committed `Package.resolved`.
@@ -504,6 +507,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules
 .swift-format          swift-format rules
+lint.sh                runs both on Linux (Docker); lint-check.txt has the violations it tests SwiftLint with
 ```
 
 ## App shell and navigation

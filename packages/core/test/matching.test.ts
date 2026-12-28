@@ -328,9 +328,95 @@ describe('matchPlan: a race (#1164)', () => {
     expect(status(marathon, run('a', '2026-07-12', 30, { secPerKm: 450 }))).toBe('partial');
   });
 
-  it('is not completed by an easy run the day before', () => {
-    const p = plan({ 7: [race(5, 1500)] });
-    expect(status(p, run('a', '2026-07-11', 4))).toBe('partial');
+  const p = plan({ 7: [race(5, 1500)] });
+  const key = '2026-07-12.0';
+  const at = (asOf: string, o: Partial<Parameters<typeof matchPlan>[4]> = {}) => ({
+    asOf,
+    options: { profile: PROFILE, ...o },
+  });
+  const entry = (
+    activities: Activity[],
+    overrides: PlanProgressOverride[],
+    { asOf, options }: ReturnType<typeof at>,
+  ) => matchPlan(p, activities, overrides, asOf, options).entries.find((e) => e.key === key);
+  const jog = run('jog', '2026-07-11', 4);
+
+  it('takes no run of the day before or after (#1280)', () => {
+    expect(status(p, jog)).toBe('missed');
+    expect(status(p, run('a', '2026-07-13', 5))).toBe('missed');
+    expect(entry([jog], [], at('2026-07-12T07:00:00Z'))).toBeUndefined();
+    expect(matchActivityToSession(jog, planSessions(p), PROFILE)).toBeNull();
+    // The jog can still be the session of its own day.
+    const both = plan({ 6: [makeSession('easy', 22, TS)], 7: [race(5, 1500)] });
+    const out = matchPlan(both, [jog], [], ASOF, { profile: PROFILE });
+    expect(out.entries.map((e) => [e.key, e.activityId])).toEqual([
+      ['2026-07-11.0', 'jog'],
+      [key, undefined],
+    ]);
+  });
+
+  it('is matched by its local start date, near midnight and in another zone', () => {
+    const late = { ...run('a', '2026-07-12', 5), startDateLocal: '2026-07-12T23:50:00Z' };
+    expect(status(p, { ...late, startDate: '2026-07-13T06:50:00Z' })).toBe('completed');
+    const early = { ...late, startDateLocal: '2026-07-12T00:10:00Z' };
+    expect(status(p, { ...early, startDate: '2026-07-11T10:10:00Z' })).toBe('completed');
+    // Saturday evening at the race's place, Sunday in UTC.
+    const eve = { ...late, startDateLocal: '2026-07-11T19:00:00Z' };
+    expect(status(p, { ...eve, startDate: '2026-07-12T02:00:00Z' })).toBe('missed');
+  });
+
+  it('a saved match with a run of the day before is gone at the next matching', () => {
+    const wrong = PlanProgress.parse({
+      planId: p.id,
+      updatedAt: '2026-07-11T10:00:00Z',
+      entries: [
+        {
+          key,
+          date: '2026-07-12',
+          index: 0,
+          status: 'partial',
+          activityId: 'jog',
+          matchedAt: '2026-07-11T10:00:00Z',
+          source: 'matcher',
+        },
+      ],
+      overrides: [],
+    });
+    expect(entry([jog], [], at('2026-07-12T07:00:00Z', { prior: wrong }))).toBeUndefined();
+    // The jog is out of the cache: the date of the match tells.
+    expect(entry([], [], at(ASOF, { prior: wrong }))?.status).toBe('missed');
+  });
+
+  it('a match made on the day is kept once its run is pruned', () => {
+    const r = run('a', '2026-07-12', 5);
+    const first = matchPlan(p, [r], [], '2026-07-12T12:00:00Z', { profile: PROFILE });
+    const pruned = matchPlan(p, [], [], ASOF, { profile: PROFILE, prior: first });
+    expect(pruned.entries).toEqual(first.entries);
+    // Matched by a clock that was still on the day before: the next sync dates it again, so it is kept too.
+    const behind = matchPlan(p, [r], [], '2026-07-11T20:00:00Z', { profile: PROFILE });
+    const again = matchPlan(p, [r], [], ASOF, { profile: PROFILE, prior: behind });
+    expect(statusOf(again, key)?.matchedAt).toBe(ASOF);
+  });
+
+  it('is not marked done before its day, nor by that mark on its day', () => {
+    const early: PlanProgressOverride = { key, action: 'done', setAt: '2026-07-09T08:00:00Z' };
+    const out = matchPlan(p, [], [early], '2026-07-09T08:00:00Z', { profile: PROFILE });
+    expect(out.entries).toEqual([]);
+    expect(out.overrides).toEqual([]);
+    // Saved by an earlier version, and seen again only on race morning.
+    expect(entry([], [early], at('2026-07-12T07:00:00Z'))).toBeUndefined();
+    const eve = { ...early, setAt: '2026-07-11T09:59:00Z' };
+    expect(entry([], [eve], at('2026-07-12T07:00:00Z'))).toBeUndefined();
+    // A race morning in Asia, stored in UTC.
+    const own = { ...early, setAt: '2026-07-11T23:30:00Z' };
+    expect(entry([], [own], at('2026-07-12T08:30:00Z'))?.status).toBe('completed');
+    // Left out can be said at any time, and any other session can be marked early.
+    expect(entry([], [{ ...early, action: 'skipped' }], at('2026-07-09T08:00:00Z'))?.status).toBe(
+      'skipped',
+    );
+    const easy = plan({ 7: [easy8()] });
+    const marked = matchPlan(easy, [], [early], '2026-07-09T08:00:00Z', { profile: PROFILE });
+    expect(marked.entries.map((e) => e.status)).toEqual(['completed']);
   });
 });
 
