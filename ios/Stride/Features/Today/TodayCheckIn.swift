@@ -246,6 +246,8 @@ final class CheckInStore: Sendable {
         try state.withLock { kept in
             let before = read(store.mode, kept)
             if let days, try deletes(before) {
+                // Noted first: the weeks are settled now, and a day Today was not opened on would count as missed.
+                keepHeldDays(of: before, store.mode, days.clock, &kept)
                 try forgetDays(store.mode, days.input, clock: days.clock, all: true, &kept)
             }
             try replace(in: store, &kept) { try change(before, $0) }
