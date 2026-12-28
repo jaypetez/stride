@@ -1709,8 +1709,10 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
     const heldBack = (params.weekMaxKm?.[i] ?? Number.POSITIVE_INFINITY) < fullKm;
     const longDay = (fills[i] as DayFill[]).find((f) => f.kind === 'L')?.day ?? 7;
     const tooSoon = addDays(startDate, i * 7 + longDay - 1) <= (params.extraLongRunsNotUntil ?? '');
+    // Not beside a longer long run already done, when the race moved: its week and the easier one after it get no other.
+    const beside = easierWeek !== undefined && i <= easierWeek.index;
     const extraMax =
-      extraLongRuns && !heldBack && !tooSoon ? extraLongRunMaxM(weeks - i) : undefined;
+      extraLongRuns && !heldBack && !tooSoon && !beside ? extraLongRunMaxM(weeks - i) : undefined;
     const ctx: WeekContext = {
       weekNumber: i + 1,
       phase,

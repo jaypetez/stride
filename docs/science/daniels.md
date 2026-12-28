@@ -388,7 +388,8 @@ The week after a longer long run is at most 90% of it. This is checked in every
 plan, also after a re-plan or a change. The check allows 0.5% more for rounding;
 new plans stay under 90.1%. A week that is too long gets shorter easy runs. If
 that would take more than half of them, the long run goes back to the normal
-limits. Taper weeks count as easier weeks. Weeks that are over set no limit. When
+limits. Taper weeks count as easier weeks. When the race moves, the week of a longer
+long run already done and the easier week after it get no other one. Weeks that are over set no limit. When
 the race moves to another weekday the weeks are counted from another day, so runs
 already done can share a week with others. If they alone are over the 90%, the
 change is not refused for it. The days left in that week then get no more than the

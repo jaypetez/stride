@@ -10972,6 +10972,8 @@ function planEditRacesFile(): GoldenFile {
     ['a day earlier just after a longer long run', 44, [124]],
     ['a day earlier, then a day later', 58, [124, 125]],
     ['two days later, then one more', 63, [127, 128]],
+    ['a week later just after a longer long run', 44, [132]],
+    ['two weeks earlier just after a longer long run', 65, [111]],
   ] as const) {
     const moves = days.map((n) => later(n));
     replay(`longer long runs, the race ${name}`, 'marathon', D(asOf), [...moves, null], longer);
