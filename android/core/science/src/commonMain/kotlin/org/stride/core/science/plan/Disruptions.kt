@@ -301,7 +301,9 @@ data class GapAdaptation(
     val predictionWidenPct: Int,
     val suggestedGoalSec: Double? = null,
     val moveRace: MoveRace? = null,
-    val returnPlan: ReturnToRunPlan? = null
+    val returnPlan: ReturnToRunPlan? = null,
+    /** The plan with its first days as rebuilt, before they were cut (#1323); see [ReplanResult.untrimmed]. */
+    val untrimmed: TrainingPlan? = null
 )
 
 /** Mirrors disruptions.ts#IllnessOptions. */
@@ -1198,6 +1200,7 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     }
     reasons += "$missedWords: re-planned from your current fitness$atVdot. Missed volume is not made up."
     var rebuilt = plan
+    var uncut: TrainingPlan? = null
     fun notRebuilt(why: String) {
         reasons += "The rest of the plan could not be rebuilt$why, so the existing plan is held to the return loads instead."
     }
@@ -1218,6 +1221,7 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
             )
         )
         rebuilt = r.plan
+        uncut = r.untrimmed
         if (r.savedPlanEased) notRebuilt("")
     } catch (err: ReplanException) {
         notRebuilt(" (${replanCode(err.code)})")
@@ -1267,6 +1271,9 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     val result = finish(plan, adapted, progress, asOf, opts.base, reasons, dayReasons, backFrom = true)
     // What it says about the longer long runs (#1219).
     reasons += result.reasons.drop(reasons.size)
+    // The return already holds its own days: only the others that were cut are told.
+    val untrimmed = result.plan?.let { untrimmedFor(it, rebuilt, uncut) }
+    if (untrimmed != null) reasons += TRIMMED_NOTE
     reasons += "Race predictions are about $GAP_PREDICTION_WIDEN_PCT% less certain after a break this long (Feely et al. 2023)."
     var suggestedGoalSec: Double? = null
     val goalTime = plan.goal.goalTimeSec
@@ -1297,7 +1304,8 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
         predictionWidenPct = GAP_PREDICTION_WIDEN_PCT,
         suggestedGoalSec = suggestedGoalSec,
         moveRace = moveRace,
-        returnPlan = rtr
+        returnPlan = rtr,
+        untrimmed = untrimmed
     )
 }
 

@@ -136,7 +136,13 @@ internal fun AdaptationLog.withMoved(days: List<String>): AdaptationLog {
  * The saved plan as the adaptation loop reads and writes it (IOS-047): the plan, the guardrail context it passed and
  * the loop's log. Android keeps the same three in `StoredPlan`; iOS stores [AdaptState] next to the plan's JSON.
  */
-data class AdaptPlan(val plan: TrainingPlan, val context: PlanGuardrailContext, val log: AdaptationLog? = null)
+data class AdaptPlan(
+    val plan: TrainingPlan,
+    val context: PlanGuardrailContext,
+    val log: AdaptationLog? = null,
+    /** What this change made lighter to keep the runner safe (#1323), to add to the plan's list. */
+    val safety: List<SafetyChange> = emptyList()
+)
 
 /** What the iOS store keeps next to a plan revision's JSON: its guardrail context and the loop's log. */
 @Serializable

@@ -5,6 +5,7 @@
  * saved. The pure rules are in `coach/disruptions.ts`; this module reads the
  * athlete's state from the store (or the demo fixtures).
  */
+import { isDeepStrictEqual } from 'node:util';
 import {
   type Activity,
   AthleteProfile,
@@ -126,12 +127,16 @@ function view(
     readiness: readinessByDate(s.wellness, nowIso, opts.readiness),
   });
   const shownDay = (p: TrainingPlan | null) => p && dayOf(planAsShown(p, s.progress), today);
-  // The words only: the rules above read the plans as they are.
-  const rest = {
-    ...asPlanned,
-    planned: asPlanned.planned && (shownDay(s.plan) ?? asPlanned.planned),
-    today: asPlanned.today && (shownDay(plan) ?? asPlanned.today),
+  // The words only: the rules above read the plans as they are. A day no rule changed must not look changed by its name.
+  const words = (left: TrainingPlan | null) => {
+    const now = asPlanned.today && (shownDay(left) ?? asPlanned.today);
+    const same = left !== null && isDeepStrictEqual(dayOf(s.plan, today), dayOf(left, today));
+    return {
+      planned: same ? now : asPlanned.planned && (shownDay(s.plan) ?? asPlanned.planned),
+      today: now,
+    };
   };
+  const rest = { ...asPlanned, ...words(plan) };
   const named = ill?.unnamed ? { ...rest, illness: 'none' as const } : rest;
   if (rest.halted) {
     const paused = ill?.unnamed ? pausedReasons(s.kept) : null;
@@ -140,7 +145,7 @@ function view(
   // The hold last, as in the apps: no other rule puts a harder session back on the day.
   const held = plan && planAsHeld(plan, s.kept, nowIso, s.progress);
   if (held === plan || !held) return named;
-  return { ...named, today: shownDay(held) ?? named.today };
+  return { ...named, ...words(held) };
 }
 
 /** The demo: the demo re-plan's Daniels plan, matched against the bundled history. */

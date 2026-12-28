@@ -71,6 +71,7 @@ import {
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import {
   CAP_RULES,
+  E_RUN_MIN_SEC,
   easeWeeksAfterLongRuns,
   isExtraLongRunWeek,
   LOAD_RULES,
@@ -78,8 +79,9 @@ import {
   type RecentRun,
   recoveryWeekOver,
   repairDanielsLoad,
+  sessionWorkVolume,
 } from './guardrail-daniels';
-import { TAPER_GUARDRAIL_MIN_MEAN_CUT } from './guardrail-taper';
+import { TAPER_GUARDRAIL_MIN_MEAN_CUT, validateDanielsTaper } from './guardrail-taper';
 import { MATCH_WINDOW_DAYS, sessionKey } from './matching';
 import {
   buildAthletePlan,
@@ -219,6 +221,8 @@ export interface ReplanOptions {
   before?: TrainingPlan;
   /** #1219: the last day an illness, an injury or pain stopped or eased, when the plan does not hold it (YYYY-MM-DD). */
   easedUntil?: string;
+  /** Take a lighter rebuild and cut no days (#1323): for a change after which the cut one would break the taper. */
+  uncut?: true;
 }
 
 /** A training break a re-plan starts from (PLAN-033). */
@@ -278,6 +282,11 @@ export interface ReplanResult {
    * for what the athlete has been running: its days are eased, at their old paces.
    */
   savedPlanEased?: boolean;
+  /**
+   * #1323: the plan as it would be without the cut of its first days, which held far more running than was run lately.
+   * Absent when nothing was cut for that. {@link trimmedDays} says which days it made lighter.
+   */
+  untrimmed?: TrainingPlan;
   /**
    * #1219: whether the rebuilt weeks have the longer long runs the runner asked
    * for, and why not. Absent without that wish, and when the race is so close
@@ -382,6 +391,8 @@ function realHistoryErrors(v: PlanValidation, seeded: boolean): GuardrailViolati
 
 /** One way of re-planning: rebuild from week index `from`, keeping history. */
 interface Attempt {
+  /** The try it came from. */
+  how: Try;
   plan: TrainingPlan;
   validation: PlanValidation;
   errors: GuardrailViolation[];
@@ -405,6 +416,8 @@ interface Attempt {
   emptied: boolean;
   /** See {@link ReplanResult.extraLongRuns}. */
   extraLongRuns?: ExtraLongRuns;
+  /** See {@link ReplanResult.untrimmed}. */
+  untrimmed?: TrainingPlan;
 }
 
 /**
@@ -500,9 +513,66 @@ export function replan(
   const kept = keeps ? attempts[0] : undefined;
   const staysAsSaved = kept !== undefined && !kept.eased;
   if (!staysAsSaved) make(true);
-  const chosen = attempts.length
-    ? attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a))
-    : undefined;
+  const best = attempts.length ? attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a)) : undefined;
+  /** `a` as it would be saved, with the time off, held days and races of the plan; undefined when that is refused. */
+  const finished = (a: Attempt): TrainingPlan | undefined => {
+    try {
+      return checked(plan, progress, opts, asOf, a, hasRace).plan;
+    } catch (e) {
+      if (!(e instanceof ReplanError)) throw e;
+      return undefined;
+    }
+  };
+  /** `a`, whose finished plan is `full`, with its first days cut. */
+  const cutWith = (
+    a: Attempt,
+    full: TrainingPlan,
+    keepLong: boolean,
+    hold: ReadonlySet<string> = new Set(),
+  ): Attempt | undefined => {
+    try {
+      const how: Try = { ...a.how, trim: { full: sessionsByDate(full), hold, keepLong } };
+      const less = attemptReplan(plan, weeks, progress, opts, now, how);
+      const cut = rank(less) > 0 ? undefined : finished(less);
+      if (!cut) return undefined;
+      // A repair that shortened a day may not be needed after the cut: that day then keeps to the length it had.
+      const more = daysWithMore(full, cut, asOf).filter((d) => !hold.has(d));
+      if (more.length > 0) return cutWith(a, full, keepLong, new Set([...hold, ...more]));
+      const fits = heaviestShare(cut, asOf, now.load) <= REPLAN_HEAVY_OVER + REPLAN_TRIM_TOLERANCE;
+      if (!fits || daysWithMore(full, cut, asOf).length > 0 || weakensTaper(full, cut))
+        return undefined;
+      // Only a rounding of the days: nothing to tell.
+      const told = trimmedDays({ plan: cut, untrimmed: full }).length > 0;
+      return told ? { ...less, untrimmed: full } : less;
+    } catch (e) {
+      if (!(e instanceof ReplanError)) throw e;
+      return undefined;
+    }
+  };
+  /** With the long run as the longest of its week, or without that when a limit has no room for it. */
+  const trimmed = (a: Attempt, full: TrainingPlan) =>
+    cutWith(a, full, true) ?? cutWith(a, full, false);
+  /** The try with the lightest first days that can be saved, or `a`, when none is lighter than its `share`. */
+  const lighter = (a: Attempt, share: number): Attempt => {
+    let least = { a, share };
+    for (const x of attempts) {
+      const done = x === a || rank(x) > 1 ? undefined : finished(x);
+      const its = done ? heaviestShare(done, asOf, now.load) : Number.POSITIVE_INFINITY;
+      if (its < least.share - REPLAN_LIGHTER_BY) least = { a: x, share: its };
+    }
+    return least.a;
+  };
+  /**
+   * A clean try can be much heavier than what was run lately (#1323): its first days are cut, or a lighter try is taken.
+   * Judged as it would be saved: time off makes it lighter, and a run can go back on a day.
+   */
+  const notHeavy = (a: Attempt): Attempt => {
+    const full = rank(a) === 0 ? finished(a) : undefined;
+    const share = full ? heaviestShare(full, asOf, now.load) : 0;
+    if (!full || share <= REPLAN_HEAVY_OVER + REPLAN_TRIM_TOLERANCE) return a;
+    return (opts.uncut ? undefined : trimmed(a, full)) ?? lighter(a, share);
+  };
+  const chosen = best && notHeavy(best);
   /** The plan with its own days, when only its race moved. Null when they do not pass either. */
   const ownDays = (emptied = chosen?.emptied === true): ReplanResult | null => {
     if (!onlyMoved(plan, opts, asOf, emptied)) return null;
@@ -815,6 +885,16 @@ interface Try {
   taper: boolean;
   fit: boolean;
   unchanged?: true;
+  /**
+   * Its first days are cut to {@link REPLAN_HEAVY_OVER} of what was run lately (#1323), counted with the days of `full`,
+   * the plan as it would be saved without the cut. The days in `hold` keep the sessions they have there.
+   * `keepLong`: the easy runs of its week get no longer than a long run that is cut.
+   */
+  trim?: {
+    full: ReadonlyMap<string, WorkoutSuggestion[]>;
+    hold: ReadonlySet<string>;
+    keepLong: boolean;
+  };
 }
 
 /** What every attempt starts from: the athlete's real running and the limit it sets. */
@@ -1094,6 +1174,7 @@ function checked(
       ...(last.validation ?? kept?.validation ?? chosen.validation),
       repaired: chosen.repairs.length > 0,
     },
+    ...(chosen.untrimmed ? { untrimmed: chosen.untrimmed } : {}),
     inputs: chosen.inputs,
     replannedFrom: chosen.plan.replannedFrom ?? asOf,
     fromWeek: chosen.fromWeek,
@@ -1578,8 +1659,7 @@ function joinLoad(
   runs: readonly RecentRun[],
   gap: boolean,
 ) {
-  const metres = (ss: readonly WorkoutSuggestion[]) =>
-    ss.reduce((a, s) => a + (kit.isRun(s) ? (s.targetDistanceM ?? 0) : 0), 0);
+  const metres = runMetres;
   const { byDay, doneElsewhere } = metresRunByDay(plan, progress, runs);
   // A session of today or tomorrow that was run yesterday is not still ahead.
   const left = (days: ReadonlyMap<string, WorkoutSuggestion[]>, date: string) =>
@@ -1609,6 +1689,38 @@ function joinLoad(
   };
   return { metres, dayM, sevenM, limit };
 }
+
+/**
+ * Engineering default: a clean rebuild whose heaviest 7 days are over this share of what was run lately
+ * gives way to a lighter one (#1323).
+ */
+export const REPLAN_HEAVY_OVER = 1.2;
+/** Rounding of the runs cut to {@link REPLAN_HEAVY_OVER}. */
+const REPLAN_TRIM_TOLERANCE = 0.005;
+/** Engineering default: a rebuild is lighter than another when that share is lower by more than this. */
+export const REPLAN_LIGHTER_BY = 0.02;
+
+/**
+ * The most running of any 7 days of `plan` that end in the {@link REPLAN_JOIN_DAYS} days from `asOf`,
+ * as a share of the most run in any 7 of the last {@link REPLAN_REST_LOOKBACK_DAYS} days.
+ */
+function heaviestShare(
+  plan: TrainingPlan,
+  asOf: string,
+  { sevenM }: ReturnType<typeof joinLoad>,
+): number {
+  const days = sessionsByDate(plan);
+  const most = (n: number, end: (k: number) => string) =>
+    Math.max(...Array.from({ length: n }, (_, k) => sevenM(days, end(k))));
+  const ahead = most(REPLAN_JOIN_DAYS, (k) => addDays(asOf, k));
+  const ran = most(REPLAN_REST_LOOKBACK_DAYS, (k) => addDays(asOf, -k - 1));
+  // The smallest first week a plan may have is not heavy, however little was run (after a break, say).
+  return ahead / Math.max(ran, (PLAN_MIN_START_WEEKLY_KM * 1000) / REPLAN_HEAVY_OVER);
+}
+
+/** The running of a day's sessions (m). */
+const runMetres = (ss: readonly WorkoutSuggestion[]) =>
+  ss.reduce((a, s) => a + (kit.isRun(s) ? (s.targetDistanceM ?? 0) : 0), 0);
 
 /** The sessions of a plan by date. */
 const sessionsByDate = (plan: TrainingPlan) =>
@@ -1724,6 +1836,17 @@ function easeJoin(
     if (ends.filter(easeWeek).length === 0) break;
   }
 
+  return withDays(plan, days);
+}
+
+/**
+ * `plan` with the sessions of `days`. A week cut by {@link DISRUPTION_RECOVERY_WEEK_CUT} becomes a
+ * recovery week, so the next one ramps from the last full week.
+ */
+function withDays(
+  plan: TrainingPlan,
+  days: ReadonlyMap<string, WorkoutSuggestion[]>,
+): TrainingPlan {
   return {
     ...plan,
     weeks: plan.weeks.map((w) => {
@@ -1742,6 +1865,217 @@ function easeJoin(
       return lighter ? { ...eased, phase: 'recovery' } : eased;
     }),
   };
+}
+
+/** The days from `asOf` on that are longer or harder in `after` than in `before`. */
+function daysWithMore(before: TrainingPlan, after: TrainingPlan, asOf: string): string[] {
+  const was = sessionsByDate(before);
+  // Both rounded: hence the 1 and the 10 seconds.
+  const load = (ss: readonly WorkoutSuggestion[]) =>
+    ss.reduce((t, s) => t + (kit.isRun(s) ? (s.targetTss ?? 0) : 0), 0);
+  const hardSec = (ss: readonly WorkoutSuggestion[]) =>
+    ss
+      .filter(kit.isRun)
+      .flatMap((s) => Object.values(sessionWorkVolume(s.steps ?? [])))
+      .reduce((t, w) => t + w.durationSec, 0);
+  return [...sessionsByDate(after)]
+    .filter(([date, ss]) => {
+      const old = was.get(date) ?? [];
+      const more =
+        runMetres(ss) > runMetres(old) + JOIN_TOLERANCE_M ||
+        load(ss) > load(old) + 1 ||
+        hardSec(ss) > hardSec(old) + 10 ||
+        (ss.some(isQualitySession) && !old.some(isQualitySession));
+      return date >= asOf && more;
+    })
+    .map(([date]) => date);
+}
+
+/**
+ * True when `after` has a finding about its taper that `before` has not. The taper is measured against the weeks before
+ * it, so with less running there it may no longer step down.
+ */
+export function weakensTaper(before: TrainingPlan, after: TrainingPlan): boolean {
+  const findings = (p: TrainingPlan) =>
+    validateDanielsTaper(p).map((v) => `${v.rule}@${v.weekNumber ?? '-'}`);
+  const had = findings(before);
+  return findings(after).some((v) => !had.includes(v));
+}
+
+const TRIM = 'Reduced: these days stay close to what you have been running.';
+
+/** What a plan with an `untrimmed` one tells the runner (#1323). */
+export const TRIMMED_NOTE = 'Your first days are held close to what you have been running.';
+
+/**
+ * `untrimmed` for `next`, a plan made from the rebuilt `plan` by a later step: a day that step changed is as in `next`, so
+ * only the days still as the cut left them count as cut. Undefined when there are none.
+ */
+export function untrimmedFor(
+  next: TrainingPlan,
+  { plan, untrimmed }: { plan: TrainingPlan; untrimmed?: TrainingPlan },
+): TrainingPlan | undefined {
+  if (!untrimmed) return undefined;
+  const rebuilt = sessionsByDate(plan);
+  const last = sessionsByDate(next);
+  const same = (d: string) => JSON.stringify(rebuilt.get(d)) === JSON.stringify(last.get(d));
+  const weeks = untrimmed.weeks.map((w) => ({
+    ...w,
+    days: w.days.map((d) => {
+      const date = planDayDate(untrimmed, w, d);
+      return same(date) ? d : { ...d, sessions: last.get(date) ?? d.sessions };
+    }),
+  }));
+  const as = { ...untrimmed, weeks };
+  return trimmedDays({ plan: next, untrimmed: as }).length > 0 ? as : undefined;
+}
+
+/** The days a re-plan made lighter to stay close to what was run lately (#1323). */
+export function trimmedDays({
+  plan,
+  untrimmed,
+}: Pick<ReplanResult, 'plan' | 'untrimmed'>): string[] {
+  if (!untrimmed) return [];
+  const was = sessionsByDate(untrimmed);
+  return [...sessionsByDate(plan)]
+    .filter(([date, ss]) => {
+      const old = was.get(date) ?? [];
+      const easier = old.some(isQualitySession) && !ss.some(isQualitySession);
+      return easier || runMetres(old) - runMetres(ss) > JOIN_TOLERANCE_M;
+    })
+    .map(([date]) => date);
+}
+
+/**
+ * `plan` with its first days cut (#1323): no 7 days that end in the first {@link REPLAN_JOIN_DAYS} hold more than
+ * {@link REPLAN_HEAVY_OVER} times the most run in any 7 of the last {@link REPLAN_REST_LOOKBACK_DAYS} days. Only `open` days
+ * are cut:
+ *
+ * 1. Easy runs get shorter, down to {@link E_RUN_MIN_SEC}, then the long run, down to the longest of them.
+ * 2. When that is not enough it starts again, with quality as easy running.
+ * 3. Then runs become rest, the shortest first and the long run after all others.
+ *
+ * With `keepLong` a long run that is cut stays the longest of its week: the easy runs ahead in it get no longer. A
+ * later repair can still leave a run shorter than {@link E_RUN_MIN_SEC}. Nothing moves to another day. The days in
+ * `hold` get the sessions they have in `full`, the plan as it would be saved. A race there, or a day that has less
+ * there, counts as it is there. Days that hold too much by themselves cannot be mended, so nothing is cut for them.
+ */
+function trimFirstDays(
+  plan: TrainingPlan,
+  { full: saved, hold, keepLong }: NonNullable<Try['trim']>,
+  open: ReadonlySet<string>,
+  asOf: string,
+  { metres, dayM, sevenM }: ReturnType<typeof joinLoad>,
+): TrainingPlan {
+  const days = sessionsByDate(plan);
+  const races = new Set<string>();
+  for (let k = 0; k < REPLAN_JOIN_DAYS; k++) {
+    const date = addDays(asOf, k);
+    const as = saved.get(date);
+    if (!as || !days.has(date) || !open.has(date)) continue;
+    if (as.some((s) => s.type === 'race')) races.add(date);
+    if (races.has(date) || metres(as) < metres(days.get(date) ?? [])) days.set(date, as);
+  }
+  const cut = new Map<string, WorkoutSuggestion[]>();
+  for (const date of hold) {
+    const as = saved.get(date);
+    if (!as || !open.has(date) || as.some((s) => s.type === 'race')) continue;
+    days.set(date, as);
+    cut.set(date, as);
+  }
+  const weekOf = new Map(
+    plan.weeks.flatMap((w) => {
+      const dates = w.days.map((d) => planDayDate(plan, w, d));
+      return dates.map((d) => [d, dates] as const);
+    }),
+  );
+  const none = new Map<string, WorkoutSuggestion[]>();
+  const ran = Array.from({ length: REPLAN_REST_LOOKBACK_DAYS }, (_, k) =>
+    sevenM(none, addDays(asOf, -k - 1)),
+  );
+  const most = Math.max(REPLAN_HEAVY_OVER * Math.max(...ran), PLAN_MIN_START_WEEKLY_KM * 1000);
+  const secs = (s: WorkoutSuggestion) => s.targetDurationSec ?? 0;
+  const isEasy = (s: WorkoutSuggestion) =>
+    kit.isRun(s) && s.type !== 'long' && !isQualitySession(s);
+  const isLong = (s: WorkoutSuggestion) => s.type === 'long' && !isQualitySession(s);
+  const trimWeek = (end: string) => {
+    const week = [6, 5, 4, 3, 2, 1, 0].map((k) => addDays(end, -k));
+    const mine = week.filter((d) => d >= asOf && open.has(d) && !races.has(d));
+    const fixed = week.filter((d) => !mine.includes(d)).reduce((t, d) => t + dayM(days, d), 0);
+    const over = () => sevenM(days, end) - most;
+    const still = () => over() > JOIN_TOLERANCE_M;
+    if (!still() || fixed > most) return;
+    const put = (d: string, ss: WorkoutSuggestion[]) => {
+      days.set(d, ss);
+      cut.set(d, ss);
+    };
+    const edit = (f: (s: WorkoutSuggestion, d: string) => WorkoutSuggestion) => {
+      for (const d of mine) {
+        const ss = days.get(d) ?? [];
+        const next = ss.map((s) => (kit.isRun(s) ? f(s, d) : s));
+        if (next.some((s, i) => s !== ss[i])) put(d, next);
+      }
+    };
+    const runs = () => mine.flatMap((d) => days.get(d) ?? []).filter(kit.isRun);
+    /** Shortens the runs of `only` alike, none under `leastSec`. */
+    const shorten = (only: (s: WorkoutSuggestion) => boolean, leastSec: number) => {
+      const spare = (s: WorkoutSuggestion) => Math.max(0, 1 - leastSec / Math.max(1, secs(s)));
+      const room = runs()
+        .filter(only)
+        .reduce((t, s) => t + metres([s]) * spare(s), 0);
+      const part = Math.min(1, over() / Math.max(1, room));
+      if (part > 0) edit((s) => (only(s) ? kit.scaledSession(s, 1 - spare(s) * part, TRIM) : s));
+    };
+    /** The easy runs first, then the long run down to the longest of them. */
+    const shortenAll = () => {
+      shorten(isEasy, E_RUN_MIN_SEC);
+      if (still()) shorten(isLong, Math.max(E_RUN_MIN_SEC, ...runs().filter(isEasy).map(secs)));
+    };
+    const start = mine.map((d) => [d, days.get(d) ?? []] as const);
+    shortenAll();
+    if (still() && runs().some(isQualitySession)) {
+      for (const [d, ss] of start) put(d, ss);
+      // A run made easy is no longer than the long run of its week.
+      const longSec = (d: string) => {
+        const longs = (weekOf.get(d) ?? []).flatMap((x) => days.get(x) ?? []);
+        const secsOf = longs.filter((s) => s.type === 'long').map(secs);
+        return secsOf.length > 0 ? Math.max(...secsOf) : Number.POSITIVE_INFINITY;
+      };
+      const longMin = new Map(mine.map((d) => [d, longSec(d) / 60]));
+      edit((s, d) => (isQualitySession(s) ? kit.easyInstead(s, TRIM, longMin.get(d)) : s));
+      shortenAll();
+    }
+    for (let left = runs().length; left > 0 && still(); left--) {
+      const others = runs().filter((s) => !isLong(s));
+      const least = (others.length > 0 ? others : runs()).reduce((a, b) =>
+        metres([b]) < metres([a]) ? b : a,
+      );
+      const rest = { date: least.date, rationale: TRIM };
+      edit((s) => (s === least ? makeSession('rest', 0, thresholdFromSession(s), rest) : s));
+    }
+  };
+  for (let k = 0; k < REPLAN_JOIN_DAYS; k++) trimWeek(addDays(asOf, k));
+  const plainSec = (at: ReadonlyMap<string, WorkoutSuggestion[]>, d: string) =>
+    Math.max(0, ...(at.get(d) ?? []).filter((s) => isEasy(s) || isLong(s)).map(secs));
+  for (const w of keepLong ? plan.weeks : []) {
+    const dates = w.days.map((d) => planDayDate(plan, w, d)).filter((d) => d >= asOf);
+    const long = dates.find((d) => (saved.get(d) ?? []).some(isLong));
+    if (!long || !dates.some((d) => daysBetween(asOf, d) < REPLAN_JOIN_DAYS)) continue;
+    const was = plainSec(saved, long);
+    const now = plainSec(days, long);
+    // Lengths are rounded: hence the 10 seconds.
+    const lost = now > 0 && now < was - 10;
+    if (!lost || dates.some((d) => d !== long && plainSec(saved, d) > was + 10)) continue;
+    for (const d of dates.filter((x) => x !== long && open.has(x) && !races.has(x))) {
+      const ss = days.get(d) ?? [];
+      const over = (s: WorkoutSuggestion) => isEasy(s) && secs(s) > now;
+      if (!ss.some(over)) continue;
+      const next = ss.map((s) => (over(s) ? kit.scaledSession(s, now / secs(s), TRIM) : s));
+      days.set(d, next);
+      cut.set(d, next);
+    }
+  }
+  return cut.size > 0 ? withDays(plan, cut) : plan;
 }
 
 /**
@@ -1830,8 +2164,9 @@ function attemptReplan(
   progress: PlanProgress | null,
   opts: ReplanOptions,
   { asOf, c, ran, realRuns, inputs, load }: ReturnType<typeof stateOf>,
-  { from, goal, taper, fit, unchanged }: Try,
+  how: Try,
 ): Attempt {
+  const { from, goal, taper, fit, unchanged } = how;
   const start = toDateKey(plan.startDate);
   const total = weeks.length;
   const remaining = total - from;
@@ -1978,8 +2313,10 @@ function attemptReplan(
   // A week whose days already over are too much alone gets no more running than it had, from no step (#1219).
   joined = kit.noMoreInFullWeeks(joined, opts.before ?? plan, asOf, ran);
   const first = joined;
-  const join = (p: TrainingPlan) =>
+  const eased7 = (p: TrainingPlan) =>
     easeJoin(kit.noMoreInFullWeeks(p, first, asOf, ran), rebuiltDays, regenerated, asOf, ran, load);
+  const join = (p: TrainingPlan) =>
+    how.trim ? trimFirstDays(eased7(p), how.trim, regenerated, asOf, load) : eased7(p);
   const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, opts.before ?? plan, load);
   const runsAhead = (p: TrainingPlan) =>
     p.weeks.some((w) =>
@@ -2216,6 +2553,7 @@ function attemptReplan(
     repaired: false,
   };
   return {
+    how,
     plan: joined,
     validation,
     errors,

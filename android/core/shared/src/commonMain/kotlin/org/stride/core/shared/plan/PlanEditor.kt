@@ -141,7 +141,8 @@ object PlanEditor {
         val next = PlanAdapt.editedRevision(stored, edited, inputs, today, before = stored.plan.takeUnless { rebuilds })
             ?: return PreparedEdit(refusal(result.summary, CANNOT_KEEP).copy(alternative = alternative), null)
         val saved = logged(stored, next, result.summary, today, moved(stored, request, today), rebuilds)
-        return PreparedEdit(preview(stored.plan, result, alternative, imperial), saved)
+        val safety = PlanSafety.trimmed(edited, result.untrimmed)
+        return PreparedEdit(preview(stored.plan, result, alternative, imperial), saved.copy(safety = safety))
     }
 
     /** Works out a pain check-in on the [stored] plan as of [today]. The advice stands even when nothing can be saved. */

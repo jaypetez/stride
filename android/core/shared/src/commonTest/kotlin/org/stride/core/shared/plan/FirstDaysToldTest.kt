@@ -1,0 +1,108 @@
+package org.stride.core.shared.plan
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.plan.AthletePlanParams
+import org.stride.core.science.plan.DanielsPlanInputsParams
+import org.stride.core.science.plan.GivenVdot
+import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.PlanHistoryRun
+import org.stride.core.science.plan.TRIMMED_NOTE
+import org.stride.core.science.plan.buildAthletePlan
+import org.stride.core.science.plan.danielsPlanInputs
+import org.stride.core.science.plan.planSessions
+import org.stride.core.science.util.DateKeys
+import org.stride.core.science.vdot.TrainingDay
+import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.science.vdot.VdotSource
+
+/** #1323: a rebuild whose first days were cut says so in its preview and in the list of what keeps the plan safe (#1222). */
+class FirstDaysToldTest {
+    private val vdot = GivenVdot(55.0, VdotSource.RACE)
+    private val start = "2026-03-02"
+    private val today = "2026-04-27"
+    private val race = DateKeys.addDays(start, 14 * 7 - 1)
+
+    /** Six weeks of 65 km before the plan. */
+    private val history = (1..42).filter { it % 7 !in listOf(0, 3) }
+        .map { PlanHistoryRun(DateKeys.addDays(start, -it), (if (it % 7 == 1) 65 * 0.3 else 65 * 0.7 / 4) * 1000, "run") }
+
+    private val plan = buildAthletePlan(
+        danielsPlanInputs(DanielsPlanInputsParams(AthleteProfile(), history, DateKeys.addDays(start, -1), currentVdot = vdot)),
+        AthletePlanParams(
+            goal = RaceGoal(
+                RaceDistance.MARATHON,
+                name = "race",
+                date = race,
+                preferences = PlanPreferences(runDaysPerWeek = 4, longRunDay = 3)
+            ),
+            startDate = start,
+            weeks = 14,
+            asOf = start,
+            planId = "p"
+        )
+    ).result.plan
+
+    /** Every run before today done as planned. */
+    private val inputs = planSessions(plan).filter { it.date < today && (it.session.targetDistanceM ?: 0.0) > 0 }.let { done ->
+        AdaptInputs(
+            profile = AthleteProfile(),
+            runs = history + done.map { PlanHistoryRun(it.date, it.session.targetDistanceM ?: 0.0, "run") },
+            progress = PlanProgress(
+                plan.id,
+                today,
+                done.map {
+                    PlanProgressEntry(
+                        key = it.key,
+                        date = it.date,
+                        index = it.index,
+                        status = PlanSessionStatus.COMPLETED,
+                        activityId = "a-${it.key}",
+                        actualDistanceM = it.session.targetDistanceM,
+                        source = PlanProgressSource.MATCHER
+                    )
+                }
+            ),
+            training = done.map { TrainingDay(it.date, 1800.0) },
+            resolved = VdotResolution(55.0, null, VdotSource.RACE, null, null, null, false, emptyList(), emptyList(), emptyList()),
+            wellness = emptyList(),
+            flags = emptyList(),
+            readiness = emptyMap(),
+            rampLoads = emptyList()
+        )
+    }
+
+    private val stored = AdaptPlan(plan, PlanGuardrailContext())
+
+    @Test
+    fun aMovedRaceTellsWhichDaysWereCut() {
+        val edit = PlanEditor.edit(stored, inputs, PlanEditRequest.Goal(date = DateKeys.addDays(race, 3)), today, imperial = false)
+        val next = assertNotNull(edit.next)
+        assertTrue(TRIMMED_NOTE in edit.preview.notes, "${edit.preview.notes}")
+        assertTrue(next.safety.isNotEmpty())
+        for (c in next.safety) {
+            assertEquals(listOf(SafetyReason.BUILD_UP), c.reasons)
+            assertTrue(assertNotNull(c.date) >= today && c.afterM < c.beforeM, "$c")
+        }
+        assertEquals(next.safety.size, PlanSafety.lines(next.safety, next.plan, imperial = false).size, "the plan holds each")
+    }
+
+    @Test
+    fun anotherEditCutsNothingForThat() {
+        val run = planSessions(plan).first { it.date > today && (it.session.targetDistanceM ?: 0.0) > 0 }
+        val edit = PlanEditor.edit(stored, inputs, PlanEditRequest.Skip(run.date), today, imperial = false)
+        assertTrue(TRIMMED_NOTE !in edit.preview.notes)
+        assertEquals(emptyList(), assertNotNull(edit.next).safety)
+    }
+}
