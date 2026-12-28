@@ -842,6 +842,7 @@ class GoldenParityTest {
                         )
                     )
                 },
+                "metresRunByDay" runs { c -> metresRunView(c.arg("plan"), c.arg("progress"), c.arg("runs")) },
                 "planDayDate" runs { c ->
                     encode(planDayDate(c.arg<TrainingPlan>("plan"), c.arg<PlanWeek>("week"), c.arg<PlanDay>("day")))
                 }

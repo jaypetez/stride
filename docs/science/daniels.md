@@ -1036,7 +1036,8 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   hold both, or lie in the first 14 days, pass 1.3 times the most you ran in
   any 7 of the last 42 days (or 20 km). After a break, when the biggest 7 days
   of the last 14 are under 75% of that most, only the last 14 days count, and
-  the limit is never above what you ran before the break. After the 14 days
+  the limit is never above what you ran before the break. A run done a day
+  early or late counts once, on the day you ran it. After the 14 days
   the limit grows 1.3 times a week, and the weeks themselves are built that
   way: the first at the limit, each later one up to 1.3 times more, until they
   meet the plan built without it. A week that gets clearly lighter becomes a
