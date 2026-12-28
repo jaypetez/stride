@@ -54,7 +54,8 @@ final class RouteMapSurface: MKMapView {
     }
 }
 
-/// A dot on the MapKit map: a filled circle in a ring of the surface colour, the sizes the offline drawing uses. Dynamic colours, so they follow light and dark.
+/// A dot on the MapKit map: a filled circle in a ring of the surface colour, the sizes the offline drawing uses. Dynamic
+/// colours, so they follow light and dark.
 struct RouteMapDot {
     let diameter: CGFloat
     let ring: CGFloat

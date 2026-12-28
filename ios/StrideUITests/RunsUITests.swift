@@ -6,7 +6,7 @@ final class RunsUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(textSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES",
@@ -14,9 +14,12 @@ final class RunsUITests: XCTestCase {
             "-navigation", "<data></data>",
             "-StrideDemo",
             "-StrideNow", "2026-12-10T12:00:00Z",
-            // The route card draws offline: no MapKit tile requests from tests (MAP-021).
+            // The route draws offline: no MapKit tile requests from tests (MAP-021).
             "-StrideNoMapTiles",
         ]
+        if let textSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
+        }
         app.launch()
         return app
     }
@@ -84,17 +87,80 @@ final class RunsUITests: XCTestCase {
         try AuditRules.audit(app)
     }
 
+    /// Opens the newest run and waits for its page.
     @MainActor
-    func testRunDetailPassesTheAccessibilityAudit() throws {
-        let app = launch()
+    private func openNewestRun(in app: XCUIApplication) {
         _ = openRuns(in: app)
         firstRun(in: app).tap()
         XCTAssertTrue(app.descendants(matching: .any)["screen.run"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
-        try AuditRules.audit(app)
+        settle()
     }
 
-    /// MAP-022: the route card opens the full-screen map (a cover on iPhone, beside the stats on iPad), which passes
+    @MainActor
+    private func settle() {
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 2)
+    }
+
+    /// Swipes up from the page's own middle, as the iPad's list is in the middle of the screen.
+    @MainActor
+    private func scroll(to id: String, in app: XCUIApplication) {
+        let target = app.descendants(matching: .any)[id].firstMatch
+        let page = app.descendants(matching: .any)["screen.run"].firstMatch
+        var swipes = 0
+        while !target.isHittable, swipes < 12 {
+            page.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(target.isHittable, "no \(id) on the page")
+        settle()
+    }
+
+    /// The top of the page, the charts, and the end of it. On the iPad the page stands beside the list, where the
+    /// audit's Dynamic Type check is not to be trusted: the test after this one measures the texts instead (#1207).
+    @MainActor
+    func testRunDetailPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        openNewestRun(in: app)
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        for id in [nil, "run.traces", "run.askCoach"] {
+            if let id { scroll(to: id, in: app) }
+            if isPad {
+                try AuditRules.audit(app, for: TextGrowth.otherChecks)
+            } else {
+                try AuditRules.audit(app)
+            }
+        }
+    }
+
+    @MainActor
+    func testRunDetailTextsGrow() throws {
+        let app = launch(textSize: "UICTContentSizeCategoryL")
+        openNewestRun(in: app)
+        var standard = try TextGrowth.areas(around: "run.askCoach", in: app)
+        // A round button with a symbol only.
+        standard["Full-screen map"] = nil
+        let larger = launch(textSize: "UICTContentSizeCategoryXXXL")
+        openNewestRun(in: larger)
+        try TextGrowth.check(
+            ["How the run went", "Splits", "Ask the coach about this run"], from: standard,
+            to: try TextGrowth.areas(around: "run.askCoach", in: larger))
+    }
+
+    /// The watch's laps wait behind a button that says what it does next.
+    @MainActor
+    func testTheLapsOpenAndClose() {
+        let app = launch()
+        openNewestRun(in: app)
+        scroll(to: "run.splits.table", in: app)
+        let laps = app.buttons["run.splits.table"].firstMatch
+        XCTAssertGreaterThanOrEqual(laps.frame.height, 44)
+        XCTAssertEqual(laps.label, "Show laps from the watch")
+        laps.tap()
+        XCTAssertTrue(app.buttons["Hide laps"].firstMatch.waitForExistence(timeout: Self.timeout))
+    }
+
+    /// MAP-022: the route opens the full-screen map (a cover on iPhone, beside the page on iPad), which passes
     /// the audit drawn offline, and closes again.
     @MainActor
     func testFullScreenMapOpensAndPassesTheAccessibilityAudit() throws {
@@ -102,21 +168,14 @@ final class RunsUITests: XCTestCase {
         _ = openRuns(in: app)
         let routed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'runs.row.'"))
         var opened = false
-        // The newest runs are the demo's routed outdoor runs; try the first few until one has a route card.
+        // The newest runs are the demo's routed outdoor runs; try the first few until one has a route.
         for index in 0..<3 where !opened {
             let row = routed.element(boundBy: index)
             guard row.waitForExistence(timeout: Self.timeout) else { break }
             row.tap()
             let open = app.buttons["run.openMap"]
-            var swipes = 0
-            while !open.isHittable && swipes < 4 && open.exists {
-                app.swipeUp()
-                swipes += 1
-            }
             if open.waitForExistence(timeout: 5) {
-                if !open.isHittable {
-                    app.swipeUp()
-                }
+                XCTAssertGreaterThanOrEqual(open.frame.height, 44)
                 open.tap()
                 opened = true
             } else {
