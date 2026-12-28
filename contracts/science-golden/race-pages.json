@@ -10349,6 +10349,74 @@
       }
     },
     {
+      "name": "a tap put right to the planned start",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "22:00",
+        "at": 1801435200,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "22:00",
+        "splitsReady": false,
+        "startedAt": "2027-01-31T22:00:00Z"
+      }
+    },
+    {
+      "name": "a tap put right to the planned start after midnight",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "22:00",
+        "at": 1801441800,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "22:00",
+        "splitsReady": false,
+        "startedAt": "2027-01-31T22:00:00Z"
+      }
+    },
+    {
+      "name": "a tap before the planned start, by mistake",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "22:00",
+        "at": 1801432500,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "22:00",
+        "splitsReady": false
+      }
+    },
+    {
       "name": "a tap put right in Auckland after midnight",
       "fn": "startingAt",
       "input": {
