@@ -470,14 +470,6 @@ class CheckInHoldTest {
         assertEquals(IllnessKind.CARDIAC, adaptation.hold.first().hold?.symptom)
     }
 
-    /** [disk], while it is not [full]. */
-    private class FullDisk(private val disk: DataStore<Preferences>) : DataStore<Preferences> by disk {
-        var full = false
-
-        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
-            if (full) throw IOException("full") else disk.updateData(transform)
-    }
-
     /** The one answer that ends a stop counts only once it is saved, whether the stop itself was saved or not. */
     @Test
     fun aNoThatCannotBeSavedEndsNothing() {
@@ -513,6 +505,30 @@ class CheckInHoldTest {
                 job.cancelAndJoin()
             }
         }
+    }
+
+    /** What ends a hold counts only once it is saved; what adds one counts at once, also over an answer that was not saved. */
+    @Test
+    fun anAnswerThatCannotBeSavedEasesNothing() = test { app ->
+        app.stop()
+        val job = Job()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val disk = FullDisk(checkInDataStore(CoroutineScope(dispatcher + job)) { file })
+        val adaptation =
+            with(app) { PlanAdaptation(env.plans, env.progress, env.holder, clock, env.recomputer, dispatcher, SavedCheckInStore(disk)) }
+        adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+        disk.full = true
+        assertFailsWith<IOException> { adaptation.checkIn(CheckInSymptom.NONE) }
+        assertEquals(IllnessKind.ABOVE_NECK, adaptation.illnessToday(), "feeling fine was not saved")
+        assertFailsWith<IOException> { adaptation.checkIn(CheckInSymptom.CARDIAC) }
+        assertTrue(adaptation.holdToday().stopped, "a stop holds without the file")
+        assertFailsWith<IOException> { adaptation.takeBackCheckIn() }
+        assertFailsWith<IOException> { adaptation.confirmClearedByClinician() }
+        assertTrue(adaptation.holdToday().stopped, "nothing that ends it was saved")
+        disk.full = false
+        assertTrue(adaptation.confirmClearedByClinician())
+        assertEquals(IllnessKind.NONE, adaptation.illnessToday())
+        job.cancelAndJoin()
     }
 
     @Test

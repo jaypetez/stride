@@ -277,9 +277,9 @@ private fun StopHero(messages: List<String>, actions: TodayHeroActions, modifier
                 // Also says which answer to give again.
                 Text(text = stringResource(CoreUiR.string.checkin_hold_unreadable), style = MaterialTheme.typography.bodyLarge)
             } else {
-                if (!actions.painUnreadable) {
-                    Text(text = stringResource(CoreUiR.string.checkin_emergency), style = MaterialTheme.typography.titleMedium)
-                }
+                // The answer that is lost may have been a warning sign.
+                val call = if (actions.painUnreadable) CoreUiR.string.checkin_unreadable_emergency else CoreUiR.string.checkin_emergency
+                Text(text = stringResource(call), style = MaterialTheme.typography.titleMedium)
                 messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
             }
         }

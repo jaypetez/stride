@@ -21,6 +21,7 @@ import org.stride.core.shared.today.AskedSign
 import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.IllnessAnswers
 import org.stride.core.shared.today.SickDays
+import org.stride.core.shared.today.easedBy
 import org.stride.core.shared.today.over as sharedOver
 import org.stride.core.shared.today.planInHold as sharedPlanInHold
 import org.stride.core.shared.today.withIllnessLeft
@@ -91,8 +92,11 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         stateOf(store.kept(demo).first(), store.sickDays(demo).first(), demo)
     }
 
-    private suspend fun write(next: IllnessAnswers, demo: Boolean, cleared: Boolean = false) =
-        store.write(next.kept(), demo, cleared, next.sick)
+    /** Keeps [next]. What ends or eases the hold in force counts only once it is saved; anything else holds at once. */
+    private suspend fun write(next: IllnessAnswers, demo: Boolean, cleared: Boolean = false) {
+        val eases = kept(demo).easedBy(next, clock.today().toString())
+        store.write(next.kept(), demo, cleared, next.sick, onlyIfSaved = eases)
+    }
 
     /** Keeps [symptom] as the rule allows: a milder answer changes nothing while a cardiac or a fever hold is on. */
     suspend fun answer(symptom: IllnessKind) {
