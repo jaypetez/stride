@@ -12,6 +12,7 @@ import { formatRaceTime, type GoalAssessment } from '../science/predictions';
 import { formatPace } from '../science/util';
 import { DANIELS_PHASE_NAME } from './daniels-plan';
 import { planUnits, type SlotOffer } from './daniels-proposal';
+import { type DoneRuns, planAsShown } from './plan-shown';
 import { type CapStatus, type WeekIntensityVsCaps, weekIntensityVsCaps } from './plan-visuals';
 import { QUALITY_TYPES } from './planner';
 import { planDayDate } from './replan';
@@ -178,7 +179,13 @@ export interface PlanWeekFacts {
 }
 
 /** Project one stored plan week to {@link PlanWeekFacts}. Every number is the plan's own or core's. */
-export function planWeekFacts(plan: TrainingPlan, week: PlanWeek): PlanWeekFacts {
+export function planWeekFacts(
+  plan: TrainingPlan,
+  stored: PlanWeek,
+  progress?: DoneRuns | null,
+): PlanWeekFacts {
+  const week =
+    planAsShown(plan, progress).weeks.find((w) => w.weekNumber === stored.weekNumber) ?? stored;
   const units = planUnits(plan);
   const daniels = plan.methodology === 'daniels';
   return {
@@ -236,6 +243,7 @@ export function formatDanielsPlanFacts(
   const vdot = planVdot(plan);
   if (vdot !== null) lines.push(`Training paces at VDOT ${vdot}: ${formatDanielsPaces(vdot)}.`);
   if (opts.goalAssessment) lines.push(formatGoalAssessment(opts.goalAssessment));
-  for (const week of plan.weeks) lines.push(...formatDanielsWeek(week, plan, opts.offers));
+  for (const week of planAsShown(plan).weeks)
+    lines.push(...formatDanielsWeek(week, plan, opts.offers));
   return lines.join('\n');
 }

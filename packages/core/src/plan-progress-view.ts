@@ -18,6 +18,7 @@ import {
   summarizeProgress,
 } from './coach/matching';
 import { buildPlanSkeleton } from './coach/planner';
+import { planAsShown } from './coach/plan-shown';
 import { planDayDate } from './coach/replan';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { loadKeptCheckIn, planAsHeld } from './kept-check-in';
@@ -63,17 +64,18 @@ export function planProgressView(
   asOf: string,
   held: TrainingPlan = plan,
 ): PlanProgressView {
+  const shown = planAsShown(held, progress);
   const now = new Map(
-    held.weeks.flatMap((w) =>
+    shown.weeks.flatMap((w) =>
       w.days.flatMap((d) =>
-        d.sessions.map((s, i) => [sessionKey(planDayDate(held, w, d), i), s] as const),
+        d.sessions.map((s, i) => [sessionKey(planDayDate(shown, w, d), i), s] as const),
       ),
     ),
   );
   const byKey = new Map(
     (progress.planId === plan.id ? progress.entries : []).map((e) => [e.key, e]),
   );
-  const sessions = planSessions(plan).map((s): PlanProgressSession => {
+  const sessions = planSessions(planAsShown(plan, progress)).map((s): PlanProgressSession => {
     const e = byKey.get(s.key);
     const session = e ? s.session : (now.get(s.key) ?? s.session);
     const row: PlanProgressSession = {
