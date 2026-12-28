@@ -1,7 +1,7 @@
 import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonSlurper
-import org.gradle.process.CommandLineArgumentProvider
 import java.time.Duration
+import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     alias(libs.plugins.stride.android.application.compose)
