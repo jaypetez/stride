@@ -59,7 +59,8 @@ public struct AfterRacePage: Codable, Sendable, Equatable {
     }
 
     public struct NextGoal: Codable, Sendable, Equatable {
-        /// YYYY-MM-DD, the first day hard training can start again; nil when it can.
+        /// YYYY-MM-DD, the first day hard training can start again: no goal is to be picked before it. Nil when one can
+        /// be.
         public let hardFrom: String?
     }
 
@@ -77,7 +78,7 @@ public struct AfterRacePage: Codable, Sendable, Equatable {
     public let recoveryCard: RacePage.RecoveryCard
     /// Only for ``RacePage/RecoveryCard/block``.
     public let block: Block?
-    /// Nil while the next goal is not offered.
+    /// What is next; nil while there is nothing to say of it.
     public let nextGoal: NextGoal?
 }
 

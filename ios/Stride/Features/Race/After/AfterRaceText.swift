@@ -2,7 +2,8 @@ import Foundation
 import StrideEngine
 
 /// The words of the days after the race (IOS-144), from the `AfterRace` String Catalog: the copy of Android's
-/// `feature/race` strings. Every number in them is engine text or a count.
+/// `feature/race` strings, but for `nextWait`: the iPhone offers no goal before the gentle days are over. Every number
+/// in them is engine text or a count.
 enum AfterRaceText {
     private static func text(_ value: String.LocalizationValue) -> String {
         String(localized: value, table: "AfterRace")
@@ -85,7 +86,7 @@ enum AfterRaceText {
     static var next: String { text("What is next?") }
     static var nextReady: String { text("Pick your next goal when it feels right.") }
     static func nextWait(_ day: String) -> String {
-        text("You can choose a goal now. Hard training can start again from \(day).")
+        text("You can pick your next goal from \(day). Until then, take it easy.")
     }
     static var nextAction: String { text("Choose my next goal") }
 }

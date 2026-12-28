@@ -136,7 +136,18 @@ struct AfterRaceTests {
             #expect(content.after?.nextGoal?.hardFrom != nil, "day \(day)")
         }
         let after = try #require(try Self.read(fixture, days: days + 1).content.after)
-        #expect(after.block?.done == true && after.block?.today == nil && after.nextGoal?.hardFrom == nil)
+        #expect(after.block?.done == true && after.block?.today == nil)
+        let next = try #require(after.nextGoal, "the next goal can be picked once the days are over")
+        #expect(next.hardFrom == nil)
+    }
+
+    @Test("While the gentle days are still to come nothing is said of a next goal")
+    func notYet() throws {
+        for name in ["a race finished today", "a race finished today, with a fever"] {
+            #expect(try RaceFixture.after(name).nextGoal == nil, "\(name)")
+        }
+        let words = AfterRaceText.nextWait("Mon 15 Mar")
+        #expect(words == "You can pick your next goal from Mon 15 Mar. Until then, take it easy.")
     }
 
     @Test("Illness and pain only make the return slower", arguments: [CheckInSymptom.aboveNeck, .systemic])
@@ -153,7 +164,9 @@ struct AfterRaceTests {
             for shown in try #require(ill.block).days {
                 if let most = free[shown.date] { #expect(shown.maxMinutes ?? 0 <= most, "\(shown.date) on day \(day)") }
             }
-            #expect(try #require(ill.nextGoal?.hardFrom) >= try #require(well.nextGoal?.hardFrom))
+            let before = try #require(well.nextGoal?.hardFrom)
+            let now = try #require(ill.nextGoal?.hardFrom)
+            #expect(now >= before, "day \(day)")
         }
     }
 

@@ -126,6 +126,29 @@ class AfterRaceGoldenTest {
         }
     }
 
+    /** No goal is offered before the gentle days are over: only the day from which it makes sense, never one that has passed. */
+    @Test
+    fun theNextGoalWaitsForTheGentleDays() {
+        for (n in 1..BLOCK_DAYS) {
+            val next = assertNotNull(page(after(n))?.nextGoal, "day $n")
+            assertTrue(next.hardFrom.orEmpty() > pages.around(n), "day $n")
+        }
+        assertEquals(NextGoalOffer(null), page("the day after the block").nextGoal)
+        assertEquals(NextGoalOffer(null), page("a race that was not started").nextGoal)
+        for ((name, c) in cases) {
+            val p = assertNotNull(page(c), name)
+            if (p.recoveryCard == RecoveryCard.TOMORROW || p.recoveryCard == RecoveryCard.REST) assertNull(p.nextGoal, name)
+            if (p.block?.done == false) assertNotNull(p.nextGoal?.hardFrom, name)
+        }
+        for (severity in PainSeverity.entries) {
+            for (n in BLOCK_DAYS..BLOCK_DAYS + 3) {
+                val p = assertNotNull(page(after(n, sore(severity, BLOCK_DAYS))))
+                val from = p.nextGoal?.hardFrom ?: continue
+                assertTrue(from > pages.around(n), "$severity on day $n")
+            }
+        }
+    }
+
     /** The day never offers more than Today does, and Today offers nothing hard while the block lasts. */
     @Test
     fun theDayIsTodays() {

@@ -444,13 +444,13 @@
         }
       }
     },
-    "You can choose a goal now. Hard training can start again from %@.": {
+    "You can pick your next goal from %@. Until then, take it easy.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can choose a goal now. Hard training can start again from %@."
+            "value": "You can pick your next goal from %@. Until then, take it easy."
           }
         }
       }

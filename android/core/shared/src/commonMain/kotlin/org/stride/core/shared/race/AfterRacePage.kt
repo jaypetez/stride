@@ -26,7 +26,7 @@ data class AfterRacePage(
     val recoveryCard: RecoveryCard,
     /** Only for [RecoveryCard.BLOCK]. */
     val block: AfterRaceBlock?,
-    /** The next goal can be picked; null while it is not offered. */
+    /** What is next; null while there is nothing to say of it. */
     val nextGoal: NextGoalOffer?
 ) {
     companion object {
@@ -43,8 +43,7 @@ data class AfterRacePage(
                 correction = OutcomeCorrection.of(passed).takeUnless { stopped },
                 recoveryCard = if (stopped) RecoveryCard.PAUSED else passed.recoveryCard,
                 block = passed.recovery?.let(AfterRaceBlock::of).takeUnless { stopped },
-                nextGoal = NextGoalOffer(passed.recovery?.takeUnless { it.offerNextGoal }?.nextPlanFrom)
-                    .takeIf { passed.nextGoal && !stopped }
+                nextGoal = if (passed.nextGoal && !stopped) NextGoalOffer.of(passed) else null
             )
         }
     }
@@ -70,11 +69,28 @@ enum class OutcomeCorrection {
     }
 }
 
+/** The next goal: to be picked now, or the day from which it makes sense. */
 @Serializable
 data class NextGoalOffer(
-    /** YYYY-MM-DD, the first day hard training can start again; null when it can. */
+    /** YYYY-MM-DD, the first day hard training can start again: no goal is to be picked before it. Null when one can be. */
     val hardFrom: String?
-)
+) {
+    companion object {
+        /** A plan made while the gentle days last would drop them, so no goal is offered before they are over. */
+        fun of(passed: RacePassedPage): NextGoalOffer? {
+            val recovery = passed.recovery
+            return when {
+                // The gentle days are still to come, and what is logged today may move them.
+                passed.recoveryCard == RecoveryCard.TOMORROW || passed.recoveryCard == RecoveryCard.REST -> null
+                recovery == null -> NextGoalOffer(null)
+                recovery.block.status == RecoveryStatus.ACTIVE -> NextGoalOffer(recovery.nextPlanFrom)
+                recovery.offerNextGoal -> NextGoalOffer(null)
+                // The days are over, but what was logged today asks for rest first.
+                else -> null
+            }
+        }
+    }
+}
 
 /** The gentle days, with today as Today has it and the days ahead as the check-ins leave them. */
 @Serializable

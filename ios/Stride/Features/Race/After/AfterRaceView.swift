@@ -53,9 +53,14 @@ struct AfterRaceView: View {
         recovery
         if let next = page.nextGoal {
             FloodlitCard(title: AfterRaceText.next) {
-                CheckInLine(next.hardFrom.map { AfterRaceText.nextWait(PlanDates.day($0)) } ?? AfterRaceText.nextReady)
-                StrideButton(AfterRaceText.nextAction, kind: .tonal, action: actions.onOpenPlan)
-                    .accessibilityIdentifier(RaceID.nextGoal)
+                // A plan made in the gentle days would drop them (#1329): until they are over, only the date.
+                if let from = next.hardFrom {
+                    CheckInLine(AfterRaceText.nextWait(PlanDates.day(from)))
+                } else {
+                    CheckInLine(AfterRaceText.nextReady)
+                    StrideButton(AfterRaceText.nextAction, kind: .tonal, action: actions.onOpenPlan)
+                        .accessibilityIdentifier(RaceID.nextGoal)
+                }
             }
         }
         // A wrong tap, or a run that was not the race, can always be put right.
