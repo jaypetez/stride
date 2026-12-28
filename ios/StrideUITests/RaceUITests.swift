@@ -1,8 +1,8 @@
 import XCTest
 
-/// The race page (IOS-141) on the simulator the scheme runs on, in demo mode on a pinned day, with a new half-marathon plan:
-/// it opens from the plan, from You and from its link, a stop leaves only the stop, and it passes the accessibility audit on
-/// the iPhone and the iPad.
+/// The race page (IOS-141) on the simulator the scheme runs on, in demo mode on a pinned day, with a new half-marathon
+/// plan: it opens from the plan, from You and from its link, a stop leaves only the stop, and it passes the
+/// accessibility audit on the iPhone and the iPad.
 final class RaceUITests: XCTestCase {
     private static let timeout: TimeInterval = 90
 
@@ -83,7 +83,7 @@ final class RaceUITests: XCTestCase {
             races.tap()
             XCTAssertTrue(element("screen.races", in: app).waitForExistence(timeout: Self.timeout))
         }
-        app.openDestination("You", id: "settings", timeout: Self.timeout)
+        app.openDestination("You", id: "you", timeout: Self.timeout)
         let fromYou = element("you.goal.open", in: app)
         XCTAssertTrue(fromYou.waitForExistence(timeout: Self.timeout))
         fromYou.tap()

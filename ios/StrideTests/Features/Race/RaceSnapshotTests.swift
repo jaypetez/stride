@@ -6,8 +6,8 @@ import UIKit
 
 @testable import Stride
 
-/// The race page in every state it has (IOS-141): light, dark and at the largest accessibility text size, on an iPhone and
-/// on a full-screen iPad. Baselines live in `__Snapshots__/` and are recorded on CI only (the `iOS` workflow's
+/// The race page in every state it has (IOS-141): light, dark and at the largest accessibility text size, on an iPhone
+/// and on a full-screen iPad. Baselines live in `__Snapshots__/` and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input).
 @MainActor
 @Suite("Race snapshots", .serialized)
