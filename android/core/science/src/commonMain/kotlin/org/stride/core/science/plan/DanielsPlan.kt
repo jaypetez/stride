@@ -156,7 +156,10 @@ data class DanielsPlanParams(
     val extraLongRunsDone: ExtraLongRunsDone? = null
 )
 
-/** Longer long runs (#1219) already done in a plan whose rest is rebuilt. Mirrors daniels-plan.ts#ExtraLongRunsDone. */
+/**
+ * Longer long runs (#1219) already done, or still ahead in a week that stays, in a plan whose rest is rebuilt.
+ * Mirrors daniels-plan.ts#ExtraLongRunsDone.
+ */
 @Serializable
 data class ExtraLongRunsDone(
     /** What the normal limits would have given on those days: the other runs are measured by it. */
@@ -1304,7 +1307,7 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
         val heldBack = (params.weekMaxKm?.getOrNull(i) ?: Double.POSITIVE_INFINITY) < fullKm
         val longDay = fills[i].find { it.kind == FillKind.L }?.day ?: 7
         val tooSoon = DateKeys.addDays(startDate, i * 7 + longDay - 1) <= params.extraLongRunsNotUntil.orEmpty()
-        // Not beside a longer long run already done, when the race moved: its week and the easier one after it get no other.
+        // Not beside a longer long run that is done or stays, when the race moved: its week and the easier one after it get no other.
         val beside = easierWeek != null && i <= easierWeek.index
         val noLonger = heldBack || tooSoon || beside
         val ctx = WeekContext(

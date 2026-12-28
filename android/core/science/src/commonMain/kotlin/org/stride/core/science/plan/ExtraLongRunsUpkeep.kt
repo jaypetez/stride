@@ -305,23 +305,30 @@ fun adaptForPausedLongRuns(plan: TrainingPlan, progress: PlanProgress?, opts: Di
 
 /**
  * The longer long runs of [weeks] the runner has done, for the builder that rebuilds the weeks from index [from]: their size
- * within the normal limits, and the easier week after the last of them. Mirrors replan.ts#extraLongRunsDone.
+ * within the normal limits, and the easier week after the last of them. That week also follows one that was no big share of its
+ * week, or that is still ahead in a week that stays. Mirrors replan.ts#extraLongRunsDone.
  */
 internal fun extraLongRunsDone(
     plan: TrainingPlan,
     weeks: List<PlanWeek>,
     from: Int,
-    realRuns: List<RecentRun>
+    realRuns: List<RecentRun>,
+    asOf: String
 ): ExtraLongRunsDone? {
-    val done = weeks.withIndex().filter { (_, week) -> isExtraLongRunWeek(plan, week) }.mapNotNull { (i, week) ->
-        val long = week.days.firstOrNull { d -> d.sessions.any { it.type == WorkoutType.LONG } } ?: return@mapNotNull null
+    val normalM = mutableListOf<RecentRun>()
+    var easierWeek: EasierWeek? = null
+    val marked = weeks.withIndex().filter { (_, week) -> isExtraLongRunWeek(plan, week) }
+    for ((i, week) in marked) {
+        val long = week.days.firstOrNull { d -> d.sessions.any { it.type == WorkoutType.LONG } } ?: continue
         val planned = metresOf(week.days)
         val normal = longRunLimits(planned).maxM
         val date = planDayDate(plan, week, long)
         val ranM = realRuns.filter { it.date == date }.maxOfOrNull { it.distanceM } ?: 0.0
-        val easier = EasierWeek(i + 1 - from, toFixed(planned / METERS_PER_KM * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION, 1))
-        if (ranM > normal) RecentRun(date, jsRound(normal)) to easier else null
+        if (ranM > normal) normalM += RecentRun(date, jsRound(normal))
+        val stays = i < from && date >= asOf
+        if (i + 1 >= from && (ranM > 0 || stays)) {
+            easierWeek = EasierWeek(i + 1 - from, toFixed(planned / METERS_PER_KM * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION, 1))
+        }
     }
-    if (done.isEmpty()) return null
-    return ExtraLongRunsDone(done.map { it.first }, done.last().second.takeIf { it.index >= 0 })
+    return ExtraLongRunsDone(normalM, easierWeek).takeIf { normalM.isNotEmpty() || easierWeek != null }
 }

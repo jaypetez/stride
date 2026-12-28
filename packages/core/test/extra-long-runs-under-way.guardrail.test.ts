@@ -440,6 +440,83 @@ describe('longer long runs in a plan under way (#1219)', () => {
     },
   );
 
+  // The first one is no big share of its new week, or it is still ahead in a week that stays.
+  it.each([
+    { km: 105, weeks: 16, shift: 6, days: 6, long: 3, vdot: 58, day: 69, by: 7, first: 66 },
+    { km: 75, weeks: 18, shift: 0, days: 6, long: 7, vdot: 52, day: 103, by: 7, first: 104 },
+  ])('at $km km the race moved on day $day: no longer run beside the one on day $first', (c) => {
+    const start = addDays(START, c.shift);
+    const history = before.map((r) => ({
+      ...r,
+      date: addDays(r.date, c.shift),
+      distanceM: (r.distanceM * c.km) / 75,
+    }));
+    const currentVdot = { vdot: c.vdot, source: 'race' as const };
+    const plan = buildAthletePlan(
+      danielsPlanInputs({ profile, runs: history, asOf: addDays(start, -1), currentVdot }),
+      {
+        goal: {
+          distance: 'marathon',
+          name: 'marathon',
+          date: addDays(start, c.weeks * 7 - 1),
+          preferences: {
+            runDaysPerWeek: c.days,
+            longRunDay: c.long,
+            units: 'km',
+            extraLongRuns: true,
+          },
+        },
+        startDate: start,
+        weeks: c.weeks,
+        asOf: start,
+        planId: 'p',
+      },
+    ).result.plan;
+    const asOf = addDays(start, c.day);
+    const first = addDays(start, c.first);
+    expect(ahead(plan, start).map((r) => r.date)).toContain(first);
+    // Long runs a little short, as they are run.
+    const done = planSessions(plan).filter((s) => s.date < asOf && (s.session.targetDistanceM ?? 0));
+    const metres = (s: (typeof done)[number]) =>
+      (s.session.targetDistanceM ?? 0) * (s.session.type === 'long' ? 0.97 : 0.95);
+    const runs = [
+      ...history,
+      ...done.map((s) => ({ date: s.date, distanceM: metres(s), sportType: 'run' })),
+    ];
+    const entries = done.map((s) => ({
+      key: s.key,
+      date: s.date,
+      index: s.index,
+      source: 'matcher' as const,
+      status: 'completed' as const,
+      activityId: s.key,
+      actualDistanceM: Math.round(metres(s)),
+    }));
+    const progress: PlanProgress = { planId: 'p', updatedAt: asOf, entries, overrides: [] };
+    const date = addDays(plan.goal.date as string, c.by);
+    const opts = { asOf, runs, profile, currentVdot };
+    const moved = editPlan(plan, progress, { kind: 'goal', date }, opts).plan as TrainingPlan;
+    const beside = moved.weeks.flatMap((w) =>
+      w.days.flatMap((d) => {
+        const on = planDayDate(moved, w, d);
+        if (on <= first || daysBetween(first, on) > 8) return [];
+        const limits = longRunLimits(weekM(w));
+        return d.sessions
+          .filter(
+            (s) =>
+              s.type === 'long' &&
+              ((s.targetDistanceM ?? 0) > limits.maxM + CAP_TOLERANCE_M ||
+                (s.targetDurationSec ?? 0) > limits.maxSec),
+          )
+          .map((s) => `${on}: ${s.targetDistanceM} m`);
+      }),
+    );
+    expect(beside).toEqual([]);
+    expect(ahead(moved, asOf).filter((r) => r.date > first && daysBetween(first, r.date) <= 8)).toEqual(
+      [],
+    );
+  });
+
   // Every limit is repaired on the whole plan. A finished week made shorter there took the ramp of the weeks ahead down.
   it.each([
     [34, 2, 844_000],

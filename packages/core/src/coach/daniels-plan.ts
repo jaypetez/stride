@@ -234,7 +234,7 @@ export type DanielsQFamily = 'M' | 'T' | 'I' | 'H' | 'R';
 // Params and result
 // ---------------------------------------------------------------------------
 
-/** Longer long runs (#1219) already done in a plan whose rest is rebuilt. */
+/** Longer long runs (#1219) already done, or still ahead in a week that stays, in a plan whose rest is rebuilt. */
 export interface ExtraLongRunsDone {
   /** What the normal limits would have given on those days: the other runs are measured by it. */
   normalM: readonly RecentRun[];
@@ -1709,7 +1709,7 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
     const heldBack = (params.weekMaxKm?.[i] ?? Number.POSITIVE_INFINITY) < fullKm;
     const longDay = (fills[i] as DayFill[]).find((f) => f.kind === 'L')?.day ?? 7;
     const tooSoon = addDays(startDate, i * 7 + longDay - 1) <= (params.extraLongRunsNotUntil ?? '');
-    // Not beside a longer long run already done, when the race moved: its week and the easier one after it get no other.
+    // Not beside a longer long run that is done or stays, when the race moved: its week and the easier one after it get no other.
     const beside = easierWeek !== undefined && i <= easierWeek.index;
     const extraMax =
       extraLongRuns && !heldBack && !tooSoon && !beside ? extraLongRunMaxM(weeks - i) : undefined;

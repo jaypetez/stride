@@ -104,6 +104,14 @@ class PlanEditGoldenTest {
         planView(replan(s.plan, s.progress, opts).plan)
     }
 
+    private fun longerLongRuns(c: GoldenCase): PlanPreferences {
+        val usual = PlanPreferences(extraLongRuns = true)
+        return usual.copy(
+            runDaysPerWeek = c.arg<Int?>("runDaysPerWeek") ?: usual.runDaysPerWeek,
+            longRunDay = c.arg<Int?>("longRunDay") ?: usual.longRunDay
+        )
+    }
+
     /** Edits and re-plans (a null step) on a plan of another distance. */
     private val replay: (GoldenCase) -> JsonElement = { c ->
         val asOf: String = c.arg("asOf")
@@ -121,7 +129,7 @@ class PlanEditGoldenTest {
                     distance,
                     name = c.arg("distance"),
                     date = DateKeys.addDays(D_START, weeks * 7 - 1),
-                    preferences = if (c.arg<Boolean?>("longer") == true) PlanPreferences(extraLongRuns = true) else null
+                    preferences = if (c.arg<Boolean?>("longer") == true) longerLongRuns(c) else null
                 ),
                 startDate = D_START,
                 weeks = weeks,

@@ -10911,7 +10911,17 @@ function planEditRacesFile(): GoldenFile {
       km = 40,
       held,
       longer,
-    }: { weeks?: number; km?: number; held?: HeldDays[]; longer?: boolean } = {},
+      vdot = 48,
+      ...days
+    }: {
+      weeks?: number;
+      km?: number;
+      held?: HeldDays[];
+      longer?: boolean;
+      vdot?: number;
+      runDaysPerWeek?: number;
+      longRunDay?: number;
+    } = {},
   ) =>
     run(
       cases,
@@ -10920,12 +10930,13 @@ function planEditRacesFile(): GoldenFile {
       {
         distance,
         km,
-        vdot: 48,
+        vdot,
         asOf,
         steps,
         ...(weeks ? { weeks } : {}),
         ...(held ? { held } : {}),
         ...(longer ? { longer } : {}),
+        ...days,
       },
       (i) => {
         const currentVdot = { vdot: i.vdot, source: 'race' as const };
@@ -10942,7 +10953,15 @@ function planEditRacesFile(): GoldenFile {
               distance: i.distance,
               name: i.distance,
               date: D((i.weeks ?? 12) * 7 - 1),
-              ...(i.longer ? { preferences: PlanPreferences.parse({ extraLongRuns: true }) } : {}),
+              ...(i.longer
+                ? {
+                    preferences: PlanPreferences.parse({
+                      extraLongRuns: true,
+                      runDaysPerWeek: i.runDaysPerWeek,
+                      longRunDay: i.longRunDay,
+                    }),
+                  }
+                : {}),
             },
             startDate: D_START,
             weeks: i.weeks ?? 12,

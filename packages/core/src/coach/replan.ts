@@ -659,13 +659,15 @@ export function newPlanOnHeldDays(
 /**
  * The longer long runs (#1219) of `weeks` the runner has done, for the builder
  * that rebuilds the weeks from index `from`: their size within the normal
- * limits, and the easier week after the last of them.
+ * limits, and the easier week after the last of them. That week also follows one
+ * that was no big share of its week, or that is still ahead in a week that stays.
  */
 function extraLongRunsDone(
   plan: TrainingPlan,
   weeks: readonly PlanWeek[],
   from: number,
   realRuns: readonly RecentRun[],
+  asOf: string,
 ): ExtraLongRunsDone | undefined {
   const normalM: RecentRun[] = [];
   let easierWeek: ExtraLongRunsDone['easierWeek'];
@@ -677,14 +679,14 @@ function extraLongRunsDone(
     if (!long) continue;
     const date = planDayDate(plan, week, long);
     const did = Math.max(0, ...realRuns.filter((r) => r.date === date).map((r) => r.distanceM));
-    if (did <= normal) continue;
-    normalM.push({ date, distanceM: Math.round(normal) });
-    if (i + 1 >= from) {
+    if (did > normal) normalM.push({ date, distanceM: Math.round(normal) });
+    const stays = i < from && date >= asOf;
+    if (i + 1 >= from && (did > 0 || stays)) {
       const maxKm = Number(((planned / 1000) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION).toFixed(1));
       easierWeek = { index: i + 1 - from, maxKm };
     }
   }
-  if (normalM.length === 0) return undefined;
+  if (normalM.length === 0 && !easierWeek) return undefined;
   return { normalM, ...(easierWeek ? { easierWeek } : {}) };
 }
 
@@ -1480,7 +1482,7 @@ function attemptReplan(
   });
   const slow = weekMaxKm.some((km) => km < inputs.recentWeeklyKm);
   const notUntil = extraLongRunsNotUntil(plan, progress, opts, asOf);
-  const longDone = extraLongRunsDone(plan, weeks, from, realRuns);
+  const longDone = extraLongRunsDone(plan, weeks, from, realRuns, asOf);
   let extraLongRuns: ExtraLongRuns | undefined;
   const buildFrom = (climb: boolean) => {
     const { result } = buildAthletePlan(inputs, {

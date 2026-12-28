@@ -1020,7 +1020,7 @@ private fun rebuildRemainder(
         extraLongRunsHistory = ExtraLongRunsHistory(realRuns(opts.runs, now.asOf), DateKeys.addDays(now.asOf, -1)),
         extraLongRunsNotUntil = extraLongRunsNotUntil(plan, now.progress, opts, now.asOf),
         extraLongRunsPaused = extraLongRunsPaused(plan, opts, now.asOf).takeIf { it },
-        extraLongRunsDone = extraLongRunsDone(plan, weeks, from, now.realRuns)
+        extraLongRunsDone = extraLongRunsDone(plan, weeks, from, now.realRuns, now.asOf)
     )
     return try {
         // Too little running for the builder: build its smallest weeks, which the join then eases.
