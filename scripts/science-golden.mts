@@ -11007,6 +11007,26 @@ function planEditRacesFile(): GoldenFile {
     const name = `longer long runs at ${km} km, on day ${asOf} the race moved by ${by} days`;
     replay(name, 'marathon', D(asOf), [later(125 + by)], { ...longer, km });
   }
+  // No longer run beside one that is no big share of its new week, or that is still ahead in a week that stays.
+  const wednesdays = { weeks: 16, km: 105, vdot: 58, runDaysPerWeek: 6, longRunDay: 3 };
+  const sundays = { weeks: 18, vdot: 52, longRunDay: 7 };
+  for (const [name, asOf, by, runner] of [
+    ['a small share of its week, the race a week later', 69, 7, wednesdays],
+    ['a small share of its week, the race 3 days earlier', 69, -3, wednesdays],
+    [
+      'still ahead tomorrow, the race a week later',
+      103,
+      7,
+      { ...sundays, km: 75, runDaysPerWeek: 6 },
+    ],
+    ['still ahead today, the race 3 days later', 104, 3, { ...sundays, km: 90, runDaysPerWeek: 5 }],
+  ] as const) {
+    const moved = later(runner.weeks * 7 - 1 + by);
+    replay(`longer long runs: one ${name}`, 'marathon', D(asOf), [moved], {
+      ...runner,
+      longer: true,
+    });
+  }
   replay('re-plan now of a light corrected plan', 'marathon', D(77), [later(82), null]);
   replay('re-plan now in race week keeps the threshold session as it was', '10k', D(78), [null]);
   replay('a new goal time in race week adds nothing', '10k', D(78), [

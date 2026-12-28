@@ -476,7 +476,9 @@ describe('longer long runs in a plan under way (#1219)', () => {
     const first = addDays(start, c.first);
     expect(ahead(plan, start).map((r) => r.date)).toContain(first);
     // Long runs a little short, as they are run.
-    const done = planSessions(plan).filter((s) => s.date < asOf && (s.session.targetDistanceM ?? 0));
+    const done = planSessions(plan).filter(
+      (s) => s.date < asOf && (s.session.targetDistanceM ?? 0),
+    );
     const metres = (s: (typeof done)[number]) =>
       (s.session.targetDistanceM ?? 0) * (s.session.type === 'long' ? 0.97 : 0.95);
     const runs = [
@@ -512,9 +514,9 @@ describe('longer long runs in a plan under way (#1219)', () => {
       }),
     );
     expect(beside).toEqual([]);
-    expect(ahead(moved, asOf).filter((r) => r.date > first && daysBetween(first, r.date) <= 8)).toEqual(
-      [],
-    );
+    expect(
+      ahead(moved, asOf).filter((r) => r.date > first && daysBetween(first, r.date) <= 8),
+    ).toEqual([]);
   });
 
   // Every limit is repaired on the whole plan. A finished week made shorter there took the ramp of the weeks ahead down.
