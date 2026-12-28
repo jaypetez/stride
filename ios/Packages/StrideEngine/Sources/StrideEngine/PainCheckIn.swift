@@ -1,8 +1,8 @@
 internal import StrideEngineKt
 
-// What the pain check-in needs beside `CheckInAnswers.swift` (IOS-121): the question about a warning sign the runner wrote
-// in the note (core:shared's `WarningSigns`, whose words and rules Android uses too), and the advice without a plan. The
-// stop is kept before the question, so closing the app, closing the sheet or no answer leaves it.
+// What the pain check-in needs beside `CheckInAnswers.swift` (IOS-121): the question about a warning sign the runner
+// wrote in the note (core:shared's `WarningSigns`, whose words and rules Android uses too), and the advice without a
+// plan. The stop is kept before the question, so closing the app, closing the sheet or no answer leaves it.
 
 /// The question and its two answers. ``yes`` keeps the stop and is the first and prominent one; only ``no`` ends it.
 public struct SignQuestion: Sendable, Equatable {
@@ -21,16 +21,16 @@ public struct SignQuestion: Sendable, Equatable {
 }
 
 extension StrideEngine {
-    /// The question about the `note` of the pain answer that gave `kept`; nil when there is none to ask, and then a stop
-    /// stays for a clinician's clearance to end.
+    /// The question about the `note` of the pain answer that gave `kept`; nil when there is none to ask, and then a
+    /// stop stays for a clinician's clearance to end.
     public func signQuestion(_ kept: KeptCheckIns, note: String?) -> SignQuestion? {
         guard let note, let k = PainCheckInBridge.shared.question(kept: kept.kotlin, note: note) else { return nil }
         return SignQuestion(question: k.question, yes: k.yes, no: k.no, unanswered: k.unanswered)
     }
 
-    /// What to store once the runner says "no" to that question about `report`, the answer just given: the stop ends and
-    /// the rest of the report holds. The same when no question is open any more. It counts only once it is saved: until
-    /// then the stop and its question stay.
+    /// What to store once the runner says "no" to that question about `report`, the answer just given: the stop ends
+    /// and the rest of the report holds. The same when no question is open any more. It counts only once it is saved:
+    /// until then the stop and its question stay.
     public func signDenied(_ kept: KeptCheckIns, report: PainReport, today: String, plans: [KeptPlan]) throws
         -> CheckInChange
     {

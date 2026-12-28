@@ -144,8 +144,8 @@ struct StoreCoachFactsSource: CoachFactsSource {
             engine: engine, checkIns: checkIns)
     }
 
-    /// The words Today says for a stop, or the request to check in again when an answer cannot be read. The days stopped
-    /// for pain in the saved plan count too; the answers alone decide when the day cannot be read.
+    /// The words Today says for a stop, or the request to check in again when an answer cannot be read. The days
+    /// stopped for pain in the saved plan count too; the answers alone decide when the day cannot be read.
     func safetyStop() -> CoachSafetyStop? {
         guard let checkIns else { return nil }
         let mode = holder.current.mode

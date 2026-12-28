@@ -1,9 +1,10 @@
 import Foundation
 internal import StrideEngineKt
 
-// Pain and illness as they are kept (IOS-114): core:shared's `CheckInAnswers`, whose rules Android's store uses too. The
-// app keeps one text (``KeptCheckIns/stored``) on the phone and never reads, logs or sends it (ADR 0011): the engine
-// writes it, says what it means on a day, and draws the saved plan as it leaves it. No error here says what was in it.
+// Pain and illness as they are kept (IOS-114): core:shared's `CheckInAnswers`, whose rules Android's store uses too.
+// The app keeps one text (``KeptCheckIns/stored``) on the phone and never reads, logs or sends it (ADR 0011): the
+// engine writes it, says what it means on a day, and draws the saved plan as it leaves it. No error here says what was
+// in it.
 
 /// Everything kept of the check-ins. Only the engine changes it, so a take-back or a clearance cannot be done by hand.
 /// Always replace the value you hold with the one a call returns: `==` compares only ``stored``, and an equal value can
@@ -215,20 +216,21 @@ public struct CheckInSummary: Codable, Sendable, Equatable {
     public let painUnreadable: Bool
     /// The kept pain answer; nil without one in force, and while an illness answer stops training.
     public let pain: KeptPain?
-    /// What the pain answer follows; nil as ``pain``, when it has nothing to change, and on a day an illness holds more.
+    /// What the pain answer follows; nil as ``pain``, when it has nothing to change, and on a day an illness holds
+    /// more.
     public let advice: PainAdvice?
     /// What deleting the answers would do; nil with nothing to delete.
     public let deleting: DeletedCheckIns?
-    /// The saved plan or its rows could not be read, so training is stopped whatever was answered. Another check-in does
-    /// not end this: ask for one only when ``unreadable`` or ``painUnreadable`` is set.
+    /// The saved plan or its rows could not be read, so training is stopped whatever was answered. Another check-in
+    /// does not end this: ask for one only when ``unreadable`` or ``painUnreadable`` is set.
     public let planUnreadable: Bool
 }
 
 /// A day under the check-ins.
 public struct CheckInDay: Sendable {
     public let summary: CheckInSummary
-    /// The saved plan as the check-ins leave it, to draw and never to save; nil when it could not be worked out, and then
-    /// nothing of the plan may be shown.
+    /// The saved plan as the check-ins leave it, to draw and never to save; nil when it could not be worked out, and
+    /// then nothing of the plan may be shown.
     public let plan: TrainingPlan?
 }
 

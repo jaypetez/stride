@@ -182,6 +182,15 @@ of the app shares. The screen shows:
   the week with a mark for each day, the last run and last night's readings.
   What is not in yet says so and is never a zero.
 
+The check-in (`Features/CheckIn`, IOS-121) asks about illness, pain and
+energy. `CheckInStore` keeps the first two in one protected file, which only
+the engine writes and reads; energy, soreness and stress are a row of the
+database and are in the export. An answer is kept before anything else is
+worked out. A warning sign in a pain note therefore stops training first, then
+the sheet asks about it, and only a "no" that was saved ends the stop. The note
+itself is never stored. The saved plan is eased for pain only when the runner
+says so, with one undo.
+
 While training is stopped only the stop and its check-in are on the page. A
 saved plan that cannot be read is a stop too, never a suggestion in its place.
 On a wide iPad window the hero and the week sit beside the rest. A button is
@@ -463,10 +472,12 @@ Stride/                the app target
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
     Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
-                       "Re-plan now" and Undo, the neck-check check-in and the hold its kept answer puts
-                       on the plan (#1134); core:shared's PlanAdapt and KeptCheckIn decide
+                       "Re-plan now" and Undo; core:shared's PlanAdapt decides
     Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
                        to a calendar the user picks with EventKit (calendar access asked only then)
+  Features/CheckIn/    the check-in (#1134, IOS-121) of Today and the plan: illness, pain with the question about a
+                       warning sign, energy, and the cards of the kept answers; core:shared's CheckInAnswers,
+                       WarningSigns and PlanEditor decide, CheckIn.xcstrings holds the words
   Features/Methods/    the methods page (IOS-048): docs/science/daniels.md, copied into the bundle by the
                        resources build phase (project.yml), drawn with native Markdown behind every "why?" link
   Features/Connect/    Connect Garmin (IOS-033): paste the key, its lifetime and expiry, rejected/expired/lost

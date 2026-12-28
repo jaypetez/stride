@@ -5,9 +5,9 @@ import Testing
 
 @testable import Stride
 
-/// What a runner enters about how they feel stays on the phone (IOS-113, ADR 0011): nothing that leaves the app says it.
-/// Tired legs can make today's session easier (IOS-121), which the surfaces of today then show without the reason. The
-/// export they make themselves is `ExportRowsTests`.
+/// What a runner enters about how they feel stays on the phone (IOS-113, ADR 0011): nothing that leaves the app says
+/// it. Tired legs can make today's session easier (IOS-121), which the surfaces of today then show without the reason.
+/// The export they make themselves is `ExportRowsTests`.
 @Suite("Entered rows stay on the phone")
 struct EnteredPrivacyTests {
     private static let run: Int64 = 100

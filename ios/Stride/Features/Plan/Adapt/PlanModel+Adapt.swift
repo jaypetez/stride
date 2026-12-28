@@ -85,8 +85,8 @@ extension PlanModel {
         }
     }
 
-    /// Opens or closes the check-in sheet, which starts with what the kept answers mean today. Closing it forgets what was
-    /// typed.
+    /// Opens or closes the check-in sheet, which starts with what the kept answers mean today. Closing it forgets what
+    /// was typed.
     func setCheckInOpen(_ open: Bool, topic: CheckInTopic = .illness) {
         sheet += 1
         painDraft = nil
@@ -179,8 +179,8 @@ extension PlanModel {
             key: WatchSendMemory.key(planId: saved.planId, revision: saved.revision, today: snapshot.today))
     }
 
-    /// What the kept answers mean today with the saved plan, or from the answers alone when the day cannot be read. An open
-    /// sheet shows it, with today's answers about energy.
+    /// What the kept answers mean today with the saved plan, or from the answers alone when the day cannot be read. An
+    /// open sheet shows it, with today's answers about energy.
     private func readKept() async -> CheckInSummary? {
         keptReads += 1
         let ours = keptReads

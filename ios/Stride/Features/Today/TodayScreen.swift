@@ -120,8 +120,8 @@ extension SyncController {
 }
 
 /// Today (Android `TodayScreen`): one hero with the day's single answer, then what the body says, the ways to say that
-/// something is off, the week, the last run and last night's readings. While training is stopped only the stop is shown.
-/// It lays out the engine's text and does no maths (ADR 0012).
+/// something is off, the week, the last run and last night's readings. While training is stopped only the stop is
+/// shown. It lays out the engine's text and does no maths (ADR 0012).
 struct TodayScreen: View {
     let state: TodayState
     var sync: SyncProgress = .idle
@@ -146,8 +146,8 @@ struct TodayScreen: View {
                 maxWidth: isWide ? WideLayout.maxContentWidth : 720
             ) {
                 TodayContent(
-                    state: state, sync: sync, problem: problem, feelFailed: feelFailed, actions: actions, isWide: isWide,
-                    onAdjust: { isAdjusting = true }
+                    state: state, sync: sync, problem: problem, feelFailed: feelFailed, actions: actions,
+                    isWide: isWide, onAdjust: { isAdjusting = true }
                 )
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(TodayID.screen)

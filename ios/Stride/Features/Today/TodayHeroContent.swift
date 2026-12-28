@@ -60,8 +60,8 @@ struct TodayHeroContent: Equatable {
         }
     }
 
-    /// The safety stop: why, and nothing to run. A clinician's clearance and a wrong tap are on the check-in's own card; a
-    /// stop for pain, which may come from the saved plan alone, is answered again from here.
+    /// The safety stop: why, and nothing to run. A clinician's clearance and a wrong tap are on the check-in's own
+    /// card; a stop for pain, which may come from the saved plan alone, is answered again from here.
     private static func stopped(_ page: TodayPage) -> TodayHeroContent {
         let checkIn = page.report.checkIn
         var hero = TodayHeroContent(title: PlanAdaptText.checkInStopTitle)

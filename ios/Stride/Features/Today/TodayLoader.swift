@@ -39,8 +39,8 @@ struct TodayPage: Equatable, Sendable {
 /// ``load()`` is the app's own screen. ``widget()`` and ``morningReport()`` leave the app, so they return only what the
 /// engine lets out: "rest" or "easy", never why (ADR 0011).
 ///
-/// The plan screen, the calendar file, the watch and the coach read the same day (``day()``), so none of them can offer a
-/// session another one rests.
+/// The plan screen, the calendar file, the watch and the coach read the same day (``day()``), so none of them can offer
+/// a session another one rests.
 struct TodayLoader: Sendable {
     let store: StrideStore
     let preferences: SyncPreferences
@@ -86,9 +86,9 @@ struct TodayLoader: Sendable {
     /// The database cannot be opened.
     struct NoDatabase: Error {}
 
-    /// The widget's snapshot while the database cannot be read, never with a session. The kept check-in is a file of its
-    /// own: a stop, or an answer that cannot be read, gives the engine's stop, without a reason. Without one the runner
-    /// is only told to open Stride, so that a stop always means one.
+    /// The widget's snapshot while the database cannot be read, never with a session. The kept check-in is a file of
+    /// its own: a stop, or an answer that cannot be read, gives the engine's stop, without a reason. Without one the
+    /// runner is only told to open Stride, so that a stop always means one.
     static func unreadWidget(
         _ checkIns: CheckInStore, mode: StoreMode, clock: StrideClock, engine: StrideEngine = .shared
     ) throws -> TodayWidget {

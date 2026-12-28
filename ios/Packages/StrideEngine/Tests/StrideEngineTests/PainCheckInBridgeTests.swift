@@ -2,8 +2,8 @@ import Foundation
 import StrideEngine
 import Testing
 
-/// The question about a warning sign in a pain note (IOS-121): warning-sign-question.json, which core:shared writes from the
-/// rule Android asks by, through the facade.
+/// The question about a warning sign in a pain note (IOS-121): warning-sign-question.json, which core:shared writes
+/// from the rule Android asks by, through the facade.
 @Suite struct PainCheckInBridgeTests {
     private let engine = StrideEngine.shared
     private let root: [String: Any]

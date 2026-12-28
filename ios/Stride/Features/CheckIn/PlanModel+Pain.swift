@@ -1,11 +1,12 @@
 import Foundation
 import StrideEngine
 
-/// The pain check-in and the self-report (IOS-121; Android `TodayViewModel`). An answer is kept first, so a stop holds even
-/// when nothing else can be worked out; the saved plan changes only when the runner says so. What was answered is never
-/// logged.
+/// The pain check-in and the self-report (IOS-121; Android `TodayViewModel`). An answer is kept first, so a stop holds
+/// even when nothing else can be worked out; the saved plan changes only when the runner says so. What was answered is
+/// never logged.
 extension PlanModel {
-    /// "What should I do?": keeps the answer, then shows the advice, or first the question about a warning sign in the note.
+    /// "What should I do?": keeps the answer, then shows the advice, or first the question about a warning sign in the
+    /// note.
     func runPain() async {
         let since = PainCheckInLoader.since(checkIn.form.duration, clock: context.clock)
         guard !checkIn.pain.running, let report = checkIn.form.report(since: since) else { return }
@@ -79,8 +80,8 @@ extension PlanModel {
         checkIn.pain = PainCheckInState()
     }
 
-    /// "Change my plan": saves the eased plan the advice showed. When the plan has changed meanwhile nothing is saved, and
-    /// the advice for the plan as it is now is there to confirm.
+    /// "Change my plan": saves the eased plan the advice showed. When the plan has changed meanwhile nothing is saved,
+    /// and the advice for the plan as it is now is there to confirm.
     func applyPain() async {
         guard let draft = painDraft, !checkIn.pain.applying else { return }
         let sheet = sheet

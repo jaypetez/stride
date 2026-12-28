@@ -98,8 +98,8 @@ private struct CheckInAgainCard: View {
     }
 }
 
-/// What the illness check-in pauses, why, since when and how it ends (#1134, #1135; Android `CheckInHoldCard`), on Today,
-/// the plan and the check-in sheet. Words carry every fact.
+/// What the illness check-in pauses, why, since when and how it ends (#1134, #1135; Android `CheckInHoldCard`), on
+/// Today, the plan and the check-in sheet. Words carry every fact.
 struct CheckInHoldCard: View {
     let checkIn: CheckInSummary
     var canTakeBack = false
@@ -217,8 +217,8 @@ struct PainHoldCard: View {
     }
 }
 
-/// "Delete my saved answers", there for as long as any is kept, also when it no longer holds anything back. It says first
-/// what comes back.
+/// "Delete my saved answers", there for as long as any is kept, also when it no longer holds anything back. It says
+/// first what comes back.
 struct DeleteAnswersButton: View {
     let deleting: DeletedCheckIns
     var planUnreadable = false

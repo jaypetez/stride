@@ -46,8 +46,9 @@ extension CheckInSheetActions {
     }
 }
 
-/// "How do you feel today?" (IOS-121; Android `CheckInContent`): illness, pain and energy. A question about a warning sign
-/// stands alone until it is answered, and while training is stopped for good only the reason, the hold and Close are left.
+/// "How do you feel today?" (IOS-121; Android `CheckInContent`): illness, pain and energy. A question about a warning
+/// sign stands alone until it is answered, and while training is stopped for good only the reason, the hold and Close
+/// are left.
 struct CheckInSheet: View {
     let state: PlanCheckInState
     var actions = CheckInSheetActions()
@@ -82,8 +83,8 @@ struct CheckInSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    /// A milder answer changes nothing now. An answer that cannot be read is asked for again, and a stop for pain ends with
-    /// a new answer.
+    /// A milder answer changes nothing now. An answer that cannot be read is asked for again, and a stop for pain ends
+    /// with a new answer.
     private var isStopped: Bool {
         if state.kept?.needsClearance == true { return true }
         // An answer that could not be kept is not in `kept`, yet its advice is a stop.
@@ -185,8 +186,8 @@ private struct CheckInStopCard: View {
     }
 }
 
-/// The question about a warning sign in the note (core:shared's `WarningSigns`). Training is stopped already: "yes", closing
-/// the sheet and closing the app leave it so.
+/// The question about a warning sign in the note (core:shared's `WarningSigns`). Training is stopped already: "yes",
+/// closing the sheet and closing the app leave it so.
 struct SignQuestionCard: View {
     let asking: SignQuestion
     var isSaving = false

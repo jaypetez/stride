@@ -22,8 +22,8 @@ final class CheckInChanges {
 /// that a clinician has cleared them. The kept text is the engine's: Swift stores it and never reads it (ADR 0012).
 ///
 /// The real answers are a file next to the database: protected by iOS Data Protection and kept out of iCloud and device
-/// backups (``StoreFiles``). They are never in the export, the widget, a notification or a log. The demo's are in memory
-/// only. A file that cannot be read counts as a stop, never as "no answer".
+/// backups (``StoreFiles``). They are never in the export, the widget, a notification or a log. The demo's are in
+/// memory only. A file that cannot be read counts as a stop, never as "no answer".
 ///
 /// An answer holds from the moment it is given, also when it cannot be saved. What ends one (a "no", a take-back, a
 /// clearance, deleting) counts only once it is saved, so a stop never comes back after the app was closed.
@@ -95,8 +95,8 @@ final class CheckInStore: Sendable {
         }
     }
 
-    /// Keeps the pain answer in `report` as ``answer(_:_:clock:)`` does; its note is read and never kept. "Nothing hurts"
-    /// ends the last one, so it is refused when the plans in `store` cannot be changed to say no more about it.
+    /// Keeps the pain answer in `report` as ``answer(_:_:clock:)`` does; its note is read and never kept. "Nothing
+    /// hurts" ends the last one, so it is refused when the plans in `store` cannot be changed to say no more about it.
     func answer(_ report: PainReport, in store: StrideStore, clock: StrideClock) throws {
         defer { announce() }
         try kept.withLock { kept in
@@ -184,8 +184,8 @@ final class CheckInStore: Sendable {
 
     // MARK: - Storage
 
-    /// Also after a write that failed: a stop that could not be saved holds all the same. The answers about energy, which
-    /// the database keeps, are announced here too.
+    /// Also after a write that failed: a stop that could not be saved holds all the same. The answers about energy,
+    /// which the database keeps, are announced here too.
     func announce() {
         kept.withLock { $0.writes += 1 }
         Task { @MainActor [changes] in changes.add() }
@@ -274,9 +274,9 @@ final class CheckInStore: Sendable {
 }
 
 extension StrideStore {
-    /// Hands the saved plan and the revision an undo brings back to `change`, stores those whose words it changed (a plan
-    /// eased for pain says so until the answer ends) and returns what to keep. A copy that does not read is not shown
-    /// anywhere, so it is left out.
+    /// Hands the saved plan and the revision an undo brings back to `change`, stores those whose words it changed (a
+    /// plan eased for pain says so until the answer ends) and returns what to keep. A copy that does not read is not
+    /// shown anywhere, so it is left out.
     func rewordPlans(_ change: ([KeptPlan]) throws -> CheckInChange) throws -> KeptCheckIns {
         try write { db in
             let copies = try SavedPlanRecord.fetchAll(db).compactMap { record in

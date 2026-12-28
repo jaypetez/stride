@@ -4,9 +4,9 @@ import Testing
 
 @testable import Stride
 
-/// The pain check-in and the self-report (IOS-121; Android `TodayViewModelTest`): the answer holds before anything else, a
-/// question about a warning sign comes before every advice, the plan changes only when the runner says so, and Today, the
-/// widget and the morning report follow without the reason.
+/// The pain check-in and the self-report (IOS-121; Android `TodayViewModelTest`): the answer holds before anything
+/// else, a question about a warning sign comes before every advice, the plan changes only when the runner says so, and
+/// Today, the widget and the morning report follow without the reason.
 @MainActor
 @Suite("Pain check-in")
 struct PainCheckInTests {

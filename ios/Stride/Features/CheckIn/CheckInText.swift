@@ -1,8 +1,9 @@
 import Foundation
 import StrideEngine
 
-/// The words of the pain check-in and the self-report (IOS-121), from the `CheckIn` String Catalog: the copy of Android's
-/// strings in `core/ui`. The illness check-in's older words are in ``PlanAdaptText``. What to do is the engine's text.
+/// The words of the pain check-in and the self-report (IOS-121), from the `CheckIn` String Catalog: the copy of
+/// Android's strings in `core/ui`. The illness check-in's older words are in ``PlanAdaptText``. What to do is the
+/// engine's text.
 enum CheckInText {
     private static func text(_ value: String.LocalizationValue) -> String {
         String(localized: value, table: "CheckIn")
@@ -121,8 +122,8 @@ enum CheckInText {
     static var deleteAll: String { text("Delete my saved answers") }
     static var deleteAllTitle: String { text("Delete your saved answers?") }
 
-    /// What deleting does, said before the runner confirms it. While the plan cannot be read nothing comes back, so nothing
-    /// is promised.
+    /// What deleting does, said before the runner confirms it. While the plan cannot be read nothing comes back, so
+    /// nothing is promised.
     static func deleteAllMessage(_ deleting: DeletedCheckIns, planUnreadable: Bool) -> String {
         let today =
             switch deleting.today {

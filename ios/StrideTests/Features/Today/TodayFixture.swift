@@ -25,8 +25,8 @@ enum TodayFixture {
         return try #require(cases.first { $0["name"] as? String == name }, "no case \(name)")
     }
 
-    /// Today as core:shared puts case `name` of today-day.json together, which Android's Today shows too; `change` edits
-    /// it into a day the file does not have.
+    /// Today as core:shared puts case `name` of today-day.json together, which Android's Today shows too; `change`
+    /// edits it into a day the file does not have.
     static func page(_ name: String, change: (inout [String: Any]) throws -> Void = { _ in }) throws -> TodayPage {
         let golden = try goldenCase(name)
         let output = try #require(golden["output"] as? [String: Any])

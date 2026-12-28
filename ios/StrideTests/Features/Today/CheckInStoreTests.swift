@@ -4,8 +4,8 @@ import Testing
 
 @testable import Stride
 
-/// The kept check-in answers (#1134, #1135, IOS-121): on this phone only, in a protected file that no backup, export, watch
-/// workout, calendar file or coach request carries, with the runner able to delete it.
+/// The kept check-in answers (#1134, #1135, IOS-121): on this phone only, in a protected file that no backup, export,
+/// watch workout, calendar file or coach request carries, with the runner able to delete it.
 @Suite("Kept check-in")
 struct CheckInStoreTests {
     /// A clock on day `day` after the plan fixture's 10 December 2026, `minutes` after noon.

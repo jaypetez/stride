@@ -11,8 +11,8 @@ struct PainDraft: Sendable {
     let next: KeptPlan?
 }
 
-/// The pain check-in's reads and writes (IOS-121; Android `PlanEditing`). The engine works out the advice and the plan; Swift
-/// loads the rows and stores the plan it gets back, only when the runner confirms (ADR 0012).
+/// The pain check-in's reads and writes (IOS-121; Android `PlanEditing`). The engine works out the advice and the plan;
+/// Swift loads the rows and stores the plan it gets back, only when the runner confirms (ADR 0012).
 enum PainCheckInLoader {
     /// The first day of a pain that has been there for `duration`.
     static func since(_ duration: PainDuration, clock: StrideClock) -> String {
