@@ -21,6 +21,8 @@ import org.stride.core.shared.plan.SessionAction
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.readiness.SessionChangeKind
+import org.stride.core.shared.today.NO_RACING
+import org.stride.core.shared.today.NO_RACING_FOR_NOW
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodaySessionView
@@ -67,7 +69,10 @@ data class SessionScreenModel(
     val canSend: Boolean = true,
     /** Why it is this session: for a suggestion, a changed day or a longer long run, and only when [change] has not said it. */
     val reason: String? = null
-)
+) {
+    /** A race a check-in holds, not run: the page shows a day without it, as Today does, and offers no mark. A run is matched by itself. */
+    val isHeldRace: Boolean get() = !canSend && !session.done && session.session.type == WorkoutType.RACE
+}
 
 /** What the session page shows. */
 sealed interface SessionScreenState {
@@ -173,6 +178,10 @@ object SessionScreens {
             val shown = planned?.with(date, index, s) ?: only(s)
             val key = "$date.$index"
             val detail = PlanModels.session(shown, progress, key, today, imperial) ?: return SessionScreenState.None(date)
+            val status = progress?.entries?.firstOrNull { it.key == key }?.status.takeIf { planned != null }
+            if (heldDay?.race == true && s.type == WorkoutType.RACE && !view.done) {
+                return SessionScreenState.Session(heldRace(view, detail, change, key, status))
+            }
             // The page may show the session under another name ([asShown]).
             val asSaved = savedSession(date)?.let { it == s || it.asEasyRun() == s } == true
             val actions = when {
@@ -188,7 +197,7 @@ object SessionScreens {
                     session = view,
                     detail = detail.copy(actions = actions),
                     key = key.takeIf { planned != null },
-                    status = progress?.entries?.firstOrNull { it.key == key }?.status.takeIf { planned != null },
+                    status = status,
                     isToday = date == today,
                     isPast = date < today,
                     change = change,
@@ -203,6 +212,34 @@ object SessionScreens {
                 )
             )
         }
+
+        /** The day without its race: nothing to run, and nothing to mark but a skip to take back. */
+        private fun heldRace(
+            view: TodaySessionView,
+            detail: SessionModel,
+            change: SessionChange?,
+            key: String,
+            status: PlanSessionStatus?
+        ) = SessionScreenModel(
+            date = date,
+            source = SessionSource.PLAN,
+            session = view.copy(number = null, unit = null, durationText = null, paceText = null, workText = null, steps = emptyList()),
+            detail = detail.copy(totalsText = null, paceText = null, bars = emptyList(), steps = emptyList(), actions = emptyList()),
+            key = key.takeIf { status == PlanSessionStatus.SKIPPED },
+            status = status,
+            isToday = date == today,
+            isPast = date < today,
+            change = SessionChange(
+                SessionChangeKind.REST,
+                if (date == today) NO_RACING else NO_RACING_FOR_NOW,
+                change?.sentence ?: view.session.rationale,
+                planned = view.title
+            ),
+            moveDays = emptyList(),
+            shorterMinutes = emptyList(),
+            needsFuel = false,
+            canSend = false
+        )
 
         private fun moveDays(plan: TrainingPlan): List<SessionMoveDay> {
             val from = maxOf(today, DateKeys.addDays(date, -MOVE_WINDOW_DAYS))

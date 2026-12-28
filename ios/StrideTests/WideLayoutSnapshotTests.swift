@@ -77,6 +77,7 @@ struct WideLayoutSnapshotTests {
             let view = NavigationStack { screen }
                 .environment(\.routeMapTiles, false)
                 .environment(\.reduceMotionOverride, true)
+                .environment(\.agendaOpensAtDay, false)
                 .environment(\.horizontalSizeClass, window.sizeClass)
                 .environment(\.colorScheme, style == .dark ? .dark : .light)
             assertSnapshot(
