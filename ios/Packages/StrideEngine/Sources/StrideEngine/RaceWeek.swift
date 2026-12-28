@@ -139,7 +139,8 @@ public struct EngineRaceWeek: Sendable {
     fileprivate init(_ week: StrideEngineKt.RaceWeekPage) {
         ref = KotlinRef(week)
         let json = RaceWeekBridge.shared.pageJson(page: week)
-        page = (try? JSONDecoder().decode(RaceWeekPage.self, from: Data(json.utf8)))
+        page =
+            (try? JSONDecoder().decode(RaceWeekPage.self, from: Data(json.utf8)))
             ?? RaceWeekPage(state: .stopped, ahead: nil)
     }
 
