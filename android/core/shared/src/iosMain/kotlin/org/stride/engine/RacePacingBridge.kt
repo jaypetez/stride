@@ -5,7 +5,6 @@ import org.stride.core.shared.race.CourseFile
 import org.stride.core.shared.race.PacingPage
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceCourses
-import org.stride.core.shared.race.RaceEdits
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceState
 import org.stride.core.shared.race.steppedBy
