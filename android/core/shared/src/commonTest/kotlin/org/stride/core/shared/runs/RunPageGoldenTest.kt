@@ -18,10 +18,14 @@ import org.stride.core.model.ActivityStreams
 import org.stride.core.model.SportType
 import org.stride.core.shared.demo.DemoActivity
 import org.stride.core.shared.demo.DemoDataGenerator
+import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.golden.checkKotlinGolden
 import org.stride.core.shared.golden.kotlinGoldenJson
 import org.stride.core.shared.metrics.SyncRecomputeGolden
+import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.review.ReviewSamples
+import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.today.PainAnswers
 
 /**
  * Writes and checks run-page.json (IOS-130): the whole run page and its route for runs of the demo season after
@@ -40,11 +44,20 @@ class RunPageGoldenTest {
         val resting: Boolean = false,
         val race: Boolean = false,
         /** The run as a treadmill gives it: no route and no climb. */
-        val treadmill: Boolean = false
-    )
+        val treadmill: Boolean = false,
+        /** The stored log of the plan's days, as of [today]. */
+        val log: String? = null,
+        val today: String = SyncRecomputeGolden.TODAY
+    ) {
+        val past = log?.let {
+            RunPagePast(CheckInAnswers(), kotlinGoldenJson.decodeFromString(PlanDayLog.serializer(), it), today)
+        }
+    }
 
     private val ride = runs.values.first { it.activity.sport == SportType.CYCLE }.activity.id
     private val race = runs.values.first { it.activity.isRaceFlagged }.activity.id
+
+    private val matchedDate = tables.progress.first { it.activityId == ReviewSamples.matchedIds.first().toString() }.date
 
     private fun request(c: Case): RunPageRequest {
         val run = runs.getValue(c.id)
@@ -69,7 +82,8 @@ class RunPageGoldenTest {
 
     private fun page(c: Case): RunPage {
         val streams = streams(runs.getValue(c.id))
-        return RunPage.build(request(c), SyncRecomputeGolden.plan, if (c.treadmill) streams?.copy(altitudeM = null) else streams)
+        val shown = if (c.treadmill) streams?.copy(altitudeM = null) else streams
+        return RunPage.build(request(c), SyncRecomputeGolden.plan, shown, c.past)
     }
 
     private fun route(c: Case): RunPageRoute? {
@@ -120,7 +134,9 @@ class RunPageGoldenTest {
             Case("a ride without a VDOT to judge by", ride, vdot = null),
             Case("the longest demo run while a check-in rests today", ReviewSamples.longestId, resting = true),
             Case("a race", race, race = true),
-            Case("a treadmill run", ReviewSamples.matchedIds.first(), treadmill = true)
+            Case("a treadmill run", ReviewSamples.matchedIds.first(), treadmill = true),
+            Case("a run of a day that was eased", ReviewSamples.matchedIds.first(), log = """{"excused":["$matchedDate"]}"""),
+            Case("a run of a week nothing is known of any more", ReviewSamples.matchedIds.first(), log = "{}", today = LATER)
         )
         checkKotlinGolden(
             "run-page.json",
@@ -146,6 +162,8 @@ class RunPageGoldenTest {
                                 put("resting", c.resting)
                                 put("race", c.race)
                                 put("treadmill", c.treadmill)
+                                c.log?.let { put("log", it) }
+                                put("today", c.today)
                                 put("every", EVERY)
                             }
                             listOf(
@@ -197,6 +215,48 @@ class RunPageGoldenTest {
         assertEquals(trains, rests.copy(execution = plain.copy(summary = advised.summary)))
     }
 
+    /** As Android's page (`RunDetailRows.fair`): it is not compared with the harder session it did not have to be. */
+    @Test
+    fun aRunOfAnEasedDayIsNotComparedWithItsSession() {
+        val id = ReviewSamples.matchedIds.first()
+        val plain = page(Case("", id)).detail
+        assertNotNull(plain.session)
+        assertNotNull(plain.execution)
+        val other = page(Case("", id, log = """{"excused":["2020-01-01"]}""")).detail
+        assertEquals(plain, other, "a day that was not eased")
+        val eased = page(Case("", id, log = """{"excused":["$matchedDate"]}"""))
+        assertNull(eased.detail.session)
+        assertNull(eased.detail.execution)
+        assertEquals(plain.headline, eased.detail.headline)
+        assertEquals(plain.splits, eased.detail.splits)
+        // Also today, while the day is not over.
+        assertNull(page(Case("", id, log = """{"excused":["$matchedDate"]}""", today = matchedDate)).detail.session)
+
+        // The answers alone hold a day too.
+        val pain = PainAnswers(days = listOf(PainDays(matchedDate, matchedDate)))
+        val sore = RunPagePast(CheckInAnswers(pain = pain), PlanDayLog(), SyncRecomputeGolden.TODAY)
+        val run = runs.getValue(id)
+        assertNull(RunPage.build(request(Case("", id)), SyncRecomputeGolden.plan, streams(run), sore).detail.session)
+    }
+
+    /** Whether or not a day of it was eased is not told, so a run cut short has no session on its page. */
+    @Test
+    fun aWeekNothingIsKnownOfHoldsNothingAgainstTheRun() {
+        val id = ReviewSamples.matchedIds.first()
+        val base = request(Case("", id))
+        val short = base.copy(progress = base.progress.map { it.copy(status = "partial") })
+        fun detail(request: RunPageRequest, today: String) = RunPage.build(
+            request,
+            SyncRecomputeGolden.plan,
+            streams(runs.getValue(id)),
+            RunPagePast(CheckInAnswers(), PlanDayLog(), today)
+        ).detail
+        assertEquals("Partly done", detail(short, SyncRecomputeGolden.TODAY).session?.statusText)
+        assertNull(detail(short, LATER).session)
+        assertNull(detail(short, LATER).execution)
+        assertEquals("Done", detail(base.copy(progress = base.progress.map { it.copy(status = "completed") }), LATER).session?.statusText)
+    }
+
     @Test
     fun aRunWithTotalsOnlyIsStillAPage() {
         val request = request(Case("", ReviewSamples.longestId)).copy(metrics = null, laps = emptyList(), progress = emptyList())
@@ -228,5 +288,8 @@ class RunPageGoldenTest {
     private companion object {
         const val VDOT = 50.0
         const val EVERY = 40
+
+        /** So long after the season that its days are not kept any more. */
+        const val LATER = "2027-06-01"
     }
 }

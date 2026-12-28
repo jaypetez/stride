@@ -123,7 +123,8 @@ import Testing
                 "runPage": { c in
                     let every = try #require(c.input["every"] as? Int)
                     var page = try engine.runPage(
-                        try request(c, season), plan: season.plan, streams: try streams(c, season))
+                        try request(c, season), plan: season.plan, streams: try streams(c, season),
+                        past: try past(c))
                     for index in page.traces.indices {
                         page.traces[index].values = Self.thinned(page.traces[index].values, every)
                         page.traces[index].texts = Self.thinned(page.traces[index].texts, every)
@@ -146,7 +147,7 @@ import Testing
                     ] as [String: Any]
                 },
             ])
-        #expect(checked == 12)
+        #expect(checked == 16)
     }
 
     private func request(_ c: GoldenCase, _ season: Season) throws -> RunPageRequest {
@@ -158,6 +159,13 @@ import Testing
         request.isRace = try #require(c.input["race"] as? Bool)
         if c.input["treadmill"] as? Bool == true { request.activity = Self.onATreadmill(request.activity) }
         return request
+    }
+
+    /// The log of the plan's days, for the cases that have one.
+    private func past(_ c: GoldenCase) throws -> PlanPast? {
+        guard let log = c.string("log") else { return nil }
+        return PlanPast(
+            kept: KeptCheckIns(stored: nil), log: PlanDayLog(stored: log), today: try #require(c.string("today")))
     }
 
     /// A treadmill's run has no route and no climb.

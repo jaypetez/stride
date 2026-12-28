@@ -61,9 +61,9 @@ struct PlanDayLogTests {
             return day.planSession(short.sessionKey)?.state
         }
         func mark() throws -> String? {
-            let clock = fixture.clock
             var context = RunsFixture.context(fixture.store)
-            context.past = { checkIns.past($0, clock: clock) }
+            context.clock = fixture.clock
+            context.checkIns = checkIns
             return try RunsLoader.list(context: context).rows.first { String($0.id) == short.activityId }?.session
         }
         #expect(try state() == .partlyDone)
