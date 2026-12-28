@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -29,10 +28,8 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.plan.over
-import org.stride.core.data.plan.raceDistanceM
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
@@ -40,8 +37,12 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.coach.CoachPlanPreview
 import org.stride.core.shared.plan.HeldPlan
-import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.MovedNote
+import org.stride.core.shared.plan.PlanEditForm
+import org.stride.core.shared.plan.PlanEditForms
+import org.stride.core.shared.plan.PlanEditPart
 import org.stride.core.shared.plan.PlanEditPreview
+import org.stride.core.shared.plan.PlanEditProblem
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.moveRequest
@@ -50,7 +51,7 @@ import org.stride.core.shared.plan.under
 import org.stride.core.ui.UiText
 
 /** The longest break the engine plans around. */
-internal const val MAX_TIME_OFF_DAYS = 28
+internal const val MAX_TIME_OFF_DAYS = PlanEditForms.MAX_TIME_OFF_DAYS
 
 /** A tune-up race already in the plan. */
 @Immutable
@@ -110,15 +111,6 @@ data class PlanEditUiState(
     /** Something typed cannot be read. */
     val error: UiText? = null
 )
-
-/** What the preview says about moved runs: a rebuild does not keep them. */
-enum class MovedNote {
-    /** This move is lost when the plan is rebuilt later. */
-    UNTIL_REBUILD,
-
-    /** This change rebuilds the plan, so the runs moved before go back. */
-    GOES_BACK
-}
 
 sealed interface PlanEditEffect {
     /** Saved: [title] says what, in the words of the preview; the snackbar offers Undo. */
@@ -182,7 +174,7 @@ class PlanEditViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
 
-    private fun emptyForm() = clock.today().plusDays(1).let { EditForm(timeOffFrom = it, timeOffTo = it.plusDays(DEFAULT_TIME_OFF_DAYS)) }
+    private fun emptyForm() = PlanEditForms.empty(clock.today().toString()).let { EditForm(day(it.timeOffFrom), day(it.timeOffTo)) }
 
     init {
         showCoachProposal()
@@ -200,66 +192,44 @@ class PlanEditViewModel @Inject constructor(
     }
 
     /** The end of a break is never before its start, nor further off than the engine plans around. */
-    private fun EditForm.tidy(): EditForm =
-        copy(timeOffTo = timeOffTo.coerceIn(timeOffFrom, timeOffFrom.plusDays(MAX_TIME_OFF_DAYS - 1L)))
+    private fun EditForm.tidy(): EditForm = copy(timeOffTo = day(PlanEditForms.tidy(shared()).timeOffTo))
 
     /** Moves the day's run; onto another run they change places. */
     fun move(from: String, to: String) {
         previewFor { moveRequest(it, from, to) }
     }
 
-    fun previewTimeOff() = form.value.let { preview(PlanEditRequest.TimeOff(it.timeOffFrom.toString(), it.timeOffTo.toString())) }
+    fun previewTimeOff() = previewPart(PlanEditPart.TIME_OFF)
 
-    fun previewDays() {
-        val f = form.value
-        preview(
-            PlanEditRequest.Days(
-                runDaysPerWeek = f.runDays,
-                longRunDay = f.longRunDay,
-                unavailableDays = f.noRunDays?.sorted()
-            )
-        )
-    }
+    fun previewDays() = previewPart(PlanEditPart.DAYS)
 
-    /** Only what the athlete changed is asked for; the rest of the race stays as it is. */
-    fun previewRace() {
-        val state = uiState.value
+    fun previewRace() = previewPart(PlanEditPart.RACE)
+
+    fun previewTuneUp() = previewPart(PlanEditPart.TUNE_UP)
+
+    /** What [part] of the form asks for, or why it cannot be read. */
+    private fun previewPart(part: PlanEditPart) {
         // Not the state's copy: that one can still be the form from before the last change.
-        val f = form.value
-        val typedGoal = f.goalTime?.trim()
-        val goal = typedGoal?.let(::parseGoalTime)
-        val distance = f.distance ?: state.distance
-        val custom = f.customDistance?.takeIf { distance == RaceDistance.CUSTOM }
-        val customM = custom?.let { PlanBuilder.parseCustomDistance(it, state.units == UnitSystem.IMPERIAL) }
-        val error = when {
-            distance == RaceDistance.CUSTOM && customM == null && (custom != null || f.distance != null) ->
-                UiText(if (state.units == UnitSystem.IMPERIAL) R.string.plan_error_distance_mi else R.string.plan_error_distance_km)
-
-            !typedGoal.isNullOrEmpty() && goal == null -> UiText(R.string.plan_error_goal_time)
-
-            else -> null
+        val filled = form.value.shared()
+        val imperial = uiState.value.units == UnitSystem.IMPERIAL
+        viewModelScope.launch {
+            val plan = runCatching { plans.current()?.plan }.getOrNull()
+            val ask = plan?.let { PlanEditForms.ask(part, filled, it, imperial) }
+            val problem = ask?.problem
+            when {
+                problem != null -> draft.update { it.copy(error = problem.text(imperial)) }
+                ask != null && ask.request == null -> Unit
+                else -> previewFor { ask?.request }
+            }
         }
-        if (error != null) {
-            draft.update { it.copy(error = error) }
-            return
-        }
-        preview(
-            PlanEditRequest.Goal(
-                date = f.raceDate?.toString(),
-                distance = f.distance,
-                customDistanceM = customM,
-                goalTimeSec = goal,
-                clearGoalTime = typedGoal != null && typedGoal.isEmpty()
-            )
-        )
     }
 
-    fun previewTuneUp() {
-        val f = form.value
-        val date = f.tuneUpDate ?: return
-        val metres = raceDistanceM(f.tuneUpDistance)
-        preview(PlanEditRequest.AddTuneUp(date.toString(), metres, f.tuneUpName.trim().ifEmpty { null }))
-    }
+    private fun PlanEditProblem.text(imperial: Boolean) = UiText(
+        when (this) {
+            PlanEditProblem.DISTANCE -> if (imperial) R.string.plan_error_distance_mi else R.string.plan_error_distance_km
+            PlanEditProblem.GOAL_TIME -> R.string.plan_error_goal_time
+        }
+    )
 
     fun previewRemoveTuneUp(date: String) = preview(PlanEditRequest.RemoveTuneUp(date))
 
@@ -289,14 +259,7 @@ class PlanEditViewModel @Inject constructor(
         if (result == null) effectChannel.send(PlanEditEffect.Failed)
     }
 
-    private fun Draft.movedNote(): MovedNote? = when (request.takeIf { draft?.preview?.canApply == true }) {
-        is PlanEditRequest.Move, is PlanEditRequest.Swap -> MovedNote.UNTIL_REBUILD
-
-        is PlanEditRequest.Days, is PlanEditRequest.Goal, is PlanEditRequest.RemoveTuneUp, is PlanEditRequest.MoveTuneUp ->
-            MovedNote.GOES_BACK.takeIf { moved }
-
-        else -> null
-    }
+    private fun Draft.movedNote(): MovedNote? = PlanEditForms.movedNote(request, draft?.preview?.canApply == true, moved)
 
     /** A coach's suggestion opens as a preview like any other: only the athlete can apply it. */
     private fun showCoachProposal() {
@@ -344,39 +307,59 @@ class PlanEditViewModel @Inject constructor(
 
     private class Shown(val held: HeldPlan?, val progress: PlanProgress?, val units: UnitSystem, val day: LocalDate)
 
-    private fun editState(shown: Shown, week: Int?, form: EditForm): PlanEditUiState {
+    private fun editState(shown: Shown, weekNumber: Int?, form: EditForm): PlanEditUiState {
         val state = PlanEditUiState(isLoading = false, today = shown.day, units = shown.units, form = form)
         val held = shown.held ?: return state
         if (held.stopped) return state.copy(hasPlan = true, paused = true)
         val plan = held.plan
         val imperial = shown.units == UnitSystem.IMPERIAL
         val today = shown.day.toString()
-        val now = PlanModels.week(plan, shown.progress, today, imperial)
-        val goal = plan.goal
+        val week = PlanModels.week(plan, shown.progress, today, imperial, weekNumber)
+            ?: PlanModels.week(plan, shown.progress, today, imperial)
+        // The plan's own values: the fields show what the form changes over them.
+        val page = PlanEditForms.page(plan, PlanEditForms.empty(today), today, imperial)
         return state.copy(
             hasPlan = true,
-            hasRace = plan.kind != PlanKind.BUILD && goal.date != null,
-            week = (week?.let { PlanModels.week(plan, shown.progress, today, imperial, it) } ?: now)?.under(held),
-            firstWeek = now?.weekNumber ?: 1,
-            lastWeek = plan.weeks.last().weekNumber,
-            preferences = goal.preferences ?: PlanPreferences(),
-            raceDate = goal.date?.let(::day),
-            distance = goal.distance,
-            customDistance = goal.customDistanceM?.let { PlanBuilder.formatCustomDistance(it, imperial) }.orEmpty(),
-            goalTime = goal.goalTimeSec?.let(::formatGoalTime).orEmpty(),
-            planEnd = plan.endDate?.let(::day),
-            tuneUps = plan.tuneUps.orEmpty().map { TuneUpRow(it.date.take(DATE_KEY), it.name, it.distanceM) }.sortedBy { it.date }
+            hasRace = page.hasRace,
+            week = week?.under(held),
+            firstWeek = page.firstWeek,
+            lastWeek = page.lastWeek,
+            preferences = plan.goal.preferences ?: PlanPreferences(),
+            raceDate = page.raceDate?.let(::day),
+            distance = page.distance,
+            customDistance = page.customDistance,
+            goalTime = page.goalTime,
+            planEnd = page.timeOffFrom.latest?.let(::day),
+            tuneUps = page.tuneUps.map { TuneUpRow(it.date, it.name, it.distanceM) }
         )
     }
 
     private fun day(date: String): LocalDate = LocalDate.parse(date.take(DATE_KEY))
 
     private companion object {
-        /** The form opens on a week off. */
-        const val DEFAULT_TIME_OFF_DAYS = 6L
         const val DATE_KEY = 10
     }
 }
 
+/** The form as core:shared reads it. */
+internal fun EditForm.shared() = PlanEditForm(
+    timeOffFrom = timeOffFrom.toString(),
+    timeOffTo = timeOffTo.toString(),
+    runDays = runDays,
+    longRunDay = longRunDay,
+    noRunDays = noRunDays?.sorted(),
+    raceDate = raceDate?.toString(),
+    distance = distance,
+    customDistance = customDistance,
+    goalTime = goalTime,
+    tuneUpDate = tuneUpDate?.toString(),
+    tuneUpDistance = tuneUpDistance,
+    tuneUpName = tuneUpName
+)
+
 /** How many days the break in [EditForm] lasts. */
-internal val EditForm.timeOffDays: Int get() = (ChronoUnit.DAYS.between(timeOffFrom, timeOffTo) + 1).toInt()
+internal val EditForm.timeOffDays: Int get() = PlanEditForms.timeOffDays(shared())
+
+/** The break starts on [date] and keeps its length. */
+internal fun EditForm.startingOn(date: LocalDate): EditForm =
+    copy(timeOffFrom = date, timeOffTo = LocalDate.parse(PlanEditForms.startingOn(shared(), date.toString()).timeOffTo))

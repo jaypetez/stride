@@ -321,10 +321,7 @@ private fun TimeOffFields(state: PlanEditUiState, actions: PlanEditActions) {
     DateField(
         label = stringResource(R.string.plan_off_from),
         date = f.timeOffFrom,
-        onPick = { d ->
-            // The break keeps its length when its first day moves.
-            actions.onEdit { it.copy(timeOffFrom = d, timeOffTo = d.plusDays(it.timeOffDays - 1L)) }
-        },
+        onPick = { d -> actions.onEdit { it.startingOn(d) } },
         earliest = state.today,
         latest = state.planEnd,
         tag = "plan.off.from"

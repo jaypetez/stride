@@ -34,6 +34,7 @@ import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.designsystem.theme.textColor
 import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.shared.plan.MovedNote
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.ui.Format
 
