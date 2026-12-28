@@ -159,6 +159,8 @@ struct TodayScreen: View {
         }
         .background(FloodlitColors.background.color.ignoresSafeArea())
         .navigationTitle(TodayText.title)
+        // At the accessibility sizes the large title leaves too little for the answer.
+        .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .automatic)
         .toolbar {
             if let page, page.report.answer.kind != .halted, !page.report.beside.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
