@@ -137,6 +137,7 @@ struct OnboardingModelTests {
         harness.walk(to: .goal)
         let model = harness.model
         model.profile.selectRace("half")
+        model.profileChanged()
         #expect(model.profile.form.raceDate == nil && model.canContinue(.goal))
         model.next(from: .goal)
         #expect(model.step == .goal && model.profile.error(.raceDate) == "Pick the race date")
