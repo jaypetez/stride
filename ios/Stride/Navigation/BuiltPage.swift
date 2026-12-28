@@ -8,5 +8,7 @@ enum BuiltPage {
 
     static var readiness: Route? { built(.readiness) }
 
+    static var week: Route? { built(.week()) }
+
     private static func built(_ route: Route) -> Route? { route.hasScreen ? route : nil }
 }
