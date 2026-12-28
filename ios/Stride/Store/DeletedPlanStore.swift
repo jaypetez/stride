@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import StrideEngine
 
 /// A deleted plan kept for one undo until another plan is saved (Android `PlanRepository.deleteForUndo`): the plan, the
 /// revision before it and its sessions' progress, each under a slot of its own in `saved_plan`. Nothing else reads them:
@@ -18,6 +19,15 @@ extension StrideStore {
             guard try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) == nil else { return nil }
             return try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted)
         }
+    }
+
+    /// The progress kept with ``deletedPlan()``.
+    func deletedProgress() throws -> ProgressRows {
+        let kept = try read { db in try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deletedProgress) }
+            .map { try JSONDecoder().decode(KeptProgress.self, from: Data($0.planJson.utf8)) }
+        return ProgressRows(
+            entries: (kept?.entries ?? []).map(ProgressRow.init),
+            overrides: (kept?.overrides ?? []).map(ProgressOverrideRow.init))
     }
 
     /// Deletes the plan but keeps it for ``restoreDeletedPlan()``. False without a plan.
@@ -43,13 +53,16 @@ extension StrideStore {
         }
     }
 
-    /// Brings back the plan ``deletePlanForUndo()`` deleted, as it was; false without one or when a plan was saved since.
+    /// Brings back the plan ``deletePlanForUndo()`` deleted; false without one or when a plan was saved since. `json`
+    /// and `state` are what the engine left of it (nil: as it was).
     @discardableResult
-    func restoreDeletedPlan() throws -> Bool {
+    func restoreDeletedPlan(json: String? = nil, state: String? = nil) throws -> Bool {
         try write { db in
             guard try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) == nil,
-                let deleted = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted)
+                var deleted = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted)
             else { return false }
+            deleted.planJson = json ?? deleted.planJson
+            deleted.stateJson = state ?? deleted.stateJson
             let previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deletedPrevious)
             let kept = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deletedProgress)
             let progress = try kept.map { try JSONDecoder().decode(KeptProgress.self, from: Data($0.planJson.utf8)) }

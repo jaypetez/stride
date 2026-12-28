@@ -19,7 +19,6 @@ import org.stride.core.shared.plan.AdaptationKind
 import org.stride.core.shared.plan.AppliedAdaptation
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
-import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
@@ -29,6 +28,8 @@ import org.stride.core.shared.today.IllnessSpell
 import org.stride.core.shared.today.KeptCheckIn
 import org.stride.core.shared.today.KeptTexts
 import org.stride.core.shared.today.adaptedToday
+import org.stride.core.shared.today.heldTo
+import org.stride.core.shared.today.lastHeldDay
 import org.stride.core.shared.today.outcome
 import org.stride.core.shared.today.spell
 
@@ -100,6 +101,9 @@ class EngineManualReplan(
     val code: String?
 )
 
+/** What an undo decided: store [plan] with [stateJson], or keep the saved plan when it is null; [reasons] says why. */
+class EngineUndo(val plan: TrainingPlan?, val stateJson: String?, val reasons: List<String>)
+
 /**
  * What the plan-changes banner shows: the change behind this revision (if any) and what waits for a later day; and the
  * last day the loop ran ([checkedOn]: the first app open of a new day runs it again).
@@ -130,12 +134,14 @@ object PlanAdaptBridge {
         val (r, stored, inputs) = read(plan, requestJson)
         val hold = r.answers.on(r.today, stored)
         val spell = hold.spell()
-        val d = PlanAdapt.decide(stored, inputs, spell.note, r.today, spell.hold, alsoHeld = hold.pain?.unsavedDays.orEmpty())
+        val known = stored.heldTo(r.answers.lastHeldDay(r.today))
+        val d = PlanAdapt.decide(known, inputs, spell.note, r.today, spell.hold, alsoHeld = hold.pain?.unsavedDays.orEmpty())
         val next = d.next
         return EngineAdaptDecision(
             plan = next?.plan,
             stateJson = encodeState((next ?: stored).copy(log = d.log), stored),
-            logChanged = d.logChanged,
+            // A new answer on a day that was already checked: the held day it adds must be saved too.
+            logChanged = d.logChanged || d.log.easedUntil != stored.log?.easedUntil,
             applied = d.applied?.let(::change),
             pending = d.pending,
             halted = d.halted
@@ -148,7 +154,8 @@ object PlanAdaptBridge {
         val (r, stored, inputs) = read(plan, requestJson)
         val answers = r.answers
         if (answers.on(r.today, stored).stopped) return EngineManualReplan("paused", null, null, null, null)
-        return when (val m = PlanAdapt.replanNow(stored, inputs, reason, r.today, answers.heldDays(r.today, stored.plan))) {
+        val known = stored.heldTo(answers.lastHeldDay(r.today))
+        return when (val m = PlanAdapt.replanNow(known, inputs, reason, r.today, answers.heldDays(r.today, stored.plan))) {
             ManualReplan.Legacy -> EngineManualReplan("legacy", null, null, null, null)
 
             is ManualReplan.Refused -> EngineManualReplan("refused", null, null, null, m.code?.let(EngineBridge::wire))
@@ -177,17 +184,34 @@ object PlanAdaptBridge {
     }
 
     /**
-     * The state to store with the previous revision when it is restored by an undo: its own guardrail context, and the
-     * current log with the undone change dismissed (it is never applied again).
+     * An undo of the last change of [plan] ([PlanAdapt.undo]): what to store in place of it, from the [previous] revision
+     * and its own state. The current log stays, with the undone change dismissed (it is never applied again).
      */
     @Throws(Throwable::class)
-    fun undoState(currentStateJson: String?, previousStateJson: String?): String {
-        val current = decodeState(currentStateJson)
-        val previous = decodeState(previousStateJson)
-        return wireJson.encodeToString(
-            AdaptState.serializer(),
-            AdaptState(previous.context, current.adaptation?.afterUndo(), current.safety)
-        )
+    fun undo(plan: TrainingPlan, requestJson: String, previous: TrainingPlan, previousStateJson: String?): EngineUndo {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val context = decodeState(previousStateJson).context
+        val before = AdaptPlan(previous, context ?: PlanGuardrailContext())
+        val known = stored.heldTo(r.answers.lastHeldDay(r.today))
+        val back = PlanAdapt.undo(known, before, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
+        // A revision saved without a context gets none, unless the undo had to change it. The safety list is the plan's own.
+        val state = back.next?.let { next ->
+            AdaptState(next.context.takeIf { context != null || back.reasons.isNotEmpty() }, next.log, stored.safety)
+        }
+        return EngineUndo(back.next?.plan, state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }, back.reasons)
+    }
+
+    /**
+     * The deleted [plan] as it may come back ([PlanAdapt.broughtBack]): what to store in place of it, or no plan when it comes
+     * back as it was. The request has the state and the progress kept with it.
+     */
+    @Throws(Throwable::class)
+    fun broughtBack(plan: TrainingPlan, requestJson: String): EngineUndo {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val known = stored.heldTo(r.answers.lastHeldDay(r.today))
+        val back = PlanAdapt.broughtBack(known, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
+        if (back.plan == stored.plan) return EngineUndo(null, null, emptyList())
+        return EngineUndo(back.plan, encodeState(back.copy(log = stored.log), stored), emptyList())
     }
 
     /** The banner's facts from a stored state. */

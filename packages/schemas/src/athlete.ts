@@ -77,6 +77,11 @@ export const PlanPreferences = z.object({
   unavailableDays: z.array(PlanWeekday).max(7).optional(),
   /** Display units for the plan. */
   units: z.enum(['km', 'mi']).default('km'),
+  /**
+   * #1219: the runner asks for long runs of 28 to 32 km in a marathon plan.
+   * Absent means off. The plan builder decides whether they are safe.
+   */
+  extraLongRuns: z.boolean().optional(),
 });
 export type PlanPreferences = z.infer<typeof PlanPreferences>;
 export type PlanPreferencesInput = z.input<typeof PlanPreferences>;

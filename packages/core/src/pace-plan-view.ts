@@ -5,10 +5,13 @@ import {
   RaceGoal,
   type TrainingPlan,
 } from '@stride/schemas';
+import { NO_RACE_FOR_NOW, NO_RACE_WHILE_PAUSED } from './coach/check-in-hold';
 import { generatePlan } from './coach/coach';
 import { buildCoachContext } from './coach/context';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
+import { isHeldOn, loadKeptCheckIn } from './kept-check-in';
 import { DEMO_GOAL_TIME_SEC, demoRacePredictionsView } from './predictions-view';
+import { toDateKey } from './science/dates';
 import {
   type ElevationPoint,
   type PacingPlan,
@@ -220,13 +223,14 @@ export async function loadPacePlanView(
   asOfDate: string,
   request: PacePlanRequest = {},
 ): Promise<PacePlanView> {
-  const [profile, raceResults, timeTrials, goal, plan, dailyLoads] = await Promise.all([
+  const [profile, raceResults, timeTrials, goal, plan, dailyLoads, kept] = await Promise.all([
     store.loadProfile(),
     store.loadResolvedRaceResults(),
     store.loadTimeTrials(),
     store.loadGoal(),
     store.loadPlan(),
     store.loadDailyLoads(),
+    loadKeptCheckIn(store, asOfDate),
   ]);
   const predictions = predictRaces({
     profile: profile ?? AthleteProfile.parse({}),
@@ -234,13 +238,17 @@ export async function loadPacePlanView(
     timeTrials,
     asOfDate,
   });
-  return pacePlanView({
+  const view = pacePlanView({
     goal,
     predictions,
     plan,
     pmc: pmcThrough(dailyLoads, asOfDate),
     request,
   });
+  // #1279: no target and no splits for a race while a kept illness stops training, or on a day it holds.
+  if (!kept.stopped && !(goal?.date && isHeldOn(kept, toDateKey(goal.date), asOfDate))) return view;
+  const reason = kept.stopped ? NO_RACE_WHILE_PAUSED : NO_RACE_FOR_NOW;
+  return { ...view, target: null, pacing: null, reason };
 }
 
 function pmcThrough(dailyLoads: DailyLoad[], asOfDate: string): PmcPoint[] {

@@ -6,6 +6,7 @@ import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 
 internal class DayAt(val week: PlanWeek, val day: PlanDay)
 
@@ -52,3 +53,7 @@ internal fun applyEdits(
         }
     }
 )
+
+/** Whether this is the longer long run (#1219) its week is marked for. */
+internal fun DayAt.isMarkedLongRun(): Boolean =
+    week.extraLongRun == true && day.sessions.any { it.type == WorkoutType.LONG }

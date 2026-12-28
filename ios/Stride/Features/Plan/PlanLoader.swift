@@ -158,6 +158,8 @@ enum PlanLoader {
         let store = context.store()
         var kept = KeptCheckIns(stored: nil)
         var before: TrainingPlan?
+        var state: String?
+        var progress: PlanProgress?
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
@@ -165,10 +167,21 @@ enum PlanLoader {
             let rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
             build.currentVdot = try engine.planVdot(rows, today: today, zone: context.clock.zone.identifier)
             kept = context.checkIns.kept(store.mode)
-            // A plan deleted a moment ago still says how much its held days had on them.
-            before = try (store.savedPlan() ?? store.deletedPlan()).map { try TrainingPlan(json: $0.planJson) }
+            if let old = try store.savedPlan() {
+                before = try TrainingPlan(json: old.planJson)
+                state = old.stateJson
+                progress = try engine.planProgress(planId: old.planId, rows: store.planProgress(planId: old.planId))
+            } else if let old = try store.deletedPlan(), let plan = try? TrainingPlan(json: old.planJson) {
+                // A plan deleted a moment ago still says how much its held days had on them, and what longer long
+                // runs wait for. One that cannot be read never blocks a new one.
+                before = plan
+                state = old.stateJson
+                progress = try engine.planProgress(planId: old.planId, rows: store.deletedProgress())
+            }
         }
-        switch try engine.buildFormPlan(request, context: build, kept: kept, replacing: before) {
+        switch try engine.buildFormPlan(
+            request, context: build, kept: kept, replacing: before, state: state, progress: progress)
+        {
         case .built(let plan, _, let repairs, let state):
             guard let store else {
                 return .notSaved(message: PlanText.nowhereToSave)
@@ -187,9 +200,19 @@ enum PlanLoader {
         try context.store()?.deletePlanForUndo()
     }
 
-    /// Brings the deleted plan back and matches the runs since. False when there is none to bring back.
-    static func restore(context: PlanContext) throws -> Bool {
-        guard let store = context.store(), try store.restoreDeletedPlan() else { return false }
+    /// Brings the deleted plan back and matches the runs since. False when there is none to bring back. No longer long
+    /// run comes back too soon after a break, an illness or pain (#1219).
+    static func restore(context: PlanContext, engine: StrideEngine = .shared) throws -> Bool {
+        guard let store = context.store(), let deleted = try store.deletedPlan() else { return false }
+        var rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
+        let progress = try store.deletedProgress()
+        rows.entries = progress.entries
+        rows.overrides = progress.overrides
+        let request = PlanAdaptRequest(
+            stateJson: deleted.stateJson, rows: rows, today: context.clock.today, now: context.clock.nowLocalISO,
+            zone: context.clock.zone.identifier, kept: context.checkIns.kept(store.mode))
+        let back = try engine.broughtBack(try TrainingPlan(json: deleted.planJson), request: request)
+        guard try store.restoreDeletedPlan(json: back?.plan.json, state: back?.stateJson) else { return false }
         try PlanAdaptLoader.refreshProgress(store, preferences: context.preferences, clock: context.clock)
         return true
     }
@@ -201,7 +224,7 @@ enum PlanLoader {
                 PlanActivityRow(
                     id: String(record.id), localDate: record.localDate, sport: record.sport,
                     distanceM: record.distanceM, durationSec: record.durationSec,
-                    movingTimeSec: record.movingTimeSec)
+                    movingTimeSec: record.movingTimeSec, race: record.isRaceFlagged ? true : nil)
             }
         }
     }

@@ -315,8 +315,8 @@ extension CheckInStoreTests {
             store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns)
         #expect(result == .refused(message: PlanAdaptText.replanPaused))
         #expect(
-            try !PlanAdaptLoader.undo(
-                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns))
+            try PlanAdaptLoader.undo(
+                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns) == .nothing)
         #expect(try store.savedPlan() == saved)
     }
 

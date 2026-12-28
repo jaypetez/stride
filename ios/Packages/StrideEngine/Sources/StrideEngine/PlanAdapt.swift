@@ -206,6 +206,14 @@ public enum ManualReplanOutcome: Sendable {
     case paused
 }
 
+/// What an undo decided.
+public enum PlanUndo: Sendable {
+    /// Save `plan` with `stateJson` in place of the plan; `reasons` says why some longer long runs did not come back.
+    case restored(plan: TrainingPlan, stateJson: String, reasons: [String])
+    /// The change keeps the runner within limits that still hold: the plan stays as it is.
+    case stays(reasons: [String])
+}
+
 /// The neck-check answers of the illness check-in.
 public enum CheckInSymptom: String, CaseIterable, Codable, Sendable {
     case none = "NONE"
@@ -294,9 +302,29 @@ extension StrideEngine {
             halted: k.halted, reasons: k.reasons, changes: k.changes.map { PlanDayChange($0) }, today: k.today)
     }
 
-    /// The state to store with the previous revision when an undo restores it: the undone change is dismissed.
-    public func undoState(current: String?, previous: String?) throws -> String {
-        try Bridge.call { try Self.adapt.undoState(currentStateJson: current, previousStateJson: previous) }
+    /// An undo of the last change of `plan`: `previous` comes back with its own state, and the undone change is
+    /// dismissed. No longer long run comes back over its limits (#1219).
+    public func undo(_ plan: TrainingPlan, request: PlanAdaptRequest, previous: TrainingPlan, previousState: String?)
+        throws -> PlanUndo
+    {
+        let json = try Bridge.json(request)
+        let k = try Bridge.call {
+            try Self.adapt.undo(
+                plan: plan.ref.value, requestJson: json, previous: previous.ref.value, previousStateJson: previousState)
+        }
+        guard let next = k.plan, let state = k.stateJson else { return .stays(reasons: k.reasons) }
+        return .restored(plan: TrainingPlan(next), stateJson: state, reasons: k.reasons)
+    }
+
+    /// The deleted `plan` and its state as they may come back: no longer long run comes back too soon after a break, an
+    /// illness or pain (#1219). Nil when it comes back as it was. The request has the state and progress kept with it.
+    public func broughtBack(_ plan: TrainingPlan, request: PlanAdaptRequest) throws
+        -> (plan: TrainingPlan, stateJson: String)?
+    {
+        let json = try Bridge.json(request)
+        let k = try Bridge.call { try Self.adapt.broughtBack(plan: plan.ref.value, requestJson: json) }
+        guard let next = k.plan, let state = k.stateJson else { return nil }
+        return (TrainingPlan(next), state)
     }
 
     /// The banner's facts from a stored state.

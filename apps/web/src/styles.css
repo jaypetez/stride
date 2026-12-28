@@ -720,6 +720,24 @@ button {
   flex: 0 1 150px;
 }
 
+/* #1279: what a kept illness check-in leaves of training, and the way out. */
+.held-training {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-bottom: var(--space-5);
+}
+
+.held-training p {
+  margin: 0;
+}
+
+.held-training .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 /* RACE-023 check-in validation message. */
 .form-error {
   flex-basis: 100%;

@@ -31,6 +31,7 @@ import org.stride.core.science.model.SimpleStep
 import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.TuneUpRace
+import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -181,7 +182,9 @@ data class PlanEditOptions(
     val trainingVdot: Double? = null,
     val athleteContext: AthleteGuardrailContext? = null,
     /** As [ReplanOptions.held], for the changes that rebuild the plan. */
-    val held: List<HeldDays> = emptyList()
+    val held: List<HeldDays> = emptyList(),
+    /** As [ReplanOptions.easedUntil] (#1219). */
+    val easedUntil: String? = null
 ) {
     internal val disruption get() = DisruptionOptions(asOf, runs, athleteContext?.experienceLevel)
 }
@@ -245,6 +248,8 @@ fun limitWords(rule: String): String = when (rule) {
     "rest_minimum" -> "That week would have no rest day."
 
     "long_run_cap", CapRules.LONG_CAP, CapRules.LONG_TIME -> "One run would be too big a share of that week."
+
+    CapRules.LONG_RECOVERY -> "The week after a longer long run would not be easy enough."
 
     LoadRules.SINGLE_RUN_SPIKE -> "One run would be much longer than anything you ran in the last 30 days."
 
@@ -343,9 +348,21 @@ private class PlanEditor(
         edits: Map<String, Edit>,
         summary: String,
         notes: List<String> = emptyList(),
+        /** The first day of a break of 3 days or more. */
+        breakFrom: String? = null,
         extra: (TrainingPlan) -> TrainingPlan = { it }
     ): PlanEditResult {
-        val edited = extra(applyEdits(plan, edits, asOf, ran))
+        val applied = extra(applyEdits(plan, edits, asOf, ran))
+        // #1219: longer long runs go back to the normal limits near the race, after a break, or when what was run no longer
+        // leads up to them.
+        val far = dropLongRunsNearRace(applied, progress, asOf, opts.runs)
+        val rest = when {
+            breakFrom != null -> dropExtraLongRuns(far.plan, progress, breakFrom)
+            opts.runs.isNotEmpty() -> fitExtraLongRuns(far.plan, progress, asOf, opts.runs).less
+            else -> LessExtra(far.plan, emptyMap())
+        }
+        val less = LessExtra(rest.plan, far.reasons + rest.reasons)
+        val edited = less.plan
         val done = finalize(plan, edited, progress, asOf, ctx)
         // A finding about running already done is no limit this edit could keep.
         val history = done.validation.violations
@@ -354,7 +371,7 @@ private class PlanEditor(
             .toSet()
         val broken = newlyBroken(edited).filter { "${it.rule}|${it.weekNumber ?: ""}" !in history }
         if (!done.validation.valid) return refused(summary, broken.firstOrNull()?.message ?: BREAKS_A_LIMIT, null, broken)
-        val changes = diffChanges(plan, done.plan, asOf, edits.mapValues { it.value.reason }, EASED)
+        val changes = diffChanges(plan, done.plan, asOf, less.reasons + edits.mapValues { it.value.reason }, EASED)
         if (changes.isEmpty()) return refused(summary, NO_CHANGE)
         return PlanEditResult(
             status = if (broken.isNotEmpty()) PlanEditStatus.ADJUSTED else PlanEditStatus.READY,
@@ -455,7 +472,11 @@ private class PlanEditor(
         var left = minutes * 60
         val sessions = day.sessions.map { s ->
             if (!isAdaptableRun(s)) return@map s
-            val next = if (left < DISRUPTION_MIN_SESSION_MIN * 60) restInstead(s, "No time left today.") else shortenSession(s, left)
+            val next = if (left < DISRUPTION_MIN_SESSION_MIN * 60) {
+                restInstead(s, "No time left today.")
+            } else {
+                shortenSession(s, left, planDisplayUnits(plan))
+            }
             left -= next.targetDurationSec ?: 0.0
             next
         }
@@ -508,7 +529,7 @@ private class PlanEditor(
         val notes = w.races.map { "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} comes out." }.toMutableList()
         if (holds.size > 1) notes += "You ease back in until ${plainDate(holds.last().to)}. Missed running is not made up."
         if (count > GAP_RESUME_MAX_DAYS) notes += "When you are back, update your plan so your paces match your fitness."
-        return settle(w.edits, summary, notes, w::store)
+        return settle(w.edits, summary, notes, from.takeIf { holds.size > 1 }, w::store)
     }
 
     // Days and goal: rebuild the future -----------------------------------------------------------------------
@@ -523,7 +544,7 @@ private class PlanEditor(
         notes: List<String> = emptyList(),
         before: TrainingPlan = plan
     ): PlanEditResult {
-        val rebuilt = try {
+        val result = try {
             replan(
                 next,
                 progress,
@@ -536,9 +557,10 @@ private class PlanEditor(
                     trainingVdot = opts.trainingVdot,
                     athleteContext = opts.athleteContext,
                     held = opts.held,
-                    before = before
+                    before = before,
+                    easedUntil = opts.easedUntil
                 )
-            ).plan
+            )
         } catch (e: ReplanException) {
             val broken = uniqueRules(e.violations.map { BrokenRule(it.rule, limitWords(it.rule)) })
             val reason = when (e.code) {
@@ -548,13 +570,15 @@ private class PlanEditor(
             }
             return refused(summary, reason, null, broken)
         }
+        val rebuilt = result.plan
+        val longer = result.extraLongRuns?.reason?.let { "No longer long runs: $it" }
         val lost = next.tuneUps.orEmpty().filter { t -> rebuilt.tuneUps.orEmpty().none { it.date == t.date } }
         return PlanEditResult(
             status = PlanEditStatus.READY,
             summary = summary,
             changes = diffChanges(plan, rebuilt, asOf, emptyMap(), REBUILT),
             weeks = editedWeeks(plan, rebuilt, asOf),
-            notes = notes + lost.map {
+            notes = notes + listOfNotNull(longer) + lost.map {
                 "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} no longer fits and comes out."
             },
             plan = rebuilt
@@ -1026,9 +1050,9 @@ private fun trimEnds(steps: MutableList<WorkoutStep>, kind: StepKind, minSec: Do
 /**
  * [s] in at most [maxSec], keeping its key part: the cool-down and warm-up shrink first, then repeats drop from the
  * last block on. A hard session that still does not fit becomes an easy run. An easy or long run is simply shorter.
- * Mirrors plan-edit.ts#shortenSession.
+ * What is left is described in [units]. Mirrors plan-edit.ts#shortenSession.
  */
-fun shortenSession(s: WorkoutSuggestion, maxSec: Double): WorkoutSuggestion {
+fun shortenSession(s: WorkoutSuggestion, maxSec: Double, units: Units = Units.METRIC): WorkoutSuggestion {
     val sec = s.targetDurationSec ?: 0.0
     if (!isAdaptableRun(s) || sec <= maxSec) return s
     val why = "Shortened to ${jsString(jsRound(maxSec / 60))} min."
@@ -1048,7 +1072,7 @@ fun shortenSession(s: WorkoutSuggestion, maxSec: Double): WorkoutSuggestion {
             val tss = structuredSessionTss(steps, thresholdFromSession(s))
             return withSteps(s, steps).copy(
                 title = "${s.title} (short version)",
-                description = describeSteps(steps),
+                description = describeSteps(steps, units),
                 rationale = "$why The key part stays. ${s.rationale}",
                 targetTss = s.targetTss?.let { min(it, tss) }
             )
@@ -1156,6 +1180,8 @@ private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: 
         } else {
             danielsWeekTotals(
                 from.copy(
+                    // The mark for a longer long run (#1219) goes with its run, into whichever week that is now.
+                    extraLongRun = true.takeIf { dates.any { days[it]?.isMarkedLongRun() == true } },
                     weekNumber = w + 1,
                     days = dates.mapIndexed { i, date ->
                         kept(date)?.copy(day = i + 1)
