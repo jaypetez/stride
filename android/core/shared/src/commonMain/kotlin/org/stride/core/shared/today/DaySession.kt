@@ -11,6 +11,7 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.shared.coach.CoachFacts
@@ -424,7 +425,7 @@ class DayReader(
     /** The fuel log on the page of run [activityId]; what was logged stays when nothing else can be worked out. */
     fun runFuel(entries: RaceEntries, activityId: Long): RunFuelPage =
         race({ RunFuelPage(logged = entries.fuelLog.firstOrNull { it.activityId == activityId }) }) { day, _ ->
-            RunFuelPage.of(day.runFuel(entries, activityId), held = day.fuelHub(entries).hold?.coversRace == true)
+            RunFuelPage.of(day.runFuel(entries, activityId))
         }
 
     fun report(): DayReport = of { reportOf(it, unread = worked == null) }
@@ -471,10 +472,11 @@ class DayReader(
     fun morningReport(): MorningReport = of { morningReport(it.shownData, session?.wellness.orEmpty(), imperial) }
 
     /** The plan as a calendar file, stamped at [now] (an ISO-8601 instant); null without one and while training is stopped. */
-    fun ics(timeZone: String?, now: String): String? = of { day -> day.exported?.let { PlanCalendar.heldIcs(it, timeZone, now, imperial) } }
+    fun ics(timeZone: String?, now: String): String? =
+        of { day -> day.exported?.let { PlanCalendar.heldIcs(it, timeZone, now, imperial, day.progress) } }
 
     /** The plan whose sessions become calendar events; null without one and while training is stopped. */
-    fun exportedPlan(): TrainingPlan? = of { it.exported?.plan?.withoutPainWords() }
+    fun exportedPlan(): TrainingPlan? = of { it.exported?.plan?.withoutPainWords()?.asShown(it.progress) }
 
     /** The coming week for the watch; empty without a plan and while training is stopped. */
     fun watchWeek(): List<WatchSession> = of { it.watchWeek }

@@ -14,6 +14,7 @@
 
     <string name="session_tag_today">Today</string>
     <string name="session_tag_planned">Planned</string>
+    <string name="session_rest_word">Rest</string>
     <string name="session_tag_changed">Changed</string>
     <string name="session_tag_race">Race day</string>
     <string name="session_tag_suggested">Suggested</string>

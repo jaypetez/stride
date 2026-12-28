@@ -47,6 +47,26 @@ struct FloodlitChartTests {
         #expect(SamplePlaces.runs([nil, nil]).isEmpty)
     }
 
+    @Test("Bars stand in the middle of equal slots, and a finger anywhere in a slot picks its bar")
+    func slots() {
+        #expect((0..<4).map { SamplePlaces.along($0, of: 4, inSlots: true) } == [0.125, 0.375, 0.625, 0.875])
+        #expect([0, 0.24, 0.26, 1, 2].map { SamplePlaces.nearest(to: $0, of: 4, inSlots: true) } == [0, 0, 1, 3, 3])
+        #expect(SamplePlaces.nearest(to: 0.9, of: 0, inSlots: true) == 0)
+        var bars = Self.chart()
+        bars.hasBars = true
+        #expect(bars.model.along(0) == 0.1 && Self.chart().model.along(0) == 0)
+    }
+
+    @Test("A small line keeps its normal range on the plot, and turns over for paces")
+    func sparkline() {
+        let line = Sparkline(values: [40, nil, 60], color: ChartColors.form, normal: 30...50).places
+        #expect(line.line.count == 3 && line.line[1] == nil)
+        #expect(line.normal?.contains(line.line[0] ?? -1) == true && line.normal?.contains(line.line[2] ?? -1) == false)
+        let pace = Sparkline(values: [300, 330], color: ChartColors.form, isInverted: true).places.line
+        #expect((pace[0] ?? 0) < (pace[1] ?? 0))
+        #expect(Sparkline(values: [], color: ChartColors.form).places.normal == nil)
+    }
+
     @Test("A curve goes through every sample and never beyond one")
     func curve() {
         let heights: [CGFloat] = [10, 60, 60, 20, 90]

@@ -16,6 +16,7 @@ import org.stride.core.science.plan.RaceWeekViewSession
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.raceWeekView
 import org.stride.core.science.plan.sessionKey
+import org.stride.core.science.plan.shownIn
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.race.RaceText
 
@@ -41,7 +42,7 @@ object RaceWeekScreens {
     /** The race week of [plan]'s goal race; null without a race date (a fitness build has none). */
     fun build(today: String, plan: TrainingPlan, edits: List<RaceChecklistEdit>, fuel: FuelScreenModel): RaceWeekModel? {
         val raceDate = plan.goal.date?.takeIf { plan.kind != PlanKind.BUILD } ?: return null
-        val week = raceWeekView(RaceWeekParams(raceDate, today, plan, edits))
+        val week = raceWeekView(RaceWeekParams(raceDate, today, plan, edits = edits))
         return RaceWeekModel(
             raceName = plan.goal.name,
             week = week,
@@ -64,10 +65,15 @@ object RaceWeekScreens {
             }
         }
 
-    /** What the saved plan had for today, "Threshold run, 53 min · 9.4 km", when [view] eased or ruled it out; else null. */
-    fun changedFrom(view: TodayAdaptation, imperial: Boolean): String? {
+    /**
+     * What the [saved] plan had for today, "Threshold run, 53 min · 9.4 km", when [view] eased or ruled it out; else null. By the
+     * names the other pages show: a short long run is an easy run (#1223), and that name alone is no change.
+     */
+    fun changedFrom(view: TodayAdaptation, saved: TrainingPlan, shown: TrainingPlan, progress: PlanProgress?, imperial: Boolean): String? {
         val planned = words(view.planned, imperial)
-        return planned.takeIf { it.isNotEmpty() && it != words(view.today, imperial) }
+        if (planned.isEmpty() || planned == words(view.today, imperial)) return null
+        val left = words(view.today?.shownIn(shown, view.date, progress), imperial)
+        return words(view.planned?.shownIn(saved, view.date, progress), imperial).takeIf { it != left }
     }
 
     private fun words(sessions: List<WorkoutSuggestion>?, imperial: Boolean): String =

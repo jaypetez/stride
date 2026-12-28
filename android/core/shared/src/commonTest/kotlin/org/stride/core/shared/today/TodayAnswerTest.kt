@@ -103,6 +103,17 @@ class TodayAnswerTest {
     private val eased =
         SessionChange(SessionChangeKind.EASED, "Made easier", "Tempo became easy.", "Threshold 3 × 2 km", "Easy 8 km", null, true)
 
+    /** The target pace beside what was run would read as how it went. */
+    @Test
+    fun aRunWithoutItsPaceShowsNone() {
+        val done = progress(0 to PlanSessionStatus.COMPLETED)
+        val without = done.copy(entries = done.entries.map { it.copy(actualPaceSecPerKm = null) })
+        assertNotNull(answer(data(planned(tempo)), done).session?.paceText)
+        val s = assertNotNull(answer(data(planned(tempo)), without).session)
+        assertTrue(s.done && s.number == "8.1" && s.durationText != null)
+        assertNull(s.paceText)
+    }
+
     @Test
     fun thePlansSessionBeatsTheSuggestion() {
         val a = answer(data(planned(tempo), next = easy))

@@ -7,12 +7,14 @@ import org.stride.core.science.coach.isHardOrLong
 import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.CapRules
 import org.stride.core.science.plan.LoadRules
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.sessionDistanceM
 
@@ -231,17 +233,25 @@ object PlanSafety {
         }
     }
 
-    /** The list for the screens, in the athlete's units. */
-    fun lines(changes: List<SafetyChange>, plan: TrainingPlan, imperial: Boolean): List<SafetyLine> = stillIn(changes, plan).map {
-        SafetyLine(
-            weekNumber = it.weekNumber,
-            date = it.date,
-            before = text(it, it.beforeTitle, it.beforeM, imperial),
-            after = text(it, it.afterTitle, it.afterM, imperial),
-            reasons = it.reasons,
-            moved = it.moved
-        )
+    /** The list for the screens, in the athlete's units. What a run is now has the name the other screens show it by ([asShown]). */
+    fun lines(
+        changes: List<SafetyChange>,
+        plan: TrainingPlan,
+        imperial: Boolean,
+        progress: PlanProgress? = null
+    ): List<SafetyLine> {
+        val days = plan.asShown(progress).let { p -> p.weeks.flatMap { w -> w.days.map { planDayDate(p, w, it) to it } } }.toMap()
+        return stillIn(changes, plan).map { line(it, days[it.date], imperial) }
     }
+
+    private fun line(it: SafetyChange, now: PlanDay?, imperial: Boolean) = SafetyLine(
+        weekNumber = it.weekNumber,
+        date = it.date,
+        before = text(it, it.beforeTitle, it.beforeM, imperial),
+        after = text(it, now?.let(::titleOf) ?: it.afterTitle, it.afterM, imperial),
+        reasons = it.reasons,
+        moved = it.moved
+    )
 
     private fun text(change: SafetyChange, title: String?, metres: Double, imperial: Boolean): String? {
         val distance = PlanViews.distanceWithUnit(metres, imperial, 1)

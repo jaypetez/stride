@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.abs
-import org.stride.core.data.insights.MetricSpark
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.SkeletonScreen
@@ -48,6 +47,7 @@ import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricEmptyReason
 import org.stride.core.shared.metrics.MetricGroup
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.metrics.MetricSpark
 import org.stride.core.shared.metrics.MetricTone
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.shared.metrics.metricTone

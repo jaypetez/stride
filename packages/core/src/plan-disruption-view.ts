@@ -19,6 +19,7 @@ import { CHECKPOINT_FLAG_WINDOW_DAYS, readinessFlags } from './coach/checkpoints
 import { adaptPlanForToday, type DayReadiness, type TodayAdaptation } from './coach/disruptions';
 import { matchPlan } from './coach/matching';
 import { planHistoryRuns } from './coach/plan-inputs';
+import { planAsShown } from './coach/plan-shown';
 import { planDayDate } from './coach/replan';
 import { classifyIllness } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
@@ -88,6 +89,15 @@ function keptIllness(kept: KeptCheckIn | undefined, note: string | undefined, to
   };
 }
 
+/** The sessions `plan` has on `date`; undefined outside the plan. */
+function dayOf(plan: TrainingPlan, date: string) {
+  for (const w of plan.weeks) {
+    const day = w.days.find((d) => planDayDate(plan, w, d) === date);
+    if (day) return day.sessions;
+  }
+  return undefined;
+}
+
 function view(
   s: TodayState,
   nowIso: string,
@@ -95,7 +105,7 @@ function view(
 ): PlanTodayView {
   const today = toDateKey(nowIso);
   const ill = keptIllness(s.kept, opts.note, today);
-  const { plan, ...rest } = adaptPlanForToday({
+  const { plan, ...asPlanned } = adaptPlanForToday({
     asOf: nowIso,
     plan: s.plan,
     progress: s.progress,
@@ -115,6 +125,13 @@ function view(
     ...(ill ?? {}),
     readiness: readinessByDate(s.wellness, nowIso, opts.readiness),
   });
+  const shownDay = (p: TrainingPlan | null) => p && dayOf(planAsShown(p, s.progress), today);
+  // The words only: the rules above read the plans as they are.
+  const rest = {
+    ...asPlanned,
+    planned: asPlanned.planned && (shownDay(s.plan) ?? asPlanned.planned),
+    today: asPlanned.today && (shownDay(plan) ?? asPlanned.today),
+  };
   const named = ill?.unnamed ? { ...rest, illness: 'none' as const } : rest;
   if (rest.halted) {
     const paused = ill?.unnamed ? pausedReasons(s.kept) : null;
@@ -123,8 +140,7 @@ function view(
   // The hold last, as in the apps: no other rule puts a harder session back on the day.
   const held = plan && planAsHeld(plan, s.kept, nowIso, s.progress);
   if (held === plan || !held) return named;
-  const day = held.weeks.flatMap((w) => w.days.map((d) => ({ d, date: planDayDate(held, w, d) })));
-  return { ...named, today: day.find((x) => x.date === today)?.d.sessions ?? named.today };
+  return { ...named, today: shownDay(held) ?? named.today };
 }
 
 /** The demo: the demo re-plan's Daniels plan, matched against the bundled history. */

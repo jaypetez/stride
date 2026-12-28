@@ -36,11 +36,13 @@ import org.stride.core.designsystem.chart.ProgressionStep
 import org.stride.core.designsystem.chart.ProgressionTick
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.theme.StatValueTextStyle
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.vdot.VdotEvidence
 import org.stride.core.science.vdot.VdotEvidenceKind
 import org.stride.core.science.vdot.VdotHistory
 import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.ui.Format
+import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 
 /** Split marks every four weeks from the window start, as on the web chart (PLAN-045). */
@@ -85,7 +87,7 @@ internal fun progressionChartData(history: VdotHistory): ProgressionChartData? {
     )
 }
 
-/** Race names by distance (5K, 10K, half, marathon), else "N km". */
+/** Race names by distance (5K, 10K, half, marathon); null for any other. */
 @StringRes
 internal fun raceLabelRes(metres: Double): Int? = when {
     metres in 4_900.0..5_100.0 -> CoreUiR.string.race_5k
@@ -95,14 +97,16 @@ internal fun raceLabelRes(metres: Double): Int? = when {
     else -> null
 }
 
+/** A race's name, else its length in the runner's units: "Half marathon", "12.0 km", "7.5 mi". */
 @Composable
-private fun raceLabel(metres: Double): String =
-    raceLabelRes(metres)?.let { stringResource(it) } ?: stringResource(R.string.fitness_vdot_km_race, Format.number(metres / 1000, 1))
+internal fun raceLabel(metres: Double, units: UnitSystem = LocalUnitSystem.current): String =
+    raceLabelRes(metres)?.let { stringResource(it) } ?: Format.distanceWithUnit(metres, units, 1)
 
 @Composable
 private fun evidenceText(e: VdotEvidence): String {
     val vdot = e.vdot?.let { Format.number(it, 1) } ?: "–"
-    val effort = e.distanceM?.let { d -> e.timeSec?.let { t -> Format.number(d / 1000, 1) to Format.duration(t) } }
+    val units = LocalUnitSystem.current
+    val effort = e.distanceM?.let { d -> e.timeSec?.let { t -> Format.distanceWithUnit(d, units, 1) to Format.duration(t) } }
     val text = when (e.kind) {
         VdotEvidenceKind.START -> stringResource(R.string.fitness_vdot_ev_start, vdot)
 

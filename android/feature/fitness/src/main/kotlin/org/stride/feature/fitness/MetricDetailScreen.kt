@@ -18,12 +18,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.stride.core.data.insights.ACWR_SPIKE
-import org.stride.core.data.insights.FRESH_MIN_TSB
 import org.stride.core.data.insights.FitnessInsights
-import org.stride.core.data.insights.NEUTRAL_MIN_TSB
-import org.stride.core.data.insights.PRODUCTIVE_MIN_TSB
-import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.designsystem.chart.HorizontalBand
 import org.stride.core.designsystem.chart.LineChart
 import org.stride.core.designsystem.chart.LineSeries
@@ -41,13 +36,15 @@ import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.MetricDetailRoute
 import org.stride.core.navigation.WeekRoute
 import org.stride.core.science.plan.WeeksOnPlan
-import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
+import org.stride.core.shared.metrics.MetricChartBand
+import org.stride.core.shared.metrics.MetricChartLimit
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricSeriesPoint
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricUnit
+import org.stride.core.shared.metrics.metricChart
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricMethod
 import org.stride.core.shared.metrics.metricStatusWord
@@ -111,7 +108,7 @@ fun MetricDetailScreen(
     val title = when {
         metric == null -> stringResource(R.string.fitness_title)
         weeks != null -> stringResource(R.string.weeks_on_plan)
-        else -> metricName(metric, state.predictionDistanceM)
+        else -> metricName(metric, state.predictionDistanceM, state.units)
     }
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = title, onBack = onBack) }) { padding ->
@@ -141,8 +138,7 @@ fun MetricDetailScreen(
                     // Nothing to look back over while the headline says that training is stopped.
                     if (!detail.headline.stopped) RangeSwitch(metric.wire, state.range, onSelectRange)
                     MetricChart(state, detail, title, picked) { picked = it }
-                    // Without readings the headline has already said why.
-                    state.explanation?.takeIf { it != METRIC_EMPTY_TEXT[detail.headline.emptyReason] }?.let {
+                    state.explanation?.let {
                         SectionTitle(stringResource(R.string.metric_section_means))
                         Text(text = it, style = MaterialTheme.typography.bodyLarge)
                     }
@@ -195,9 +191,9 @@ private fun Headline(detail: MetricDetail, state: MetricDetailUiState, day: Metr
 /** The metric's chart: weekly distance as bars, everything else as a line over what is normal or aimed for. */
 @Composable
 private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: String, picked: Int?, onPick: (Int?) -> Unit) {
+    // Null without a value: the headline already says why there is nothing to draw.
+    val chart = remember(detail, state.units) { metricChart(detail, state.units == UnitSystem.IMPERIAL) } ?: return
     val values = detail.series.map { it.value ?: Double.NaN }
-    // The headline already says why there is nothing to draw.
-    if (values.none { it.isFinite() }) return
     val unit = metricDefinition(detail.id).unit
     val yLabel = { v: Double -> axisLabel(unit, v, state.units) }
     val resources = LocalResources.current
@@ -205,7 +201,7 @@ private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: 
     val stepValue = { v: Double -> resources.metricValueText(detail.id, v, state.units).spoken }
     val rangeSpoken = stringResource(rangeLabelRes(state.range).second)
     val description = pluralStringResource(R.plurals.metric_chart_description, values.size, name, rangeSpoken, values.size)
-    if (detail.id == MetricId.WEEKLY_VOLUME) {
+    if (chart.bars) {
         StackedBarChart(
             bars = detail.series.map { StackedBar(shortDate(it.date), listOf(it.value ?: 0.0)) },
             segmentColors = listOf(StrideTheme.colors.fitness),
@@ -236,10 +232,10 @@ private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: 
         },
         contentDescription = description,
         xLabels = dateLabels(detail.series.map { it.date }),
-        bands = if (detail.id == MetricId.FORM) formBands(values) else normalBand(state, detail.id),
-        thresholds = targets(detail),
-        zeroLine = detail.id == MetricId.FORM,
-        invertY = unit == MetricUnit.SECONDS || unit == MetricUnit.SEC_PER_KM,
+        bands = chart.bands.drawn(detail.id),
+        thresholds = chart.limits.drawn(),
+        zeroLine = chart.zeroLine,
+        invertY = chart.inverted,
         showLegend = trend != null,
         directLabels = false,
         height = CHART_HEIGHT,
@@ -268,49 +264,31 @@ internal fun latestOnly(values: List<Double>): List<Double> {
     return values.mapIndexed { i, v -> if (i == last) v else Double.NaN }
 }
 
-/** The normal range, named as the runner knows it. */
+/** The shared chart's lanes: form's zones with the engine's status words, or the normal range as the runner knows it. */
 @Composable
-private fun normalBand(state: MetricDetailUiState, id: MetricId): List<HorizontalBand> {
-    val name = stringResource(if (id == MetricId.LOAD_RATIO) R.string.fitness_acwr_sweet_spot else R.string.fitness_rhr_band)
-    return listOfNotNull(state.normal?.let { HorizontalBand(it.start, it.endInclusive, StrideTheme.colors.normalBand, name) })
+private fun List<MetricChartBand>.drawn(id: MetricId): List<HorizontalBand> = map { band ->
+    val color = with(StrideTheme.colors) {
+        when (band.key) {
+            "fresh" -> fresh
+            "neutral" -> neutral
+            "optimal" -> productive
+            "overreaching" -> overreaching
+            else -> normalBand
+        }
+    }
+    val name = metricStatusWord(id, band.key).takeIf { id == MetricId.FORM }
+        ?: stringResource(if (id == MetricId.LOAD_RATIO) R.string.fitness_acwr_sweet_spot else R.string.fitness_rhr_band)
+    HorizontalBand(band.low, band.high, color, name)
 }
 
-/** Form's zones, each cut to the chart's axis, with the engine's status words. */
+/** The shared chart's dashed values: what the metric aims at or stays under. */
 @Composable
-private fun formBands(values: List<Double>): List<HorizontalBand> {
+private fun List<MetricChartLimit>.drawn(): List<ThresholdLine> = map { limit ->
     val colors = StrideTheme.colors
-    val shown = values.filter { it.isFinite() }
-    // To the edges of the plot, so no zone stops half way.
-    val axis = ChartMath.scale(shown, listOf(0.0), targetTicks = 3)
-    val low = axis.min
-    val high = axis.max
-    return listOf(
-        HorizontalBand(FRESH_MIN_TSB, high, colors.fresh, metricStatusWord(MetricId.FORM, "fresh")),
-        HorizontalBand(NEUTRAL_MIN_TSB, FRESH_MIN_TSB, colors.neutral, metricStatusWord(MetricId.FORM, "neutral")),
-        HorizontalBand(PRODUCTIVE_MIN_TSB, NEUTRAL_MIN_TSB, colors.productive, metricStatusWord(MetricId.FORM, "optimal")),
-        HorizontalBand(low, PRODUCTIVE_MIN_TSB, colors.overreaching, metricStatusWord(MetricId.FORM, "overreaching"))
-    ).map { it.copy(from = it.from.coerceAtLeast(low), to = it.to.coerceAtMost(high)) }.filter { it.from < it.to }
-}
-
-/** The lines the metric aims at or stays under. */
-@Composable
-private fun targets(detail: MetricDetail): List<ThresholdLine> {
-    val colors = StrideTheme.colors
-    val ev = detail.explanationValues
-    return when (detail.id) {
-        MetricId.LOAD_RATIO -> listOf(ThresholdLine(ACWR_SPIKE, colors.overreaching, stringResource(R.string.fitness_acwr_spike)))
-
-        MetricId.RESTING_HR -> listOfNotNull(
-            ev["baseline"]?.let { ThresholdLine(it, colors.neutral, stringResource(R.string.fitness_rhr_baseline)) }
-        )
-
-        MetricId.SLEEP -> listOfNotNull(ev["target"]?.let { ThresholdLine(it, colors.positive, stringResource(R.string.metric_target)) })
-
-        MetricId.INTENSITY -> listOfNotNull(
-            ev["targetPct"]?.let { ThresholdLine(it, colors.positive, stringResource(R.string.metric_target)) }
-        )
-
-        else -> emptyList()
+    when (limit.key) {
+        "spike" -> ThresholdLine(limit.value, colors.overreaching, stringResource(R.string.fitness_acwr_spike))
+        "baseline" -> ThresholdLine(limit.value, colors.neutral, stringResource(R.string.fitness_rhr_baseline))
+        else -> ThresholdLine(limit.value, colors.positive, stringResource(R.string.metric_target))
     }
 }
 

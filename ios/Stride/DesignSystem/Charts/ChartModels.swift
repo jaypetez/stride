@@ -11,8 +11,13 @@ struct LineSeries: Sendable {
     var latest: String?
     /// A thin, pale line without a name of its own, e.g. the raw samples behind a trend.
     var isFaint = false
+    /// Reads a faint line's values too, after its name: the day itself, beside its trend.
+    var isFaintRead = false
     /// The finished text of sample `index`. Only asked for samples that have a value.
     let text: @Sendable (Int) -> String
+
+    /// Whether VoiceOver and the picked moment say this line's values.
+    var isRead: Bool { !isFaint || isFaintRead }
 
     /// The text of sample `index`, nil in a gap.
     func words(at index: Int) -> String? {
@@ -102,10 +107,17 @@ struct PlotModel: Equatable, Sendable {
     let zero: CGFloat?
     let rules: [Rule]
     let marks: [Mark]
+    /// Bars from the lower edge instead of lines.
+    var hasBars = false
 
     var isEmpty: Bool { lines.allSatisfy { $0.latest == nil } }
     /// The last sample with a value, which is read before anything is picked.
     var latest: Int { lines.compactMap(\.latest).max() ?? 0 }
+
+    /// How far along the plot sample `index` is, 0 to 1.
+    func along(_ index: Int) -> CGFloat {
+        SamplePlaces.along(index, of: count, inSlots: hasBars)
+    }
 
     /// The strokes that tell the lines apart without their colours: whole, dashed, dotted, dash and dot. More than four
     /// strong lines are too many for one chart: the fifth looks like the first.

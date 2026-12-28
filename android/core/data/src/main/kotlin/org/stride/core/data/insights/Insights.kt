@@ -82,10 +82,6 @@ import org.stride.core.shared.today.todayInsights
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
 
-const val FRESH_MIN_TSB = org.stride.core.shared.coach.FRESH_MIN_TSB
-const val NEUTRAL_MIN_TSB = org.stride.core.shared.coach.NEUTRAL_MIN_TSB
-const val PRODUCTIVE_MIN_TSB = org.stride.core.shared.coach.PRODUCTIVE_MIN_TSB
-
 /** Week-over-week volume, shared with iOS (core:shared, RVP-020). */
 typealias WeeklyVolume = org.stride.core.shared.today.TodayVolume
 

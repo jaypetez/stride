@@ -10,6 +10,7 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PlannedSession
 import org.stride.core.science.plan.StepStatus
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.danielsPoints
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.plannedIntensityLevel
@@ -390,13 +391,14 @@ private fun sessionLines(sessions: ReviewSessions, resting: Boolean): List<Strin
 
 /** The review of the week starting on [WeekReviewInput.weekStart]. Mirrors week-review.ts#weekReview. */
 fun weekReview(input: WeekReviewInput): WeekReview {
+    val plan = input.plan?.asShown(input.progress)
     val week = Week(input.weekStart, input.asOf)
     val previousWeek = DateKeys.addDays(week.start, -DAYS_PER_WEEK)..DateKeys.addDays(week.start, -1)
     val activities = input.activities.filter { it.date in week.soFar }
     val runs = activities.filter { it.isRun }
     val runningLoads = activities.mapNotNull { it.runningLoad }
 
-    val all = input.plan?.let(::planSessions).orEmpty()
+    val all = plan?.let(::planSessions).orEmpty()
     val inWeek = all.filter { it.date in week.start..week.end }
     // Today's session is already the eased one in the plan given here.
     val planned = inWeek.filterNot { it.date < week.asOf && it.date in input.notJudged }
