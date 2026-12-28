@@ -65,7 +65,7 @@ class PlanSendToWatchTest {
     private val easy = tempo.copy(type = WorkoutType.EASY, title = "Easy 40 min", steps = null)
     private val date = "2026-07-14"
 
-    private fun show(session: WorkoutSuggestion) {
+    private fun show(session: WorkoutSuggestion, today: String = date) {
         val plan = TrainingPlan(
             id = "watch",
             goal = RaceGoal(),
@@ -80,7 +80,7 @@ class PlanSendToWatchTest {
                 )
             )
         )
-        val day = PlanModels.week(plan, null, date, imperial = false)!!.days.single()
+        val day = PlanModels.week(plan, null, today, imperial = false)!!.days.single()
         compose.setContent {
             StrideTheme {
                 Surface {
@@ -117,6 +117,22 @@ class PlanSendToWatchTest {
         @Suppress("DEPRECATION")
         val send = assertNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
         assertEquals("application/vnd.ant.fit", send.type)
+    }
+
+    /** #1280: a race can be left out at any time, but it is done on its own day or later. */
+    @Test
+    fun aRaceCannotBeMarkedDoneBeforeItsDay() {
+        show(easy.copy(type = WorkoutType.RACE, title = "Race"), today = "2026-07-13")
+        compose.onNodeWithContentDescription("Actions for Race on ${Format.day(date)}").performClick()
+        compose.onNodeWithText("Skip it").assertIsDisplayed()
+        compose.onAllNodesWithTag(TestTags.PLAN_MARK_DONE).assertCountEquals(0)
+    }
+
+    @Test
+    fun aRaceCanBeMarkedDoneOnItsDay() {
+        show(easy.copy(type = WorkoutType.RACE, title = "Race"))
+        compose.onNodeWithContentDescription("Actions for Race on ${Format.day(date)}").performClick()
+        compose.onNodeWithTag(TestTags.PLAN_MARK_DONE).assertIsDisplayed()
     }
 
     @Test
