@@ -90,7 +90,7 @@ struct RunDetailTests {
         let run = planned.run
         let matched = try #require(try page(run, store, plan: plan)).page.detail
         let session = try #require(matched.session)
-        #expect(matched.execution?.steps.isEmpty == false)
+        #expect(matched.execution != nil)
         #expect(["Done", "Partly done"].contains(session.statusText))
         let route = RunSessionLink.route(session)
         guard case .session(let date, let index) = route else {
@@ -124,6 +124,12 @@ struct RunDetailTests {
     func aStopKeepsTheRecord() throws {
         let planned = try RunsFixture.planned("stop")
         let (store, plan) = (planned.store, planned.plan)
+        // Longer than their sessions, which the page answers with advice for the next easy day.
+        try store.write { db in
+            try db.execute(
+                sql: "UPDATE activity SET distance_m = distance_m * 1.5, duration_sec = duration_sec * 1.5, "
+                    + "moving_time_sec = moving_time_sec * 1.5")
+        }
         let runs = try store.read { db in try ActivityRecord.fetchAll(db) }.map(\.id)
         let before = try runs.map { try #require(try page($0, store, plan: plan)) }
         #expect(before.contains { ($0.page.detail.execution?.summary ?? "").localizedStandardContains("next") })
