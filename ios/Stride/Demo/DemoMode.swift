@@ -74,6 +74,8 @@ final class DemoMode: Sendable {
         try busy.withLock { _ in
             try rebuild()
             preferences.isOn = true
+            // Every page shows the other side's data now. No answer of the runner's changed.
+            CheckInStore.app.announce(onlyPlan: true)
         }
     }
 

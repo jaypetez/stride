@@ -34,7 +34,7 @@ struct RunFeelCard: View {
                 RunFeelSummary(feel: model.feel, failed: model.unsaved != nil) { sheets.open(activityId) }
             }
         }
-        .task(id: activityId) { await sheets?.model(activityId).load(activityId) }
+        .task(id: [activityId, Int64(sheets?.forgotten ?? 0)]) { await sheets?.load(activityId) }
     }
 }
 

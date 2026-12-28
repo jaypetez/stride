@@ -94,7 +94,7 @@ struct RunNoteTests {
 
         _ = await model.save(kept.run, effort: nil, note: "I fainted, windy")
         let later = kept.feels()
-        #expect(try later.deny(), "closed before the answer")
+        #expect(try later.deny(.real) == .stopped(saved: true), "closed before the answer")
         #expect(Self.isStopped(later))
     }
 
@@ -218,6 +218,45 @@ struct RunNoteTests {
         try feels.checkIns.clinicianCleared(.real, clock: Self.clock)
         #expect(await model.answerSign(had: true) == false)
         #expect(model.notice == .stopped && Self.isStopped(feels) && Self.isStopped(kept.feels()))
+    }
+
+    @Test("A yes whose write fails says nothing of the kind while the stop is on file")
+    func yesWithTheStopOnFile() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let model = RunFeelModel(store: kept.feels())
+        _ = await model.save(kept.run, effort: nil, note: Self.sign)
+        try kept.setWritable(false)
+        #expect(await model.answerSign(had: true) == false)
+        #expect(model.notice == .stopped && !model.stopUnsaved && Self.isStopped(kept.feels()))
+    }
+
+    @Test("A yes counts also when its run is gone since")
+    func yesWithoutTheRun() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let feels = kept.feels()
+        let model = RunFeelModel(store: feels)
+        _ = await model.save(kept.run, effort: nil, note: Self.sign)
+        try feels.checkIns.clinicianCleared(.real, clock: Self.clock)
+        let run = kept.run
+        try kept.rows.write { db in _ = try ActivityRecord.deleteOne(db, key: run) }
+        #expect(await model.answerSign(had: true) == false)
+        #expect(model.notice == .stopped && !model.stopUnsaved && Self.isStopped(kept.feels()))
+    }
+
+    @Test("An answer after the demo was entered closes the sheet and changes neither side", arguments: [true, false])
+    func answerOnTheOtherSide(had: Bool) async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let switched = SwitchedStore(kept.rows)
+        let checkIns = CheckInStore(directory: kept.folder)
+        let model = RunFeelModel(store: RunFeelStore(store: { switched.store }, clock: Self.clock, checkIns: checkIns))
+        _ = await model.save(kept.run, effort: nil, note: Self.sign)
+        switched.store = try StrideStore.inMemory(.demo)
+        #expect(await model.answerSign(had: had))
+        #expect(!model.hasNews && checkIns.summary(.real, clock: Self.clock).stopped)
+        #expect(!checkIns.summary(.demo, clock: Self.clock).stopped)
     }
 
     @Test("The note is screened also when its run cannot be read")

@@ -168,13 +168,13 @@ struct TodayWidgetTests {
     }
 
     @Test("Deleting all data in You removes the widget's snapshot")
-    func deleteAllDataClearsTheWidget() throws {
+    func deleteAllDataClearsTheWidget() async throws {
         let harness = try YouHarness()
         defer { harness.remove() }
         let cleared = ReloadCounter()
         var services = harness.services
         services.clearWidget = cleared.reload
-        try YouDataEraser.wipeEverything(services: services)
+        try await YouDataEraser.wipeEverything(services: services)
         #expect(cleared.count == 1)
     }
 

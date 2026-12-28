@@ -171,10 +171,42 @@ struct WatchStopTests {
         try await follower.settle(runs: 1)
         await follower.checkForStop()
         try await follower.settle(runs: 1)
-        await WatchSendModel(context: context, scheduler: sent.scheduler, memory: sent.memory)
-            .resendIfNeeded(key: "demo")
+        let page = WatchSendModel(context: context, scheduler: sent.scheduler, memory: sent.memory)
+        await page.resendIfNeeded(key: "demo")
+        // The sheet shows the week and says why it has no button; nothing is sent by another way either.
+        await page.prepare()
+        #expect(page.isDemo)
+        await page.send(key: "demo")
+        #expect(page.step == .idle)
         #expect(sent.scheduler.removeCount == 0 && sent.scheduler.plans.count == sent.workouts)
         #expect(notifier.cancelCount == 0 && sent.memory.sentKey == "before")
+    }
+
+    @Test("A first send that is cut off is known, so that a stop finds its workouts")
+    func aSendThatIsCutOff() async throws {
+        let sent = try await Sent("watch-cut-off", pause: .milliseconds(20))
+        defer { sent.remove() }
+        sent.memory.sentKey = nil
+        let page = WatchSendModel(context: sent.context, scheduler: sent.scheduler, memory: sent.memory)
+        let sending = Task { await page.send(key: "first") }
+        for _ in 0..<500 where sent.memory.sentKey == nil {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        #expect(sent.memory.sentKey == WatchSendMemory.expired, "before the last workout is there")
+        await sending.value
+        #expect(sent.memory.sentKey == "first")
+    }
+
+    @Test("Deleting all data takes the scheduled workouts off the watch")
+    func deleteAllData() async throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        let context = try PlanFixture.adaptStore("watch-delete-all").1
+        let memory = WatchSendMemory(defaults: harness.defaults)
+        await WatchSendModel(context: context, scheduler: harness.watch, memory: memory).send(key: "week")
+        try #require(!harness.watch.plans.isEmpty)
+        try await YouDataEraser.wipeEverything(services: harness.services)
+        #expect(harness.watch.plans.isEmpty && memory.sentKey == nil && harness.watch.requestCount == 0)
     }
 
     @Test("Whoever asks, one replacement ends before the next begins: no workout twice")

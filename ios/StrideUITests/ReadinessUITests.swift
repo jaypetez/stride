@@ -160,7 +160,8 @@ final class ReadinessUITests: XCTestCase {
         XCTAssertFalse(card.label.contains("of 10"), card.label)
     }
 
-    /// Turning the phone, or an iPad whose Runs split changes, keeps the sheet and what is typed in it.
+    /// Turning the device keeps the sheet and what is typed in it. The simulators CI runs on keep their size class when
+    /// turned; `RunFeelSheetsTests.survivesTheSizeClass` changes it, as a large iPhone or a resized iPad window does.
     @MainActor
     func testATypedNoteOutlivesARotation() {
         defer { XCUIDevice.shared.orientation = .portrait }

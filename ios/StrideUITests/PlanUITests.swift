@@ -212,7 +212,7 @@ final class PlanUITests: XCTestCase {
     }
 
     /// IOS-091: "Send to Apple Watch" in the export menu opens the coming week's workouts, which pass the audit.
-    /// Send is not tapped: the permission prompt and the scheduler are the system's. A plan to build fitness starts
+    /// In the demo the sheet says why there is no Send button: the watch is the runner's own. A plan to build fitness starts
     /// on the Monday after the pinned Thursday, so the next seven days always hold runs.
     ///
     /// The audit leaves out Dynamic Type, and the test measures the texts at two text sizes instead (``TextGrowth``,
@@ -226,11 +226,12 @@ final class PlanUITests: XCTestCase {
         element("plan.kind", in: app).buttons["Build fitness"].firstMatch.tap()
         createPlan(in: app)
         openWatchSheet(in: app)
-        XCTAssertTrue(app.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("watch.demo", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(app.buttons["watch.send"].exists)
         XCTAssertFalse(element("watch.empty", in: app).exists)
         settle()
         try AuditRules.audit(app, for: TextGrowth.otherChecks)
-        let standard = try TextGrowth.areas(around: "watch.send", in: app)
+        let standard = try TextGrowth.areas(around: "watch.demo", .staticText, in: app)
         closeWatchSheet(in: app)
 
         // The demo keeps the plan between launches.
@@ -238,11 +239,11 @@ final class PlanUITests: XCTestCase {
         larger.openDestination("Plan", id: "plan", timeout: Self.timeout)
         XCTAssertTrue(element("plan.hero", in: larger).waitForExistence(timeout: Self.timeout))
         openWatchSheet(in: larger)
-        XCTAssertTrue(larger.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("watch.demo", in: larger).waitForExistence(timeout: Self.timeout))
         settle()
         try TextGrowth.check(
-            ["The next seven days", "Dec 15", "Easy run", "No structured steps", "Preview", "Send to Apple"],
-            from: standard, to: try TextGrowth.areas(around: "watch.send", in: larger))
+            ["The next seven days", "Dec 15", "Easy run", "No structured steps", "Preview", "Not in demo mode"],
+            from: standard, to: try TextGrowth.areas(around: "watch.demo", .staticText, in: larger))
         closeWatchSheet(in: larger)
     }
 

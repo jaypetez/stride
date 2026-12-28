@@ -29,6 +29,7 @@ struct YouHarness {
     let defaults: UserDefaults
     let holder: StoreHolder
     let scheduler = YouCancellingScheduler()
+    let watch = FakeWatchScheduler(.authorized)
     let services: YouServices
 
     init(secrets: any SecretStore = InMemorySecretStore()) throws {
@@ -41,7 +42,7 @@ struct YouHarness {
         let clock = StrideClock.pinned(at: Date(timeIntervalSince1970: 1_796_904_000), zone: .gmt)
         services = YouServices(
             holder: holder, defaults: defaults, defaultsDomain: suiteName, secrets: secrets, clock: clock,
-            scheduler: scheduler, lock: SyncLock())
+            scheduler: scheduler, lock: SyncLock(), watch: watch)
     }
 
     /// The demo season's rows in the real database, as a sync would have stored them.

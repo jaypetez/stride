@@ -56,6 +56,17 @@
         }
       }
     },
+    "Not in demo mode: only your own plan goes to your Apple Watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in demo mode: only your own plan goes to your Apple Watch."
+          }
+        }
+      }
+    },
     "OK": {
       "extractionState": "manual",
       "localizations": {

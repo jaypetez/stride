@@ -22,6 +22,8 @@ final class RunFeelSheets {
     private(set) var saves = 0
     /// Goes up with each save that failed: VoiceOver says a second failure again.
     private(set) var failures = 0
+    /// Goes up when everything typed was forgotten: the cards read their answers again.
+    private(set) var forgotten = 0
     @ObservationIgnored private var models: [Int64: RunFeelModel] = [:]
     /// Not open, and not yet gone either.
     @ObservationIgnored private var isClosing = false
@@ -31,6 +33,8 @@ final class RunFeelSheets {
     @ObservationIgnored private var openings = 0
     /// Runs with something to show once the sheet that is there has gone.
     @ObservationIgnored private var waiting: [Int64] = []
+    /// Whose runs these are, the demo's or the runner's.
+    @ObservationIgnored private var mode: StoreMode?
     private let store: RunFeelStore
 
     init(store: RunFeelStore = RunFeelStore(store: RunsContext.live.store, clock: AppServices.clock)) {
@@ -48,8 +52,34 @@ final class RunFeelSheets {
     /// The sheet's; nil before the first one.
     var current: RunFeelModel? { run.map { model($0) } }
 
+    /// Nothing typed outlives the data it belongs to: after "Delete all data", and once the demo is entered or left. A save
+    /// that is still running shows nothing any more.
+    func forgetAll() {
+        models = [:]
+        waiting = []
+        run = nil
+        isOpen = false
+        isClosing = false
+        openings += 1
+        forgotten += 1
+    }
+
+    /// The same when the store is the other side's now: the ids of its runs can be the same.
+    func forgetOtherSide() {
+        guard let now = store.store()?.mode, now != mode else { return }
+        if mode != nil { forgetAll() }
+        mode = now
+    }
+
+    /// Reads the answer for `run`'s card.
+    func load(_ run: Int64) async {
+        forgetOtherSide()
+        await model(run).load(run)
+    }
+
     /// The tap on the card.
     func open(_ run: Int64) {
+        forgetOtherSide()
         guard !isOpen, !isClosing else { return }
         self.run = run
         model(run).opened()
@@ -77,10 +107,12 @@ final class RunFeelSheets {
     /// Keeps what the sheet of the current run holds. A question or a notice about the note opens the sheet again when it
     /// was closed meanwhile: training is stopped, and the runner has to hear of it.
     func save(effort: Int?, note: String?) async {
-        guard let run else { return }
+        guard let run, let model = current else { return }
         let opening = openings
-        let isDone = await model(run).save(run, effort: effort, note: note)
-        if model(run).failed { failures += 1 }
+        let before = forgotten
+        let isDone = await model.save(run, effort: effort, note: note)
+        guard before == forgotten else { return }
+        if model.failed { failures += 1 }
         if isDone {
             saves += 1
             close(opening)
@@ -91,9 +123,12 @@ final class RunFeelSheets {
 
     /// The answer to the question about the note.
     func answer(had: Bool) async {
-        guard let run else { return }
+        guard let run, let model = current else { return }
         let opening = openings
-        if await model(run).answerSign(had: had) {
+        let before = forgotten
+        let isDone = await model.answerSign(had: had)
+        guard before == forgotten else { return }
+        if isDone {
             close(opening)
         } else {
             show(run)
