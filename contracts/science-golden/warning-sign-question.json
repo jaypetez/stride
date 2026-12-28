@@ -869,5 +869,246 @@
         }
       ]
     }
+  ],
+  "runNotices": [
+    {
+      "notice": "stopped",
+      "title": "Training is stopped",
+      "text": "Your note mentions a warning sign. Today shows what ends the stop.",
+      "action": "Open Today"
+    },
+    {
+      "notice": "older",
+      "title": "Your note mentions a warning sign",
+      "text": "This run was more than four weeks ago, so your training does not change. If you have it now, or have had it in the last few weeks, say so in the check-in.",
+      "action": "Open the check-in"
+    }
+  ],
+  "runNotes": [
+    {
+      "note": "Windy on the way back",
+      "noteBefore": null,
+      "runDate": "2026-11-02",
+      "screen": "clear",
+      "question": null,
+      "stopped": false,
+      "kept": null,
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "chest pain, nearly passed out",
+      "noteBefore": null,
+      "runDate": "2026-11-02",
+      "screen": "stops",
+      "question": "Your note mentions chest pain or tightness and fainting. Do you have any of these now, or have you had any of them in the last few weeks?",
+      "stopped": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "chest pain, nearly passed out",
+      "noteBefore": null,
+      "runDate": "2026-10-05",
+      "screen": "stops",
+      "question": "Your note mentions chest pain or tightness and fainting. Do you have any of these now, or have you had any of them in the last few weeks?",
+      "stopped": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "chest pain, nearly passed out",
+      "noteBefore": null,
+      "runDate": "2026-10-04",
+      "screen": "older",
+      "question": null,
+      "stopped": false,
+      "kept": null,
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "chest pain, nearly passed out",
+      "noteBefore": null,
+      "runDate": "2026-11-03",
+      "screen": "stops",
+      "question": "Your note mentions chest pain or tightness and fainting. Do you have any of these now, or have you had any of them in the last few weeks?",
+      "stopped": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": " chest pain, nearly passed out ",
+      "noteBefore": "chest pain, nearly passed out",
+      "runDate": "2026-11-02",
+      "screen": "clear",
+      "question": null,
+      "stopped": false,
+      "kept": null,
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "chest pain, nearly passed out. Windy",
+      "noteBefore": "chest pain, nearly passed out",
+      "runDate": "2026-11-02",
+      "screen": "stops",
+      "question": "Your note mentions chest pain or tightness and fainting. Do you have any of these now, or have you had any of them in the last few weeks?",
+      "stopped": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "chest pain",
+      "noteBefore": "Windy",
+      "runDate": "2026-11-02",
+      "screen": "stops",
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
+      "stopped": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "no chest pain today",
+      "noteBefore": null,
+      "runDate": "2026-11-02",
+      "screen": "stops",
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
+      "stopped": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "severe pain in my shin",
+      "noteBefore": null,
+      "runDate": "2026-11-02",
+      "screen": "stops",
+      "question": null,
+      "stopped": true,
+      "kept": {
+        "checkIn": null,
+        "sickDays": null,
+        "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"other\",\"severity\":\"severe\",\"changesStride\":false},\"halted\":true}",
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": true,
+      "keptAfterNo": {
+        "checkIn": null,
+        "sickDays": null,
+        "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"other\",\"severity\":\"severe\",\"changesStride\":false},\"halted\":true}",
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "note": "severe pain and dizzy",
+      "noteBefore": null,
+      "runDate": "2026-11-02",
+      "screen": "stops",
+      "question": "Your note mentions dizziness. Do you have it now, or have you had it in the last few weeks?",
+      "stopped": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"other\",\"severity\":\"severe\",\"changesStride\":false},\"halted\":true}",
+        "painDays": null,
+        "version": 1
+      },
+      "stoppedAfterNo": true,
+      "keptAfterNo": {
+        "checkIn": null,
+        "sickDays": null,
+        "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"other\",\"severity\":\"severe\",\"changesStride\":false},\"halted\":true}",
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "note": "severe pain in my shin",
+      "noteBefore": null,
+      "runDate": "2026-10-04",
+      "screen": "older",
+      "question": null,
+      "stopped": false,
+      "kept": null,
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "sore calf",
+      "noteBefore": null,
+      "runDate": "2026-11-02",
+      "screen": "clear",
+      "question": null,
+      "stopped": false,
+      "kept": null,
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": "fever and a cough",
+      "noteBefore": null,
+      "runDate": "2026-11-02",
+      "screen": "clear",
+      "question": null,
+      "stopped": false,
+      "kept": null,
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    },
+    {
+      "note": null,
+      "noteBefore": "chest pain",
+      "runDate": "2026-11-02",
+      "screen": "clear",
+      "question": null,
+      "stopped": false,
+      "kept": null,
+      "stoppedAfterNo": false,
+      "keptAfterNo": null
+    }
   ]
 }

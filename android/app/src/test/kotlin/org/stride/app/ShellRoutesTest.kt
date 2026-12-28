@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import org.stride.core.designsystem.theme.StrideMotion
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
+import org.stride.core.navigation.LocalOpenCheckIn
 import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
@@ -94,6 +96,17 @@ class ShellRoutesTest {
     private fun open(url: String) {
         compose.runOnUiThread { link = DeepLink.target(url) }
         compose.waitForIdle()
+    }
+
+    /** #1313: the button on a run's page. */
+    @Test
+    fun anyPageCanOpenTheCheckInOverToday() {
+        show({ entry<SessionRoute> { Button(onClick = LocalOpenCheckIn.current) { Text("Open the check-in") } } })
+        open("stride://plan/day/2026-10-28")
+        compose.onNodeWithText("Open the check-in").performClick()
+        compose.waitForIdle()
+        assertEquals(1, checkIns)
+        assertEquals(TopLevelDestination.Today, nav.selected)
     }
 
     @Test

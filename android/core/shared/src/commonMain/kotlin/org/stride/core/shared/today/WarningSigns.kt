@@ -73,9 +73,11 @@ fun signQuestion(text: String, source: SignSource): SignQuestionWords? {
     )
 }
 
+/** "Severe pain" when [note] says it: that part stops training by itself. */
+internal fun severePainIn(note: String): String? = "severe pain".takeIf { SEVERE_PAIN.containsMatchIn(note) }
+
 /** This once the runner said "no" to the question: without the note, but "severe pain" in it still stops training. */
-fun PainReport.withoutSign(): PainReport =
-    copy(note = if (SEVERE_PAIN.containsMatchIn(note.orEmpty())) "severe pain" else null)
+fun PainReport.withoutSign(): PainReport = copy(note = severePainIn(note.orEmpty()))
 
 /**
  * The illness a [message] to the coach still names once the runner said "no" to the question: a fever in it counts as in the

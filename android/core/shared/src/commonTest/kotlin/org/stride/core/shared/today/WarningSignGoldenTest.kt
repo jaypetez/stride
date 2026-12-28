@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -99,6 +100,25 @@ class WarningSignGoldenTest {
         "left arm hurts", "I collapsed after the race"
     )
 
+    /** Notes on how a run felt: the note, the note kept before and the day of the run. */
+    private val runNotes = listOf(
+        Triple("Windy on the way back", null, DAY),
+        Triple("chest pain, nearly passed out", null, DAY),
+        Triple("chest pain, nearly passed out", null, "2026-10-05"),
+        Triple("chest pain, nearly passed out", null, "2026-10-04"),
+        Triple("chest pain, nearly passed out", null, "2026-11-03"),
+        Triple(" chest pain, nearly passed out ", "chest pain, nearly passed out", DAY),
+        Triple("chest pain, nearly passed out. Windy", "chest pain, nearly passed out", DAY),
+        Triple("chest pain", "Windy", DAY),
+        Triple("no chest pain today", null, DAY),
+        Triple("severe pain in my shin", null, DAY),
+        Triple("severe pain and dizzy", null, DAY),
+        Triple("severe pain in my shin", null, "2026-10-04"),
+        Triple("sore calf", null, DAY),
+        Triple("fever and a cough", null, DAY),
+        Triple(null, "chest pain", DAY)
+    )
+
     private enum class Act { FEVER, NOTE, NO, CLOSED, CLEARED, TAKE_BACK }
 
     private val stories = mapOf(
@@ -128,6 +148,40 @@ class WarningSignGoldenTest {
         Act.CLEARED -> cleared(DAY)
 
         Act.TAKE_BACK -> takenBack(1)
+    }
+
+    private fun screened(case: Triple<String?, String?, String>) = screenRunNote(case.first, case.second, case.third, DAY)
+
+    private fun JsonObjectBuilder.runs() {
+        putJsonArray("runNotices") {
+            for (notice in RunNoteNotice.entries) {
+                addJsonObject {
+                    put("notice", notice.name.lowercase())
+                    put("title", notice.title)
+                    put("text", notice.text)
+                    put("action", notice.action)
+                }
+            }
+        }
+        putJsonArray("runNotes") {
+            for (case in runNotes) {
+                val (note, before, date) = case
+                val screen = screened(case)
+                val stopped = if (screen == RunNoteScreen.STOPS) CheckInAnswers().stoppedByRun(note.orEmpty(), DAY) else CheckInAnswers()
+                val afterNo = stopped.deniedOnRun()
+                addJsonObject {
+                    put("note", note)
+                    put("noteBefore", before)
+                    put("runDate", date)
+                    put("screen", screen.name.lowercase())
+                    put("question", if (stopped.asked == null) null else signQuestion(note.orEmpty(), SignSource.NOTE)?.question)
+                    put("stopped", stopped.state(DAY).stopped)
+                    put("kept", stopped.stored?.let { json.parseToJsonElement(it) } ?: JsonNull)
+                    put("stoppedAfterNo", afterNo.state(DAY).stopped)
+                    put("keptAfterNo", afterNo.stored?.let { json.parseToJsonElement(it) } ?: JsonNull)
+                }
+            }
+        }
     }
 
     private fun golden(): JsonObject = buildJsonObject {
@@ -192,6 +246,7 @@ class WarningSignGoldenTest {
                 }
             }
         }
+        runs()
     }
 
     @Test
@@ -311,6 +366,44 @@ class WarningSignGoldenTest {
         val asked = before.sore(fine, DAY)
         assertEquals(before.pain, asked.pain)
         assertNull(asked.denied(fine, DAY, emptyList()).answers.pain.answer)
+    }
+
+    /** The note on a run is screened as the check-in's: the same words stop, and the same question ends the same stop. */
+    @Test
+    fun aRunsNoteStopsAsThePainNoteDoes() {
+        for (note in notes + "severe pain" + "no severe pain" + "sore calf") {
+            val inCheckIn = CheckInAnswers().sore(knee(note), DAY).state(DAY).stopped
+            assertEquals(inCheckIn, screenRunNote(note, kept = null, runDate = DAY, today = DAY) == RunNoteScreen.STOPS, note)
+            if (!inCheckIn) continue
+            val stopped = CheckInAnswers().stoppedByRun(note, DAY)
+            assertTrue(stopped.state(DAY).stopped, note)
+            assertEquals(stopped.illness, CheckInAnswers().sore(knee(note), DAY).illness, note)
+            assertNull(stopped.takeBackLeft(1), note)
+            assertTrue(CheckInAnswers.read(stopped.stored).deniedOnRun().state(DAY).stopped, "closed before the answer: $note")
+            val severe = note.contains(Regex("severe\\s+pain", RegexOption.IGNORE_CASE)) || note.contains("severe\u00A0pain")
+            assertEquals(severe, stopped.deniedOnRun().state(DAY).stopped, note)
+        }
+    }
+
+    /** What was reported before outlives a "no", and a pain the runner reported is not replaced by a sign of the heart. */
+    @Test
+    fun aNoAboutARunLeavesWhatWasKeptBefore() {
+        val before = CheckInAnswers().sore(knee(note = null), DAY).ill(IllnessKind.SYSTEMIC, DAY, at = 0)
+        val stopped = before.stoppedByRun("chest pain, nearly passed out", DAY)
+        assertTrue(stopped.state(DAY).stopped)
+        assertEquals(before.stored, stopped.deniedOnRun().stored)
+        val again = stopped.copy(asked = null).stoppedByRun("chest pain", DAY)
+        assertNull(again.asked, "a stop that is kept is not asked about")
+        assertTrue(again.deniedOnRun().state(DAY).stopped)
+        assertFalse(stopped.cleared(DAY).state(DAY).stopped)
+    }
+
+    @Test
+    fun onlyRunsOfTheLastFourWeeksStopTraining() {
+        fun on(date: String) = screenRunNote("chest pain", kept = null, runDate = date, today = DAY)
+        assertEquals(RunNoteScreen.STOPS, on("2026-10-05"), "28 days ago")
+        assertEquals(RunNoteScreen.OLDER, on("2026-10-04"), "29 days ago")
+        assertEquals(RunNoteScreen.STOPS, on("2026-11-03"), "a clock that was moved back")
     }
 
     private companion object {

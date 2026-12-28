@@ -63,7 +63,8 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
 
     private val last = MutableStateFlow<LastAnswer?>(null)
 
-    private class Asked(val demo: Boolean, val sign: AskedSign) : SignQuestion
+    /** [words]: what is asked; null when the caller does not say. [saved]: the stop reached the file. */
+    private class Asked(val demo: Boolean, val sign: AskedSign, val words: String?, var saved: Boolean = false) : SignQuestion
 
     /** The question still open, in memory only: an app closed before the answer keeps the stop. */
     private var asked: Asked? = null
@@ -112,16 +113,35 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
      * The stop for a warning sign the runner wrote: it was not tapped by mistake, so nothing can be taken back after it, also
      * when a stop was already kept. The question about it is returned, still open; null when there is none to ask. Only a "no"
      * to it ([denied]) ends the stop without a clinician. Core:shared's CheckInAnswers has the same rule for iOS.
+     *
+     * When the stop cannot be saved this throws and nobody was asked: the next try with the same question, by its [words],
+     * returns it then.
      */
-    suspend fun stopForWords(): SignQuestion? {
+    suspend fun stopForWords(words: String? = null): SignQuestion? {
         val demo = holder.isDemo
         last.value = null
-        asked = null
         val before = kept(demo)
-        val stop = before.answered(IllnessKind.CARDIAC, clock.today().toString()) ?: return null
-        write(stop, demo)
-        asked = AskedSign.of(before, stop)?.let { Asked(demo, it) }
-        return asked
+        val stop = before.answered(IllnessKind.CARDIAC, clock.today().toString())
+        val open = if (stop == null) {
+            asked?.takeIf { it.asks(words, before, demo) }
+        } else {
+            AskedSign.of(before, stop)?.let { Asked(demo, it, words) }
+        }
+        val isNew = open?.saved == false
+        asked = open
+        // Also a stop that is there already: the file may not have taken it the last time.
+        write(stop ?: before, demo)
+        open?.saved = true
+        return open?.takeIf { isNew }
+    }
+
+    /** The question is still open for the stop in [kept], and it is the one in [words]. */
+    private fun Asked.asks(words: String?, kept: IllnessAnswers, demo: Boolean): Boolean =
+        words != null && words == this.words && demo == this.demo && sign.denied(kept) != null
+
+    /** "Yes" to [question]: the stop is kept again, should anything have ended it since; nothing on the other side, demo or real. */
+    suspend fun confirmed(question: SignQuestion) {
+        if ((question as? Asked)?.demo == holder.isDemo) stopForWords()
     }
 
     /**
