@@ -1,11 +1,14 @@
 package org.stride.core.shared.plan
 
 import org.stride.core.science.coach.resolveRaceDistanceM
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressOverride
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.util.DateKeys
 
 /** What confirming an edit does. */
@@ -13,11 +16,36 @@ enum class EditSave {
     /** Save it as a new revision. */
     SAVE,
 
-    /** The plan or the check-in changed since the preview: show a new one to confirm, never save this one. */
+    /** The plan, the check-in, the runs or the day changed since the preview: show a new one to confirm, never save this one. */
     PLAN_CHANGED,
 
     /** There is nothing to save, or training is stopped by now. */
     NOTHING_TO_SAVE
+}
+
+/**
+ * What an edit was worked out from beside the plan. By another day, a day it moves can be over, and a run done since can make
+ * two hard days in a row of it. Never stored: [held] is of a check-in.
+ */
+data class EditBasis(
+    val today: String,
+    val held: List<HeldDays>,
+    val runs: List<PlanHistoryRun>,
+    val progress: List<PlanProgressEntry>,
+    val marks: List<PlanProgressOverride>
+) {
+    companion object {
+        /** With the [inputs] the edit reads. */
+        fun of(today: String, held: List<HeldDays>, inputs: AdaptInputs) =
+            EditBasis(
+                today,
+                held,
+                inputs.runs,
+                // Not when it was matched: the same run can be matched again.
+                inputs.progress?.entries.orEmpty().map { it.copy(matchedAt = null) },
+                inputs.progress?.overrides.orEmpty()
+            )
+    }
 }
 
 /** The rules around an edit of the athlete while a check-in may hold days, for both apps. The edit itself is [PlanEditor.edit]. */
@@ -42,20 +70,20 @@ object HeldEdits {
     }
 
     /**
-     * What confirming the edit of [from] to [next] does, worked out with the days [heldThen]. [saved] is the plan saved by
-     * now, [held] what the check-ins hold by now, and [stopped] whether they stop training.
+     * What confirming the edit of [from] to [next] does, worked out with [basis]. [saved] is the plan saved by now (null:
+     * none), [now] what the edit would be worked out with by now, and [stopped] whether the check-ins stop training.
      */
     @Suppress("LongParameterList") // the state at the preview, and the one now
     fun confirm(
         from: AdaptPlan,
         next: AdaptPlan?,
-        heldThen: List<HeldDays>,
+        basis: EditBasis,
         saved: AdaptPlan?,
-        held: List<HeldDays>,
+        now: EditBasis?,
         stopped: Boolean
     ): EditSave = when {
         next == null || stopped -> EditSave.NOTHING_TO_SAVE
-        held != heldThen || saved != from -> EditSave.PLAN_CHANGED
+        saved != from || now != basis -> EditSave.PLAN_CHANGED
         else -> EditSave.SAVE
     }
 }

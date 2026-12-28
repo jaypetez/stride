@@ -118,7 +118,7 @@ extension StrideStore {
             }
             if let change {
                 let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
-                guard change == current.flatMap(SavedPlanChange.init) else { return nil }
+                guard change == current.map({ SavedPlanChange($0) }) else { return nil }
             }
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
             previous.slot = .current

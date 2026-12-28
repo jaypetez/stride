@@ -182,8 +182,10 @@ final class PlanChangeModel {
         notice = nil
     }
 
+    /// Every screen reads the plan again, and the Apple Watch gets a week that was sent before again
+    /// (``CheckInFollower``): it would offer the old session until a page with that week is opened.
     private func planChanged() {
-        store.context.checkIns.announce(onlyPlan: true)
+        store.context.checkIns.announce()
         Task { await TodayWidgetPublisher.refresh() }
     }
 }

@@ -57,18 +57,18 @@ object PlanEditBridge {
             ?.let { EnginePlanEdit(wireJson.encodeToString(PlanEditPreview.serializer(), it.preview), it) }
     }
 
-    /** What confirming [edit] does on [today], with [plan] and its [stateJson] saved by now (null: no plan) and [kept] by now. */
+    /** What confirming [edit] does with [plan] saved by now (null: no plan), its request as of now, and [kept] by now. */
     @Throws(Throwable::class)
     fun confirm(
         edit: EnginePlanEdit,
         kept: EngineKeptCheckIns,
         plan: TrainingPlan?,
-        stateJson: String?,
-        today: String,
-        zone: String
+        requestJson: String
     ): EngineEditSave = quietly(NO_EDIT) {
-        val saved = plan?.let { PlanAdaptBridge.stored(it, stateJson, zone) }
-        val outcome = answers(kept).toSave(edit.draft, saved, today)
+        val now = plan?.let { PlanAdaptBridge.read(it, requestJson) }
+        val saved = now?.second
+        val today = wireJson.decodeFromString(AdaptRequest.serializer(), requestJson).today
+        val outcome = answers(kept).toSave(edit.draft, saved, now?.third, today)
         val next = edit.draft.next?.takeIf { outcome == EditSave.SAVE && saved != null }
         EngineEditSave(outcome.name.lowercase(), next?.plan, next?.let { PlanAdaptBridge.encodeState(it, checkNotNull(saved)) })
     }

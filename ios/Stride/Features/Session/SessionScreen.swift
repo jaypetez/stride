@@ -56,7 +56,7 @@ struct SessionRoute: View {
             context: context
         )
         .sheet(item: edit) { kind in
-            if let model, case .loaded(let content) = model.state, let session = content.page.model {
+            if let model, let session = model.editing {
                 SessionEditSheet(
                     kind: kind, model: session, change: model.change,
                     onMove: { day in Task { await model.previewMove(to: day) } },

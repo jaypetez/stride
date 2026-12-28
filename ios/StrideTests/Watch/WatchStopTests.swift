@@ -154,6 +154,36 @@ struct WatchStopTests {
         #expect(sent.scheduler.plans.isEmpty)
     }
 
+    @Test("A change to the plan and its undo reach the watch with no page open, but only a week that was sent before")
+    func aChangeReachesTheWatch() async throws {
+        let sent = try await Sent("watch-plan-change")
+        defer { sent.remove() }
+        let follower = sent.follower()
+        follower.start()
+        func days() -> [Int] { sent.scheduler.plans.compactMap(\.date.day).sorted() }
+        let first = days()
+        let session = try #require(try WatchWeekLoader.sessions(context: sent.context).last)
+        let change = PlanChangeModel(store: PlanChangeStore(context: sent.context))
+        await change.preview(.skip(date: session.date))
+        await change.apply()
+        try #require(change.successes == 1)
+        try await follower.settle(runs: 1)
+        #expect(days().count == first.count - 1)
+        #expect(sent.memory.sentKey?.hasSuffix(PlanFixture.adaptToday) == true)
+
+        await change.undo()
+        try await follower.settle(runs: 2)
+        #expect(days() == first)
+
+        // The runner took the week off, or never sent one.
+        sent.memory.sentKey = nil
+        let removals = sent.scheduler.removeCount
+        await change.preview(.skip(date: session.date))
+        await change.apply()
+        try await follower.settle(runs: 3)
+        #expect(sent.scheduler.removeCount == removals && sent.scheduler.requestCount == 0)
+    }
+
     @Test("The demo changes nothing on the runner's own watch")
     func demo() async throws {
         let sent = try await Sent("watch-demo")
@@ -171,6 +201,9 @@ struct WatchStopTests {
         try await follower.settle(runs: 1)
         await follower.checkForStop()
         try await follower.settle(runs: 1)
+        // As after a change to the demo's plan.
+        checkIns.announce()
+        try await follower.settle(runs: 2)
         let page = WatchSendModel(context: context, scheduler: sent.scheduler, memory: sent.memory)
         await page.resendIfNeeded(key: "demo")
         // The sheet shows the week and says why it has no button; nothing is sent by another way either.

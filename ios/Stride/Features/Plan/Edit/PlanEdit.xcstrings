@@ -125,29 +125,6 @@
         }
       }
     },
-    "And %lld more weeks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "And %lld more week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "And %lld more weeks"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Back to Plan": {
       "extractionState": "manual",
       "localizations": {
@@ -725,6 +702,29 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Show all %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Show all %lld weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show all %lld weeks"
                 }
               }
             }

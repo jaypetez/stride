@@ -2,6 +2,7 @@ import StrideEngine
 
 /// What follows the kept answers beside the app's screens: this morning's notification and the week on the Apple Watch.
 /// It hangs on ``CheckInStore``'s own signal, so every way to answer is followed, the note on a run among them (#1313).
+/// The runner's own changes to the plan and their undo come the same way (IOS-126): they change the week too.
 @MainActor
 final class CheckInFollower {
     /// The app's; `StrideApp` starts it.

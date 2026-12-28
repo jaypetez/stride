@@ -20,11 +20,11 @@ import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.EditBasis
 import org.stride.core.shared.plan.EditSave
 import org.stride.core.shared.plan.HeldEdits
 import org.stride.core.shared.plan.PainCheckIn
@@ -43,8 +43,8 @@ class PlanEditDraft internal constructor(
     val preview: PlanEditPreview,
     internal val from: StoredPlan,
     internal val next: StoredPlan?,
-    /** The held days it was worked out with. */
-    internal val held: List<HeldDays>
+    /** What it was worked out with. */
+    internal val basis: EditBasis
 )
 
 /** A pain check-in's advice, and the eased plan to save on confirmation. */
@@ -60,8 +60,8 @@ sealed interface PlanSaveResult {
     data class Saved(val plan: TrainingPlan) : PlanSaveResult
 
     /**
-     * The plan changed since the preview (a sync, another edit, or a check-in that holds other days) and nothing was
-     * saved. Tell the athlete the plan changed and show a fresh [PlanEditing.preview] to confirm; never retry silently.
+     * The plan changed since the preview (a sync, another edit, or a check-in that holds other days), a run was done, or it is
+     * another day, and nothing was saved. Tell the athlete the plan changed and show a fresh [PlanEditing.preview] to confirm; never retry silently.
      */
     data object PlanChanged : PlanSaveResult
 
@@ -115,23 +115,25 @@ class PlanEditing @Inject constructor(
      */
     suspend fun preview(request: PlanEditRequest): PlanEditDraft? = withContext(dispatcher) {
         val stored = plans.current() ?: return@withContext null
-        val held = adaptation.holdToday().over(stored.plan, progress.done.first().ran, today())
+        val today = today()
+        val held = adaptation.holdToday().over(stored.plan, progress.done.first().ran, today)
         val days = adaptation.heldDays()
         val known = stored.toAdapt().heldTo(adaptation.lastHeldDay())
-        val r = HeldEdits.edit(known, adaptation.inputs(stored.plan), request, today(), imperial(), held, days)
+        val inputs = adaptation.inputs(stored.plan)
+        val basis = EditBasis.of(today, days, inputs)
+        val r = HeldEdits.edit(known, inputs, request, today, imperial(), held, days)
             ?: return@withContext null
-        val next = r.next?.let { stored.revised(it) } ?: return@withContext PlanEditDraft(r.preview, stored, next = null, held = days)
-        val preview = r.preview.asShown(adaptation.shownAs(stored), adaptation.shownAs(next), today(), imperial())
-        PlanEditDraft(preview, stored, next, days)
+        val next = r.next?.let { stored.revised(it) } ?: return@withContext PlanEditDraft(r.preview, stored, next = null, basis = basis)
+        val preview = r.preview.asShown(adaptation.shownAs(stored), adaptation.shownAs(next), today, imperial())
+        PlanEditDraft(preview, stored, next, basis)
     }
 
-    /** Saves a previewed edit. A check-in answered since holds other days, so it needs a new preview. */
-    suspend fun apply(draft: PlanEditDraft): PlanSaveResult {
-        val saved = plans.current()?.toAdapt()
+    /** Saves a previewed edit. A check-in answered since, a run done since and a new day each need a new preview. */
+    suspend fun apply(draft: PlanEditDraft): PlanSaveResult = withContext(dispatcher) {
+        val saved = plans.current()
+        val now = saved?.let { EditBasis.of(today(), adaptation.heldDays(), adaptation.inputs(it.plan)) }
         val stopped = adaptation.holdToday().stopped
-        return when (
-            HeldEdits.confirm(draft.from.toAdapt(), draft.next?.toAdapt(), draft.held, saved, adaptation.heldDays(), stopped)
-        ) {
+        when (HeldEdits.confirm(draft.from.toAdapt(), draft.next?.toAdapt(), draft.basis, saved?.toAdapt(), now, stopped)) {
             EditSave.SAVE -> save(draft.from, draft.next)
             EditSave.PLAN_CHANGED -> PlanSaveResult.PlanChanged
             EditSave.NOTHING_TO_SAVE -> PlanSaveResult.NothingToSave

@@ -27,6 +27,7 @@ import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PreviewAlternative
+import org.stride.core.shared.plan.PreviewWeek
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.ScreenshotDefaults
 
@@ -124,6 +125,27 @@ class PlanEditScreenTest {
         compose.onNodeWithTag("plan.preview.alternative").performClick()
         compose.onNodeWithTag("plan.preview.cancel").performClick()
         assertEquals(1 to 1, alternatives to cancels)
+    }
+
+    @Test
+    fun aLongListOfWeeksOpens() {
+        val eased = PlanEditPreview(
+            status = PlanEditStatus.READY,
+            title = "Run four days a week",
+            message = "This fits your plan.",
+            limits = emptyList(),
+            changes = emptyList(),
+            weeks = (1..6).map { PreviewWeek(it, "Week $it", "50 km", "40 km") },
+            notes = emptyList(),
+            alternative = null,
+            canApply = true
+        )
+        show(state.copy(preview = eased), PlanEditActions())
+        compose.onNodeWithText("Week 4").assertExists()
+        compose.onNodeWithText("Week 5").assertDoesNotExist()
+        compose.onNodeWithTag("plan.preview.weeks.all").performScrollTo().performClick()
+        compose.onNodeWithText("Week 6").assertExists()
+        compose.onNodeWithTag("plan.preview.weeks.all").assertDoesNotExist()
     }
 
     private companion object {

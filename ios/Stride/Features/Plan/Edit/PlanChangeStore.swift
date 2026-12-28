@@ -1,20 +1,19 @@
 import Foundation
 import StrideEngine
 
-/// One saved change to the plan: undo takes back this one and no later one.
+/// One saved change to the plan: undo takes back this one and no later one. It is known by the plan it stored: a
+/// revision number is free again after an undo, and the next change gets it.
 struct SavedPlanChange: Equatable, Sendable {
     let planId: String
-    let revision: Int
+    let planJson: String
 
-    init(_ plan: TrainingPlan) {
-        planId = plan.id
-        revision = plan.revision ?? 1
+    init(planId: String, planJson: String) {
+        self.planId = planId
+        self.planJson = planJson
     }
 
-    /// Nil when the saved plan cannot be read.
-    init?(_ record: SavedPlanRecord) {
-        guard let plan = try? TrainingPlan(json: record.planJson) else { return nil }
-        self.init(plan)
+    init(_ record: SavedPlanRecord) {
+        self.init(planId: record.planId, planJson: record.planJson)
     }
 }
 
@@ -38,7 +37,7 @@ enum PlanChangePreviewed: Sendable {
 /// What confirming a change led to.
 enum PlanChangeSaved: Sendable {
     case saved(SavedPlanChange)
-    /// Nothing was saved: the plan or the check-ins are not those of the preview any more.
+    /// Nothing was saved: the plan, the check-ins, the runs or the day are not those of the preview any more.
     case planChanged
     case paused
     case failed
@@ -76,28 +75,30 @@ struct PlanChangeStore: Sendable {
         }
     }
 
-    /// Saves exactly what `draft` showed, while the plan and the check-ins are still those it was worked out with. The
-    /// plan it replaces is kept for one undo.
+    /// Saves exactly what `draft` showed, while everything it was worked out with is still the same. The plan it
+    /// replaces is kept for one undo.
     func save(_ draft: PlanEditDraft) -> PlanChangeSaved {
         guard let store = context.store() else { return .failed }
         do {
             let clock = context.clock.stopped
             guard let record = try store.savedPlan() else { return .failed }
-            let saved = KeptPlan(plan: try TrainingPlan(json: record.planJson), stateJson: record.stateJson)
+            let request = try PlanAdaptLoader.request(
+                store, record: record, preferences: context.preferences, clock: clock, checkIns: context.checkIns)
             let outcome = try engine.planEditConfirmed(
-                draft, saved: saved, kept: context.checkIns.kept(store.mode), today: clock.today,
-                zone: clock.zone.identifier)
+                draft, saved: try TrainingPlan(json: record.planJson), kept: context.checkIns.kept(store.mode),
+                request: request)
             switch outcome {
             case .planChanged: return .planChanged
             case .nothingToSave: return isStopped(store) ? .paused : .failed
             case .save(let next):
+                let change = SavedPlanChange(planId: next.plan.id, planJson: next.plan.json)
                 guard
                     try store.savePlan(
-                        id: next.plan.id, json: next.plan.json, state: next.stateJson, replacing: record)
+                        id: change.planId, json: change.planJson, state: next.stateJson, replacing: record)
                 else { return .planChanged }
                 // It is saved: what was run is matched again at the next sync when it cannot be now.
                 try? PlanAdaptLoader.refreshProgress(store, preferences: context.preferences, clock: clock)
-                return .saved(SavedPlanChange(next.plan))
+                return .saved(change)
             }
         } catch {
             return isStopped(store) ? .paused : .failed

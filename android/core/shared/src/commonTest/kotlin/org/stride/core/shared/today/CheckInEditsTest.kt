@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
@@ -65,6 +66,9 @@ class CheckInEditsTest {
     private fun CheckInAnswers.preview(edit: PlanEditRequest, day: String = DAY, of: AdaptPlan = savedPlan): EditDraft? =
         edited(edit, day, of, inputs(day, of), imperial = false, nowIso = now(day))
 
+    private fun CheckInAnswers.save(draft: EditDraft, saved: AdaptPlan?, day: String, rows: AdaptRows = this@CheckInEditsTest.rows) =
+        toSave(draft, saved, saved?.let { PlanAdapt.inputs(it.plan, rows.sources(it.plan, day, TimeZone.UTC), day, now(day)) }, day)
+
     /** The app was closed in between. */
     private fun CheckInAnswers.restarted() = CheckInAnswers.read(this.stored)
 
@@ -94,7 +98,7 @@ class CheckInEditsTest {
                 val later = kept.restarted()
                 assertNull(later.preview(move, day), "$day $kept")
                 assertNull(later.preview(move, day, other), "another plan ends no stop")
-                assertEquals(EditSave.NOTHING_TO_SAVE, later.toSave(draft, savedPlan, day), "an old preview let a stop pass on $day")
+                assertEquals(EditSave.NOTHING_TO_SAVE, later.save(draft, savedPlan, day), "an old preview let a stop pass on $day")
             }
         }
         assertEquals(cardiac.stored, cardiac.withoutIllness("2027-01-14").stored)
@@ -118,7 +122,7 @@ class CheckInEditsTest {
                 assertEquals(PlanEditStatus.REFUSED, draft.preview.status, "$edit")
                 assertTrue(!draft.preview.canApply && draft.preview.message.isNotEmpty() && draft.preview.changes.isEmpty())
                 assertNull(draft.preview.alternative)
-                assertEquals(EditSave.NOTHING_TO_SAVE, kept.toSave(draft, savedPlan, DAY), "$edit")
+                assertEquals(EditSave.NOTHING_TO_SAVE, kept.save(draft, savedPlan, DAY), "$edit")
             }
         }
     }
@@ -127,16 +131,53 @@ class CheckInEditsTest {
     fun aStalePreviewIsNotSaved() {
         val draft = assertNotNull(none.preview(move))
         val next = assertNotNull(draft.next)
-        assertEquals(EditSave.SAVE, none.toSave(draft, savedPlan, DAY))
+        assertEquals(EditSave.SAVE, none.save(draft, savedPlan, DAY))
         assertNotEquals(plan, next.plan)
-        assertEquals(EditSave.PLAN_CHANGED, none.toSave(draft, next, DAY), "another plan")
-        assertEquals(EditSave.PLAN_CHANGED, none.toSave(draft, null, DAY), "no plan")
-        assertEquals(EditSave.PLAN_CHANGED, none.toSave(draft, savedPlan.copy(log = next.log), DAY), "another log")
-        for (kept in listOf(cold, fever, sore)) assertEquals(EditSave.PLAN_CHANGED, kept.toSave(draft, savedPlan, DAY), "$kept")
+        assertEquals(EditSave.PLAN_CHANGED, none.save(draft, next, DAY), "another plan")
+        assertEquals(EditSave.PLAN_CHANGED, none.save(draft, null, DAY), "no plan")
+        assertEquals(EditSave.PLAN_CHANGED, none.save(draft, savedPlan.copy(log = next.log), DAY), "another log")
+        for (kept in listOf(cold, fever, sore)) assertEquals(EditSave.PLAN_CHANGED, kept.save(draft, savedPlan, DAY), "$kept")
         // And one made under a check-in that was taken back since.
         val held = assertNotNull(cold.preview(PlanEditRequest.Skip("2027-02-02")))
         assertNotNull(held.next)
-        assertEquals(EditSave.PLAN_CHANGED, cold.takenBack(now = 1).toSave(held, savedPlan, DAY))
+        assertEquals(EditSave.PLAN_CHANGED, cold.takenBack(now = 1).save(held, savedPlan, DAY))
+    }
+
+    /** By the next day a day it moves is over, and by the next sync a run of today can make two hard days in a row of it. */
+    @Test
+    fun aPreviewOfAnotherDayOrBeforeARunIsNotSaved() {
+        val draft = assertNotNull(none.preview(move))
+        assertNotNull(draft.next)
+        assertEquals(EditSave.PLAN_CHANGED, none.save(draft, savedPlan, "2027-01-14"))
+        assertEquals(EditSave.PLAN_CHANGED, none.save(draft, savedPlan, "2027-01-12"), "a clock that is behind")
+
+        val run = rows.activities.last { it.sport.isRun }
+        val synced = rows.copy(activities = rows.activities + run.copy(id = run.id + 1))
+        assertEquals(EditSave.PLAN_CHANGED, none.save(draft, savedPlan, DAY, synced), "a run")
+        val entry = rows.entries.last { it.planId == plan.id }
+        val matched = rows.copy(entries = rows.entries + entry.copy(sessionKey = "$DAY.0", date = DAY, status = "completed"))
+        assertEquals(EditSave.PLAN_CHANGED, none.save(draft, savedPlan, DAY, matched), "a run matched")
+        val again = rows.copy(entries = rows.entries.map { it.copy(matchedAt = now(DAY)) })
+        assertEquals(EditSave.SAVE, none.save(draft, savedPlan, DAY, again), "the same runs matched again")
+    }
+
+    /** iOS's own test of a hold saves this change too. */
+    @Test
+    fun aChangeBesideAFeverIsSaved() {
+        val draft = assertNotNull(fever.preview(PlanEditRequest.Days(runDaysPerWeek = 4)))
+        assertEquals(EditSave.SAVE, fever.save(draft, savedPlan, DAY), draft.preview.message)
+    }
+
+    /** Longer long runs (#1219) wait after a hold, also after a change the runner makes. */
+    @Test
+    fun anEditKnowsTheLastHeldDay() {
+        val goal = plan.goal.copy(preferences = PlanPreferences(extraLongRuns = true))
+        val longer = savedPlan.copy(plan = plan.copy(goal = goal))
+        val skip = PlanEditRequest.Skip("2027-02-02")
+        val until = assertNotNull(cold.lastHeldDay(DAY))
+        assertEquals(until, assertNotNull(assertNotNull(cold.preview(skip, of = longer)).next).log?.easedUntil)
+        assertNull(assertNotNull(assertNotNull(none.preview(skip, of = longer)).next).log?.easedUntil)
+        assertNull(assertNotNull(assertNotNull(cold.preview(skip)).next).log?.easedUntil, "a plan without them")
     }
 
     /** The plan the athlete sees after two changes still tells the first (plan history, week review, export). */
@@ -146,7 +187,7 @@ class CheckInEditsTest {
         val saved = first.stateOver(savedPlan).let { AdaptPlan(first.plan, assertNotNull(it.context), it.adaptation) }
         val change = assertNotNull(saved.log?.lastChange)
         val draft = assertNotNull(none.preview(PlanEditRequest.Skip("2027-01-19"), of = saved))
-        assertEquals(EditSave.SAVE, none.toSave(draft, saved, DAY))
+        assertEquals(EditSave.SAVE, none.save(draft, saved, DAY))
         assertEquals(listOf(change), assertNotNull(draft.next).stateOver(saved).adaptation?.history)
 
         val report = PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false)
@@ -176,7 +217,7 @@ class CheckInEditsTest {
                     assertEquals(draft.preview.canApply, draft.next != null, "$edit")
                     val next = draft.next ?: continue
                     assertTrue(validatePlan(next.plan, next.context).valid, "$edit")
-                    assertEquals(EditSave.SAVE, kept.toSave(draft, savedPlan, DAY), "$edit")
+                    assertEquals(EditSave.SAVE, kept.save(draft, savedPlan, DAY), "$edit")
                     val text = json.encodeToString(TrainingPlan.serializer(), next.plan) +
                         json.encodeToString(AdaptState.serializer(), AdaptState(next.context, next.log))
                     assertEquals(emptyList(), words.filter { it in text.lowercase() }, "$edit")

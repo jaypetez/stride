@@ -205,8 +205,10 @@ final class PlanEditModel {
     /// Saves the change on show. What was filled in is done with.
     func apply() async {
         guard await change.apply() != nil else { return }
-        form = nil
+        // A fresh form at once: the page keeps its fields while the plan is read again.
+        form = content.flatMap { try? engine.planEditForm(today: $0.today) }
         problem = nil
+        refresh()
         await load()
     }
 

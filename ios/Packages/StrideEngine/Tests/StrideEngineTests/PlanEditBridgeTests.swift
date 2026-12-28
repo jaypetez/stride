@@ -25,9 +25,13 @@ import Testing
     }
 
     private func confirmed(
-        _ draft: PlanEditDraft, _ plan: KeptPlan?, kept: KeptCheckIns, today: String? = nil
+        _ draft: PlanEditDraft, _ plan: KeptPlan?, kept: KeptCheckIns, today: String? = nil,
+        rows: PlanAdaptRows? = nil
     ) throws -> PlanEditSave {
-        try engine.planEditConfirmed(draft, saved: plan, kept: kept, today: today ?? self.today, zone: "UTC")
+        var request = try Fixture().request(today ?? self.today)
+        request.stateJson = plan?.stateJson
+        if let rows { request.rows = rows }
+        return try engine.planEditConfirmed(draft, saved: plan?.plan, kept: kept, request: request)
     }
 
     // MARK: - Goldens
@@ -257,6 +261,26 @@ import Testing
                 Issue.record("a stale preview was not refused")
                 continue
             }
+        }
+    }
+
+    /// By the next day a day it moves is over, and after a run done since it can make two hard days in a row.
+    @Test func aPreviewOfAnotherDayOrBeforeARunIsNotSaved() throws {
+        let fixture = try Fixture()
+        let draft = try #require(try preview(move, fixture, kept: none))
+        guard case .planChanged = try confirmed(draft, saved(fixture), kept: none, today: "2027-01-14") else {
+            Issue.record("yesterday's preview was saved")
+            return
+        }
+        var rows = fixture.rows
+        rows.entries.append(
+            ProgressRow(
+                planId: fixture.plan.id, sessionKey: "\(today).0", date: today, sessionIndex: 0, status: "completed",
+                activityId: nil, actualDistanceM: nil, actualDurationSec: nil, actualPaceSecPerKm: nil, matchedAt: nil,
+                overridden: false))
+        guard case .planChanged = try confirmed(draft, saved(fixture), kept: none, rows: rows) else {
+            Issue.record("a preview from before a run was saved")
+            return
         }
     }
 

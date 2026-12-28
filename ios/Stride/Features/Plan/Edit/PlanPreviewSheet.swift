@@ -65,9 +65,10 @@ struct PlanPreviewContent: View {
     var onAlternative: () -> Void = {}
     var onCancel: () -> Void = {}
     @State private var showsAllDays = false
+    @State private var showsAllWeeks = false
 
-    private static let shownWeeks = 4
-    private static let shownDays = 4
+    private static let weekLimit = 4
+    private static let dayLimit = 4
 
     var body: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
@@ -99,17 +100,22 @@ struct PlanPreviewContent: View {
 
     private var weeks: some View {
         FloodlitCard(title: PlanEditText.perWeek) {
-            ForEach(preview.weeks.prefix(Self.shownWeeks), id: \.weekNumber) { week in
+            ForEach(shownWeeks, id: \.weekNumber) { week in
                 SideBySide {
                     CheckInLine(week.title)
                     CheckInLine(PlanEditText.change(week.beforeText, week.afterText), weight: .semiBold)
                 }
                 .accessibilityElement(children: .combine)
             }
-            if preview.weeks.count > Self.shownWeeks {
-                CheckInLine(PlanEditText.moreWeeks(preview.weeks.count - Self.shownWeeks), isQuiet: true)
+            if shownWeeks.count < preview.weeks.count {
+                StrideButton(PlanEditText.showWeeks(preview.weeks.count), kind: .text) { showsAllWeeks = true }
+                    .accessibilityIdentifier(PlanEditID.previewAllWeeks)
             }
         }
+    }
+
+    private var shownWeeks: [PlanPreviewWeek] {
+        showsAllWeeks ? preview.weeks : Array(preview.weeks.prefix(Self.weekLimit))
     }
 
     private var days: some View {
@@ -134,7 +140,7 @@ struct PlanPreviewContent: View {
     }
 
     private var shownChanges: [PlanPreviewDay] {
-        showsAllDays ? preview.changes : Array(preview.changes.prefix(Self.shownDays))
+        showsAllDays ? preview.changes : Array(preview.changes.prefix(Self.dayLimit))
     }
 
     @ViewBuilder private var notes: some View {

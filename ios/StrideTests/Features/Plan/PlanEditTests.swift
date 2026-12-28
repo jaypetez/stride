@@ -10,7 +10,7 @@ import Testing
 @MainActor
 @Suite("Plan changes")
 struct PlanEditTests {
-    private struct Fixture {
+    struct Fixture {
         let store: StrideStore
         let context: PlanContext
         let model: PlanEditModel
@@ -21,10 +21,28 @@ struct PlanEditTests {
         func plan() throws -> TrainingPlan {
             try TrainingPlan(json: try #require(try store.savedPlan()).planJson)
         }
+
+        /// How long the saved plan's sessions on `date` take.
+        func seconds(on date: String) throws -> Double {
+            let saved = try JSONDecoder().decode(Planned.self, from: Data(try plan().json.utf8))
+            let day = saved.weeks.flatMap(\.days).first { $0.date == date }
+            return (day?.sessions ?? []).compactMap(\.targetDurationSec).reduce(0, +)
+        }
+
+        private struct Planned: Decodable {
+            let weeks: [Week]
+
+            struct Week: Decodable { let days: [Day] }
+            struct Day: Decodable {
+                let date: String?
+                let sessions: [Session]
+            }
+            struct Session: Decodable { let targetDurationSec: Double? }
+        }
     }
 
     /// The demo season's 10K plan on Wednesday 13 January 2027, with a move that works.
-    private static func fixture(_ name: String) async throws -> Fixture {
+    static func fixture(_ name: String) async throws -> Fixture {
         let (store, context) = try PlanFixture.adaptStore("edit-\(name)")
         let model = PlanEditModel(context: context)
         await model.load()
@@ -47,6 +65,8 @@ struct PlanEditTests {
     }
 
     private struct NoMove: Error {}
+
+    @MainActor private final class Saving { var isDone = false }
 
     /// A race two days ahead is a new, rushed one.
     private static let tooSoon = PlanEditRequest.goal(.init(date: "2027-01-15"))
@@ -123,6 +143,43 @@ struct PlanEditTests {
         #expect(fixture.model.change.notice == nil)
     }
 
+    @Test("A change shown before midnight is not saved on the next day")
+    func previewedYesterday() async throws {
+        let fixture = try await Self.fixture("midnight")
+        let before = try fixture.store.savedPlan()
+        await fixture.model.move(from: fixture.from, to: fixture.target)
+        let shown = try #require(fixture.model.change.shown)
+        var next = fixture.context
+        next.clock = .pinned(at: PlanFixture.adaptDay.addingTimeInterval(86_400), zone: .gmt)
+        guard case .planChanged = PlanChangeStore(context: next).save(shown.draft) else {
+            Issue.record("yesterday's preview was saved")
+            return
+        }
+        #expect(try fixture.store.savedPlan() == before)
+        await fixture.model.apply()
+        #expect(fixture.model.change.successes == 1, "on its own day it is saved")
+    }
+
+    @Test("A run that a sync matched since the preview: nothing is saved, and the change is shown again")
+    func ranMeanwhile() async throws {
+        let fixture = try await Self.fixture("ran")
+        let before = try fixture.store.savedPlan()
+        await fixture.model.move(from: fixture.from, to: fixture.target)
+        // The last run was today's.
+        try fixture.store.write { db in
+            try db.execute(
+                sql: """
+                    UPDATE activity SET start_epoch_sec = ?, local_date = ?
+                    WHERE id = (SELECT id FROM activity ORDER BY start_epoch_sec DESC LIMIT 1)
+                    """, arguments: [Int(PlanFixture.adaptDay.timeIntervalSince1970) - 3_600, PlanFixture.adaptToday])
+        }
+        try PlanAdaptLoader.refreshProgress(
+            fixture.store, preferences: fixture.context.preferences, clock: fixture.context.clock)
+        await fixture.model.apply()
+        #expect(try fixture.store.savedPlan() == before)
+        #expect(fixture.model.change.isOpen && fixture.model.change.isNew && fixture.model.change.successes == 0)
+    }
+
     // MARK: - The check-ins come first
 
     @Test("While training is stopped there is nothing to change, and an open change closes")
@@ -177,9 +234,10 @@ struct PlanEditTests {
         }
         let before = try held()
         await fixture.model.load()
-        fixture.model.edit { $0.noRunDays = [1] }
+        fixture.model.edit { $0.runDays = 4 }
         await fixture.model.preview(.days)
         await fixture.model.apply()
+        #expect(fixture.model.change.successes == 1, "the change was saved")
         #expect(checkIns.summary(fixture.store.mode, clock: fixture.context.clock) == kept)
         #expect(try held().map(\.canEdit) == before.map(\.canEdit))
         #expect(try TodayLoader(fixture.store, context: fixture.context).load().report.answer.session == nil)
@@ -214,6 +272,32 @@ struct PlanEditTests {
         #expect(try fixture.plan().json == now)
         #expect(fixture.model.change.notice == .undoRefused && fixture.model.change.failures == 1)
     }
+
+    /// An undo gives the old revision number back, and the next change gets the same one.
+    @Test("An old card never undoes a later change with the same number")
+    func undoKnowsItsChange() async throws {
+        let fixture = try await Self.fixture("undo-later")
+        await fixture.model.move(from: fixture.from, to: fixture.target)
+        await fixture.model.apply()
+        let revision = try fixture.plan().revision
+        guard
+            case .restored = try PlanAdaptLoader.undo(
+                fixture.store, preferences: fixture.context.preferences, clock: fixture.context.clock,
+                checkIns: fixture.context.checkIns)
+        else {
+            Issue.record("the plan's own undo did nothing")
+            return
+        }
+        let later = PlanChangeModel(store: PlanChangeStore(context: fixture.context))
+        await later.preview(.skip(date: fixture.from))
+        await later.apply()
+        #expect(later.successes == 1)
+        let now = try fixture.plan()
+        #expect(now.revision == revision, "the same number")
+        await fixture.model.undo()
+        #expect(try fixture.plan().json == now.json && fixture.model.change.notice == .undoRefused)
+        #expect(await later.undo(), "its own card still does")
+    }
 }
 
 extension PlanEditTests {
@@ -239,6 +323,25 @@ extension PlanEditTests {
         #expect(model.change.shown?.request == .goal(.init(goalTimeSec: 2_880, clearGoalTime: false)))
         await model.apply()
         #expect(model.page?.goalTime == "0:48:00" && model.page?.raceChanged == false)
+    }
+
+    @Test("The form stays while the plan is read again after a change")
+    func formStays() async throws {
+        let fixture = try await Self.fixture("form-stays")
+        let model = fixture.model
+        await model.move(from: fixture.from, to: fixture.target)
+        let saving = Saving()
+        let task = Task {
+            await model.apply()
+            saving.isDone = true
+        }
+        var wasGone = false
+        while !saving.isDone {
+            if model.form == nil || model.page == nil { wasGone = true }
+            await Task.yield()
+        }
+        await task.value
+        #expect(!wasGone && model.change.successes == 1)
     }
 
     @Test("A race on the way is added and taken out")
@@ -274,49 +377,5 @@ extension PlanEditTests {
             Issue.record("the page did not fail")
             return
         }
-    }
-
-    // MARK: - The session page
-
-    @Test("A moved session takes the page with it, and undo brings both back")
-    func sessionMoves() async throws {
-        let fixture = try await Self.fixture("session")
-        let page = SessionPageModel(date: fixture.from, index: 0, context: fixture.context)
-        await page.load()
-        guard case .loaded(let content) = page.state, let session = content.page.model else {
-            Issue.record("no session")
-            return
-        }
-        #expect(session.moveDays.contains { $0.date == fixture.target && !$0.taken })
-        page.openEdit(.move)
-        await page.previewMove(to: fixture.target)
-        #expect(page.date == fixture.from && page.edit == .move && page.change.shown?.preview.canApply == true)
-        await page.applyEdit()
-        #expect(page.date == fixture.target && page.edit == nil)
-        guard case .loaded(let moved) = page.state else {
-            Issue.record("the page did not follow")
-            return
-        }
-        #expect(moved.page.kind == .session && moved.page.model?.date == fixture.target)
-        await page.undoEdit()
-        #expect(page.date == fixture.from && page.change.notice == .undone(message: PlanAdaptText.undone))
-        #expect(page.state == .loaded(content))
-    }
-
-    @Test("A session is cut to the length that was picked, and a stop closes the sheet")
-    func sessionShortens() async throws {
-        let fixture = try await Self.fixture("shorten")
-        let page = SessionPageModel(date: fixture.from, index: 0, context: fixture.context)
-        await page.load()
-        guard case .loaded(let content) = page.state, let minutes = content.page.model?.shorterMinutes.last else {
-            Issue.record("nothing to shorten")
-            return
-        }
-        page.openEdit(.shorten)
-        await page.previewShorter(minutes)
-        #expect(page.change.shown?.request == .shorten(date: fixture.from, minutes: Double(minutes)))
-        try fixture.context.checkIns.answer(.cardiac, fixture.store.mode, clock: fixture.context.clock)
-        await page.load()
-        #expect(page.edit == nil && !page.change.isOpen && page.change.shown == nil)
     }
 }

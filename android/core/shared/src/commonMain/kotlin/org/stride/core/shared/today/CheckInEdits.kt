@@ -1,9 +1,9 @@
 package org.stride.core.shared.today
 
-import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.EditBasis
 import org.stride.core.shared.plan.EditSave
 import org.stride.core.shared.plan.HeldEdits
 import org.stride.core.shared.plan.PlanDayLog
@@ -23,8 +23,8 @@ class EditDraft internal constructor(
     internal val from: AdaptPlan,
     /** The plan to save; null when there is none. */
     val next: AdaptPlan?,
-    /** The held days it was worked out with. */
-    internal val held: List<HeldDays>
+    /** What it was worked out with. */
+    internal val basis: EditBasis
 )
 
 /**
@@ -42,17 +42,19 @@ fun CheckInAnswers.edited(
 ): EditDraft? {
     val now = state(today, stored, inputs, imperial, nowIso)
     val held = heldDays(today, stored.plan)
-    val edit = HeldEdits.edit(stored, inputs, request, today, imperial, now.over(stored.plan, inputs.ran, today), held) ?: return null
-    val next = edit.next ?: return EditDraft(edit.preview, stored, next = null, held = held)
+    val basis = EditBasis.of(today, held, inputs)
+    val edit = HeldEdits.edit(stored.heldTo(lastHeldDay(today)), inputs, request, today, imperial, now.over(stored.plan, inputs.ran, today), held) ?: return null
+    val next = edit.next ?: return EditDraft(edit.preview, stored, next = null, basis = basis)
     fun shown(hold: CheckInHoldState, plan: AdaptPlan) = hold.over(plan.plan, inputs.ran, today, hold.viewOf(plan, inputs, today, nowIso))
     val after = state(today, next, inputs, imperial, nowIso)
-    return EditDraft(edit.preview.asShown(shown(now, stored), shown(after, next), today, imperial), stored, next, held)
+    return EditDraft(edit.preview.asShown(shown(now, stored), shown(after, next), today, imperial), stored, next, basis)
 }
 
-/** What confirming [draft] on [today] does, with [saved] as the plan saved by now (null: none). */
-fun CheckInAnswers.toSave(draft: EditDraft, saved: AdaptPlan?, today: String): EditSave {
+/** What confirming [draft] on [today] does, with [saved] as the plan saved by now and its [inputs] (null: none). */
+fun CheckInAnswers.toSave(draft: EditDraft, saved: AdaptPlan?, inputs: AdaptInputs?, today: String): EditSave {
     val hold = if (saved == null) state(today) else on(today, saved)
-    return HeldEdits.confirm(draft.from, draft.next, draft.held, saved, heldDays(today, saved?.plan), hold.stopped)
+    val now = inputs?.let { EditBasis.of(today, heldDays(today, saved?.plan), it) }
+    return HeldEdits.confirm(draft.from, draft.next, draft.basis, saved, now, hold.stopped)
 }
 
 /** [log] with what these answers and today's view of the [stored] plan ask of [today], and the days held before it. */

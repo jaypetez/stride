@@ -343,9 +343,9 @@
     <string name="plan_preview_days">Days that change</string>
     <string name="plan_preview_nothing">none</string>
     <string name="plan_preview_from_to">%1$s, now %2$s</string>
-    <plurals name="plan_preview_more_weeks">
-        <item quantity="one">And %1$d more week</item>
-        <item quantity="other">And %1$d more weeks</item>
+    <plurals name="plan_preview_all_weeks">
+        <item quantity="one">Show %1$d week</item>
+        <item quantity="other">Show all %1$d weeks</item>
     </plurals>
     <plurals name="plan_preview_all_days">
         <item quantity="one">Show %1$d day</item>

@@ -45,6 +45,7 @@ enum PlanEditID {
     static let preview = "plan.preview"
     static let previewNew = "plan.preview.new"
     static let previewAll = "plan.preview.all"
+    static let previewAllWeeks = "plan.preview.weeks.all"
     static let apply = "plan.preview.apply"
     static let alternative = "plan.preview.alternative"
     static let cancel = "plan.preview.cancel"
@@ -156,7 +157,7 @@ enum PlanEditText {
         let now = after ?? nothing
         return text("\(was), now \(now)")
     }
-    static func moreWeeks(_ count: Int) -> String { text("And \(count) more weeks") }
+    static func showWeeks(_ count: Int) -> String { text("Show all \(count) weeks") }
     static func showDays(_ count: Int) -> String { text("Show all \(count) days") }
     static func note(_ note: MovedNote) -> String {
         switch note {

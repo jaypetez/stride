@@ -64,6 +64,8 @@ final class SessionPageModel {
     private(set) var date: String
     /// The open sheet that moves or shortens the session.
     private(set) var edit: SessionEditKind?
+    /// The session it is about, kept while the page is read again.
+    private(set) var editing: SessionPage.Model?
     /// The change to the plan on show there, and what came of the last one.
     let change: PlanChangeModel
     /// The day to go back to when a move is undone.
@@ -120,6 +122,11 @@ final class SessionPageModel {
         if case .loaded(let content) = result, content.page.kind == .halted {
             edit = nil
             change.stopped()
+        } else if let model = Self.session(result) {
+            editing = model
+        } else {
+            // The session is gone from this day, so there is nothing left to move or shorten.
+            closeEdit()
         }
     }
 
@@ -144,8 +151,14 @@ final class SessionPageModel {
     // MARK: - Moving and shortening it (IOS-126)
 
     func openEdit(_ kind: SessionEditKind) {
+        guard let model = Self.session(state) else { return }
         change.cancel()
+        editing = model
         edit = kind
+    }
+
+    private static func session(_ state: SessionPageState) -> SessionPage.Model? {
+        if case .loaded(let content) = state { content.page.model } else { nil }
     }
 
     /// Closes the sheet; a change that is being saved keeps it open.
