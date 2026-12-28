@@ -7,14 +7,14 @@ struct SafetyStopHero: View {
     /// Nil when only `messages` are known.
     let today: TodayPage?
     let messages: [String]
-    /// Opens the check-in at a topic.
-    let onCheckIn: (CheckInTopic) -> Void
+    /// Opens the check-in at a topic; without it the page has no button, and the answer is given on Today.
+    var onCheckIn: ((CheckInTopic) -> Void)?
 
     var body: some View {
         let hero = today.map { TodayHeroContent($0) }
         let title = hero?.title ?? PlanAdaptText.checkInStopTitle
         Group {
-            if let topic = Self.again(hero) {
+            if let onCheckIn, let topic = Self.again(hero) {
                 StrideHero(tone: .stop, tag: TodayText.tagStop, title: title) {
                     lines(hero)
                 } actions: {
