@@ -59,7 +59,8 @@ export function planAsShown(plan: TrainingPlan, progress?: DoneRuns | null): Tra
     days: week.days.map((day) => ({
       ...day,
       sessions: day.sessions.map((s, i) => {
-        if (!isShortLongRun(week, s) || done.has(`${sessionDateKey(plan, week, day, {})}.${i}`)) return s;
+        if (!isShortLongRun(week, s) || done.has(`${sessionDateKey(plan, week, day, {})}.${i}`))
+          return s;
         changed = true;
         return asEasyRun(s);
       }),

@@ -1,5 +1,5 @@
 /** #1223: the names a short long run has on the screens, in the calendar, the week review and the edit preview. */
-import type { TrainingPlan } from '@stride/schemas';
+import { AthleteProfile, type TrainingPlan } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
   asEasyRun,
@@ -114,7 +114,7 @@ describe('everywhere the plan is told', () => {
       SHORT_LONG_PLAN,
       reviewProgress({}),
       { kind: 'skip', date: SUNDAY },
-      { asOf: '2026-07-04', runs: [] },
+      { asOf: '2026-07-04', runs: [], profile: AthleteProfile.parse({}) },
     );
     expect(r.summary.toLowerCase()).toContain('easy run');
     expect(r.summary.toLowerCase()).not.toContain('long run');

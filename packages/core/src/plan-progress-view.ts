@@ -17,8 +17,8 @@ import {
   sessionKey,
   summarizeProgress,
 } from './coach/matching';
-import { buildPlanSkeleton } from './coach/planner';
 import { planAsShown } from './coach/plan-shown';
+import { buildPlanSkeleton } from './coach/planner';
 import { planDayDate } from './coach/replan';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { loadKeptCheckIn, planAsHeld } from './kept-check-in';

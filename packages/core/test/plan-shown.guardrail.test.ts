@@ -84,12 +84,17 @@ describe('a short long run is shown as an easy run', () => {
         .flatMap((w) => w.days)
         .find((d) => (d.date ?? '') > asOf && d.sessions.some((s) => s.type === 'long'));
       if (!run?.date) continue;
-      const edited = editPlan(plan, l.progress, { kind: 'skip', date: run.date }, {
-        asOf,
-        profile: PROFILE,
-        runs: l.runs,
-        currentVdot: { vdot, source: 'race' },
-      });
+      const edited = editPlan(
+        plan,
+        l.progress,
+        { kind: 'skip', date: run.date },
+        {
+          asOf,
+          profile: PROFILE,
+          runs: l.runs,
+          currentVdot: { vdot, source: 'race' },
+        },
+      );
       expect(JSON.stringify(edited.plan)).not.toContain(SHORT_LONG_RUN_WHY);
     }
   });

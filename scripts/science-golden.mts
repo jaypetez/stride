@@ -115,6 +115,7 @@ import {
   type PlanHistoryRun,
 } from '../packages/core/src/coach/plan-inputs.ts';
 import { holdOn } from '../packages/core/src/coach/plan-keep.ts';
+import { planAsShown } from '../packages/core/src/coach/plan-shown.ts';
 import {
   glyphText,
   planHeaderPlate,
@@ -139,7 +140,6 @@ import {
   resolveRaceDistanceM,
   thresholdFromSession,
 } from '../packages/core/src/coach/planner.ts';
-import { planAsShown } from '../packages/core/src/coach/plan-shown.ts';
 import { RACE_CHECKLIST, raceWeekView } from '../packages/core/src/coach/race-week.ts';
 import { easeWorkout } from '../packages/core/src/coach/readiness-workout.ts';
 import {
@@ -483,9 +483,9 @@ import {
   type PlanPhase,
   PlanPreferences,
   type PlanPreferencesInput,
+  type PlanProgress,
   type PlanProgressEntry,
   type PlanProgressOverride,
-  type PlanProgress,
   type PlanSessionStatus,
   type PlanWeek,
   type RaceDistance,
@@ -12370,7 +12370,10 @@ function weekReviewFile(): GoldenFile {
         progress: reviewProgress({ '2026-06-30': 'completed' }),
       },
     ],
-    ['a long run cut under the easy runs, missed', { ...mixed, plan: SHORT_LONG_PLAN, progress: missed }],
+    [
+      'a long run cut under the easy runs, missed',
+      { ...mixed, plan: SHORT_LONG_PLAN, progress: missed },
+    ],
     [
       'a week with days a check-in held or eased',
       { ...mixed, notJudged: ['2026-07-01', '2026-07-02', '2026-07-03'] },
