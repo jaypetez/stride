@@ -529,6 +529,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-adapt.json',
   'plan-builder.json',
   'plan-calendar.json',
+  'plan-edit-form.json',
   'plan-models.json',
   'plan-paces.json',
   'profile-rules.json',
