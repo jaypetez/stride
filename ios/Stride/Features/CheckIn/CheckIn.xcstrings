@@ -772,13 +772,13 @@
         }
       }
     },
-    "The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this phone for up to eight weeks, without the reason, so that nothing counts as missed.": {
+    "The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this device for up to eight weeks, without the reason, so that nothing counts as missed.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this phone for up to eight weeks, without the reason, so that nothing counts as missed."
+            "value": "The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this device for up to eight weeks, without the reason, so that nothing counts as missed."
           }
         }
       }
@@ -970,13 +970,13 @@
         }
       }
     },
-    "Your answers are kept on this phone only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change.": {
+    "Your answers are kept on this device only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answers are kept on this phone only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change."
+            "value": "Your answers are kept on this device only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change."
           }
         }
       }
