@@ -89,7 +89,7 @@ struct ProgressTileGrid: View {
     }
 
     private func control(_ tile: MetricTile, isWide: Bool) -> some View {
-        let text = model.formatter.tileText(tile)
+        let text = model.tileText(tile)
         let isSelected = showsSelection && model.selected == tile.id
         return MetricControl(id: tile.id, spoken: text.spoken, action: action, isSelected: isSelected) {
             MetricTileView(

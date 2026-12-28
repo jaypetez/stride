@@ -64,6 +64,7 @@ struct ProgressSnapshot: Sendable {
     let kept: KeptCheckIns
     /// What that and the saved plan leave of the day; the hub and the pages are under it.
     let hold: ProgressHold
+    let weeks: WeeksOnPlanState
     /// The day all of it is as of.
     let today: String
     /// The catalogue: each metric's decimals and unit for the value text.
@@ -154,9 +155,20 @@ struct FitnessSource: Sendable {
             try engine.metricCatalogue().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ProgressSnapshot(
             metrics: metrics, fitness: fitness, hub: try metrics.hub(hold: hold), kept: kept,
-            hold: hold, today: clock.today, catalogue: catalogue,
+            hold: hold, weeks: weeksOnPlan(rows, under: kept), today: clock.today, catalogue: catalogue,
             calculating: !rows.activities.isEmpty && rows.dailyLoads.isEmpty,
             importingHistory: rows.importingHistory, units: units)
+    }
+
+    private func weeksOnPlan(_ rows: StoredRows, under kept: KeptCheckIns) -> WeeksOnPlanState {
+        if rows.planUnreadable { return .unreadable }
+        var planRows = PlanAdaptRows()
+        planRows.activities = rows.activities
+        planRows.entries = rows.planEntries
+        let request = PlanAdaptRequest(
+            stateJson: rows.planState, rows: planRows, today: clock.today, now: clock.nowLocalISO,
+            zone: clock.zone.identifier)
+        return weeksOnPlan(PlanDayInput(plan: rows.plan, request: request), under: kept, rows.store?.mode ?? .real)
     }
 }
 
@@ -172,6 +184,7 @@ private struct StoredRows {
     var intensity: [ActivityIntensity] = []
     var plan: TrainingPlan?
     var planState: String?
+    var planEntries: [ProgressRow] = []
     /// A plan is saved and cannot be read.
     var planUnreadable = false
     var importingHistory = false
@@ -193,6 +206,7 @@ private struct StoredRows {
         let saved = try store.savedPlan()
         plan = saved.flatMap { try? TrainingPlan(json: $0.planJson) }
         planState = saved?.stateJson
+        planEntries = try plan.map { try store.planProgress(planId: $0.id).entries } ?? []
         planUnreadable = saved != nil && plan == nil
         importingHistory = try store.syncState().map { !$0.backfillComplete } ?? false
     }

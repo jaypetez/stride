@@ -147,6 +147,33 @@ struct FitnessSnapshotTests {
         Self.assertView(MetricDetailScreen(model: model, id: .weeklyVolume), on: Self.phone, style: .light)
     }
 
+    @Test("Weeks on plan page, iPhone, light")
+    func weeksPageIPhoneLight() throws {
+        let model = try FitnessFixture.syncedModel()
+        Self.assertView(MetricDetailScreen(model: model, id: .streak), on: Self.phone, style: .light)
+    }
+
+    @Test("Weeks on plan page, iPhone, largest accessibility text size")
+    func weeksPageIPhoneAccessibility5() throws {
+        let model = try FitnessFixture.syncedModel()
+        Self.assertView(
+            MetricDetailScreen(model: model, id: .streak), on: Self.phoneTall, style: .dark, size: .accessibility5)
+    }
+
+    @Test("Hub beside the weeks on plan, iPad, dark")
+    func weeksPageIPadDark() throws {
+        let model = try FitnessFixture.syncedModel()
+        model.selected = .streak
+        Self.assertView(FitnessScreen(model: model, review: try ReviewFixture.hub()), on: Self.pad, style: .dark)
+    }
+
+    @Test("Weeks on plan page without a plan, iPhone, light")
+    func weeksPageIPhoneNoPlan() throws {
+        let model = ProgressModel(source: FitnessFixture.source(nil))
+        model.loadNow()
+        Self.assertView(MetricDetailScreen(model: model, id: .streak), on: .iPhone13Pro, style: .light)
+    }
+
     @Test("Easy running page, iPhone, dark")
     func intensityPageIPhoneDark() throws {
         let model = try FitnessFixture.syncedModel()

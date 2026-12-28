@@ -54,6 +54,8 @@ final class ProgressModel {
     private(set) var hub: ProgressHub?
     /// The Garmin history backfill is still running: older runs are yet to arrive.
     private(set) var importingHistory = false
+    /// The weeks in a row the runner did what the plan asked: the main streak.
+    private(set) var weeks = WeeksOnPlanState.noPlan
     /// Prints the engine's values in the runner's units.
     private(set) var formatter = MetricFormatter(catalogue: [:], units: .metric, race: nil)
     /// The metric shown beside the hub on a wide iPad window.
@@ -105,9 +107,20 @@ final class ProgressModel {
         tiles.first { $0.id == id }
     }
 
+    /// What the tile or the headline of `tile` says. The streak is the weeks on plan (Android `CalendarTile`): days or
+    /// weeks in a row with a run would reward never resting.
+    func tileText(_ tile: MetricTile) -> MetricTileText {
+        tile.id == .streak ? WeeksOnPlanText.text(weeks, formatter: formatter) : formatter.tileText(tile)
+    }
+
+    /// The name of `id`'s page.
+    func name(_ id: MetricId) -> String {
+        id == .streak ? WeeksOnPlanText.title : ProgressText.name(id, race: formatter.race)
+    }
+
     /// The small line of `id`'s tile.
     func line(_ id: MetricId) -> MetricLine? {
-        hub?.lines.first { $0.id == id }
+        id == .streak ? nil : hub?.lines.first { $0.id == id }
     }
 
     /// Loads (or reloads) the rows off the main thread. After a new answer to "How do you feel?" nothing of before it
@@ -228,8 +241,14 @@ final class ProgressModel {
             try snapshot.fitness.cards(range: $0, stopped: snapshot.hub.stopped, units: snapshot.units)
         }
         return MetricPageState(
-            page: page, range: range, headline: formatter.tileText(page.detail.headline),
-            related: page.detail.related.compactMap { tile($0) }, cards: cards)
+            page: page, range: range, headline: tileText(page.detail.headline),
+            related: related(page.detail).compactMap { tile($0) }, cards: cards)
+    }
+
+    /// The weekly distance's calendar says the weeks on plan already.
+    private func related(_ detail: MetricDetail) -> [MetricId] {
+        guard detail.id == .weeklyVolume, weeks.hasWeeks else { return detail.related }
+        return detail.related.filter { $0 != .streak }
     }
 
     private func apply(_ result: Result<ProgressSnapshot, any Error>, readUnder revision: LoadRevision) {
@@ -244,6 +263,7 @@ final class ProgressModel {
             generation += 1
             hub = loaded.hub
             importingHistory = loaded.importingHistory
+            weeks = loaded.weeks
             formatter = MetricFormatter(
                 catalogue: loaded.catalogue, units: loaded.units, race: Self.raceName(loaded))
             phase = loaded.calculating ? .calculating : .ready

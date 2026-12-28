@@ -138,6 +138,22 @@ final class FitnessUITests: XCTestCase {
         try auditScreenful(app, skipUnattributedText: Self.isPad, measuresContrast: true)
     }
 
+    /// IOS-129: the last tile opens the weeks on plan, a page without a range to look back over or a coach button.
+    @MainActor
+    func testWeeksOnPlanPassTheAccessibilityAudit() throws {
+        let app = launchFitness()
+        let tile = hubTile("streak", in: app)
+        XCTAssertTrue(hubTile("form", in: app).waitForExistence(timeout: Self.timeout))
+        scrollIntoView(tile, in: app)
+        XCTAssertTrue(tile.label.hasPrefix("Weeks on plan, "), tile.label)
+        tile.tap()
+        XCTAssertTrue(element("metric.streak.methods", in: app).waitForExistence(timeout: 30))
+        XCTAssertFalse(element("metric.streak.range.3m", in: app).exists)
+        XCTAssertFalse(element("metric.streak.askCoach", in: app).exists)
+        settle()
+        try auditScreenful(app, skipUnattributedText: Self.isPad, measuresContrast: true)
+    }
+
     /// Each screenful below the first, down to the last group of tiles, with the checks that hold on a scrolled page
     /// (as #842 restored them for the cards, #838): contrast reports are measured against the screen's pixels, and the
     /// checks that grow the text run on the top screenful only. A swipe that no longer moves the top tile means the
