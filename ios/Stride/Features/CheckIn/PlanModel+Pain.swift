@@ -1,6 +1,13 @@
 import Foundation
 import StrideEngine
 
+/// What came of keeping a pain answer: whether it was saved, the question about its note and the advice.
+private struct KeptPain: Sendable {
+    let saved: Bool
+    var asking: SignQuestion?
+    var draft: PainDraft?
+}
+
 /// The pain check-in and the self-report (IOS-121; Android `TodayViewModel`). An answer is kept first, so a stop holds
 /// even when nothing else can be worked out; the saved plan changes only when the runner says so. What was answered is
 /// never logged.
@@ -16,21 +23,23 @@ extension PlanModel {
         painDraft = nil
         let context = context
         let engine = engine
-        let (saved, asking, draft) = await Task.detached { () -> (Bool, SignQuestion?, PainDraft?) in
-            guard let store = context.store() else { return (true, nil, nil) }
+        let kept = await Task.detached { () -> KeptPain in
+            guard let store = context.store() else { return KeptPain(saved: true) }
             let saved = (try? context.checkIns.answer(report, in: store, clock: context.clock)) != nil
             // Read before anything else is answered: only the note just given can be asked about.
             let asking = report.note.flatMap { context.checkIns.question(note: $0, store.mode) }
             // "Nothing hurts" that could not be kept ends nothing, so it gets no advice to run either.
-            guard saved || report.severity != .none else { return (false, nil, nil) }
-            return (saved, asking, try? PainCheckInLoader.draft(report, store: store, context: context, engine: engine))
+            guard saved || report.severity != .none else { return KeptPain(saved: false) }
+            let draft = try? PainCheckInLoader.draft(report, store: store, context: context, engine: engine)
+            return KeptPain(saved: saved, asking: asking, draft: draft)
         }.value
         // The sheet was closed meanwhile: the answer is kept, but nothing of the note outlives the sheet.
         if sheet == self.sheet {
-            painDraft = draft
-            painReport = asking == nil ? nil : report
-            checkIn.pain = PainCheckInState(asking: asking, advice: draft?.advice, failed: draft == nil)
-            if !saved { checkIn.message = CheckInText.notSaved }
+            painDraft = kept.draft
+            painReport = kept.asking == nil ? nil : report
+            checkIn.pain = PainCheckInState(
+                asking: kept.asking, advice: kept.draft?.advice, failed: kept.draft == nil)
+            if !kept.saved { checkIn.message = CheckInText.notSaved }
         }
         await checkInChanged()
     }

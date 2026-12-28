@@ -79,7 +79,7 @@ struct TodaySnapshotTests {
             if let golden = golden ?? stop {
                 return try TodayFixture.page(golden)
             }
-            return try madeUp()
+            return try self == .answered ? answered() : madeUp()
         }
 
         private func answered() throws -> TodayPage {
@@ -95,7 +95,6 @@ struct TodaySnapshotTests {
             case .skipped: try TodayFixture.session("SKIPPED", ["skipped": true])
             case .waiting: try TodayFixture.session("WAITING", [:])
             case .planUnreadable: try TodayFixture.unreadablePlan()
-            case .answered: try answered()
             case .empty: TodayFixture.firstStart()
             case .suggested: try TodayFixture.page("no plan")
             case .nextRun:

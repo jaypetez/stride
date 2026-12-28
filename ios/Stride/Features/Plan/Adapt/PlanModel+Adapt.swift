@@ -186,25 +186,32 @@ extension PlanModel {
         let ours = keptReads
         let context = context
         let engine = engine
-        let read = await Task.detached { () -> (CheckInSummary, Bool, SelfReport?)? in
+        let read = await Task.detached { () -> KeptAnswers? in
             guard let store = context.store() else { return nil }
             let day = try? TodayLoader(store, context: context, engine: engine).day().report.checkIn
             let feel = try? store.selfReport(date: context.clock.today)
-            return (
-                day ?? context.checkIns.summary(store.mode, clock: context.clock),
-                context.checkIns.canTakeBack(store.mode, clock: context.clock), feel.map { SelfReport($0) }
-            )
+            return KeptAnswers(
+                summary: day ?? context.checkIns.summary(store.mode, clock: context.clock),
+                canTakeBack: context.checkIns.canTakeBack(store.mode, clock: context.clock),
+                feel: feel.map { SelfReport($0) })
         }.value
         guard let read else { return nil }
         if ours == keptReads, checkIn.open {
-            checkIn.kept = read.0
-            checkIn.canTakeBack = read.1
-            checkIn.feel = read.2
+            checkIn.kept = read.summary
+            checkIn.canTakeBack = read.canTakeBack
+            checkIn.feel = read.feel
         }
-        return read.0
+        return read.summary
     }
 
     func announce(_ message: String) {
         AccessibilityNotification.Announcement(message).post()
     }
+}
+
+/// The kept answers as the check-in sheet shows them.
+private struct KeptAnswers: Sendable {
+    let summary: CheckInSummary
+    let canTakeBack: Bool
+    let feel: SelfReport?
 }

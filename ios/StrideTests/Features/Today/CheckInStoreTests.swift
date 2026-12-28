@@ -288,9 +288,11 @@ struct CheckInStoreTests {
         #expect(try Data(contentsOf: folder.file) == lost)
         #expect(store.summary(.real, clock: Self.clock(day: 400)).stopped)
     }
+}
 
-    // MARK: - What leaves the app
+// MARK: - What leaves the app
 
+extension CheckInStoreTests {
     /// The adaptive plan's fixture with `symptom` answered on its day.
     private static func plan(_ name: String, _ symptom: CheckInSymptom) throws -> (StrideStore, PlanContext) {
         let (store, context) = try PlanFixture.adaptStore(name)
