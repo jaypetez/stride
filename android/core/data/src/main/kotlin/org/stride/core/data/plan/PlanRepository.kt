@@ -51,8 +51,6 @@ import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
-import org.stride.core.science.plan.mergePlanDays
-import org.stride.core.science.plan.planDayRecords
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
@@ -449,8 +447,7 @@ class PlanRepository @Inject constructor(
      * not asked: the log has its days up to then, and it asked for nothing after.
      */
     private suspend fun lastBreak(db: StrideDatabase, saved: StoredPlan?, progress: PlanProgress?, today: String): String? {
-        val log = dayLog.first()
-        val days = mergePlanDays(log.days, planDayRecords(log.input(saved, progress, today, emptySet())))
+        val days = dayLog.first().daysWith(saved?.toAdapt(), progress, today)
         return lastLongRunBreak(days, db.runDates(days.minOfOrNull { it.date }, today), today)
     }
 

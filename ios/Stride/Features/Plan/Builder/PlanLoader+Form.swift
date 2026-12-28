@@ -5,6 +5,8 @@ import StrideEngine
 private struct PlanFormHistory {
     var build: PlanBuildContext
     var kept = KeptCheckIns(stored: nil)
+    /// The days of the plans so far: longer long runs wait for the last break in them.
+    var log = PlanDayLog(stored: nil)
     var before: TrainingPlan?
     /// The plan deleted a moment ago, when there is none to replace.
     var deleted: TrainingPlan?
@@ -32,7 +34,9 @@ extension PlanLoader {
         let rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
         history.build.currentVdot = try engine.planVdot(rows, today: today, zone: zone)
         history.rows = rows
-        history.kept = context.checkIns.kept(store.mode)
+        let past = context.checkIns.past(store.mode, clock: context.clock)
+        history.kept = past.kept
+        history.log = past.log
         if let old = try store.savedPlan() {
             history.before = try TrainingPlan(json: old.planJson)
             history.state = old.stateJson
@@ -56,7 +60,7 @@ extension PlanLoader {
         let history = try gather(context, engine: engine)
         return try engine.planFormPreview(
             request, context: history.build, kept: history.kept, replacing: history.before, state: history.state,
-            progress: history.progress, deleted: history.deleted,
+            progress: history.progress, deleted: history.deleted, log: history.log,
             rows: request.goalTimeSec == nil ? nil : history.rows,
             zone: context.clock.zone.identifier, units: context.units())
     }
@@ -71,7 +75,7 @@ extension PlanLoader {
         let history = try gather(context, engine: engine)
         switch try engine.buildFormPlan(
             request, context: history.build, kept: history.kept, replacing: history.before, state: history.state,
-            progress: history.progress, deleted: history.deleted)
+            progress: history.progress, deleted: history.deleted, log: history.log)
         {
         case .built(let plan, _, let repairs, let state, let isChanged):
             guard let store = context.store() else {

@@ -130,7 +130,8 @@ object PlanBridge {
      * [kept] check-ins hold are eased, and get no more than [before], the plan it replaces, had on them. Longer long runs wait
      * for what they, [before], its [beforeState] (an AdaptState) and its [progress] know of a break, an illness or pain (#1219).
      * Without a plan to replace, [deleted] is the one deleted last, or what [longerLongRunsOnly] kept of it, with its state and
-     * progress: only longer long runs wait for it, and no day is eased for it.
+     * progress: only longer long runs wait for it, and no day is eased for it. Of the
+     * [log] of the plans' days (a PlanDayLog) they wait for the last break.
      */
     @Suppress("LongParameterList") // the form, the history and the plan it replaces, passed explicitly
     @Throws(Throwable::class)
@@ -141,7 +142,8 @@ object PlanBridge {
         before: TrainingPlan?,
         beforeState: String?,
         progress: PlanProgress?,
-        deleted: TrainingPlan?
+        deleted: TrainingPlan?,
+        log: String?
     ): EngineFormPlanBuild {
         val form = PlanForm(
             decode(PlanFormRequest.serializer(), requestJson),
@@ -150,7 +152,8 @@ object PlanBridge {
             before,
             beforeState,
             progress,
-            deleted
+            deleted,
+            PlanEditBridge.read(log)
         )
         return when (val o = form.build()) {
             is PlanBuildOutcome.Built -> EngineFormPlanBuild(

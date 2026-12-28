@@ -2,7 +2,7 @@ import Foundation
 internal import StrideEngineKt
 
 // What the plan builder shows before a plan is made (IOS-128), from core:shared's `PlanForm`. The same steps make the
-// plan that ``StrideEngine/buildFormPlan(_:context:kept:replacing:state:progress:deleted:)`` returns.
+// plan that ``StrideEngine/buildFormPlan(_:context:kept:replacing:state:progress:deleted:log:)`` returns.
 
 /// How long a form's plan is, in whole weeks that end on race day, and its first day (YYYY-MM-DD).
 public struct PlanFormLength: Sendable, Equatable {
@@ -74,13 +74,13 @@ extension StrideEngine {
         return PlanFormLength(weeks: Int(k.weeks), startDate: k.startDate)
     }
 
-    /// What ``buildFormPlan(_:context:kept:replacing:state:progress:deleted:)`` would make of the same arguments now;
-    /// nil while a check-in has stopped training. `rows` are the stored rows a goal time is judged by, in the runner's
-    /// `zone`; nil without a goal time.
+    /// What ``buildFormPlan(_:context:kept:replacing:state:progress:deleted:log:)`` would make of the same arguments
+    /// now; nil while a check-in has stopped training. `rows` are the stored rows a goal time is judged by, in the
+    /// runner's `zone`; nil without a goal time.
     public func planFormPreview(
         _ request: PlanFormRequest, context: PlanBuildContext, kept: KeptCheckIns,
         replacing before: TrainingPlan? = nil, state: String? = nil, progress: PlanProgress? = nil,
-        deleted: TrainingPlan? = nil, rows: PlanAdaptRows? = nil, zone: String,
+        deleted: TrainingPlan? = nil, log: PlanDayLog, rows: PlanAdaptRows? = nil, zone: String,
         units: Units
     ) throws -> PlanFormPreview? {
         let requestJson = try Bridge.json(request)
@@ -89,8 +89,8 @@ extension StrideEngine {
         let json = try Bridge.call {
             try PlanFormBridge.shared.previewJson(
                 requestJson: requestJson, contextJson: contextJson, kept: kept.kotlin, before: before?.ref.value,
-                beforeState: state, progress: progress?.ref.value, deleted: deleted?.ref.value, rowsJson: rowsJson,
-                zone: zone, imperial: units == .imperial)
+                beforeState: state, progress: progress?.ref.value, deleted: deleted?.ref.value, log: log.stored,
+                rowsJson: rowsJson, zone: zone, imperial: units == .imperial)
         }
         return try json.map { try JSONDecoder().decode(PlanFormPreview.self, from: Data($0.utf8)) }
     }

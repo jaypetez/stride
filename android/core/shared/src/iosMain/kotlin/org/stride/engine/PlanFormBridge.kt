@@ -44,6 +44,7 @@ object PlanFormBridge {
         beforeState: String?,
         progress: PlanProgress?,
         deleted: TrainingPlan?,
+        log: String?,
         rowsJson: String?,
         zone: String,
         imperial: Boolean
@@ -52,7 +53,8 @@ object PlanFormBridge {
         val request = wireJson.decodeFromString(PlanFormRequest.serializer(), requestJson)
         val predictions = rowsJson?.let { wireJson.decodeFromString(AdaptRows.serializer(), it) }
             ?.formPredictions(context.today, zoneOrNull(zone) ?: TimeZone.UTC)
-        return PlanForm(request, context, CheckInAnswers.read(kept.stored), before, beforeState, progress, deleted)
+        val days = PlanEditBridge.read(log)
+        return PlanForm(request, context, CheckInAnswers.read(kept.stored), before, beforeState, progress, deleted, days)
             .preview(imperial, predictions)
             ?.let { wireJson.encodeToString(PlanFormPreview.serializer(), it) }
     }

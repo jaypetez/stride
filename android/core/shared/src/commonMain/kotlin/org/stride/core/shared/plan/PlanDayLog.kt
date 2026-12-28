@@ -63,6 +63,10 @@ data class PlanDayLog(
         settled = weeks
     )
 
+    /** The past days this log and the [saved] plan tell of together, as [lastLongRunBreak] reads them. */
+    fun daysWith(saved: AdaptPlan?, progress: PlanProgress?, today: String): List<PlanDayRecord> =
+        mergePlanDays(days, planDayRecords(input(saved, progress, today, emptySet())))
+
     /** This with its first day, for every change to it: a log starts on the day of the first one. */
     fun begunOn(today: String): PlanDayLog = copy(since = since ?: today)
 

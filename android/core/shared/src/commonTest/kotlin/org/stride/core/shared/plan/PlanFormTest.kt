@@ -15,6 +15,7 @@ import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.PlanDayRecord
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.today.CheckInAnswer
@@ -155,6 +156,44 @@ class PlanFormTest {
         val ready = LongerLongRuns.marathon.copy(preferences = PlanPreferences(extraLongRuns = true))
         val on = assertNotNull(PlanForm(ready, LongerLongRuns.context(70.0), none).preview(imperial = false, predictions = null))
         assertTrue(assertNotNull(on.longRuns).on)
+    }
+
+    /** Four weeks of 70 km up to today, Sunday 13 December, without the runs on [off] and with one on each of [also]. */
+    private fun ran(off: Set<String> = emptySet(), also: List<String> = emptyList()): PlanBuildContext {
+        val context = LongerLongRuns.context(70.0)
+        val runs = context.activities.filterNot { it.localDate in off } +
+            also.map { PlanActivityRow(it, it, "RUN", 14_000.0, 4_667.0) }
+        return context.copy(activities = runs.sortedBy { it.localDate })
+    }
+
+    /** The last day the plan leaves out longer long runs (#1219); the form and the saved plan must agree on them. */
+    private fun waitsUntil(context: PlanBuildContext, log: PlanDayLog = PlanDayLog(), asks: Boolean? = true): String? {
+        val request = LongerLongRuns.marathon.copy(preferences = PlanPreferences(extraLongRuns = asks))
+        val form = PlanForm(request, context, none, log = log)
+        val plan = assertIs<PlanBuildOutcome.Built>(form.build()).plan
+        val switch = assertNotNull(assertNotNull(form.preview(imperial = false, predictions = null)).longRuns)
+        assertEquals(plan.weeks.any { it.extraLongRun == true }, switch.on)
+        return plan.longRunsNotUntil
+    }
+
+    @Test
+    fun longerLongRunsWaitAfterFiveDaysWithoutARun() {
+        assertNull(waitsUntil(ran()))
+        // Off from the 7th to the 11th: 14 days from the last of them.
+        val off = setOf("2026-12-08", "2026-12-10", "2026-12-11")
+        assertEquals("2026-12-25", waitsUntil(ran(off, also = listOf("2026-12-12"))))
+    }
+
+    @Test
+    fun longerLongRunsWaitAfterTwoPlannedRunsThatDidNotHappen() {
+        val context = ran(off = setOf("2026-12-10"))
+        assertNull(waitsUntil(context), "two days off alone are no break")
+        val missed = PlanDayLog(days = listOf("2026-12-09", "2026-12-10").map { PlanDayRecord(it, missed = 1, open = 0) })
+        assertEquals("2026-12-24", waitsUntil(context, missed))
+        assertNull(waitsUntil(context, missed, asks = null), "a plan with normal long runs waits for nothing")
+        val one = PlanDayLog(days = missed.days.take(1))
+        assertNull(waitsUntil(context, one), "one missed run is no break")
+        assertNull(waitsUntil(ran(), missed), "a run on the second day ends it")
     }
 
     @Test
