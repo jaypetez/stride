@@ -5,10 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import java.io.InputStream
-import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeParseException
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,6 +28,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
@@ -38,7 +36,6 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.race.FuelHubRepository
 import org.stride.core.data.race.RaceHubRepository
-import org.stride.core.data.repository.CourseResult
 import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.data.repository.RaceInputsRepository
 import org.stride.core.data.repository.RacePlanRepository
@@ -49,15 +46,18 @@ import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.RaceWeekPhase
 import org.stride.core.shared.fuel.FuelHub
 import org.stride.core.shared.fuel.FuelLogEntry
+import org.stride.core.shared.race.CourseResult
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.HeatViews
 import org.stride.core.shared.race.RaceClock
 import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceCourses
+import org.stride.core.shared.race.RaceEdits
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
+import org.stride.core.shared.race.steppedBy
 import org.stride.core.ui.UiText
 
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -120,10 +120,7 @@ class PacingViewModel @Inject constructor(
     /** Moves the target from what is stored, or from what is on screen before the first change. */
     fun stepTarget(minutes: Int) {
         val shown = state.value.race.ahead?.pacing?.goalSec
-        change {
-            val from = it.targetSec ?: shown
-            if (from == null) it else it.copy(targetSec = (from + minutes * SECONDS_PER_MINUTE).coerceAtLeast(SECONDS_PER_MINUTE))
-        }
+        change { it.steppedBy(minutes, shown) }
     }
 
     fun setNegativeSplit(negative: Boolean) = change { it.copy(negativeSplit = negative) }
@@ -138,7 +135,7 @@ class PacingViewModel @Inject constructor(
         val ahead = state.value.race.ahead ?: return
         change { it.copy(splitsReady = ready) }
         // The same thing is on the race-week list.
-        viewModelScope.launch { fuel.setDone(ahead.cockpit.raceDate, PACE_PLAN_ITEM, ready) }
+        viewModelScope.launch { fuel.setDone(ahead.cockpit.raceDate, RaceEdits.PACE_PLAN_ITEM, ready) }
     }
 
     fun removeCourse() {
@@ -193,11 +190,6 @@ class PacingViewModel @Inject constructor(
         val ahead = state.value.race.ahead ?: return
         viewModelScope.launch { racePlans.update(ahead.cockpit.raceDate, edit) }
     }
-
-    private companion object {
-        const val SECONDS_PER_MINUTE = 60.0
-        const val PACE_PLAN_ITEM = "pace_plan"
-    }
 }
 
 data class RaceDayUiState(
@@ -234,7 +226,7 @@ class RaceDayViewModel @Inject constructor(
     /** On race day the clock ticks each second while the screen is open; otherwise there is nothing to count. */
     private fun clocked(race: RaceUiState): Flow<RaceDayUiState> {
         val ahead = race.ahead
-        val start = ahead?.inputs?.startEpochSec()
+        val start = ahead?.inputs?.let { RaceClocks.startOf(it, clock.zone().toKotlinTimeZone()) }
         if (ahead == null || start == null || ahead.week.week.phase != RaceWeekPhase.RACE_DAY) return flowOf(RaceDayUiState(race))
         return flow {
             while (true) {
@@ -242,13 +234,6 @@ class RaceDayViewModel @Inject constructor(
                 delay(TICK_MS)
             }
         }
-    }
-
-    private fun RacePlanInputs.startEpochSec(): Long? = try {
-        startedAt?.let { Instant.parse(it).epochSecond }
-            ?: startTime?.let { LocalDate.parse(raceDate).atTime(LocalTime.parse(it)).atZone(clock.zone()).toEpochSecond() }
-    } catch (_: DateTimeParseException) {
-        null
     }
 
     fun retry() = source.retry()
@@ -311,8 +296,7 @@ class FuelViewModel @Inject constructor(hub: FuelHubRepository, private val fuel
     /** The second tap: saves the waiting run with its planned amount. */
     fun log(comfort: StomachComfort) {
         val draft = state.value.hub?.draft ?: return
-        // The id is made here, so a double tap changes the same entry instead of adding a second one.
-        val entry = draft.toEntry(comfort).copy(id = "run-${draft.run.activityId}")
+        val entry = RaceEdits.logged(draft, comfort)
         viewModelScope.launch { if (fuel.saveLog(entry)) justLogged.value = entry }
     }
 

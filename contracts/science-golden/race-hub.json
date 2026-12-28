@@ -1,0 +1,1571 @@
+{
+  "meta": {
+    "generator": "android/core/shared RaceHubGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The race page (DayReader.racePage, IOS-140) over the plan and rows of today-day.json's fixture, before, on and after race day, with every kind of check-in. Every answer is made up."
+  },
+  "cases": [
+    {
+      "name": "weeks before the race",
+      "fn": "racePage",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z"
+      },
+      "output": {
+        "kind": "ahead",
+        "hasPlan": true,
+        "messages": [],
+        "ahead": {
+          "cockpit": {
+            "planId": "coach-facts",
+            "raceName": "Half marathon",
+            "raceDate": "2027-01-31",
+            "raceDateText": "Sunday 31 January 2027",
+            "distanceM": 21097.0,
+            "distanceText": "21.1 km",
+            "daysToRace": 52,
+            "countdownText": "7 weeks and 3 days to go",
+            "goal": {
+              "timeSec": 6300.0,
+              "timeText": "1:45:00",
+              "paceText": "4:59 /km",
+              "rating": "unrealistic",
+              "ratingText": "Too fast for now",
+              "summary": "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day.",
+              "gapSec": 928.0,
+              "gapText": "15:28 faster than your prediction"
+            },
+            "prediction": {
+              "medianSec": 7228.0,
+              "lowSec": 6960.0,
+              "highSec": 7507.0,
+              "medianText": "2:00:28",
+              "rangeText": "1:56:00 to 2:05:07",
+              "paceText": "5:43 /km",
+              "basisText": "An estimate from Riverside Half Marathon on 15 November. 8 times out of 10 you should finish in this range."
+            },
+            "longRuns": {
+              "thresholdM": 14000.0,
+              "thresholdText": "14 km",
+              "longestM": 20531.0,
+              "longestText": "20.5 km",
+              "longestDate": "2026-12-06",
+              "count": 9,
+              "countText": "9 runs of about 14 km or more in the last 12 weeks",
+              "plannedCount": 6,
+              "plannedText": "6 more planned",
+              "marathonPaceDoneSec": 0.0,
+              "marathonPacePlannedSec": 9000.0,
+              "marathonPaceText": "0 min of 2 h 30 min at marathon pace"
+            },
+            "advisories": [],
+            "taper": {
+              "lengthDays": 14,
+              "startDate": "2027-01-18",
+              "startText": "Starts 18 January",
+              "started": false,
+              "meanCut": 0.48722559304595325,
+              "summary": "14 days of tapering, about 49% less running than a normal week.",
+              "weeks": [
+                {
+                  "weekNumber": 11,
+                  "volumeKm": 31.196,
+                  "volumeText": "31.2 km",
+                  "cut": 0.40005961710433957,
+                  "cutText": "40% less",
+                  "runs": 5
+                },
+                {
+                  "weekNumber": 12,
+                  "volumeKm": 22.131,
+                  "volumeText": "22.1 km",
+                  "cut": 0.5743915689875669,
+                  "cutText": "57% less",
+                  "runs": 6
+                }
+              ]
+            },
+            "checklist": [
+              {
+                "id": "goal_time",
+                "title": "Goal time",
+                "status": "attention",
+                "statusText": "Needs a look",
+                "text": "1:45:00 looks too fast for now. Consider a slower goal."
+              },
+              {
+                "id": "fuel",
+                "title": "Fuel practice",
+                "status": "to_do",
+                "statusText": "To do",
+                "text": "Your last long run is waiting: say what you took."
+              },
+              {
+                "id": "long_runs",
+                "title": "Long runs",
+                "status": "on_track",
+                "statusText": "On track",
+                "text": "Longest done in the last 12 weeks: 20.5 km. 6 of about 14 km or more still planned."
+              },
+              {
+                "id": "marathon_pace",
+                "title": "Marathon-pace practice",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 min of 2 h 30 min at marathon pace."
+              },
+              {
+                "id": "taper",
+                "title": "Taper",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Starts 18 January. 14 days of tapering, about 49% less running than a normal week."
+              },
+              {
+                "id": "pacing_plan",
+                "title": "Pacing plan",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Make your splits about two weeks before the race."
+              },
+              {
+                "id": "forecast",
+                "title": "Race-day weather",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Check the forecast in the last week."
+              },
+              {
+                "id": "race_week",
+                "title": "Race week",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 of 17 things ticked for race week."
+              },
+              {
+                "id": "fitness_check",
+                "title": "Recent race or time trial",
+                "status": "done",
+                "statusText": "Done",
+                "text": "Last one on 15 November."
+              }
+            ]
+          },
+          "isRaceWeek": false,
+          "practice": {
+            "done": 0,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "weeks before the race, in miles, with fuel logged",
+      "fn": "racePage",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": [
+            {
+              "id": "a",
+              "date": "2026-12-06",
+              "durationMin": 110.0,
+              "plannedG": 60.0,
+              "takenG": 55.0,
+              "comfort": "good"
+            }
+          ]
+        },
+        "imperial": true,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z"
+      },
+      "output": {
+        "kind": "ahead",
+        "hasPlan": true,
+        "messages": [],
+        "ahead": {
+          "cockpit": {
+            "planId": "coach-facts",
+            "raceName": "Half marathon",
+            "raceDate": "2027-01-31",
+            "raceDateText": "Sunday 31 January 2027",
+            "distanceM": 21097.0,
+            "distanceText": "13.1 mi",
+            "daysToRace": 52,
+            "countdownText": "7 weeks and 3 days to go",
+            "goal": {
+              "timeSec": 6300.0,
+              "timeText": "1:45:00",
+              "paceText": "8:01 /mi",
+              "rating": "unrealistic",
+              "ratingText": "Too fast for now",
+              "summary": "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day.",
+              "gapSec": 928.0,
+              "gapText": "15:28 faster than your prediction"
+            },
+            "prediction": {
+              "medianSec": 7228.0,
+              "lowSec": 6960.0,
+              "highSec": 7507.0,
+              "medianText": "2:00:28",
+              "rangeText": "1:56:00 to 2:05:07",
+              "paceText": "9:11 /mi",
+              "basisText": "An estimate from Riverside Half Marathon on 15 November. 8 times out of 10 you should finish in this range."
+            },
+            "longRuns": {
+              "thresholdM": 14000.0,
+              "thresholdText": "8.7 mi",
+              "longestM": 20531.0,
+              "longestText": "12.8 mi",
+              "longestDate": "2026-12-06",
+              "count": 9,
+              "countText": "9 runs of about 8.7 mi or more in the last 12 weeks",
+              "plannedCount": 6,
+              "plannedText": "6 more planned",
+              "marathonPaceDoneSec": 0.0,
+              "marathonPacePlannedSec": 9000.0,
+              "marathonPaceText": "0 min of 2 h 30 min at marathon pace"
+            },
+            "advisories": [],
+            "taper": {
+              "lengthDays": 14,
+              "startDate": "2027-01-18",
+              "startText": "Starts 18 January",
+              "started": false,
+              "meanCut": 0.48722559304595325,
+              "summary": "14 days of tapering, about 49% less running than a normal week.",
+              "weeks": [
+                {
+                  "weekNumber": 11,
+                  "volumeKm": 31.196,
+                  "volumeText": "19.4 mi",
+                  "cut": 0.40005961710433957,
+                  "cutText": "40% less",
+                  "runs": 5
+                },
+                {
+                  "weekNumber": 12,
+                  "volumeKm": 22.131,
+                  "volumeText": "13.8 mi",
+                  "cut": 0.5743915689875669,
+                  "cutText": "57% less",
+                  "runs": 6
+                }
+              ]
+            },
+            "checklist": [
+              {
+                "id": "goal_time",
+                "title": "Goal time",
+                "status": "attention",
+                "statusText": "Needs a look",
+                "text": "1:45:00 looks too fast for now. Consider a slower goal."
+              },
+              {
+                "id": "fuel",
+                "title": "Fuel practice",
+                "status": "to_do",
+                "statusText": "To do",
+                "text": "Your last long run is waiting: say what you took."
+              },
+              {
+                "id": "long_runs",
+                "title": "Long runs",
+                "status": "on_track",
+                "statusText": "On track",
+                "text": "Longest done in the last 12 weeks: 12.8 mi. 6 of about 8.7 mi or more still planned."
+              },
+              {
+                "id": "marathon_pace",
+                "title": "Marathon-pace practice",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 min of 2 h 30 min at marathon pace."
+              },
+              {
+                "id": "taper",
+                "title": "Taper",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Starts 18 January. 14 days of tapering, about 49% less running than a normal week."
+              },
+              {
+                "id": "pacing_plan",
+                "title": "Pacing plan",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Make your splits about two weeks before the race."
+              },
+              {
+                "id": "forecast",
+                "title": "Race-day weather",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Check the forecast in the last week."
+              },
+              {
+                "id": "race_week",
+                "title": "Race week",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 of 17 things ticked for race week."
+              },
+              {
+                "id": "fitness_check",
+                "title": "Recent race or time trial",
+                "status": "done",
+                "statusText": "Done",
+                "text": "Last one on 15 November."
+              }
+            ]
+          },
+          "isRaceWeek": false,
+          "practice": {
+            "done": 1,
+            "total": 6
+          }
+        }
+      }
+    },
+    {
+      "name": "race week with the splits saved and a warm forecast",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-28",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "conditions": {
+            "tempC": 22.0,
+            "dewPointC": 15.0
+          },
+          "splitsReady": true
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-28T07:00:00Z"
+      },
+      "output": {
+        "kind": "ahead",
+        "hasPlan": true,
+        "messages": [],
+        "ahead": {
+          "cockpit": {
+            "planId": "coach-facts",
+            "raceName": "Half marathon",
+            "raceDate": "2027-01-31",
+            "raceDateText": "Sunday 31 January 2027",
+            "distanceM": 21097.0,
+            "distanceText": "21.1 km",
+            "daysToRace": 3,
+            "countdownText": "3 days to go",
+            "goal": {
+              "timeSec": 6300.0,
+              "timeText": "1:45:00",
+              "paceText": "4:59 /km",
+              "rating": "unrealistic",
+              "ratingText": "Too fast for now",
+              "summary": "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day.",
+              "gapSec": 928.0,
+              "gapText": "15:28 faster than your prediction"
+            },
+            "prediction": {
+              "medianSec": 7228.0,
+              "lowSec": 6898.0,
+              "highSec": 7575.0,
+              "medianText": "2:00:28",
+              "rangeText": "1:54:58 to 2:06:15",
+              "paceText": "5:43 /km",
+              "basisText": "An estimate from Riverside Half Marathon on 15 November. 8 times out of 10 you should finish in this range."
+            },
+            "longRuns": {
+              "thresholdM": 14000.0,
+              "thresholdText": "14 km",
+              "longestM": 20531.0,
+              "longestText": "20.5 km",
+              "longestDate": "2026-12-06",
+              "count": 4,
+              "countText": "4 runs of about 14 km or more in the last 12 weeks",
+              "plannedCount": 0,
+              "plannedText": "0 more planned",
+              "marathonPaceDoneSec": 0.0,
+              "marathonPacePlannedSec": 9000.0,
+              "marathonPaceText": "0 min of 2 h 30 min at marathon pace"
+            },
+            "advisories": [],
+            "taper": {
+              "lengthDays": 14,
+              "startDate": "2027-01-18",
+              "startText": "Started 18 January",
+              "started": true,
+              "meanCut": 0.48722559304595325,
+              "summary": "14 days of tapering, about 49% less running than a normal week.",
+              "weeks": [
+                {
+                  "weekNumber": 11,
+                  "volumeKm": 31.196,
+                  "volumeText": "31.2 km",
+                  "cut": 0.40005961710433957,
+                  "cutText": "40% less",
+                  "runs": 5
+                },
+                {
+                  "weekNumber": 12,
+                  "volumeKm": 22.131,
+                  "volumeText": "22.1 km",
+                  "cut": 0.5743915689875669,
+                  "cutText": "57% less",
+                  "runs": 6
+                }
+              ]
+            },
+            "checklist": [
+              {
+                "id": "goal_time",
+                "title": "Goal time",
+                "status": "attention",
+                "statusText": "Needs a look",
+                "text": "1:45:00 looks too fast for now. Consider a slower goal."
+              },
+              {
+                "id": "forecast",
+                "title": "Race-day weather",
+                "status": "attention",
+                "statusText": "Needs a look",
+                "text": "22°C, dew point 15°C. Run about 2.1% slower than planned for the same effort, and drink to thirst."
+              },
+              {
+                "id": "race_week",
+                "title": "Race week",
+                "status": "to_do",
+                "statusText": "To do",
+                "text": "0 of 17 things ticked for race week."
+              },
+              {
+                "id": "taper",
+                "title": "Taper",
+                "status": "on_track",
+                "statusText": "On track",
+                "text": "Under way. Run less, keep a little pace, and rest."
+              },
+              {
+                "id": "marathon_pace",
+                "title": "Marathon-pace practice",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 min of 2 h 30 min at marathon pace."
+              },
+              {
+                "id": "long_runs",
+                "title": "Long runs",
+                "status": "done",
+                "statusText": "Done",
+                "text": "Longest done in the last 12 weeks: 20.5 km. Your long runs are done. No need to add more."
+              },
+              {
+                "id": "pacing_plan",
+                "title": "Pacing plan",
+                "status": "done",
+                "statusText": "Done",
+                "text": "Your splits are ready."
+              }
+            ]
+          },
+          "isRaceWeek": true
+        }
+      }
+    },
+    {
+      "name": "race day",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-31",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-31T07:00:00Z"
+      },
+      "output": {
+        "kind": "ahead",
+        "hasPlan": true,
+        "messages": [],
+        "ahead": {
+          "cockpit": {
+            "planId": "coach-facts",
+            "raceName": "Half marathon",
+            "raceDate": "2027-01-31",
+            "raceDateText": "Sunday 31 January 2027",
+            "distanceM": 21097.0,
+            "distanceText": "21.1 km",
+            "daysToRace": 0,
+            "countdownText": "Race day",
+            "goal": {
+              "timeSec": 6300.0,
+              "timeText": "1:45:00",
+              "paceText": "4:59 /km",
+              "rating": "unrealistic",
+              "ratingText": "Too fast for now",
+              "summary": "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day.",
+              "gapSec": 928.0,
+              "gapText": "15:28 faster than your prediction"
+            },
+            "prediction": {
+              "medianSec": 7228.0,
+              "lowSec": 6895.0,
+              "highSec": 7578.0,
+              "medianText": "2:00:28",
+              "rangeText": "1:54:55 to 2:06:18",
+              "paceText": "5:43 /km",
+              "basisText": "An estimate from Riverside Half Marathon on 15 November. 8 times out of 10 you should finish in this range."
+            },
+            "longRuns": {
+              "thresholdM": 14000.0,
+              "thresholdText": "14 km",
+              "longestM": 20531.0,
+              "longestText": "20.5 km",
+              "longestDate": "2026-12-06",
+              "count": 3,
+              "countText": "3 runs of about 14 km or more in the last 12 weeks",
+              "plannedCount": 0,
+              "plannedText": "0 more planned",
+              "marathonPaceDoneSec": 0.0,
+              "marathonPacePlannedSec": 9000.0,
+              "marathonPaceText": "0 min of 2 h 30 min at marathon pace"
+            },
+            "advisories": [],
+            "taper": {
+              "lengthDays": 14,
+              "startDate": "2027-01-18",
+              "startText": "Started 18 January",
+              "started": true,
+              "meanCut": 0.48722559304595325,
+              "summary": "14 days of tapering, about 49% less running than a normal week.",
+              "weeks": [
+                {
+                  "weekNumber": 11,
+                  "volumeKm": 31.196,
+                  "volumeText": "31.2 km",
+                  "cut": 0.40005961710433957,
+                  "cutText": "40% less",
+                  "runs": 5
+                },
+                {
+                  "weekNumber": 12,
+                  "volumeKm": 22.131,
+                  "volumeText": "22.1 km",
+                  "cut": 0.5743915689875669,
+                  "cutText": "57% less",
+                  "runs": 6
+                }
+              ]
+            },
+            "checklist": [
+              {
+                "id": "goal_time",
+                "title": "Goal time",
+                "status": "attention",
+                "statusText": "Needs a look",
+                "text": "1:45:00 looks too fast for now. Consider a slower goal."
+              },
+              {
+                "id": "pacing_plan",
+                "title": "Pacing plan",
+                "status": "to_do",
+                "statusText": "To do",
+                "text": "Choose how you will pace the race and save your splits."
+              },
+              {
+                "id": "forecast",
+                "title": "Race-day weather",
+                "status": "to_do",
+                "statusText": "To do",
+                "text": "Add the forecast so your splits allow for heat."
+              },
+              {
+                "id": "race_week",
+                "title": "Race week",
+                "status": "to_do",
+                "statusText": "To do",
+                "text": "0 of 17 things ticked for race week."
+              },
+              {
+                "id": "taper",
+                "title": "Taper",
+                "status": "on_track",
+                "statusText": "On track",
+                "text": "Under way. Run less, keep a little pace, and rest."
+              },
+              {
+                "id": "marathon_pace",
+                "title": "Marathon-pace practice",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 min of 2 h 30 min at marathon pace."
+              },
+              {
+                "id": "long_runs",
+                "title": "Long runs",
+                "status": "done",
+                "statusText": "Done",
+                "text": "Longest done in the last 12 weeks: 20.5 km. Your long runs are done. No need to add more."
+              }
+            ]
+          },
+          "isRaceWeek": true
+        }
+      }
+    },
+    {
+      "name": "a fever that ends before the race",
+      "fn": "racePage",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [
+          {
+            "today": "2026-12-10",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z"
+      },
+      "output": {
+        "kind": "ahead",
+        "hasPlan": true,
+        "messages": [],
+        "hold": {
+          "until": "2026-12-13",
+          "painToo": false
+        },
+        "ahead": {
+          "cockpit": {
+            "planId": "coach-facts",
+            "raceName": "Half marathon",
+            "raceDate": "2027-01-31",
+            "raceDateText": "Sunday 31 January 2027",
+            "distanceM": 21097.0,
+            "distanceText": "21.1 km",
+            "daysToRace": 52,
+            "countdownText": "7 weeks and 3 days to go",
+            "goal": {
+              "timeSec": 6300.0,
+              "timeText": "1:45:00",
+              "paceText": "4:59 /km",
+              "rating": "unrealistic",
+              "ratingText": "Too fast for now",
+              "summary": "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day.",
+              "gapSec": 928.0,
+              "gapText": "15:28 faster than your prediction"
+            },
+            "prediction": {
+              "medianSec": 7228.0,
+              "lowSec": 6960.0,
+              "highSec": 7507.0,
+              "medianText": "2:00:28",
+              "rangeText": "1:56:00 to 2:05:07",
+              "paceText": "5:43 /km",
+              "basisText": "An estimate from Riverside Half Marathon on 15 November. 8 times out of 10 you should finish in this range."
+            },
+            "longRuns": {
+              "thresholdM": 14000.0,
+              "thresholdText": "14 km",
+              "longestM": 20531.0,
+              "longestText": "20.5 km",
+              "longestDate": "2026-12-06",
+              "count": 9,
+              "countText": "9 runs of about 14 km or more in the last 12 weeks",
+              "plannedCount": 6,
+              "plannedText": "6 more planned",
+              "marathonPaceDoneSec": 0.0,
+              "marathonPacePlannedSec": 9000.0,
+              "marathonPaceText": "0 min of 2 h 30 min at marathon pace"
+            },
+            "advisories": [],
+            "taper": {
+              "lengthDays": 14,
+              "startDate": "2027-01-18",
+              "startText": "Starts 18 January",
+              "started": false,
+              "meanCut": 0.48722559304595325,
+              "summary": "14 days of tapering, about 49% less running than a normal week.",
+              "weeks": [
+                {
+                  "weekNumber": 11,
+                  "volumeKm": 31.196,
+                  "volumeText": "31.2 km",
+                  "cut": 0.40005961710433957,
+                  "cutText": "40% less",
+                  "runs": 5
+                },
+                {
+                  "weekNumber": 12,
+                  "volumeKm": 22.131,
+                  "volumeText": "22.1 km",
+                  "cut": 0.5743915689875669,
+                  "cutText": "57% less",
+                  "runs": 6
+                }
+              ]
+            },
+            "checklist": [
+              {
+                "id": "goal_time",
+                "title": "Goal time",
+                "status": "attention",
+                "statusText": "Needs a look",
+                "text": "1:45:00 looks too fast for now. Consider a slower goal."
+              },
+              {
+                "id": "fuel",
+                "title": "Fuel practice",
+                "status": "to_do",
+                "statusText": "To do",
+                "text": "Your last long run is waiting: say what you took."
+              },
+              {
+                "id": "long_runs",
+                "title": "Long runs",
+                "status": "on_track",
+                "statusText": "On track",
+                "text": "Longest done in the last 12 weeks: 20.5 km. 6 of about 14 km or more still planned."
+              },
+              {
+                "id": "marathon_pace",
+                "title": "Marathon-pace practice",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 min of 2 h 30 min at marathon pace."
+              },
+              {
+                "id": "taper",
+                "title": "Taper",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Starts 18 January. 14 days of tapering, about 49% less running than a normal week."
+              },
+              {
+                "id": "pacing_plan",
+                "title": "Pacing plan",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Make your splits about two weeks before the race."
+              },
+              {
+                "id": "forecast",
+                "title": "Race-day weather",
+                "status": "later",
+                "statusText": "Later",
+                "text": "Check the forecast in the last week."
+              },
+              {
+                "id": "race_week",
+                "title": "Race week",
+                "status": "later",
+                "statusText": "Later",
+                "text": "0 of 17 things ticked for race week."
+              },
+              {
+                "id": "fitness_check",
+                "title": "Recent race or time trial",
+                "status": "done",
+                "statusText": "Done",
+                "text": "Last one on 15 November."
+              }
+            ]
+          },
+          "isRaceWeek": false,
+          "practice": {
+            "done": 0,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "a fever that reaches the race",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-30",
+        "steps": [
+          {
+            "today": "2027-01-29",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-30T07:00:00Z"
+      },
+      "output": {
+        "kind": "held",
+        "hasPlan": true,
+        "messages": [],
+        "hold": {
+          "until": "2027-02-01",
+          "painToo": false
+        }
+      }
+    },
+    {
+      "name": "a head cold on race morning",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-31",
+        "steps": [
+          {
+            "today": "2027-01-31",
+            "do": "illness",
+            "symptom": "above_neck"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-31T07:00:00Z"
+      },
+      "output": {
+        "kind": "held",
+        "hasPlan": true,
+        "messages": [],
+        "hold": {
+          "until": "2027-01-31",
+          "painToo": false
+        }
+      }
+    },
+    {
+      "name": "pain that reaches the race",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-30",
+        "steps": [
+          {
+            "today": "2027-01-29",
+            "do": "pain",
+            "report": {
+              "area": "knee",
+              "severity": "severe",
+              "changesStride": false
+            }
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-30T07:00:00Z"
+      },
+      "output": {
+        "kind": "held",
+        "hasPlan": true,
+        "messages": [],
+        "hold": {
+          "until": "2027-02-12",
+          "painToo": true
+        }
+      }
+    },
+    {
+      "name": "a cardiac sign",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-26",
+        "steps": [
+          {
+            "today": "2027-01-11",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-26T07:00:00Z"
+      },
+      "output": {
+        "kind": "halted",
+        "hasPlan": true,
+        "messages": [
+          "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "No return-to-running plan is made until a clinician has cleared you."
+        ]
+      }
+    },
+    {
+      "name": "an answer that cannot be read",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-26",
+        "steps": [
+          {
+            "today": "2027-01-26",
+            "do": "damaged",
+            "stored": "not a check-in"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-26T07:00:00Z"
+      },
+      "output": {
+        "kind": "halted",
+        "hasPlan": true,
+        "messages": [
+          "Stride could not read your last health check-in, so training is paused. Check in again before you train."
+        ]
+      }
+    },
+    {
+      "name": "after the race, not asked yet",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcomeEntered": false,
+          "recoveryCard": "none",
+          "nextGoal": false
+        }
+      }
+    },
+    {
+      "name": "after a finish",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-02-02",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-02T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcome": "finished",
+          "outcomeEntered": true,
+          "recoveryCard": "block",
+          "recovery": {
+            "block": {
+              "raceDate": "2027-01-31",
+              "status": "active",
+              "startDate": "2027-02-01",
+              "endDate": "2027-02-14",
+              "baseDays": 14,
+              "extendedByDays": 0,
+              "easyDays": 7,
+              "days": [
+                {
+                  "date": "2027-02-01",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "rest",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-02",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "rest",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-03",
+                  "type": "easy",
+                  "maxMinutes": 10,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-04",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-05",
+                  "type": "easy",
+                  "maxMinutes": 10,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-06",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-07",
+                  "type": "easy",
+                  "maxMinutes": 10,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-08",
+                  "type": "easy",
+                  "maxMinutes": 15,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-09",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-10",
+                  "type": "easy",
+                  "maxMinutes": 15,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-11",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-12",
+                  "type": "easy",
+                  "maxMinutes": 20,
+                  "stage": "most",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-13",
+                  "type": "easy",
+                  "maxMinutes": 20,
+                  "stage": "most",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-14",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "most",
+                  "held": false
+                }
+              ],
+              "seeProfessional": false,
+              "offerNextGoal": false,
+              "evidence": "convention"
+            },
+            "today": {
+              "date": "2027-02-02",
+              "type": "rest",
+              "maxMinutes": 0,
+              "stage": "rest",
+              "held": false
+            },
+            "dayNumber": 2,
+            "totalDays": 14,
+            "nextPlanFrom": "2027-02-15",
+            "offerNextGoal": false,
+            "conflicts": []
+          },
+          "nextGoal": true
+        }
+      }
+    },
+    {
+      "name": "after a finish, with a fever",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-02-03",
+        "steps": [
+          {
+            "today": "2027-02-03",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-03T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcome": "finished",
+          "outcomeEntered": true,
+          "recoveryCard": "block",
+          "recovery": {
+            "block": {
+              "raceDate": "2027-01-31",
+              "status": "active",
+              "startDate": "2027-02-01",
+              "endDate": "2027-02-15",
+              "baseDays": 14,
+              "extendedByDays": 1,
+              "easyDays": 7,
+              "days": [
+                {
+                  "date": "2027-02-01",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "rest",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-02",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "rest",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-03",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "easy",
+                  "held": true
+                },
+                {
+                  "date": "2027-02-04",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-05",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-06",
+                  "type": "easy",
+                  "maxMinutes": 10,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-07",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-08",
+                  "type": "easy",
+                  "maxMinutes": 10,
+                  "stage": "easy",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-09",
+                  "type": "easy",
+                  "maxMinutes": 15,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-10",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-11",
+                  "type": "easy",
+                  "maxMinutes": 15,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-12",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "half",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-13",
+                  "type": "easy",
+                  "maxMinutes": 20,
+                  "stage": "most",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-14",
+                  "type": "easy",
+                  "maxMinutes": 20,
+                  "stage": "most",
+                  "held": false
+                },
+                {
+                  "date": "2027-02-15",
+                  "type": "rest",
+                  "maxMinutes": 0,
+                  "stage": "most",
+                  "held": false
+                }
+              ],
+              "seeProfessional": false,
+              "offerNextGoal": false,
+              "evidence": "convention"
+            },
+            "today": {
+              "date": "2027-02-03",
+              "type": "rest",
+              "maxMinutes": 0,
+              "stage": "easy",
+              "held": true
+            },
+            "dayNumber": 3,
+            "totalDays": 15,
+            "nextPlanFrom": "2027-02-16",
+            "offerNextGoal": false,
+            "conflicts": []
+          },
+          "nextGoal": true
+        }
+      }
+    },
+    {
+      "name": "after a finish, with a cardiac sign",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-02-03",
+        "steps": [
+          {
+            "today": "2027-02-03",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-03T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [
+          "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "No return-to-running plan is made until a clinician has cleared you."
+        ],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcome": "finished",
+          "outcomeEntered": true,
+          "recoveryCard": "paused",
+          "nextGoal": false
+        }
+      }
+    },
+    {
+      "name": "after a finish, without the gentle days",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-02-02",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished",
+          "recoveryWanted": false
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-02T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcome": "finished",
+          "outcomeEntered": true,
+          "recoveryCard": "offer",
+          "nextGoal": true
+        }
+      }
+    },
+    {
+      "name": "a race finished today",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-01-31",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-31T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcome": "finished",
+          "outcomeEntered": true,
+          "recoveryCard": "tomorrow",
+          "nextGoal": true
+        }
+      }
+    },
+    {
+      "name": "a race that was not finished",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "not_finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcome": "not_finished",
+          "outcomeEntered": true,
+          "recoveryCard": "offer",
+          "nextGoal": true
+        }
+      }
+    },
+    {
+      "name": "a race that was not started",
+      "fn": "racePage",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "not_started"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "kind": "passed",
+        "hasPlan": true,
+        "messages": [],
+        "passed": {
+          "raceDate": "2027-01-31",
+          "outcome": "not_started",
+          "outcomeEntered": true,
+          "recoveryCard": "none",
+          "nextGoal": true
+        }
+      }
+    },
+    {
+      "name": "no plan",
+      "fn": "racePage",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": false,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z"
+      },
+      "output": {
+        "kind": "none",
+        "hasPlan": false,
+        "messages": []
+      }
+    }
+  ]
+}

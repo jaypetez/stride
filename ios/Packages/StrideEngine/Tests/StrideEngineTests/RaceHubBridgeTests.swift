@@ -8,7 +8,7 @@ import Testing
     let none = KeptCheckIns(stored: nil)
     let raceDay = "2027-01-31"
 
-    private func kept(_ steps: [DayBridgeTests.Step]) throws -> KeptCheckIns {
+    func kept(_ steps: [DayBridgeTests.Step]) throws -> KeptCheckIns {
         try steps.reduce(none) { was, step in
             switch step.do {
             case "illness":
@@ -25,20 +25,27 @@ import Testing
         }
     }
 
+    /// The day of a case of race-hub.json or race-pages.json.
+    func day(_ c: GoldenCase, _ fixture: DayBridgeTests.Fixture) throws -> EngineDay {
+        var request = fixture.request(try #require(c.string("today")))
+        request.zone = try #require(c.string("zone"))
+        request.now = try #require(c.string("now"))
+        if c.input["racePlan"] != nil { request.racePlan = try c.decode(RacePlanInputs.self, "racePlan") }
+        let answered = try self.kept(try c.decode([DayBridgeTests.Step].self, "steps"))
+        return engine.day(
+            request, plan: c.input["plan"] as? Bool == true ? fixture.plan : nil,
+            kept: KeptCheckIns(stored: answered.stored),
+            units: c.input["imperial"] as? Bool == true ? .imperial : .metric)
+    }
+
     @Test func raceHubGoldenMatches() throws {
         let fixture = try DayBridgeTests.Fixture()
         let checked = try Golden.replay(
             "race-hub.json",
             [
                 "racePage": { c in
-                    var request = fixture.request(try #require(c.string("today")))
-                    if c.input["racePlan"] != nil { request.racePlan = try c.decode(RacePlanInputs.self, "racePlan") }
-                    let answered = try self.kept(try c.decode([DayBridgeTests.Step].self, "steps"))
-                    let day = engine.day(
-                        request, plan: c.input["plan"] as? Bool == true ? fixture.plan : nil,
-                        kept: KeptCheckIns(stored: answered.stored),
-                        units: c.input["imperial"] as? Bool == true ? .imperial : .metric)
-                    return try Golden.tree(day.racePage(try c.decode(RaceEntries.self, "entries")))
+                    let page = try self.day(c, fixture).racePage(try c.decode(RaceEntries.self, "entries"))
+                    return try Golden.tree(page)
                 }
             ])
         #expect(checked > 15)

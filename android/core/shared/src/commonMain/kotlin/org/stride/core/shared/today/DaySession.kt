@@ -17,6 +17,13 @@ import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.ReadinessFacts
 import org.stride.core.shared.coach.planFacts
 import org.stride.core.shared.coach.readinessForCoach
+import org.stride.core.shared.fuel.FuelHub
+import org.stride.core.shared.fuel.FuelHubs
+import org.stride.core.shared.fuel.FuelInputs
+import org.stride.core.shared.fuel.FuelPage
+import org.stride.core.shared.fuel.FuelledRun
+import org.stride.core.shared.fuel.RunFuel
+import org.stride.core.shared.fuel.RunFuelPage
 import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.morning.MorningReport
@@ -43,11 +50,16 @@ import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.plan.sportLoads
 import org.stride.core.shared.plan.withoutPainWords
+import org.stride.core.shared.race.PacingAhead
+import org.stride.core.shared.race.PacingPage
 import org.stride.core.shared.race.RaceEntries
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RacePage
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceSession
+import org.stride.core.shared.race.RaceState
+import org.stride.core.shared.race.RaceWeekAhead
+import org.stride.core.shared.race.RaceWeekPage
 import org.stride.core.shared.race.raceDate
 import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.session.SessionScreenModel
@@ -213,7 +225,7 @@ class DaySession(
     private val imperial: Boolean
 ) {
     private val today: LocalDate = LocalDate.parse(request.today)
-    private val zone: TimeZone = requireNotNull(zoneOrNull(request.zone)) { "unknown zone" }
+    internal val zone: TimeZone = requireNotNull(zoneOrNull(request.zone)) { "unknown zone" }
     private val nowEpochSec: Long = kotlin.time.Instant.parse(request.now).epochSeconds
 
     init {
@@ -314,6 +326,27 @@ class DaySession(
     internal fun raceHub(entries: RaceEntries): RaceHub =
         race?.hub(entries, picture, view?.getOrNull()) ?: RaceHub.NoRace(hasPlan = stored != null)
 
+    /** The Fuel page: for the race before and after it, and the runner's own log without one. */
+    internal fun fuelHub(entries: RaceEntries): FuelHub = FuelHubs.build(fuelInputs(entries), recentRuns())
+
+    /** The fuel log on the page of run [activityId]. */
+    internal fun runFuel(entries: RaceEntries, activityId: Long): RunFuel = FuelHubs.run(fuelInputs(entries), recentRuns(), activityId)
+
+    private fun fuelInputs(entries: RaceEntries): FuelInputs {
+        val halted = hold.stopped || picture.answer.kind == TodayAnswerKind.HALTED
+        return race?.fuelInputs(entries, halted) ?: FuelInputs(
+            today = date,
+            plan = stored?.plan,
+            products = entries.products,
+            logs = entries.fuelLog,
+            hasHealthFlags = entries.hasHealthFlags,
+            halted = halted,
+            chosenGPerHour = entries.gPerHour
+        )
+    }
+
+    private fun recentRuns(): List<FuelledRun> = FuelHubs.recentRuns(rows.activities, inputs?.progress, date, zone)
+
     /** The wellness rows the morning report finds last night's sleep in. */
     internal val wellness get() = rows.recovery.orEmpty()
 }
@@ -358,14 +391,42 @@ class DayReader(
     private fun <T> of(work: (DayPicture) -> T): T = runCatching { work(worked ?: stopped) }.getOrElse { work(stopped) }
 
     /**
-     * The race page, with what the runner entered for it. For the app's own screen only. A page that cannot be worked out is a
-     * stop, as today is: no target, split or serving shows on a day the app is not sure of.
+     * A page about the race, for the app's own screen only: [work] on the race with what the runner entered for it, else [stop].
+     * A page that cannot be worked out is a stop, as today is: no target, split or serving shows on a day the app is not sure of.
      */
-    fun racePage(entries: RaceEntries): RacePage {
-        val day = worked ?: return RacePage.halted(stopped.answer.messages, hasPlan = savedPlan != null)
-        return runCatching { RacePage.of(checkNotNull(session).raceHub(entries), day.answer.messages) }
-            .getOrElse { RacePage.halted(listOf(DAY_UNREADABLE), hasPlan = savedPlan != null) }
+    private fun <T> race(stop: (List<String>) -> T, work: (DaySession, List<String>) -> T): T {
+        val day = worked ?: return stop(stopped.answer.messages)
+        return runCatching { work(checkNotNull(session), day.answer.messages) }.getOrElse { stop(listOf(DAY_UNREADABLE)) }
     }
+
+    private fun haltedRace(messages: List<String>) = RacePage.halted(messages, hasPlan = savedPlan != null)
+
+    /** The race page. */
+    fun racePage(entries: RaceEntries): RacePage =
+        race(::haltedRace) { day, messages -> RacePage.of(day.raceHub(entries), messages) }
+
+    /** The race pacing page. */
+    fun pacingPage(entries: RaceEntries): PacingPage = race({ PacingPage(RaceState.of(haltedRace(it))) }) { day, messages ->
+        val hub = day.raceHub(entries)
+        val state = RaceState.of(RacePage.of(hub, messages))
+        PacingPage(state, (hub as? RaceHub.Ahead)?.takeIf { state.kind == RacePage.Kind.AHEAD }?.let { PacingAhead.of(it, imperial) })
+    }
+
+    /** Race week and race day. */
+    fun raceWeek(entries: RaceEntries): RaceWeekPage = race({ RaceWeekPage(RaceState.of(haltedRace(it))) }) { day, messages ->
+        val hub = day.raceHub(entries)
+        val state = RaceState.of(RacePage.of(hub, messages))
+        RaceWeekPage(state, (hub as? RaceHub.Ahead)?.takeIf { state.kind == RacePage.Kind.AHEAD }?.let { RaceWeekAhead.of(it, day.zone) })
+    }
+
+    /** The Fuel page. */
+    fun fuelPage(entries: RaceEntries): FuelPage = race(FuelPage::halted) { day, messages -> FuelPage.of(day.fuelHub(entries), messages) }
+
+    /** The fuel log on the page of run [activityId]; what was logged stays when nothing else can be worked out. */
+    fun runFuel(entries: RaceEntries, activityId: Long): RunFuelPage =
+        race({ RunFuelPage(logged = entries.fuelLog.firstOrNull { it.activityId == activityId }) }) { day, _ ->
+            RunFuelPage.of(day.runFuel(entries, activityId), held = day.fuelHub(entries).hold?.coversRace == true)
+        }
 
     fun report(): DayReport = of { reportOf(it, unread = worked == null) }
 

@@ -50,6 +50,7 @@ import org.stride.core.shared.race.RaceClock
 import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceHub
+import org.stride.core.shared.race.RaceSplits
 import org.stride.core.ui.R as CoreUiR
 
 /**
@@ -141,17 +142,18 @@ private fun ColumnScope.BeforeStart(hub: RaceHub.Ahead, clock: RaceClock, action
         )
 
         else -> {
-            val first = pacing.splits.firstOrNull { it.index == FIRST_SPLIT } ?: pacing.splits.first()
             Medium(
                 stringResource(R.string.raceday_target),
                 pacing.targetText,
                 "${targetSource(hub.target, pacing)} · ${pacing.averagePaceText}"
             )
-            Medium(
-                stringResource(R.string.raceday_split_by, first.label, paceUnit(pacing.averagePaceText)),
-                first.cumulativeText,
-                stringResource(R.string.raceday_start_calm)
-            )
+            RaceSplits.firstMark(pacing.splits)?.let { first ->
+                Medium(
+                    stringResource(R.string.raceday_split_by, first.label, paceUnit(pacing.averagePaceText)),
+                    first.cumulativeText,
+                    stringResource(R.string.raceday_start_calm)
+                )
+            }
         }
     }
     hub.week.fuel?.intakes?.firstOrNull()?.let { intake ->
@@ -168,8 +170,6 @@ private fun ColumnScope.BeforeStart(hub: RaceHub.Ahead, clock: RaceClock, action
     )
     if (start != null) LinkButton(text = stringResource(R.string.raceday_change_time), onClick = onPickTime)
 }
-
-private const val FIRST_SPLIT = 5
 
 /** "km" or "mi" from the engine's "4:59 /km", so the split label follows the splits' own unit. */
 private fun paceUnit(pace: String): String = pace.substringAfterLast('/')

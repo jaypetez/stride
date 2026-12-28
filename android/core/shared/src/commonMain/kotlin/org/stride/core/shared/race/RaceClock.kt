@@ -1,17 +1,29 @@
 package org.stride.core.shared.race
 
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.fuel.FuelIntake
 import org.stride.core.science.fuel.FuelSchedule
 import org.stride.core.shared.today.TodayFormat
 
+@Serializable
 enum class RaceClockPhase {
     /** No start time yet. */
+    @SerialName("unset")
     UNSET,
+
+    @SerialName("before")
     BEFORE,
+
+    @SerialName("running")
     RUNNING,
 
     /** Long past the target: the screen stops counting. */
+    @SerialName("over")
     OVER
 }
 
@@ -46,6 +58,16 @@ object RaceClocks {
     const val OVER_WITHOUT_TARGET_SEC = 8 * 3600.0
 
     private const val MINUTE = 60
+
+    /** When the race starts or started: the runner's tap, else the gun in the phone's [zone]. Null when neither is set or can be read. */
+    fun startOf(inputs: RacePlanInputs, zone: TimeZone): Long? = runCatching {
+        val tapped = inputs.startedAt
+        if (tapped != null) {
+            Instant.parse(tapped).epochSeconds
+        } else {
+            inputs.startTime?.let { LocalDateTime.parse("${inputs.raceDate}T$it").toInstant(zone).epochSeconds }
+        }
+    }.getOrNull()
 
     /** The state at [nowEpochSec] of a race that started, or starts, at [startEpochSec]. */
     fun at(startEpochSec: Long?, nowEpochSec: Long, pacing: RaceDayModel?, fuel: FuelSchedule?): RaceClock {

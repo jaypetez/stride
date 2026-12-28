@@ -55,6 +55,7 @@ import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.shared.fuel.FuelLogDraft
 import org.stride.core.shared.fuel.RunFuel
 import org.stride.core.shared.metrics.toScience
+import org.stride.core.shared.race.RaceEdits
 import org.stride.core.shared.runs.RunDetailModel
 import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.shared.today.RunNoteScreen
@@ -308,7 +309,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
         offered = draft
         // One at a time, in the order of the taps.
         viewModelScope.launch {
-            logging.withLock { fuelLog.saveLog(draft.toEntry(comfort, takenG).copy(id = "run-$activityId")) }
+            logging.withLock { fuelLog.saveLog(RaceEdits.logged(draft, comfort, takenG)) }
         }
     }
 

@@ -33,4 +33,10 @@ enum EngineFixtures {
     static func brokenLimits(plan: String, stateJson: String?) throws -> [String] {
         try PlanEditGoldenFixtures.shared.brokenLimits(plan: plan, stateJson: stateJson)
     }
+
+    /// The engine's output for a case of pacing.json, race-week.json, recovery.json or fuelling.json. The app has no call
+    /// for them: its pages come whole from the day, which asks the check-ins first.
+    static func raceOutput(_ fn: String, _ inputJson: String) throws -> String {
+        try RaceGoldenFixtures.shared.output(fn: fn, inputJson: inputJson)
+    }
 }
