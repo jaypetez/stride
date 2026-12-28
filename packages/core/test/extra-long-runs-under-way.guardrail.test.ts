@@ -447,17 +447,20 @@ describe('longer long runs in a plan under way (#1219)', () => {
     [40, -5, 825_500],
     [66, -5, 609_500],
     [66, 2, 694_800],
-  ])('day %i, the race moved by %i days: a week that is over takes nothing from the runs ahead', (day, by, atLeastM) => {
-    const asOf = addDays(START, day);
-    const { runs, progress } = live(PLAN, asOf, 'done');
-    const date = addDays(PLAN.goal.date as string, by);
-    const opts = { asOf, runs, profile, currentVdot: vdot };
-    const plan = editPlan(PLAN, progress, { kind: 'goal', date }, opts).plan as TrainingPlan;
-    const m = planSessions(plan)
-      .filter((s) => s.date >= asOf)
-      .reduce((t, s) => t + (s.session.targetDistanceM ?? 0), 0);
-    expect(m).toBeGreaterThanOrEqual(atLeastM);
-  });
+  ])(
+    'day %i, the race moved by %i days: a week that is over takes nothing from the runs ahead',
+    (day, by, atLeastM) => {
+      const asOf = addDays(START, day);
+      const { runs, progress } = live(PLAN, asOf, 'done');
+      const date = addDays(PLAN.goal.date as string, by);
+      const opts = { asOf, runs, profile, currentVdot: vdot };
+      const plan = editPlan(PLAN, progress, { kind: 'goal', date }, opts).plan as TrainingPlan;
+      const m = planSessions(plan)
+        .filter((s) => s.date >= asOf)
+        .reduce((t, s) => t + (s.session.targetDistanceM ?? 0), 0);
+      expect(m).toBeGreaterThanOrEqual(atLeastM);
+    },
+  );
 
   // Two weeks of the new grouping can end up with runs already done that are over the limit alone. No run ahead mends
   // that, so it refuses nothing, but the days left in such a week get no more than the saved plan had on them.
