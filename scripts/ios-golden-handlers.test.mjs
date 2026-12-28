@@ -109,10 +109,7 @@ test('reads the handlers, the names a replay is limited to and the count it expe
     [1, 2, 3].map((n) => holds(a.expected, n)),
     [false, true, false],
   );
-  assert.deepEqual(
-    [holds({ op: '>', n: 2 }, 2), holds({ op: '>=', n: 2 }, 2)],
-    [false, true],
-  );
+  assert.deepEqual([holds({ op: '>', n: 2 }, 2), holds({ op: '>=', n: 2 }, 2)], [false, true]);
   assert.deepEqual(unhandled(a, ['one', 'two', 'three']), []);
   assert.deepEqual(unhandled(b, ['one', 'three']), ['three']);
 });

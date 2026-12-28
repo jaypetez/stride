@@ -39,8 +39,9 @@ struct CheckInLine: View {
     }
 }
 
-/// Every card of the kept answers, in one order for Today and the plan (Android `holdItem`): the illness, deleting what
-/// is kept beside a stop, then the pain. Nothing on a cardiac stop opens the check-in.
+/// Every card of the kept answers, in one order for Today and the plan (Android `holdItem`): the one that holds more
+/// first, the illness when both hold the same. Deleting what is kept beside a stop follows the illness. Nothing on a
+/// cardiac stop opens the check-in.
 struct CheckInCards: View {
     let checkIn: CheckInSummary
     var canTakeBack = false
@@ -49,6 +50,16 @@ struct CheckInCards: View {
     var underStop = false
 
     var body: some View {
+        if checkIn.painHoldsMore {
+            pain
+            illness
+        } else {
+            illness
+            pain
+        }
+    }
+
+    @ViewBuilder private var illness: some View {
         if checkIn.unreadable, !underStop {
             CheckInAgainCard(message: PlanAdaptText.holdUnreadable, onAgain: { actions.onCheckIn(.illness) })
         }
@@ -60,6 +71,9 @@ struct CheckInCards: View {
                     deleting: deleting, planUnreadable: checkIn.planUnreadable, onDelete: actions.onDeleteAll)
             }
         }
+    }
+
+    @ViewBuilder private var pain: some View {
         if !checkIn.needsClearance {
             if let pain = checkIn.pain {
                 PainHoldCard(pain: pain, actions: actions)
@@ -71,6 +85,14 @@ struct CheckInCards: View {
 }
 
 extension CheckInSummary {
+    /// Pain leaves less of the day than the illness does.
+    var painHoldsMore: Bool {
+        switch (painPhase, phase) {
+        case (.stopped, .rest), (.stopped, .easy), (.rest, .easy): true
+        default: false
+        }
+    }
+
     /// An illness that was reported still holds. A stop because something could not be read is not one.
     var holdsIllness: Bool { phase != nil && symptom != nil && symptom != Symptom.none && !unreadable }
 }
