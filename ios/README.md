@@ -213,6 +213,24 @@ days of `today-day.json`, `TodayCheckInTests` that a stop outlasts the day, a
 restart, a new plan and an undo; `TodaySnapshotTests` every state, and
 `TodayUITests` run the accessibility audit.
 
+## Readiness
+
+`Stride/Features/Readiness` is Android's readiness page (IOS-123), opened from
+Today's card and `stride://today/readiness`. It reads the same `EngineDay` as
+Today: the verdict, what it did to the session, the runner's own answers about
+energy, soreness and stress, each signal against their normal range, and how it
+is worked out. The answers can be changed and removed. On a day a check-in
+holds the engine's headline says so first, and while training is stopped only
+the stop is there.
+
+`RunFeelCard(activityId:)` asks how a run felt: an effort from 1 to 10, a note,
+or both. It reads and stores its own answer, so a run's page only has to place
+it. The note is in the export the runner makes and is never logged or sent.
+
+`ReadinessPageTests` and `RunFeelTests` check the words, the answers and where
+they go, `ReadinessSnapshotTests` every state, and `ReadinessUITests` run the
+accessibility audit.
+
 ## Session
 
 `Stride/Features/Session` is Android's session page (IOS-122), opened from

@@ -183,6 +183,7 @@ enum CheckInText {
             """)
     }
     static var feelChange: String { text("Change") }
+    static var feelRemove: String { text("Remove my answers") }
     static var feelKeep: String { text("Keep my answers") }
 
     static func label(_ question: FeelQuestion) -> String {

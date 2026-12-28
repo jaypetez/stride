@@ -81,33 +81,12 @@ struct TodayReadinessCard: View {
                 subtitle: model.headline
             ) {
                 ForEach(Self.signals(model), id: \.id) { signal in
-                    lane(signal)
+                    ReadinessLane(signal: signal, status: Self.status(signal))
                         .accessibilityIdentifier(TodayID.readiness(signal.id))
                 }
-                if BuiltPage.readiness != nil {
-                    Text(TodayText.openReadiness)
-                        .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                        .foregroundStyle(FloodlitColors.action.color)
-                } else if !model.reasons.isEmpty {
-                    // The readiness page's reasons, until there is one.
-                    DisclosureGroup {
-                        VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
-                            ForEach(model.reasons, id: \.self) { reason in
-                                Text(reason)
-                                    .font(StrideFont.body(TypeScale.small))
-                                    .foregroundStyle(FloodlitColors.textMuted.color)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    } label: {
-                        Text(TodayText.openReadiness)
-                            .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                            .foregroundStyle(FloodlitColors.action.color)
-                            .multilineTextAlignment(.leading)
-                            .frame(minHeight: 44)
-                    }
-                    .tint(FloodlitColors.action.color)
-                }
+                Text(TodayText.openReadiness)
+                    .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+                    .foregroundStyle(FloodlitColors.action.color)
             } trailing: {
                 // While it waits, the title is the verdict: the pill would only repeat it.
                 if !model.waitingForToday {
@@ -137,24 +116,8 @@ struct TodayReadinessCard: View {
 
     /// The word for a signal, with the runner's range when it is outside it.
     static func status(_ signal: ReadinessSignalModel) -> String {
-        if let progress = signal.progress { return TodayText.learning(progress) }
-        guard signal.status == .strained, let normal = signal.normal else { return signal.statusWord }
+        guard signal.progress == nil, signal.status == .strained, let normal = signal.normal else { return signal.word }
         return TodayText.status(signal.statusWord, normal: normal)
-    }
-
-    private func lane(_ signal: ReadinessSignalModel) -> some View {
-        let band = ReadinessScreenModel.normalBand
-        return RangeLane(
-            label: TodayText.signal(signal.id),
-            // "4 h 0 min (…)": the lane has room for the reading alone.
-            valueText: signal.value?.split(separator: "(").first.map { $0.trimmingCharacters(in: .whitespaces) }
-                ?? TodayText.noReading,
-            status: Self.status(signal),
-            // The engine places the value on its own track; the lane draws the same band and dot.
-            scale: signal.trackPosition.map {
-                RangeLaneScale(value: $0, low: band.lowerBound, high: band.upperBound)
-            },
-            tone: signal.status == .normal ? .positive : signal.status == .strained ? .caution : .neutral)
     }
 }
 

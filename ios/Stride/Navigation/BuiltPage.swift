@@ -6,7 +6,5 @@ enum BuiltPage {
 
     static var planEdit: Route? { built(.planEdit) }
 
-    static var readiness: Route? { built(.readiness) }
-
     private static func built(_ route: Route) -> Route? { route.hasScreen ? route : nil }
 }

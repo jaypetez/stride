@@ -103,14 +103,20 @@ struct EnteredPrivacyTests {
         }
     }
 
-    @Test("The store and the export write nothing to a log")
+    @Test("The store, the export and the pages that ask how the runner feels write nothing to a log")
     func noLogging() throws {
         let ios = SyncGolden.url.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("ios/Stride")
         let folder = ios.appendingPathComponent("Store")
         let files =
             try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            + [ios.appendingPathComponent("Features/You/YouData.swift")]
+            + FileManager.default.contentsOfDirectory(
+                at: ios.appendingPathComponent("Features/Readiness"), includingPropertiesForKeys: nil
+            ).filter { $0.pathExtension == "swift" }
+            + [
+                ios.appendingPathComponent("Features/You/YouData.swift"),
+                ios.appendingPathComponent("Features/CheckIn/PlanModel+Pain.swift"),
+            ]
         #expect(files.count > 5)
         for file in files {
             let source = try String(contentsOf: file, encoding: .utf8)

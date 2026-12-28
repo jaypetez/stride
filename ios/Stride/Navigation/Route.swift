@@ -102,7 +102,6 @@ extension Route {
         case .planEdit: false
         case .fuel: false
         case .strength: false
-        case .readiness: false
         case .shoes: false
         case .goal: false
         case .appearance: false

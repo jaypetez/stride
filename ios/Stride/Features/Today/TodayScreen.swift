@@ -26,6 +26,7 @@ enum TodayID {
     static let checkIn = "today.checkin"
     static let feel = "today.feel"
     static let feelChange = "today.feel.change"
+    static let feelRemove = "today.feel.remove"
     static let coach = "today.coach"
     static let askCoach = "today.coach.ask"
     static let week = "today.week"

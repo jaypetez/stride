@@ -174,4 +174,22 @@ extension PlanModel {
         }
         await checkInChanged()
     }
+
+    /// Takes today's three answers away again: today is then what the readings, the plan and the other check-ins make
+    /// of it.
+    func removeFeel() async {
+        checkIn.feelFailed = false
+        let context = context
+        let removed = await Task.detached { () -> Bool in
+            guard let store = context.store() else { return false }
+            return (try? store.deleteSelfReport(date: context.clock.today)) != nil
+        }.value
+        adaptMessage = removed ? nil : CheckInText.notChanged
+        if removed {
+            if checkIn.open { checkIn.feel = nil }
+            context.checkIns.announce()
+        }
+        await checkInChanged()
+        if let message = adaptMessage { announce(message) }
+    }
 }

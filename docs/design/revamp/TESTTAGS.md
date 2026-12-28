@@ -80,6 +80,7 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 | `readiness.page` | The content |
 | `readiness.signal.<id>`, `readiness.change`, `readiness.methods` | One signal, what it changed today, the link to Methods |
 | `readiness.stop` | The safety message, alone |
+| `readiness.loading`, `readiness.error`, `readiness.hero`, `readiness.how`, `readiness.problem`, `today.feel.remove` | iOS only: the states and parts, and taking the self-report back |
 
 ## Check-in sheet
 
@@ -167,6 +168,7 @@ Changing the plan (`PlanEditRoute`):
 | `metric.<metric>` | A metric's page, once it has loaded |
 | `progress.runs.row` | One run in the list |
 | `run.detail`, `run.load`, `run.splits` | A run's page, its training load and its splits |
+| `run.feel`, `run.feel.sheet`, `run.feel.effort.<1-10>`, `run.feel.note`, `run.feel.save`, `run.feel.remove` | How the run felt: the card, its sheet, each effort, the note and the two buttons (`run.feel.close` on iOS) |
 | `run.shoe`, `run.shoe.option`, `run.shoe.none`, `run.shoe.default` | A run's shoes: the card, then in its sheet each pair, none of them, and the default for that day |
 | `run.fuel`, `run.fuel.log`, `run.fuel.amount`, `run.fuel.comfort.<good\|mild\|bad>`, `run.fuel.open` | Fuel on a long run: the card, the first tap, the amount, the answer that saves, and the Fuel page |
 

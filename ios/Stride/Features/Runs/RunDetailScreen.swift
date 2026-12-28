@@ -19,7 +19,7 @@ struct RunDetailScreen: View {
     @State private var load = RunsLoad<RunDetailModel?>.loading
 
     var body: some View {
-        RunDetailView(load: load, embedded: embedded) {
+        RunDetailView(load: load, embedded: embedded, asksFeel: true) {
             Task { await reload() }
         }
         .task(id: activityId) { await reload() }
@@ -43,16 +43,19 @@ struct RunDetailScreen: View {
 struct RunDetailView: View {
     let load: RunsLoad<RunDetailModel?>
     let embedded: Bool
+    /// "How did it feel?" is on the page; it reads and stores its own answer.
+    let asksFeel: Bool
     let onRetry: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var mapOpen: Bool
 
     init(
-        load: RunsLoad<RunDetailModel?>, embedded: Bool = false, mapOpen: Bool = false,
-        onRetry: @escaping () -> Void = {}
+        load: RunsLoad<RunDetailModel?>, embedded: Bool = false, asksFeel: Bool = false,
+        mapOpen: Bool = false, onRetry: @escaping () -> Void = {}
     ) {
         self.load = load
         self.embedded = embedded
+        self.asksFeel = asksFeel
         self.onRetry = onRetry
         _mapOpen = State(initialValue: mapOpen)
     }
@@ -115,14 +118,15 @@ struct RunDetailView: View {
     @ViewBuilder
     private func details(_ model: RunDetailModel, sideBySide: Bool) -> some View {
         if sideBySide, mapOpen, let route = model.route {
-            RunDetailSplit(model: model, route: route, embedded: embedded) { mapOpen = false }
+            RunDetailSplit(model: model, route: route, embedded: embedded, asksFeel: asksFeel) { mapOpen = false }
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if embedded {
                         RunDetailHeading(name: model.name)
                     }
-                    RunDetailContent(model: model, onOpenMap: model.route == nil ? nil : { mapOpen = true })
+                    RunDetailContent(
+                        model: model, onOpenMap: model.route == nil ? nil : { mapOpen = true }, asksFeel: asksFeel)
                 }
             }
             .fullScreenCover(isPresented: Binding(get: { mapOpen && !sideBySide }, set: { mapOpen = $0 })) {
@@ -153,6 +157,7 @@ struct RunDetailSplit: View {
     let model: RunDetailModel
     let route: RouteModel
     var embedded = false
+    var asksFeel = false
     var onClose: () -> Void
 
     var body: some View {
@@ -162,7 +167,7 @@ struct RunDetailSplit: View {
                     if embedded {
                         RunDetailHeading(name: model.name)
                     }
-                    RunDetailContent(model: model, showsRoute: false)
+                    RunDetailContent(model: model, showsRoute: false, asksFeel: asksFeel)
                 }
             }
             .frame(maxWidth: 440)
@@ -210,6 +215,7 @@ struct RunDetailContent: View {
     var onOpenMap: (() -> Void)?
     /// False beside the open map on iPad, which already shows the route.
     var showsRoute = true
+    var asksFeel = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -218,6 +224,11 @@ struct RunDetailContent: View {
                 .font(StrideFont.body(TypeScale.small))
                 .foregroundStyle(BrandColors.textMuted.color)
             tiles
+            if asksFeel {
+                // An answer of its own for each run: picking another in the Runs list never shows the last one's.
+                RunFeelCard(activityId: model.id)
+                    .id(model.id)
+            }
             if showsRoute, let route = model.route {
                 RouteCard(route: route, onOpenMap: onOpenMap)
             }

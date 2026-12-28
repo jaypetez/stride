@@ -464,6 +464,17 @@
         }
       }
     },
+    "Remove my answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove my answers"
+          }
+        }
+      }
+    },
     "Rest first": {
       "extractionState": "manual",
       "localizations": {

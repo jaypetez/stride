@@ -1,0 +1,158 @@
+import XCTest
+
+/// The readiness page and "How did it feel?" after a run (IOS-123) on the simulator the scheme runs on, in demo mode on a
+/// pinned day: answers can be given, changed and removed, a stop leaves only the stop, and both pass the accessibility
+/// audit on the iPhone and the iPad.
+final class ReadinessUITests: XCTestCase {
+    /// The first launch builds the demo season and recomputes it.
+    private static let timeout: TimeInterval = 90
+
+    @MainActor
+    private func launchToday(textSize: String? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-onboardingComplete", "YES",
+            // Empty data hides the navigation an earlier test saved (`NavigationStore.key`).
+            "-navigation", "<data></data>",
+            "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z", "-StrideNoMapTiles",
+        ]
+        if let textSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
+        }
+        app.launch()
+        app.openDestination("Today", id: "today", timeout: Self.timeout)
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
+        return app
+    }
+
+    @MainActor
+    private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    @MainActor
+    private func scroll(to target: XCUIElement, in app: XCUIApplication) {
+        var swipes = 0
+        while !(target.exists && target.isHittable) && swipes < 14 {
+            app.swipeUp()
+            swipes += 1
+        }
+        settle()
+    }
+
+    /// Lets a scroll or a push come to rest: an audit started before that measures moving text.
+    @MainActor
+    private func settle() {
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 2)
+    }
+
+    @MainActor
+    private func openReadiness(in app: XCUIApplication) {
+        let card = element("today.readiness", in: app)
+        scroll(to: card, in: app)
+        card.tap()
+        XCTAssertTrue(element("readiness.page", in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+    }
+
+    @MainActor
+    func testReadinessShowsEverySignalAndPassesTheAudit() throws {
+        let app = launchToday()
+        openReadiness(in: app)
+        XCTAssertTrue(element("readiness.hero", in: app).exists)
+        try AuditRules.audit(app, measuresContrast: true)
+        for id in ["resting_hr", "hrv", "sleep", "load", "self_report"] {
+            let signal = element("readiness.signal.\(id)", in: app)
+            scroll(to: signal, in: app)
+            XCTAssertTrue(signal.exists, id)
+        }
+        let methods = element("readiness.methods", in: app)
+        scroll(to: methods, in: app)
+        try AuditRules.audit(app, measuresContrast: true)
+        methods.tap()
+        XCTAssertTrue(element("screen.methods", in: app).waitForExistence(timeout: 30))
+    }
+
+    @MainActor
+    func testTheRunnersAnswersCanBeGivenAndRemoved() throws {
+        let app = launchToday()
+        openReadiness(in: app)
+        // The demo keeps its answers between launches on the same day.
+        let remove = element("today.feel.remove", in: app)
+        if remove.exists {
+            scroll(to: remove, in: app)
+            remove.tap()
+            XCTAssertTrue(remove.waitForNonExistence(timeout: 30))
+        }
+        for id in ["feel.energy.1", "feel.soreness.5", "feel.stress.5"] {
+            let bar = element(id, in: app)
+            scroll(to: bar, in: app)
+            bar.tap()
+        }
+        XCTAssertTrue(remove.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Ease off"].firstMatch.waitForExistence(timeout: 30))
+        remove.tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(element("feel.energy.1", in: app).waitForExistence(timeout: 30))
+    }
+
+    /// A warning sign leaves only the stop on the page, also when a link opens it.
+    @MainActor
+    func testAStopIsAllThatIsLeft() throws {
+        let app = launchToday()
+        let open = element("today.checkin", in: app)
+        scroll(to: open, in: app)
+        open.tap()
+        let cardiac = element("checkin.option.cardiac", in: app)
+        XCTAssertTrue(cardiac.waitForExistence(timeout: 30))
+        cardiac.tap()
+        let submit = element("checkin.submit", in: app)
+        scroll(to: submit, in: app)
+        submit.tap()
+        XCTAssertTrue(element("checkin.hold.cleared", in: app).waitForExistence(timeout: Self.timeout))
+        app.open(try XCTUnwrap(URL(string: "stride://today/readiness")))
+        XCTAssertTrue(element("readiness.stop", in: app).waitForExistence(timeout: Self.timeout))
+        for id in ["readiness.hero", "readiness.change", "readiness.signal.sleep", "today.feel"] {
+            XCTAssertFalse(element(id, in: app).exists, id)
+        }
+        settle()
+        try AuditRules.audit(app)
+    }
+
+    @MainActor
+    func testARunsAnswerCanBeGivenChangedAndRemoved() throws {
+        let app = launchToday()
+        let run = element("today.lastrun", in: app)
+        scroll(to: run, in: app)
+        run.tap()
+        let card = element("run.feel", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: Self.timeout))
+        scroll(to: card, in: app)
+        card.tap()
+        let save = element("run.feel.save", in: app)
+        XCTAssertTrue(save.waitForExistence(timeout: 30))
+        let remove = element("run.feel.remove", in: app)
+        if remove.exists {
+            scroll(to: remove, in: app)
+            remove.tap()
+            XCTAssertTrue(save.waitForNonExistence(timeout: 30))
+            card.tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 30))
+        }
+        XCTAssertFalse(save.isEnabled)
+        settle()
+        try AuditRules.audit(app)
+        element("run.feel.effort.7", in: app).tap()
+        scroll(to: save, in: app)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(card.label.contains("7 of 10, hard"), card.label)
+
+        card.tap()
+        XCTAssertTrue(remove.waitForExistence(timeout: 30))
+        scroll(to: remove, in: app)
+        remove.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 30))
+        XCTAssertFalse(card.label.contains("of 10"), card.label)
+    }
+}

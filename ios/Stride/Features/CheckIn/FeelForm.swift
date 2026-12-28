@@ -112,6 +112,8 @@ struct FeelCard: View {
     let feel: SelfReport?
     var failed = false
     let onSave: (_ energy: Int, _ soreness: Int, _ stress: Int) -> Void
+    /// Removes today's answers; nil offers no way to.
+    var onRemove: (() -> Void)?
     @State private var isEditing = false
 
     var body: some View {
@@ -121,6 +123,10 @@ struct FeelCard: View {
                     CheckInLine(CheckInText.feelSummary(feel), isQuiet: true)
                     StrideButton(CheckInText.feelChange, kind: .text) { isEditing = true }
                         .accessibilityIdentifier(TodayID.feelChange)
+                    if let onRemove {
+                        StrideButton(CheckInText.feelRemove, kind: .text, action: onRemove)
+                            .accessibilityIdentifier(TodayID.feelRemove)
+                    }
                 }
             } else {
                 FloodlitCard(title: CheckInText.feelTitle, subtitle: CheckInText.feelIntro) {

@@ -180,18 +180,7 @@ struct SessionStop: View {
     let today: TodayPage?
 
     var body: some View {
-        let hero = today.map { TodayHeroContent($0) }
-        StrideHero(tone: .stop, tag: TodayText.tagStop, title: hero?.title ?? PlanAdaptText.checkInStopTitle) {
-            if let emergency = hero == nil ? PlanAdaptText.emergency : hero?.emergency {
-                Text(emergency)
-                    .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            }
-            ForEach(hero?.lines ?? page.messages, id: \.self) { line in
-                Text(line)
-                    .font(StrideFont.body(TypeScale.medium))
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(SessionID.stop)
+        SafetyStopHero(today: today, messages: page.messages)
+            .accessibilityIdentifier(SessionID.stop)
     }
 }
