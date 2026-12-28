@@ -87,8 +87,8 @@ class ReviewPagesGoldenTest {
             PageCase(lastWeek, steps = listOf(ReviewPages.sore(PainSeverity.MILD, "2026-12-01", note = "severe pain at night"))),
         "last week, with a held day in it from the log" to
             PageCase(lastWeek, log = ReviewPages.stored(PlanDayLog(excused = setOf("2026-12-03")))),
-        "the week the held days are kept back to" to PageCase("2026-10-19"),
-        "the week before the held days are kept" to PageCase("2026-10-12")
+        "the week the held days are kept back to" to PageCase("2026-11-16", today = "2027-01-07"),
+        "the week before the held days are kept" to PageCase("2026-11-09", today = "2027-01-07")
     )
 
     private fun case(name: String, fn: String, input: PageCase, output: JsonElement) = buildJsonObject {
@@ -206,8 +206,8 @@ class ReviewPagesGoldenTest {
         assertNull(gone.keptText)
         assertTrue(gone.keySessions.isEmpty(), "${gone.keySessions}")
         val log = PlanDayLog()
-        assertEquals(emptySet(), log.forgottenDays("2026-10-19", SyncRecomputeGolden.TODAY))
-        assertEquals(7, log.forgottenDays("2026-10-12", SyncRecomputeGolden.TODAY).size)
+        assertEquals(emptySet(), log.forgottenDays("2026-11-16", "2027-01-07"))
+        assertEquals(7, log.forgottenDays("2026-11-09", "2027-01-07").size)
     }
 
     /** A day a check-in held is over, and its session is held against nobody; the answer's own words are nowhere in the page. */

@@ -14,6 +14,7 @@ import Testing
         let range: String?
         let steps: [DayBridgeTests.Step]
         let log: String?
+        let today: String?
         let plan: Bool
         let empty: Bool
         let newest: Int?
@@ -81,6 +82,10 @@ import Testing
 
     private func session(_ page: Page, _ season: Season) throws -> ReviewSession {
         var request = season.request
+        if let today = page.today {
+            request.day.today = today
+            request.day.now = "\(today)T12:00:00Z"
+        }
         if page.empty {
             request.day.rows = PlanAdaptRows()
             request.day.rows.recovery = []
