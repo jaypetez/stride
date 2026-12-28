@@ -154,9 +154,10 @@ struct RaceHeldHero: View {
     var body: some View {
         StrideHero(
             tone: .stop, tag: TodayText.tagStop, title: RaceText.holdStopTitle,
-            supporting: hold.map { RaceText.holdStopMessage(PlanDates.day($0.until)) })
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(RaceID.holdStop)
+            supporting: hold.map { RaceText.holdStopMessage(PlanDates.day($0.until)) }
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(RaceID.holdStop)
     }
 }
 
@@ -226,7 +227,8 @@ struct RaceHero: View {
         let words = RaceHeroContent(ahead)
         return StrideHero(
             tag: words.tag, title: words.title, supporting: words.supporting,
-            number: HeroNumber(value: words.number, unit: words.unit, spoken: words.spoken), content: {
+            number: HeroNumber(value: words.number, unit: words.unit, spoken: words.spoken),
+            content: {
                 RaceRangeView(goal: ahead.cockpit.goal, prediction: ahead.cockpit.prediction, range: ahead.range)
             }, actions: actions)
     }

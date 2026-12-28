@@ -72,7 +72,8 @@ struct RaceBuildCard: View {
         FloodlitCard(title: RaceText.buildTitle) {
             RaceFact(
                 label: RaceText.longest, value: runs.longestText ?? RaceText.noneYet,
-                caption: runs.count == 0 && runs.plannedCount == 0 ? nil : "\(runs.countText). \(runs.plannedText).",
+                // No bar: no long run was done and none is planned.
+                caption: bars.longRuns == nil ? nil : "\(runs.countText). \(runs.plannedText).",
                 fraction: bars.longRuns)
             if let longer = runs.longerText {
                 RaceFact(label: RaceText.longerRuns, value: longer, caption: bars.longerRunStop)

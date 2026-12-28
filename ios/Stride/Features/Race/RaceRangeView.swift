@@ -128,13 +128,13 @@ private struct GoalFlag: Shape {
     func path(in rect: CGRect) -> Path {
         let pole = rect.height / 12
         let tall = rect.height * 0.3
-        let at = rect.minX + place * rect.width
+        let left = rect.minX + place * rect.width
         var path = Path(
-            roundedRect: CGRect(x: at - pole / 2, y: rect.minY, width: pole, height: rect.height),
+            roundedRect: CGRect(x: left - pole / 2, y: rect.minY, width: pole, height: rect.height),
             cornerRadius: pole / 2, style: .circular)
-        path.move(to: CGPoint(x: at, y: rect.minY))
-        path.addLine(to: CGPoint(x: at + tall * 1.25, y: rect.minY + tall / 2))
-        path.addLine(to: CGPoint(x: at, y: rect.minY + tall))
+        path.move(to: CGPoint(x: left, y: rect.minY))
+        path.addLine(to: CGPoint(x: left + tall * 1.25, y: rect.minY + tall / 2))
+        path.addLine(to: CGPoint(x: left, y: rect.minY + tall))
         path.closeSubpath()
         return path
     }

@@ -16,7 +16,8 @@ enum YouDataEraser {
         let marker = try wipeThisDevice(services)
         // Last, without the lock: the watch may take its time, and nothing on this device waits for it.
         let isWatchClean = await WatchWipe.run(
-            services.watch, wasSent: marker.step?.wasSent ?? false, memory: WatchSendMemory(defaults: services.defaults))
+            services.watch, wasSent: marker.step?.wasSent ?? false,
+            memory: WatchSendMemory(defaults: services.defaults))
         guard marker.step == .watch else { return }
         try? marker.clear()
         if !isWatchClean { services.report(WipeLeftovers(watch: true)) }
