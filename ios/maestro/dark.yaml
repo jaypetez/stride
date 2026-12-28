@@ -59,20 +59,34 @@ tags:
     env:
       LINK: you
       SCREEN: screen.you
+- takeScreenshot: dark-you
+
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: you/data
+      SCREEN: screen.dataPrivacy
+# The demo cannot delete the runner's own data: leave it first.
 - scrollUntilVisible:
     element:
-      id: "you.delete"
+      id: "you.data.exitDemo"
     centerElement: true
     timeout: 120000
-- takeScreenshot: dark-you
+- takeScreenshot: dark-you-data
+- tapOn:
+    id: "you.data.exitDemo"
+- extendedWaitUntil:
+    visible:
+      id: "you.delete"
+    timeout: 30000
 
 # Alerts use the dark appearance too.
 - tapOn:
     id: "you.delete"
 - extendedWaitUntil:
     visible:
-      id: "you.deleteCancel"
+      id: "you.delete.cancel"
     timeout: 10000
 - takeScreenshot: dark-delete-dialog
 - tapOn:
-    id: "you.deleteCancel"
+    id: "you.delete.cancel"

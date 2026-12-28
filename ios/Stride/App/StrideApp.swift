@@ -18,6 +18,9 @@ struct StrideApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // Opens the database, and before that finishes a "Delete all data" that was cut off: before anything else
+        // reads or writes a preference.
+        _ = AppServices.holder
         // Profiles saved by onboarding before #860 move to where the app reads them, before any screen or sync runs.
         OnboardingStore().moveLegacyProfile()
         // A tap on the morning report opens Today (IOS-105); set before launch finishes, so a cold launch from the
@@ -28,8 +31,8 @@ struct StrideApp: App {
     var body: some Scene {
         WindowGroup {
             AppRoot()
-                // nil, following the system, unless a UI test asks for dark (IOS-061).
-                .preferredColorScheme(LaunchAppearance.current)
+                // The runner's theme (IOS-134), or what a UI test asks for (IOS-061).
+                .windowTheme()
                 // Today's sync status, pull-to-refresh and "Sync now" (IOS-041).
                 .environment(sync)
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.

@@ -65,11 +65,31 @@ enum StoreFiles {
 
     /// Deletes a mode's database file and its sidecars. Close the store first.
     static func remove(_ mode: StoreMode, in directory: URL) throws {
-        let database = databaseURL(mode, in: directory).path(percentEncoded: false)
-        for suffix in [""] + sidecarSuffixes {
-            let path = database + suffix
-            guard FileManager.default.fileExists(atPath: path) else { continue }
+        for path in existing(mode, in: directory) {
             try FileManager.default.removeItem(atPath: path)
         }
+    }
+
+    /// Deletes both modes' files, for "Delete all data". Throws before the first one goes when any of them cannot be
+    /// deleted.
+    static func removeAll(in directory: URL) throws {
+        try requireDeletable(in: directory)
+        for mode in StoreMode.allCases {
+            try remove(mode, in: directory)
+        }
+    }
+
+    /// Throws when a database file is there and cannot be deleted.
+    static func requireDeletable(in directory: URL) throws {
+        let paths = StoreMode.allCases.flatMap { existing($0, in: directory) }
+        guard paths.allSatisfy({ FileManager.default.isDeletableFile(atPath: $0) }) else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+    }
+
+    /// The mode's database file and sidecars that are there.
+    private static func existing(_ mode: StoreMode, in directory: URL) -> [String] {
+        let database = databaseURL(mode, in: directory).path(percentEncoded: false)
+        return ([""] + sidecarSuffixes).map { database + $0 }.filter { FileManager.default.fileExists(atPath: $0) }
     }
 }

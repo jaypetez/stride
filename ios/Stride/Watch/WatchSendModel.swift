@@ -132,9 +132,7 @@ final class WatchSendModel {
 
     /// Removes every workout Stride scheduled that is not done yet, then schedules `sessions` on their days.
     private func replace(with sessions: [WatchSession]) async -> Int {
-        for old in await scheduler.scheduledWorkouts() where !old.complete {
-            await scheduler.remove(old.plan, at: old.date)
-        }
+        await scheduler.removeScheduled()
         for session in sessions {
             await scheduler.schedule(
                 WatchWorkoutBuilder.workoutPlan(session.workout), at: WatchWorkoutBuilder.dateComponents(session))
