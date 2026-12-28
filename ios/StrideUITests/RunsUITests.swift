@@ -156,6 +156,7 @@ final class RunsUITests: XCTestCase {
         let laps = app.buttons["run.splits.table"].firstMatch
         XCTAssertGreaterThanOrEqual(laps.frame.height, 44)
         XCTAssertEqual(laps.label, "Show laps from the watch")
+        app.scrollIntoClearArea(laps, on: app.descendants(matching: .any)["screen.run"].firstMatch)
         laps.tap()
         XCTAssertTrue(app.buttons["Hide laps"].firstMatch.waitForExistence(timeout: Self.timeout))
     }
