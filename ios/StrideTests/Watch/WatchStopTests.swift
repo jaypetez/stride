@@ -199,7 +199,7 @@ struct WatchStopTests {
 
     @Test("Deleting all data takes the scheduled workouts off the watch")
     func deleteAllData() async throws {
-        let harness = try YouHarness()
+        let harness = try YouHarness(watch: FakeWatchScheduler(.authorized))
         defer { harness.remove() }
         let context = try PlanFixture.adaptStore("watch-delete-all").1
         let memory = WatchSendMemory(defaults: harness.defaults)

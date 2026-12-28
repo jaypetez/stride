@@ -47,7 +47,7 @@ final class MethodsUITests: XCTestCase {
     @MainActor
     private func showPlan(in app: XCUIApplication) {
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
-        let form = element("plan.kind", in: app)
+        let form = element("plan.builder.hero", in: app)
         let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
@@ -56,7 +56,7 @@ final class MethodsUITests: XCTestCase {
         if form.exists {
             let create = element("plan.create", in: app)
             scrollTo(create, in: app)
-            create.tap()
+            app.tapWhenEnabled(create, timeout: Self.timeout)
         }
         XCTAssertTrue(content.waitForExistence(timeout: Self.timeout))
     }

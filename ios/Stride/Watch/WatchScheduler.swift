@@ -33,6 +33,42 @@ extension WatchWorkoutScheduling {
     }
 }
 
+/// "Delete all data" on the Apple Watch: the workouts Stride scheduled there.
+enum WatchWipe {
+    /// Removes them where Stride may, those already done too, after whatever else is changing the watch's workouts, and
+    /// waits at most `limit`. False when workouts Stride sent may still be there: permission is off, or the watch did
+    /// not answer. A week being sent meanwhile is forgotten in `memory` too, so that nothing is sent again. Tests pass
+    /// `turns` of their own.
+    static func run(
+        _ scheduler: any WatchWorkoutScheduling, wasSent: Bool, memory: WatchSendMemory? = nil,
+        limit: Duration = .seconds(10), turns: WatchTurns? = nil
+    ) async -> Bool {
+        guard scheduler.isSupported else { return true }
+        let (answers, answer) = AsyncStream.makeStream(of: Bool.self)
+        let work = Task {
+            let queue = if let turns { turns } else { await WatchTurns.app }
+            await queue.take {
+                memory?.sentKey = nil
+                guard await scheduler.authorization() == .authorized else {
+                    answer.yield(!wasSent)
+                    return
+                }
+                await scheduler.removeScheduled(includingDone: true)
+                answer.yield(await scheduler.scheduledWorkouts().allSatisfy { $0.complete })
+            }
+        }
+        let clock = Task {
+            try? await Task.sleep(for: limit)
+            answer.yield(!wasSent)
+        }
+        defer {
+            work.cancel()
+            clock.cancel()
+        }
+        return await answers.first { _ in true } ?? !wasSent
+    }
+}
+
 /// ``WatchWorkoutScheduling`` over `WorkoutScheduler.shared`.
 struct SystemWatchScheduler: WatchWorkoutScheduling {
     var isSupported: Bool { WorkoutScheduler.isSupported }

@@ -1,4 +1,4 @@
-# Shared subflow (IOS-070): Plan → the builder form → "Create plan" with its
+# Shared subflow (IOS-070): Plan → the builder form → "Build my plan" with its
 # defaults (a Daniels plan from the demo season) → the saved plan. A fresh install
 # has no plan; if one is there anyway, it is deleted first so the form shows. The
 # menu in the toolbar (`plan.export`) is there exactly when a plan is saved.
@@ -11,7 +11,7 @@ appId: org.stride.app
       SCREEN: screen.plan
 - extendedWaitUntil:
     visible:
-      id: "plan\\.(kind|export)"
+      id: "plan\\.(builder\\.hero|export)"
     timeout: 30000
 - runFlow:
     when:
@@ -23,6 +23,11 @@ appId: org.stride.app
       id: "plan.create"
     centerElement: true
     timeout: 120000
+- extendedWaitUntil:
+    visible:
+      id: "plan.create"
+      enabled: true
+    timeout: 30000
 - tapOn:
     id: "plan.create"
 - extendedWaitUntil:

@@ -15,6 +15,8 @@ struct PlanFormState: Equatable, Sendable {
     var buildWeeks: Int
     var runDays = 5
     var longRunDay = 7
+    /// The runner asked for longer long runs (#1219); only a marathon plan can have them.
+    var extraLongRuns = false
 }
 
 /// The plan screen's state (Android `PlanUiState`).
@@ -32,11 +34,16 @@ enum PlanPhase: Equatable, Sendable {
 final class PlanModel {
     private(set) var phase: PlanPhase = .loading
     var form: PlanFormState
-    private(set) var creating = false
+    /// The plan is being built; set by PlanModel+Form.swift, as the two below.
+    var creating = false
     /// Why the form could not become a plan (a bad goal time, a race too soon...).
     private(set) var error: String?
-    /// A plan that broke the guardrails even after repair: nothing was saved.
-    private(set) var notSaved: String?
+    /// Why no plan passed the guardrails, as far as that is known; nil when none was refused. Nothing was saved then.
+    private(set) var notSaved: [String]?
+    /// What the plan of the form would be.
+    var answer: PlanFormAnswer?
+    /// Counts the reads of the store: what a plan is made from may have changed with each.
+    private(set) var reads = 0
     /// The list of what was changed to keep the plan safe is open.
     var safetyOpen = false
 
@@ -73,7 +80,8 @@ final class PlanModel {
     /// Reads the saved plan off the main actor; nil when the store cannot be read. A test can hold a read back.
     typealias Reader = @Sendable (PlanContext, StrideEngine) async -> PlanSnapshot?
     private let read: Reader
-    private var formStarted = false
+    /// Which database the form was opened for: the demo's opens without the runner's own race. Nil until it was.
+    private var formMode: StoreMode?
     /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
     private var latest = 0
 
@@ -93,7 +101,7 @@ final class PlanModel {
             form
             ?? PlanFormState(
                 raceDate: snapshot.defaults.defaultRaceDate, buildWeeks: snapshot.defaults.defaultBuildWeeks)
-        formStarted = true
+        formMode = context.storeMode
         phase = .loaded(snapshot)
     }
 
@@ -115,107 +123,44 @@ final class PlanModel {
         }.value
     }
 
-    /// Reads the store again.
+    /// Reads the store again. A newer read takes its place.
     func load() async {
+        _ = await loadOnce()
+    }
+
+    /// Reads the store until what it holds now is on the screen, also when another read starts meanwhile.
+    func loadUntilShown() async {
+        while await !loadOnce() {}
+    }
+
+    /// False when a newer read was started: this one shows nothing then.
+    private func loadOnce() async -> Bool {
         latest += 1
         let ours = latest
         let result = await read(context, engine)
-        guard ours == latest else { return }
+        guard ours == latest else { return false }
         guard let result else {
             phase = .failed
             // The widget knows a stop without the plan.
             await TodayWidgetPublisher.refresh()
-            return
+            return true
         }
-        if !formStarted {
-            formStarted = true
-            form.raceDate = result.defaults.defaultRaceDate
-            form.buildWeeks = result.defaults.defaultBuildWeeks
+        let mode = context.storeMode
+        if formMode != mode {
+            formMode = mode
+            form = PlanFormState(raceDate: context.clock.today, buildWeeks: 8)
+            let profile = mode == .demo ? RunnerProfile() : context.preferences.profile
+            form.start(with: result.defaults, profile: profile, engine: engine)
         }
-        if result.isStopped { pacing = PlanPacesState() }
+        if result.isStopped {
+            pacing = PlanPacesState()
+            answer = nil
+        }
+        reads += 1
         phase = .loaded(result)
         // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).
         await TodayWidgetPublisher.refresh()
-    }
-
-    // MARK: - Form
-
-    /// Race or build (MVP-026); clears a stale error or rejection.
-    func setKind(_ kind: PlanKind) {
-        form.kind = kind
-        clearMessages()
-    }
-
-    func setDistance(_ distance: RaceDistance) {
-        form.distance = distance
-        error = nil
-    }
-
-    /// A build plan's length, kept within the engine's limits.
-    func setBuildWeeks(_ weeks: Int) {
-        guard let defaults = snapshot?.defaults else { return }
-        form.buildWeeks = min(max(weeks, defaults.minBuildWeeks), defaults.maxBuildWeeks)
-    }
-
-    func setRunDays(_ days: Int) {
-        form.runDays = days
-    }
-
-    func setLongRunDay(_ day: Int) {
-        form.longRunDay = day
-    }
-
-    /// The request for the form, or nil with `error` set when a field does not parse.
-    func request() -> PlanFormRequest? {
-        let preferences = PlanPreferences(runDaysPerWeek: form.runDays, longRunDay: form.longRunDay)
-        if form.kind == .build {
-            return PlanFormRequest(kind: .build, weeks: form.buildWeeks, preferences: preferences)
-        }
-        let goalText = form.goalTime.trimmingCharacters(in: .whitespaces)
-        let goal = goalText.isEmpty ? nil : engine.parseGoalTime(goalText)
-        if !goalText.isEmpty && goal == nil {
-            error = PlanText.goalTimeError
-            return nil
-        }
-        var custom: Double?
-        if form.distance == .custom {
-            custom = engine.parseCustomDistance(form.customDistance, units: snapshot?.units ?? .metric)
-            if custom == nil {
-                error = PlanText.customDistanceError
-                return nil
-            }
-        }
-        return PlanFormRequest(
-            kind: .race, distance: form.distance, customDistanceM: custom, raceDate: form.raceDate,
-            goalTimeSec: goal, preferences: preferences)
-    }
-
-    /// "Create plan": builds, checks and saves the plan, then shows it.
-    func create() async {
-        guard !creating else { return }
-        clearMessages()
-        guard let request = request() else { return }
-        creating = true
-        let context = context
-        let engine = engine
-        let outcome = await Task.detached { try? PlanLoader.create(request, context: context, engine: engine) }.value
-        creating = false
-        switch outcome {
-        case .created:
-            adaptMessage = nil
-            segment = .week
-            planChanged()
-            await load()
-            let isChanged = snapshot?.saved?.season?.safety.isEmpty == false
-            if isChanged { adaptMessage = PlanSeasonText.createdChanged }
-            announce(isChanged ? PlanSeasonText.createdChanged : PlanSeasonText.created)
-        case .invalid(let message):
-            error = message
-        case .notSaved(let message):
-            notSaved = message
-        case nil:
-            error = PlanText.createFailed
-        }
+        return true
     }
 
     /// Deletes the plan and shows the form again.
@@ -234,5 +179,17 @@ final class PlanModel {
     func clearMessages() {
         error = nil
         notSaved = nil
+    }
+
+    /// Says why the form could not become a plan.
+    func fail(_ message: String) {
+        error = message
+        announce(message)
+    }
+
+    /// No plan passed the guardrails.
+    func refuse(_ reasons: [String]) {
+        notSaved = reasons
+        announce(([PlanBuilderText.refusedTitle] + reasons + [PlanBuilderText.refusedHint]).joined(separator: " "))
     }
 }

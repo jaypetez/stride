@@ -79,7 +79,7 @@ struct PlanLoaderTests {
         #expect(snapshot.seed == nil)
         #expect(snapshot.saved == nil)
         let refused = try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(nil))
-        #expect(refused == .notSaved(message: PlanText.nowhereToSave))
+        #expect(refused == .notSaved(reasons: [PlanBuilderText.nowhereToSave]))
     }
 
     @Test("The demo season seeds the build form; a created plan is saved and shown")
@@ -152,6 +152,34 @@ struct PlanLoaderTests {
         #expect(try store.deletedPlan() != nil)
         #expect(try make().contains(#""longRunsNotUntil":"2026-12-21""#))
         #expect(try store.deletedPlan() == nil)
+    }
+
+    @Test("The rest days of a deleted plan are no limit for the next one, with a sore knee too (as on Android)")
+    func aDeletedPlanEasesNoDay() throws {
+        func made(deleting old: PlanFormRequest?) throws -> (json: String, preview: PlanFormPreview?) {
+            let store = try PlanFixture.store()
+            let context = PlanFixture.context(store)
+            if let old {
+                _ = try PlanLoader.create(old, context: context)
+                try PlanLoader.delete(context: context)
+            }
+            let sore = PainReport(area: .knee, severity: .moderate, changesStride: true)
+            try context.checkIns.answer(sore, in: store, clock: context.clock)
+            let preview = try PlanLoader.preview(PlanFixture.tenK, context: context)
+            guard case .created = try PlanLoader.create(PlanFixture.tenK, context: context) else {
+                Issue.record("no plan was made")
+                return ("", preview)
+            }
+            return (try #require(try store.savedPlan()).planJson, preview)
+        }
+        // Three running days: it rested on days on which the new plan runs.
+        let few = PlanFormRequest(
+            kind: .build, weeks: 8, preferences: PlanPreferences(runDaysPerWeek: 3, longRunDay: 7))
+        let alone = try made(deleting: nil)
+        let after = try made(deleting: few)
+        #expect(after.json == alone.json)
+        #expect(after.preview == alone.preview)
+        #expect(alone.preview?.lightDays.isEmpty == false)
     }
 
     @Test("A deleted plan that cannot be read never blocks a new one, and is not brought back")

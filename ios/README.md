@@ -255,24 +255,86 @@ accessibility audit.
 
 ## You (settings)
 
-You (`Stride/Features/You`, IOS-050) mirrors Android's `feature/settings`:
-units, the route privacy trim, the sync window and "Sync now", demo mode, the
-AI coach, export, delete everything, the profile form and the licences. Every
-setting is a `UserDefaults` preference the other screens read on their next
-load, so nothing needs a relaunch.
+You (`Stride/Features/You`, IOS-050, IOS-134) mirrors Android's
+`feature/settings`: a short first page (`YouHub`: the runner, a Garmin key that
+needs them, the goal race) that leads to a page for each group of settings.
+In a wide iPad window (`WideLayout`) the first page stays on the left and the
+chosen page shows beside it (`YouSplit`). Every setting is a `UserDefaults`
+preference the other screens read on their next load, so nothing needs a
+relaunch.
 
+| Page | Link | What is on it |
+| --- | --- | --- |
+| Connections | `stride://you/connections` | Garmin, Apple Health (its switch has a page of its own), how far back to sync, "Sync now", demo mode |
+| Units and appearance | `stride://you/appearance` | Units, theme |
+| Notifications | `stride://you/notifications` | The morning report and its time, the way to Settings |
+| Data and privacy | `stride://you/data` | What is stored, the route privacy trim, the coach's consent, export, delete everything |
+| About and licences | `stride://you/about` | Version, promises, the licences |
+| Goal race | `stride://you/goal` | A race that is not in a plan |
+
+- **Theme** (`ThemeSetting`) is set on every window (`WindowTheme`), so sheets
+  and alerts follow it too, from the first frame. The system draws the launch
+  picture before the app runs, so that one always follows the phone.
+- **The goal race** is core:shared's `RaceCountdowns` through
+  `GoalRaceBridge.kt` and `GoalRace.swift`. While the runner's last health
+  answer stops training, or holds race day, You shows the race and its date on
+  the calm card: no days to go, no goal time and no plan week.
 - **Export** is the engine's document (core:shared `DataExport`, the
   `StrideExport` Android's `DataExporter` writes), saved with `fileExporter`.
   It never reads a secret.
-- **Delete all data** cancels background sync, takes the sync lock, deletes
-  both database files (`StoreHolder.wipe`), every Keychain item and every
-  preference, which puts the app back on onboarding.
+- **Delete all data** (`YouDataEraser`) does nothing in the demo, where the page
+  shows "Exit demo" in its place, nor while a sync runs. It takes the sync lock
+  and first deletes both database files (`StoreHolder.wipe`, or
+  `StoreFiles.removeAll` when the database could not be opened at launch). If
+  one cannot be deleted it says so and leaves everything else alone. Then it
+  cancels background sync and removes the kept health answer, what a first start
+  that was cut off has kept (`OnboardingDraftStore`), every Keychain
+  item, the temporary files and every preference, which puts the app back on
+  onboarding, and last the workouts scheduled on the Apple Watch. Without a new
+  database it
+  asks the runner to close and open Stride (`YouRestartScreen`). A file next to
+  the databases (`WipeMarker`) says what a wipe still has to do: a wipe that was
+  cut off is finished at the next launch, before the database opens or a sync
+  runs. If only the watch is left, that launch touches nothing else. Before the
+  first unlock after a restart the file cannot be read, so nothing is deleted,
+  the database stays closed and the file stays for a later launch.
 - **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
   `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
   the error words are onboarding's `ProfileError.message`.
 - **Licences** list what `THIRD_PARTY_NOTICES.md` says the app ships plus the
   linked Swift packages; `scripts/ios-licences.test.ts` keeps them in step.
-- Its strings are in `Stride/Localizable.xcstrings`, with onboarding's.
+- Its strings are in `Stride/Features/You/You.xcstrings`; words it shares with
+  onboarding are in `Stride/Localizable.xcstrings`.
+
+## The first start (IOS-135)
+
+`Features/Onboarding` runs before the four destinations: Welcome, then About
+you, Health check, Before you start, the source, the goal race and the last
+step. It is one `NavigationStack`, so the system's back button and swipe work.
+
+- **Nothing is asked for before it was chosen.** The Apple Health sheet, the
+  file picker and the Garmin key page open only from the last step's button for
+  the chosen source. It never asks for notifications, and the coach stays off.
+- **The health questions and the disclaimer cannot be skipped**
+  (`OnboardingModel.canContinue`, checked again before anything is connected or
+  saved). The questions, their screening and the disclaimer come from the engine.
+- **It goes on where it was cut off.** Every change is saved in `onboarding.json`
+  next to the databases (`OnboardingDraftStore`): protected, out of backups, and
+  deleted when the first start is finished or with "Delete all data". The answers
+  are never in the preferences; those keep only whether any was "yes".
+- **Nothing suggests a run before it is finished.** A file opened from Mail can
+  store runs earlier, and a Garmin key can outlive the app in the Keychain.
+  Until then the Today widget and Siri say to open Stride, no morning report is
+  posted, and Stride syncs by itself only once "Connect Garmin" was tapped
+  (`SyncGate`).
+- **Runs stored before the profile** (the demo, such a file) are scored again
+  with the heart rates just typed, before the app opens.
+- **What the import found** is counted by core:shared's `ImportedRuns`
+  (`ImportedRunsBridge.kt`, `ImportedRuns.swift`), as on Android.
+- The profile and goal fields are You's (`YouAboutFields`, `YouHeartRateFields`,
+  `YouGoalFields`). Its strings are in `Onboarding.xcstrings`; the names of the
+  sexes, units, races and profile errors (`ProfileLabels.swift`) are shared.
+- `-StrideFreshStart` drops what an earlier launch left (UI tests).
 
 ## Commands
 
@@ -347,14 +409,14 @@ mismatch its log has the patch. No Mac is asked for until it passes. Then two ma
    [Maestro journeys](#maestro-journeys)). Its screenshots, JUnit report and logs
    are uploaded as `ios-maestro-smoke-results`.
 7. Merge the unit and UI `.xcresult` bundles and upload `xccov`'s report as JSON
-   (`ios-coverage-iphone`, `ios-coverage-ipad`).
+   (`ios-coverage-iphone`, `ios-coverage-ipad`), also after a failed test.
 8. On failure, upload the `.xcresult` bundles (`ios-xcresult-<device>`) and the
    snapshot diff images (`ios-snapshot-diffs-<device>`).
 
 Then **`ios`**, on Ubuntu, is the result of the workflow: it fails unless both
 jobs passed, and runs [`scripts/ios-coverage.mjs`](../scripts/ios-coverage.mjs) on
 the two coverage reports, which fails below a floor (IOS-071) and writes the table
-to the job summary. Floors and how to raise them:
+to the job summary, also when a test failed. Floors and how to raise them:
 [`docs/testing/coverage.md`](../docs/testing/coverage.md#ios-swift).
 
 **Why this layout.** GitHub's `macos-26` runners are scarce: a job waits minutes
@@ -514,6 +576,7 @@ Stride/                the app target
                        cover on iPhone, beside the stats on iPad where both fit (MAP-022)
   Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
                        Season and Paces behind one switch; the engine builds the plan and every page
+    Builder/           the cards of the form and what its plan would be, before it is made (IOS-128)
     Week/              This week: the hero, one week at a time, the notices and the limits
     Season/            the season's bars and parts, and "Changed to keep you safe" (IOS-125)
     Paces/             the paces, the fitness score, the heat and time trials (IOS-127)
@@ -528,8 +591,8 @@ Stride/                the app target
   Features/Connect/    Connect Garmin (IOS-033): paste the key, its lifetime and expiry, rejected/expired/lost
                        keys, Today's expiry banner; its words in Connect.xcstrings
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
-  Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
-                       disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
+  Features/Onboarding/ the first start (IOS-040, IOS-135): welcome, profile, PAR-Q, disclaimer, source, goal and
+                       the import; its rules come from the engine, its words are in Onboarding.xcstrings
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
   Widgets/             TodayWidgetPublisher (IOS-092): writes the engine's Today widget snapshot to the app group
@@ -577,12 +640,12 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
-  Features/Onboarding/ OnboardingModelTests and onboarding snapshots in __Snapshots__/
+  Features/Onboarding/ the steps, the draft, the source and its import, and snapshots in __Snapshots__/
   Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
-  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
-                       (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
+  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanBuilderTests,
+                       PlanAdaptTests (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
                        plan-calendar.json's bytes; EventKit asks only on use), PlanPageTests, PlanSeasonTests,
                        PlanPacesTests, and snapshots of the form, the pages and the sheets
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/

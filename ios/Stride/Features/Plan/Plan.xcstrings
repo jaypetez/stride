@@ -1,52 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%lld run days a week": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld run day a week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld run days a week"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld weeks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld weeks"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "10K": {
       "extractionState": "manual",
       "localizations": {
@@ -102,17 +56,6 @@
         }
       }
     },
-    "Based on your last 4 weeks: %@ h/week · longest run %@ min": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Based on your last 4 weeks: %@ h/week · longest run %@ min"
-          }
-        }
-      }
-    },
     "Build": {
       "extractionState": "manual",
       "localizations": {
@@ -120,17 +63,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Build"
-          }
-        }
-      }
-    },
-    "Build fitness": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build fitness"
           }
         }
       }
@@ -197,17 +129,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't load this screen"
-          }
-        }
-      }
-    },
-    "Create plan": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create plan"
           }
         }
       }
@@ -311,28 +232,6 @@
         }
       }
     },
-    "Enter a race distance between 1 and 100 km.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter a race distance between 1 and 100 km."
-          }
-        }
-      }
-    },
-    "Enter the goal time as h:mm:ss or mm:ss.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter the goal time as h:mm:ss or mm:ss."
-          }
-        }
-      }
-    },
     "Fever, chest cold, body aches, or vomiting or diarrhoea": {
       "extractionState": "manual",
       "localizations": {
@@ -340,39 +239,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fever, chest cold, body aches, or vomiting or diarrhoea"
-          }
-        }
-      }
-    },
-    "Fewer weeks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fewer weeks"
-          }
-        }
-      }
-    },
-    "Fitness builds start next Monday and run 4 to 16 weeks.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fitness builds start next Monday and run 4 to 16 weeks."
-          }
-        }
-      }
-    },
-    "Goal time (optional)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Goal time (optional)"
           }
         }
       }
@@ -476,28 +342,6 @@
         }
       }
     },
-    "It broke the safety guardrails even after repair": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It broke the safety guardrails even after repair"
-          }
-        }
-      }
-    },
-    "Long-run day": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Long-run day"
-          }
-        }
-      }
-    },
     "Marathon": {
       "extractionState": "manual",
       "localizations": {
@@ -542,17 +386,6 @@
         }
       }
     },
-    "More weeks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More weeks"
-          }
-        }
-      }
-    },
     "No change: the plan stands.": {
       "extractionState": "manual",
       "localizations": {
@@ -564,17 +397,6 @@
         }
       }
     },
-    "No race? Stride builds your fitness from where you are — base then build, with a recovery week every 4th week and no taper — and checks it against the same safety guardrails.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No race? Stride builds your fitness from where you are — base then build, with a recovery week every 4th week and no taper — and checks it against the same safety guardrails."
-          }
-        }
-      }
-    },
     "No running for now": {
       "extractionState": "manual",
       "localizations": {
@@ -582,17 +404,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No running for now"
-          }
-        }
-      }
-    },
-    "Not enough recent runs — starting from a gentle default": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not enough recent runs — starting from a gentle default"
           }
         }
       }
@@ -652,28 +463,6 @@
         }
       }
     },
-    "Plan length": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan length"
-          }
-        }
-      }
-    },
-    "Plan not saved": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan not saved"
-          }
-        }
-      }
-    },
     "Plan rebuilt": {
       "extractionState": "manual",
       "localizations": {
@@ -707,28 +496,6 @@
         }
       }
     },
-    "Plan type": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan type"
-          }
-        }
-      }
-    },
-    "Plans end on race day and run up to 24 weeks. Earliest race: %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plans end on race day and run up to 24 weeks. Earliest race: %@."
-          }
-        }
-      }
-    },
     "Please check in again": {
       "extractionState": "manual",
       "localizations": {
@@ -736,39 +503,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Please check in again"
-          }
-        }
-      }
-    },
-    "Race": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Race"
-          }
-        }
-      }
-    },
-    "Race date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Race date"
-          }
-        }
-      }
-    },
-    "Race distance": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Race distance"
           }
         }
       }
@@ -802,28 +536,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest until the end of %@. Then only easy running, up to %lld minutes, for a while."
-          }
-        }
-      }
-    },
-    "Run days per week": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run days per week"
-          }
-        }
-      }
-    },
-    "Set a race goal and Stride builds a periodised plan — base, build, peak and taper — that passes the safety guardrails (ramp rate, rest days, no back-to-back hard days, long-run cap).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set a race goal and Stride builds a periodised plan — base, build, peak and taper — that passes the safety guardrails (ramp rate, rest days, no back-to-back hard days, long-run cap)."
           }
         }
       }
@@ -927,17 +639,6 @@
         }
       }
     },
-    "The plan could not be created. Try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The plan could not be created. Try again."
-          }
-        }
-      }
-    },
     "The plan could not be re-planned. Nothing changed.": {
       "extractionState": "manual",
       "localizations": {
@@ -978,28 +679,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The session could not be updated."
-          }
-        }
-      }
-    },
-    "The week keeps at least one rest day; hard days never land back to back.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The week keeps at least one rest day; hard days never land back to back."
-          }
-        }
-      }
-    },
-    "There is nowhere to save the plan.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is nowhere to save the plan."
           }
         }
       }
@@ -1088,17 +767,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Training plan"
-          }
-        }
-      }
-    },
-    "Try a later race date or a shorter distance.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try a later race date or a shorter distance."
           }
         }
       }
@@ -1275,17 +943,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "chest pain, dizziness, fainting or a racing heart"
-          }
-        }
-      }
-    },
-    "h:mm:ss": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "h:mm:ss"
           }
         }
       }

@@ -146,8 +146,11 @@ public struct PlanSeed: Sendable, Equatable {
 /// What ``StrideEngine/buildFormPlan(_:context:kept:replacing:state:progress:deleted:)`` made of a request.
 public enum FormPlanBuild: Sendable {
     /// Passed the guardrails, possibly after the `repairs`. `adaptState` is the state to store with the plan (the
-    /// guardrail context it passed), which the adaptation loop reads (IOS-047).
-    case built(plan: TrainingPlan, validation: PlanValidation, repairs: [GuardrailViolation], adaptState: String?)
+    /// guardrail context it passed), which the adaptation loop reads (IOS-047). `isChanged`: runs or weeks were changed
+    /// to keep it safe.
+    case built(
+        plan: TrainingPlan, validation: PlanValidation, repairs: [GuardrailViolation], adaptState: String?,
+        isChanged: Bool)
     /// The request is unusable (the race is too soon, a build is too long...).
     case invalid(message: String)
     /// No plan passed the guardrails.
@@ -221,8 +224,9 @@ extension StrideEngine {
     /// Builds the form's Daniels plan from the stored history (Android `generatePlan`). The plan passed the
     /// guardrails; nothing is stored. The days the `kept` check-ins hold are eased, and get no more than `before`, the
     /// plan it replaces, had on them. Longer long runs wait for what they, `before`, its stored adaptation `state` and
-    /// its `progress` know of a break, an illness or pain (#1219). Without a plan to replace, `deleted` is what
-    /// ``longerLongRunsOnly(_:)`` kept of the one deleted last.
+    /// its `progress` know of a break, an illness or pain (#1219). Without a plan to replace, `deleted` is the one deleted
+    /// last, or what ``longerLongRunsOnly(_:)`` kept of it, with its state and progress: only longer long runs wait for
+    /// it, and no day is eased for it.
     public func buildFormPlan(
         _ request: PlanFormRequest, context: PlanBuildContext, kept: KeptCheckIns,
         replacing before: TrainingPlan? = nil, state: String? = nil, progress: PlanProgress? = nil,
@@ -242,7 +246,7 @@ extension StrideEngine {
             }
             return .built(
                 plan: TrainingPlan(plan), validation: PlanValidation(validation),
-                repairs: k.repairs.map(GuardrailViolation.init), adaptState: k.stateJson)
+                repairs: k.repairs.map(GuardrailViolation.init), adaptState: k.stateJson, isChanged: k.changed)
         case "invalid":
             return .invalid(message: k.message ?? "")
         default:

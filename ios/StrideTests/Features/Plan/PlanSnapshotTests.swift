@@ -29,8 +29,7 @@ struct PlanSnapshotTests: PlanSnapshotting {
     }
 
     private static func formModel() throws -> PlanModel {
-        let context = PlanFixture.context(try PlanFixture.store())
-        return PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
+        try PlanFixture.formModel()
     }
 
     private static func planModel() throws -> PlanModel {
@@ -79,8 +78,7 @@ struct PlanSnapshotTests: PlanSnapshotting {
     @Test("Build form with the demo season's seed, iPhone")
     func buildFormIPhone() throws {
         guard Self.runsHere(.iPhone) else { return }
-        let model = try Self.formModel()
-        model.setKind(.build)
+        let model = try PlanFixture.formModel { $0.setKind(.build) }
         Self.assertScreen(model, on: .iPhone, style: .light)
     }
 
@@ -129,8 +127,7 @@ struct PlanSnapshotTests: PlanSnapshotting {
         guard Self.runsHere(.iPhone) else { return }
         let store = try PlanFixture.storeWithPlan()
         try store.deletePlanForUndo()
-        let context = PlanFixture.context(store)
-        let model = PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
+        let model = try PlanFixture.formModel(PlanFixture.context(store))
         Self.assertScreen(model, on: .iPhone, style: .light)
     }
 

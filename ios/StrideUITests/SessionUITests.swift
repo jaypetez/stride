@@ -5,7 +5,7 @@ import XCTest
 /// accessibility audit on the iPhone and the iPad.
 final class SessionUITests: XCTestCase {
     private static let timeout: TimeInterval = 90
-    /// An easy run in the first week of a "Build fitness" plan made on the pinned day.
+    /// An easy run in the first week of a "No race" plan made on the pinned day.
     private static let link = "stride://plan/day/2026-12-15"
 
     /// Launches the demo with a new plan, on the page of its first Tuesday.
@@ -29,7 +29,7 @@ final class SessionUITests: XCTestCase {
     /// The demo keeps a plan between launches on the same day: a new one takes its place, without earlier marks.
     @MainActor
     private func makePlan(in app: XCUIApplication) {
-        let form = element("plan.kind", in: app)
+        let form = element("plan.builder.hero", in: app)
         let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
@@ -42,10 +42,10 @@ final class SessionUITests: XCTestCase {
             confirm.tap()
         }
         XCTAssertTrue(form.waitForExistence(timeout: Self.timeout))
-        form.buttons["Build fitness"].firstMatch.tap()
+        element("plan.goal.none", in: app).tap()
         let create = element("plan.create", in: app)
         scroll(to: create, in: app)
-        create.tap()
+        app.tapWhenEnabled(create, timeout: Self.timeout)
         XCTAssertTrue(content.waitForExistence(timeout: Self.timeout))
     }
 

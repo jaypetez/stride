@@ -88,7 +88,7 @@ struct GarminConnectHarness {
     let syncs = GarminSyncCounter()
     let model: GarminConnectModel
 
-    init() throws {
+    init(syncsKeyFound: Bool = false) throws {
         guard let defaults = UserDefaults(suiteName: "connect.tests.\(UUID().uuidString)") else {
             throw GarminError.parse(reason: "no defaults")
         }
@@ -97,7 +97,7 @@ struct GarminConnectHarness {
         let syncs = syncs
         model = GarminConnectModel(
             client: client, store: GarminConnectionStore(secrets: secrets, preferences: preferences),
-            clock: .pinned(at: instant, zone: .gmt), startSync: { syncs.start() })
+            clock: .pinned(at: instant, zone: .gmt), syncsKeyFound: syncsKeyFound, startSync: { syncs.start() })
     }
 
     var store: GarminConnectionStore { GarminConnectionStore(secrets: secrets, preferences: preferences) }

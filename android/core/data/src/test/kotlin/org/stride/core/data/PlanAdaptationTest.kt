@@ -458,6 +458,22 @@ class PlanAdaptationTest {
         assertEquals(after, again)
     }
 
+    /** The rest days of a deleted plan are no limit for a sore knee's days in the next one; core:shared's PlanFormTest is the iOS twin. */
+    @Test
+    fun aDeletedPlanEasesNoDayOfTheNextOne() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.buildPlan()
+        val stored = assertNotNull(env.plans.current())
+        val rested = stored.plan.weeks.map { w -> w.copy(days = w.days.map { it.copy(sessions = emptyList()) }) }
+        env.plans.save(stored.copy(plan = stored.plan.copy(weeks = rested)))
+        assertTrue(env.plans.deleteForUndo())
+        env.adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = true))
+        val request = PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-02-28"))
+        val after = assertIs<PlanResult.Created>(env.adaptation.create(request)).plan
+        env.plans.delete()
+        assertEquals(assertIs<PlanResult.Created>(env.adaptation.create(request)).plan, after)
+    }
+
     /** #1219: a deleted plan comes back with the wait its deleted progress tells of. */
     @Test
     fun aRestoredPlanWaitsAfterItsBreaks() = runTest(UnconfinedTestDispatcher()) {

@@ -1,197 +1,309 @@
 import Foundation
 import Observation
 import StrideEngine
+import SwiftUI
 
-/// The five onboarding steps, in Android's order (`OnboardingStep`).
-enum OnboardingStep: Int, CaseIterable, Sendable {
-    case welcome
-    case profile
-    case parq
-    case disclaimer
-    case finish
-
-    /// The step's place in the flow, counted from 1, for the progress bar.
-    var number: Int { rawValue + 1 }
-}
-
-/// Where the app opens once onboarding is done.
+/// Where the app opens once the first start is done.
 enum OnboardingDestination: Equatable, Sendable {
-    /// You → Connect Garmin.
-    case connectGarmin
+    /// Plan, to create one.
+    case plan
+    case today
     /// Today, in demo mode.
     case demo
-}
 
-extension OnboardingDestination {
-    /// Where the shell opens: You → Connect Garmin, or Today.
     var target: NavigationTarget {
         switch self {
-        case .connectGarmin: NavigationTarget(destination: .you, path: [.connectGarmin])
-        case .demo: .home
+        case .plan: NavigationTarget(destination: .plan)
+        case .today, .demo: .home
         }
     }
 }
 
-/// What onboarding needs from the app: where to save, the clock "today" comes from, and demo mode.
-struct OnboardingServices: Sendable {
-    var store: OnboardingStore
-    var clock: StrideClock
-    /// Loads the demo season and turns demo mode on (`DemoMode.enter()`).
-    var enterDemo: @Sendable () throws -> Void
-    var engine: StrideEngine = .shared
+/// A page on top of the welcome page.
+enum OnboardingPage: Hashable, Sendable {
+    case step(OnboardingStep)
+    /// Connect Garmin, which comes back to the last step.
+    case connectGarmin
+
+    /// The pages up to and including `step`.
+    static func path(to step: OnboardingStep) -> [OnboardingPage] {
+        OnboardingStep.allCases.prefix(step.number + 1).dropFirst().map(OnboardingPage.step)
+    }
 }
 
-/// Onboarding's state and rules (IOS-040), as Android's `OnboardingViewModel`: Welcome → Profile → PAR-Q →
-/// Disclaimer → Finish, with Back on every step after the first. The profile check, the PAR-Q screening and the
-/// disclaimer text all come from the shared engine; this model only keeps what the user entered.
+/// What the first start needs from the app: You's services, and the demo.
+struct OnboardingServices: Sendable {
+    var you: YouServices
+    /// Loads the demo season and turns demo mode on (`DemoMode.enter()`).
+    var enterDemo: @Sendable () throws -> Void
+
+    var store: OnboardingStore { OnboardingStore(defaults: you.defaults) }
+
+    /// The app's own: the launch clock (`-StrideNow`), and demo mode on the app's one database holder, so every screen
+    /// sees the demo season it loads.
+    static var live: OnboardingServices {
+        let services = YouServices.live
+        return OnboardingServices(you: services) {
+            guard let holder = services.holder else { throw YouError.noDatabase }
+            try DemoMode(holder: holder, preferences: services.demoPreferences, clock: services.clock).enter()
+        }
+    }
+}
+
+/// The first start's state and rules (IOS-040, IOS-135; Android `OnboardingViewModel`): welcome, profile, health
+/// questions, disclaimer, source, goal, and the last step, which connects the source and shows what it brought in. The
+/// profile check, the PAR-Q screening and the disclaimer's text come from the shared engine.
+///
+/// Every change is kept (``OnboardingDraftStore``), so a first start that was cut off goes on where it was. Nothing is
+/// asked of iOS (Apple Health, files) or sent to Garmin before the runner chose a source and tapped its button.
 @MainActor
 @Observable
 final class OnboardingModel {
-    private(set) var step = OnboardingStep.welcome
-    /// The profile as typed. Once errors are showing, every change re-checks it, so they clear as the user fixes them.
-    var profile = ProfileEntry() {
+    /// The pages on top of the welcome page. The system's back button and swipe take the last one off.
+    var path: [OnboardingPage] {
         didSet {
-            if !profileErrors.isEmpty {
-                profileErrors = check().errors
-            }
+            guard path != oldValue else { return }
+            failure = nil
+            save()
         }
     }
-    /// Shown once Continue was pressed on an invalid profile, then re-checked as the user types.
-    private(set) var profileErrors: [ProfileError] = []
+    var source: OnboardingSource? { didSet { save() } }
     /// One answer per question: true = yes, false = no, nil = unanswered.
     private(set) var parqAnswers: [Bool?]
-    var disclaimerAccepted = false
-    /// True while finishing (loading the demo).
+    var disclaimerAccepted: Bool { didSet { save() } }
+    /// The profile and the goal race: the form You edits them with.
+    let profile: YouProfileModel
+
+    /// What is connected and stored, read by ``refresh()``.
+    private(set) var facts = OnboardingImportFacts()
+    private(set) var health = OnboardingImport.HealthRead.idle
+    /// Something is being saved, asked for or loaded: the buttons wait.
     private(set) var working = false
-    /// True when finishing failed; the finish step says so.
-    private(set) var finishFailed = false
+    /// Why the last step could not do what was asked.
+    private(set) var failure: String?
 
     let questions: [String]
     let disclaimer: String
-    let raceDistances: [ProfileRaceDistance]
 
     private let services: OnboardingServices
-    /// Race days as the engine writes them (`YYYY-MM-DD`), in the app's zone.
-    private let days: ISO8601DateFormatter
+    /// "Connect Garmin" was tapped (``OnboardingDraft/askedForGarmin``).
+    private var askedForGarmin: Bool
+    /// The first start is over: nothing is kept any more.
+    private var isDone = false
 
     init(services: OnboardingServices) {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withFullDate]
-        formatter.timeZone = services.clock.zone
-        let parq = services.engine.parqQuestions
+        let engine = services.you.engine
+        let questions = engine.parqQuestions
+        let draft = (services.you.drafts.load() ?? OnboardingDraft()).resumed(questions: questions.count)
         self.services = services
-        days = formatter
-        questions = parq
-        disclaimer = services.engine.healthDisclaimer
-        raceDistances = services.engine.profileRaceDistances
-        parqAnswers = Array(repeating: nil, count: parq.count)
+        self.questions = questions
+        disclaimer = engine.healthDisclaimer
+        path = OnboardingPage.path(to: draft.step)
+        source = draft.source
+        parqAnswers = draft.parqAnswers
+        disclaimerAccepted = draft.disclaimerAccepted
+        askedForGarmin = draft.askedForGarmin
+        profile = YouProfileModel(services: services.you, form: draft.profile)
     }
 
-    /// Today, `YYYY-MM-DD`, in the app's clock.
-    var today: String { services.clock.today }
+    // MARK: - Where it is
 
-    /// The zone the race date is picked in.
-    var zone: TimeZone { services.clock.zone }
+    var step: OnboardingStep {
+        for page in path.reversed() {
+            if case .step(let step) = page { return step }
+        }
+        return .welcome
+    }
 
     /// The PAR-Q screening of the answers so far (unanswered counts as no).
     var screening: ReadinessScreening {
-        services.engine.screenReadiness(parqAnswers.map { $0 == true })
+        services.you.engine.screenReadiness(parqAnswers.map { $0 == true })
     }
 
-    var parqComplete: Bool { !parqAnswers.contains(nil) }
+    /// The questions still to answer.
+    var questionsLeft: Int { parqAnswers.count(where: { $0 == nil }) }
 
-    /// Whether Continue is enabled on this step.
-    var canContinue: Bool {
+    /// The sources to offer: Apple Health only where this device has it.
+    var sources: [OnboardingSource] {
+        OnboardingSource.allCases.filter { $0 != .appleHealth || services.you.health.isAvailable }
+    }
+
+    /// Whether Continue works on `step`.
+    func canContinue(_ step: OnboardingStep) -> Bool {
         switch step {
-        case .parq: parqComplete
+        case .parq: questionsLeft == 0
         case .disclaimer: disclaimerAccepted
+        case .source: source != nil
         default: true
         }
     }
 
-    /// The error shown under `field`, if any.
-    func error(for field: ProfileField) -> ProfileError? {
-        profileErrors.first { $0.field == field }
-    }
-
-    /// The race goal's distance (a ``ProfileRaceDistance/key``), or nil for none, which also clears the date.
-    func setRaceDistance(_ key: String?) {
-        profile.raceDistance = key
-        if key == nil {
-            profile.raceDate = nil
-        }
-    }
-
-    /// The race day as the date picker shows it; today until one is picked.
-    var raceDay: Date {
-        get { profile.raceDate.flatMap(days.date(from:)) ?? earliestRaceDay }
-        set { profile.raceDate = days.string(from: newValue) }
-    }
-
-    /// The first day the date picker offers: today.
-    var earliestRaceDay: Date { days.date(from: today) ?? services.clock.now }
-
-    /// What a number field keeps of what was typed (the engine's rule).
-    func digits(_ text: String, for field: ProfileField) -> String {
-        services.engine.profileDigits(text, field: field)
-    }
+    // MARK: - Moving and answering
 
     func answer(_ index: Int, yes: Bool) {
         guard parqAnswers.indices.contains(index) else { return }
         parqAnswers[index] = yes
+        save()
     }
 
-    /// Goes to the next step; on the profile step only when the profile checks out.
-    func next() {
-        guard canContinue, let following = OnboardingStep(rawValue: step.number) else { return }
-        if step == .profile {
-            let result = check()
-            guard result.isValid else {
-                profileErrors = result.errors
-                return
-            }
+    /// The form changed: keeps number fields to digits, re-checks shown errors and keeps the draft.
+    func profileChanged() {
+        profile.changed()
+        save()
+    }
+
+    /// Goes on from `step`. A second tap on a page that is already leaving does nothing.
+    func next(from step: OnboardingStep) {
+        guard self.step == step, canContinue(step), let next = step.next else { return }
+        // A race day may have passed since it was picked, but that is the goal step's to say.
+        if step == .profile, invalidStep() == .profile { return }
+        if step == .goal, let invalid = invalidStep() {
+            show(invalid)
+            return
         }
-        profileErrors = []
-        step = following
+        profile.clearErrors()
+        path.append(.step(next))
     }
 
-    /// Goes back a step; false on the first step or while finishing.
-    @discardableResult
-    func back() -> Bool {
-        guard !working, step != .welcome, let previous = OnboardingStep(rawValue: step.rawValue - 1) else {
+    /// The step with something to correct; nil when the profile checks out.
+    private func invalidStep() -> OnboardingStep? {
+        let errors = profile.validate()
+        if errors.isEmpty { return nil }
+        return errors.contains { $0.field != .raceDate } ? .profile : .goal
+    }
+
+    private func show(_ step: OnboardingStep) {
+        path = OnboardingPage.path(to: step)
+    }
+
+    // MARK: - The import
+
+    /// Reads what is connected and stored. A key an earlier install left in the Keychain is not connected before its
+    /// button was tapped: nothing would sync it.
+    func refresh() async {
+        let services = services.you
+        let units: Units = profile.form.unitSystem == .imperial ? .imperial : .metric
+        var read = await Task.detached { OnboardingImportFacts.read(services, units: units) }.value
+        read.garminConnected = read.garminConnected && askedForGarmin
+        facts = read
+    }
+
+    /// Connects the chosen source. The profile is saved first: the import starts as soon as the source is connected,
+    /// and it reads the heart rates and the race from the profile. `pickFiles` opens the file picker.
+    func connect(pickFiles: () -> Void = {}) async {
+        guard canLeave() else { return }
+        guard profile.save() else {
+            fail(OnboardingText.finishFailed)
+            return
+        }
+        switch source {
+        case .garmin:
+            askedForGarmin = true
+            path.append(.connectGarmin)
+        case .appleHealth: await turnOnHealth()
+        case .files: pickFiles()
+        case .demo, .later, nil: break
+        }
+    }
+
+    /// Shows HealthKit's permission sheet, then reads.
+    private func turnOnHealth() async {
+        working = true
+        do {
+            _ = try await services.you.turnOnHealth()
+        } catch {
+            working = false
+            fail(YouText.healthNotAllowed)
+            return
+        }
+        working = false
+        facts.healthOn = true
+        await readHealth()
+    }
+
+    /// Reads Apple Health when it is on. HealthKit's own report of new workouts reads too and holds the lock meanwhile:
+    /// then this waits for its turn, so that the last step says how a read ended.
+    func readHealth() async {
+        guard health != .reading, let syncer = services.you.healthSyncer(), syncer.setting.isOn else { return }
+        failure = nil
+        health = .reading
+        var outcome = await syncer.sync()
+        while outcome == .busy, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+            outcome = await syncer.sync()
+        }
+        await refresh()
+        health = .ended(outcome)
+    }
+
+    // MARK: - The end
+
+    /// Whether the last step may be left: the health questions are answered, the disclaimer is accepted and the profile
+    /// checks out. Otherwise it goes back to the step that is open.
+    private func canLeave() -> Bool {
+        guard !working else { return false }
+        if questionsLeft > 0 || !disclaimerAccepted {
+            show(questionsLeft > 0 ? .parq : .disclaimer)
             return false
         }
-        finishFailed = false
-        step = previous
+        if let invalid = invalidStep() {
+            show(invalid)
+            return false
+        }
+        failure = nil
         return true
     }
 
-    /// Saves the profile and the screening and returns where the app should open, loading the demo first for
-    /// `.demo` so Today is never empty. Nil when it cannot finish (then ``finishFailed`` is set).
+    /// Saves the profile and the screening and returns where the app should open, loading the demo first for `.demo` so
+    /// Today is never empty. Nil when it cannot finish.
     func finish(_ destination: OnboardingDestination) async -> OnboardingDestination? {
-        guard !working, disclaimerAccepted, let profileJSON = check().profileJSON else { return nil }
+        guard canLeave() else { return nil }
         working = true
-        finishFailed = false
         defer { working = false }
         if destination == .demo {
             let enterDemo = services.enterDemo
             do {
                 try await Task.detached { try enterDemo() }.value
             } catch {
-                finishFailed = true
+                fail(OnboardingText.finishFailed)
                 return nil
             }
         }
+        await scoreWithProfile()
+        // Checked with the profile as it is now: an import may have added to it meanwhile.
+        guard let profileJSON = try? profile.check().profileJSON else {
+            fail(OnboardingText.finishFailed)
+            return nil
+        }
+        isDone = true
         services.store.complete(profileJSON: profileJSON, parqFlagged: !screening.cleared)
+        try? services.you.drafts.remove()
         return destination
     }
 
-    private func check() -> ProfileCheck {
-        do {
-            return try services.engine.checkProfile(profile, today: today)
-        } catch {
-            // The engine only throws on input it cannot read: flag the name so the form stays on screen.
-            return ProfileCheck(errors: [ProfileError(field: .name, problem: .nameEmpty)], profileJSON: nil)
-        }
+    /// Runs stored before the profile was (the demo, a file opened during the first start) or before its last change
+    /// have zones and loads from other heart rates. Saves the profile and scores them again before the app opens.
+    private func scoreWithProfile() async {
+        let you = services.you
+        let before = you.syncPreferences.profile
+        guard let profileJSON = try? profile.check().profileJSON else { return }
+        services.store.save(profileJSON: profileJSON)
+        guard before != you.syncPreferences.profile else { return }
+        await Task.detached { YouProfileRecompute.run(you) }.value
+    }
+
+    private func save() {
+        // Another window may have finished it.
+        guard !isDone, !services.store.onboardingComplete else { return }
+        services.you.drafts.save(
+            OnboardingDraft(
+                step: step, source: source, profile: profile.form, parqAnswers: parqAnswers,
+                disclaimerAccepted: disclaimerAccepted, askedForGarmin: askedForGarmin))
+    }
+
+    /// Says why something did not work, on the page and to VoiceOver.
+    private func fail(_ message: String) {
+        failure = message
+        AccessibilityNotification.Announcement(message).post()
     }
 }

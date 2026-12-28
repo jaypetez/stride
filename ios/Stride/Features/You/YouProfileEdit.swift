@@ -6,6 +6,8 @@ import SwiftUI
 /// Accessibility identifiers shared with the tests.
 enum YouProfileID {
     static let raceDate = "profile.raceDate"
+    static let pickRaceDate = "profile.raceDate.pick"
+    static let useRaceDate = "profile.raceDate.use"
     static let save = "profile.save"
 
     /// A text field: `profile.name`, `profile.birthYear`, `profile.maxHr`...
@@ -26,7 +28,8 @@ enum YouProfileID {
 
 /// You → Edit profile (IOS-050, Android `ProfileEditViewModel`): the form as typed, checked by the engine's rules
 /// (core:shared `ProfileRules`, the same as Android's and onboarding's). Saving stores the profile and the units, then
-/// rebuilds every metric in the background, since the heart-rate anchors feed them all.
+/// rebuilds every metric in the background, since the heart-rate anchors feed them all. The race goal has its own page
+/// (`YouGoalScreen`) over the same model.
 @MainActor
 @Observable
 final class YouProfileModel {
@@ -34,7 +37,6 @@ final class YouProfileModel {
     private(set) var errors: [ProfileError] = []
     private(set) var saveFailed = false
     private(set) var loaded = false
-    private var base = RunnerProfile()
     let services: YouServices
     /// The race-goal distances the engine offers, in order.
     let raceDistances: [ProfileRaceDistance]
@@ -47,32 +49,41 @@ final class YouProfileModel {
         raceDistances = services.engine.profileRaceDistances
     }
 
-    func load() {
+    /// The first start's form (IOS-135): what was typed so far, and no stored profile.
+    convenience init(services: YouServices, form: ProfileEntry) {
+        self.init(services: services)
+        self.form = form
+        loaded = true
+    }
+
+    /// Reads the profile. For the goal page (`forGoal`) a race that has been run is no goal any more: it starts without
+    /// one, so the day it shows is the day it saves.
+    func load(forGoal: Bool = false) {
         guard !loaded else { return }
-        base = services.syncPreferences.profile
+        var base = services.syncPreferences.profile
         base.unitSystem = (services.units.units == .imperial ? ProfileUnits.imperial : .metric).rawValue
         form = (try? services.engine.profileEntry(stored: Self.stored(base))) ?? ProfileEntry()
+        if forGoal, let date = form.raceDate, date < services.clock.today { selectRace(nil) }
         loaded = true
     }
 
     /// Today in the app's clock: the earliest race day.
     var today: Date { YouDays.date(services.clock.today) ?? services.clock.now }
 
-    /// The race day for the date picker; unset reads as today.
+    /// The race day for the date picker, which only shows once there is one.
     var raceDay: Date {
         get { form.raceDate.flatMap { YouDays.date($0) } ?? today }
         set { form.raceDate = YouDays.key(newValue) }
     }
 
-    /// Picks a race distance (or none); a new goal starts on today until the user picks its day.
+    /// Picks a race distance, or none. A new goal has no day until the runner picks it: saving asks for it.
     func selectRace(_ key: String?) {
         form.raceDistance = key
-        if key == nil {
-            form.raceDate = nil
-        } else if form.raceDate == nil {
-            form.raceDate = services.clock.today
-        }
+        if key == nil { form.raceDate = nil }
     }
+
+    /// The goal page cannot save because of a field that is on the profile form.
+    var missesProfile: Bool { errors.contains { $0.field != .raceDate } }
 
     /// The error shown under `field`, if any, in onboarding's words.
     func error(_ field: ProfileField) -> String? {
@@ -90,6 +101,17 @@ final class YouProfileModel {
         }
         guard !errors.isEmpty else { return }
         errors = (try? check().errors) ?? errors
+    }
+
+    /// Checks the form without storing it and shows what is wrong.
+    func validate() -> [ProfileError] {
+        // The engine only throws on input it cannot read: the name's error keeps the form on screen.
+        errors = (try? check().errors) ?? [ProfileError(field: .name, problem: .nameEmpty)]
+        return errors
+    }
+
+    func clearErrors() {
+        errors = []
     }
 
     /// Checks and stores the profile; true when it was saved.
@@ -115,8 +137,11 @@ final class YouProfileModel {
         return true
     }
 
-    private func check() throws -> ProfileCheck {
-        try services.engine.checkProfile(form, today: services.clock.today, base: Self.stored(base))
+    /// The form by the engine's rules. What it does not edit (the threshold pace, the VDOT) is taken from the profile as
+    /// it is stored now: a sync may have worked it out since the form was opened.
+    func check() throws -> ProfileCheck {
+        try services.engine.checkProfile(
+            form, today: services.clock.today, base: Self.stored(services.syncPreferences.profile))
     }
 
     /// The profile in the stored format the engine reads (Android's `AthleteProfile` JSON).
@@ -141,6 +166,16 @@ enum YouProfileRecompute {
 
 /// The profile form screen.
 struct YouProfileEditScreen: View {
+    var body: some View {
+        YouProfilePage(route: .profileEdit) { YouProfileForm(model: $0, onSave: $1) }
+    }
+}
+
+/// The frame of the two pages that edit the profile: it reads the profile, and goes back once it is saved.
+struct YouProfilePage<Content: View>: View {
+    let route: Route
+    @ViewBuilder let content: (YouProfileModel, @escaping () -> Void) -> Content
+
     @Environment(\.youServices) private var services
     @Environment(\.dismiss) private var dismiss
     @State private var model: YouProfileModel?
@@ -148,76 +183,77 @@ struct YouProfileEditScreen: View {
     var body: some View {
         Group {
             if let model, model.loaded {
-                YouProfileForm(model: model) {
+                content(model) {
                     if model.save() { dismiss() }
                 }
+                .onChange(of: model.form) { model.changed() }
             } else {
-                ProgressView()
+                LoadingState()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(BrandColors.background.color.ignoresSafeArea())
-        .navigationTitle(Route.profileEdit.title)
+        .background(FloodlitColors.background.color.ignoresSafeArea())
+        .navigationTitle(route.title)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(Route.profileEdit.screenID)
+        .accessibilityIdentifier(route.screenID)
         .task {
             let model = model ?? YouProfileModel(services: services)
-            model.load()
+            model.load(forGoal: route == .goal)
             self.model = model
         }
     }
 }
 
-/// The form itself: what snapshots render.
+/// The form itself: what snapshots render. Who the runner is, then the heart rates Stride works from.
 struct YouProfileForm: View {
     @Bindable var model: YouProfileModel
     let onSave: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.step5) {
-                YouProfileField(
-                    label: YouProfileText.name, text: $model.form.name, error: model.error(.name),
-                    field: .name, numeric: false)
-                YouProfileField(
-                    label: YouProfileText.birthYear, text: $model.form.birthYear, error: model.error(.birthYear),
-                    field: .birthYear, numeric: true)
-                YouChoiceChips(
-                    title: YouProfileText.sex, choices: ProfileSex.allCases, selected: model.form.sex,
-                    label: { $0.label }, identifier: { "profile.sex.\($0.rawValue)" },
-                    onSelect: { model.form.sex = $0 })
-                YouChoiceChips(
-                    title: YouText.units, choices: ProfileUnits.allCases, selected: model.form.unitSystem,
-                    label: { $0.label }, identifier: { "profile.units.\($0.rawValue)" },
-                    onSelect: { model.form.unitSystem = $0 })
-                heartRate
-                YouProfileRaceGoal(model: model)
-                if model.saveFailed {
-                    Text(YouProfileText.saveFailed)
-                        .font(StrideFont.body(TypeScale.medium))
-                        .foregroundStyle(BrandColors.dangerText.color)
-                }
-                Text(YouProfileText.saveNote)
-                    .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(BrandColors.textMuted.color)
-                Button(YouProfileText.save, action: onSave)
-                    .buttonStyle(.stridePrimary)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier(YouProfileID.save)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.step5)
+        FloodlitPage {
+            YouAboutFields(model: model)
+            YouHeartRateFields(model: model)
+            YouProfileSave(model: model, note: YouProfileText.saveNote, onSave: onSave)
         }
-        .onChange(of: model.form) { model.changed() }
     }
+}
 
-    private var heartRate: some View {
-        VStack(alignment: .leading, spacing: Spacing.step4) {
-            YouSectionHeader(title: YouProfileText.heartRate)
-            Text(YouProfileText.heartRateHint)
-                .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.textMuted.color)
+/// Who the runner is: name, birth year, sex and units. Also on the first start's profile step (IOS-135).
+struct YouAboutFields: View {
+    @Bindable var model: YouProfileModel
+
+    var body: some View {
+        Group {
+            YouProfileField(
+                label: YouProfileText.name, text: $model.form.name, error: model.error(.name),
+                field: .name, numeric: false)
+            YouProfileField(
+                label: YouProfileText.birthYear, text: $model.form.birthYear, error: model.error(.birthYear),
+                field: .birthYear, numeric: true)
+            SectionHeader(YouProfileText.sex)
+            ChoiceChips(
+                ProfileSex.allCases.map {
+                    SwitchSegment(value: $0, label: $0.label, id: "profile.sex.\($0.rawValue)")
+                }, selected: model.form.sex, groupLabel: YouProfileText.sex, onTap: { model.form.sex = $0 })
+            SectionHeader(YouText.units)
+            ChoiceChips(
+                ProfileUnits.allCases.map {
+                    SwitchSegment(value: $0, label: $0.label, id: "profile.units.\($0.rawValue)")
+                }, selected: model.form.unitSystem, groupLabel: YouText.units,
+                onTap: { model.form.unitSystem = $0 })
+        }
+    }
+}
+
+/// The heart rates Stride works from, all optional.
+struct YouHeartRateFields: View {
+    @Bindable var model: YouProfileModel
+
+    var body: some View {
+        Group {
+            SectionHeader(YouProfileText.heartRate)
+            YouHint(text: YouProfileText.heartRateHint)
             YouProfileField(
                 label: YouProfileText.maxHr, text: $model.form.maxHr, error: model.error(.maxHr),
                 field: .maxHr, numeric: true)
@@ -231,39 +267,21 @@ struct YouProfileForm: View {
     }
 }
 
-/// The optional race goal: a distance, then its day.
-struct YouProfileRaceGoal: View {
-    @Bindable var model: YouProfileModel
+/// "Save", why it did not work, and what saving does.
+struct YouProfileSave: View {
+    let model: YouProfileModel
+    let note: String
+    let onSave: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step4) {
-            YouSectionHeader(title: YouProfileText.raceGoal)
-            YouChoiceChips(
-                title: YouProfileText.raceGoal, choices: choices, selected: model.form.raceDistance,
-                label: { $0.map(RaceLabel.text(for:)) ?? YouProfileText.raceNone },
-                identifier: { "profile.race.\($0 ?? "none")" },
-                onSelect: { model.selectRace($0) })
-            if model.form.raceDistance != nil {
-                datePicker
-                    .font(StrideFont.body(TypeScale.medium))
-                    .foregroundStyle(BrandColors.text.color)
-                    .frame(minHeight: Spacing.step10)
-                    .accessibilityIdentifier(YouProfileID.raceDate)
-                if let error = model.error(.raceDate) {
-                    YouProfileError(text: error, field: .raceDate)
-                }
-            }
+        if model.saveFailed {
+            Text(YouProfileText.saveFailed)
+                .font(StrideFont.body(TypeScale.medium))
+                .foregroundStyle(StrideTone.critical.textColor.color)
         }
-    }
-
-    private var datePicker: some View {
-        DatePicker(YouProfileText.raceDay, selection: $model.raceDay, in: model.today..., displayedComponents: .date)
-    }
-
-    /// No goal, then the engine's race distances.
-    private var choices: [String?] {
-        let keys: [String] = model.raceDistances.map(\.key)
-        return [nil] + keys
+        StrideButton(YouProfileText.save, action: onSave)
+            .accessibilityIdentifier(YouProfileID.save)
+        YouHint(text: note)
     }
 }
 
@@ -296,18 +314,18 @@ struct YouProfileField: View {
         VStack(alignment: .leading, spacing: Spacing.step2) {
             Text(label)
                 .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
                 .accessibilityHidden(true)
             TextField(label, text: $text)
                 .font(StrideFont.body(TypeScale.medium))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
                 .keyboardType(numeric ? .numberPad : .default)
                 .textContentType(numeric ? nil : .name)
                 .padding(.horizontal, Spacing.step4)
                 .frame(minHeight: Spacing.step10)
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.medium)
-                        .strokeBorder(error == nil ? BrandColors.border.color : BrandColors.dangerText.color)
+                        .strokeBorder(error == nil ? FloodlitColors.outline.color : StrideTone.critical.textColor.color)
                 }
                 .accessibilityLabel(label)
                 .accessibilityIdentifier(YouProfileID.field(field))
@@ -326,7 +344,7 @@ struct YouProfileError: View {
     var body: some View {
         Text(text)
             .font(StrideFont.body(TypeScale.small))
-            .foregroundStyle(BrandColors.dangerText.color)
+            .foregroundStyle(StrideTone.critical.textColor.color)
             .accessibilityIdentifier(YouProfileID.error(field))
     }
 }

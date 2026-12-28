@@ -9,40 +9,42 @@ import Testing
 @MainActor
 @Suite("Onboarding saves the app's profile")
 struct OnboardingProfileSaveTests {
-    typealias Harness = OnboardingModelTests.Harness
-
-    @Test("Connect Garmin saves the profile where the app reads it, with metric units by default")
-    func finishSavesTheAppProfile() async throws {
-        let harness = try Harness()
+    @Test("Units and heart rates chosen in onboarding reach the app's profile and units (#860)")
+    func finishSavesUnitsAndHeartRates() async throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
         harness.walk(to: .finish)
-        #expect(await harness.model.finish(.connectGarmin) == .connectGarmin)
-        let saved = SyncPreferences(defaults: harness.defaults).profile
-        #expect(saved.name == "Ada")
-        #expect(saved.birthYear == 1990)
-        #expect(saved.sex == "FEMALE")
-        #expect(UnitsSetting(defaults: harness.defaults).units == .metric)
+        harness.model.profile.form.unitSystem = .imperial
+        harness.model.profile.form.maxHr = "190"
+        harness.model.profile.form.restingHr = "48"
+        #expect(await harness.model.finish(.today) == .today)
+        let saved = SyncPreferences(defaults: harness.you.defaults).profile
+        #expect(saved.name == "Ada" && saved.maxHr == 190 && saved.restingHr == 48)
+        #expect(saved.unitSystem == ProfileUnits.imperial.rawValue)
+        #expect(UnitsSetting(defaults: harness.you.defaults).units == .imperial)
     }
 
-    @Test("Imperial units and heart rates chosen in onboarding reach the app's profile and units (#860)")
-    func finishSavesUnitsAndHeartRates() async throws {
-        let harness = try Harness()
-        harness.walk(to: .finish)
-        harness.model.profile.unitSystem = .imperial
-        harness.model.profile.maxHr = "190"
-        harness.model.profile.restingHr = "48"
-        #expect(await harness.model.finish(.connectGarmin) == .connectGarmin)
-        let saved = SyncPreferences(defaults: harness.defaults).profile
-        #expect(saved.name == "Ada")
-        #expect(saved.unitSystem == ProfileUnits.imperial.rawValue)
-        #expect(saved.maxHr == 190)
-        #expect(saved.restingHr == 48)
-        #expect(UnitsSetting(defaults: harness.defaults).units == .imperial)
+    @Test("What an import worked out meanwhile stays: the threshold pace and the VDOT (IOS-135)")
+    func finishKeepsTheAnchors() async throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.walk(to: .finish, source: .garmin)
+        await harness.model.connect()
+        let preferences = harness.services.you.syncPreferences
+        var profile = preferences.profile
+        profile.vdot = 48.5
+        profile.thresholdPaceSecPerKm = 265
+        preferences.profile = profile
+        #expect(await harness.model.finish(.today) == .today)
+        #expect(preferences.profile.vdot == 48.5 && preferences.profile.thresholdPaceSecPerKm == 265)
+        #expect(preferences.profile.name == "Ada")
     }
 
     @Test("A profile saved by onboarding before #860 moves to the app's profile once, and never over a newer one")
     func legacyProfileMoves() throws {
-        let harness = try Harness()
-        let defaults = harness.defaults
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        let defaults = harness.you.defaults
         defaults.set(#"{"name":"Ada","unitSystem":"IMPERIAL","maxHr":190}"#, forKey: OnboardingStore.Key.profile)
         defaults.set(true, forKey: PreferenceKey.onboardingComplete)
         harness.store.moveLegacyProfile()

@@ -15,4 +15,12 @@ extension XCUIApplication {
         XCTAssertTrue(item.waitForExistence(timeout: timeout))
         return item
     }
+
+    /// Taps "Build my plan" once it can be: it waits until what the plan would be is on the form.
+    @MainActor
+    func tapWhenEnabled(_ button: XCUIElement, timeout: TimeInterval) {
+        let isEnabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: button)
+        XCTAssertEqual(XCTWaiter.wait(for: [isEnabled], timeout: timeout), .completed, "\(button) stayed disabled")
+        button.tap()
+    }
 }

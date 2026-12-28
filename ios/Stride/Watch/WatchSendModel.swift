@@ -51,8 +51,6 @@ final class WatchTurns {
     static let app = WatchTurns()
     private var last: Task<Void, Never>?
 
-    private init() {}
-
     /// Runs `work` once everything asked for before is done. It runs to its end, also when the caller is cancelled:
     /// half a week is worse than one too many.
     func take(_ work: @escaping @MainActor () async -> Void) async {
@@ -63,16 +61,6 @@ final class WatchTurns {
         }
         last = turn
         await turn.value
-    }
-
-    /// "Delete all data": nothing Stride scheduled stays on the watch, and nothing is sent again. Never asks for permission.
-    func forgetWeek(_ scheduler: any WatchWorkoutScheduling, _ memory: WatchSendMemory) async {
-        await take {
-            if scheduler.isSupported, await scheduler.authorization() == .authorized {
-                await scheduler.removeScheduled(includingDone: true)
-            }
-            memory.sentKey = nil
-        }
     }
 }
 

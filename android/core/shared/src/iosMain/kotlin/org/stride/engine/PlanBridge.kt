@@ -33,15 +33,12 @@ import org.stride.core.shared.plan.PlanActivityRow
 import org.stride.core.shared.plan.PlanBuildContext
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanForm
 import org.stride.core.shared.plan.PlanFormRequest
 import org.stride.core.shared.plan.PlanView
 import org.stride.core.shared.plan.PlanViews
-import org.stride.core.shared.plan.ReplacedPlan
-import org.stride.core.shared.plan.adaptationLogOrNull
-import org.stride.core.shared.plan.easedOn
 import org.stride.core.shared.plan.longerLongRunsOnly
 import org.stride.core.shared.today.CheckInAnswers
-import org.stride.core.shared.today.lastHeldDay
 
 /** The plan form's dates and limits as of a day (YYYY-MM-DD keys). */
 class EnginePlanFormDefaults(
@@ -57,7 +54,7 @@ class EnginePlanFormDefaults(
 
 /**
  * What [PlanBridge.buildFormPlan] made of a request: [outcome] is "built" (with [plan], [validation] and [repairs]),
- * "invalid" (the request is unusable: [message]) or "failed" (no plan passed the guardrails: [message]).
+ * "invalid" (the request is unusable: [message]) or "failed" (no plan passed the guardrails: [message] has the reasons known, one a line).
  */
 class EngineFormPlanBuild(
     val outcome: String,
@@ -66,7 +63,9 @@ class EngineFormPlanBuild(
     val repairs: List<GuardrailViolation>,
     val message: String?,
     /** The [AdaptState] to store with a built plan: the guardrail context it passed (IOS-047) and what was changed to pass. */
-    val stateJson: String? = null
+    val stateJson: String? = null,
+    /** Runs or weeks of the built plan were changed to keep it safe: its [AdaptState] lists them. */
+    val changed: Boolean = false
 )
 
 /** The build form's summary of recent running: weekly hours ("3.5") and the longest run in minutes ("95"). */
@@ -130,7 +129,8 @@ object PlanBridge {
      * Builds a Daniels plan for the form; [requestJson] is a PlanFormRequest, [contextJson] a PlanBuildContext. The days a
      * [kept] check-ins hold are eased, and get no more than [before], the plan it replaces, had on them. Longer long runs wait
      * for what they, [before], its [beforeState] (an AdaptState) and its [progress] know of a break, an illness or pain (#1219).
-     * Without a plan to replace, [deleted] is what [longerLongRunsOnly] kept of the one deleted last.
+     * Without a plan to replace, [deleted] is the one deleted last, or what [longerLongRunsOnly] kept of it, with its state and
+     * progress: only longer long runs wait for it, and no day is eased for it.
      */
     @Suppress("LongParameterList") // the form, the history and the plan it replaces, passed explicitly
     @Throws(Throwable::class)
@@ -143,26 +143,29 @@ object PlanBridge {
         progress: PlanProgress?,
         deleted: TrainingPlan?
     ): EngineFormPlanBuild {
-        val context = decode(PlanBuildContext.serializer(), contextJson)
-        val answers = CheckInAnswers.read(kept.stored)
-        val held = answers.heldDays(context.today, before)
-        val known = listOfNotNull(answers.lastHeldDay(context.today), adaptationLogOrNull(beforeState)?.easedUntil)
-        val easedUntil = (held.map { it.to } + known).maxOrNull()
-        val replaces = ReplacedPlan(before, progress, easedUntil, longRuns = deleted)
-        val built = PlanBuilder.build(decode(PlanFormRequest.serializer(), requestJson), context, replaces)
-        return when (val o = built.easedOn(held, before, context.today, easedUntil)) {
+        val form = PlanForm(
+            decode(PlanFormRequest.serializer(), requestJson),
+            decode(PlanBuildContext.serializer(), contextJson),
+            CheckInAnswers.read(kept.stored),
+            before,
+            beforeState,
+            progress,
+            deleted
+        )
+        return when (val o = form.build()) {
             is PlanBuildOutcome.Built -> EngineFormPlanBuild(
                 "built",
                 o.plan,
                 o.validation,
                 o.repairs,
                 null,
-                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context, safety = o.safety))
+                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context, safety = o.safety)),
+                o.safety.isNotEmpty()
             )
 
             is PlanBuildOutcome.Invalid -> EngineFormPlanBuild("invalid", null, null, emptyList(), o.message)
 
-            is PlanBuildOutcome.Failed -> EngineFormPlanBuild("failed", null, null, emptyList(), o.message)
+            is PlanBuildOutcome.Failed -> EngineFormPlanBuild("failed", null, null, emptyList(), o.reasons.joinToString("\n"))
         }
     }
 

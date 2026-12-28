@@ -48,6 +48,20 @@ enum PlanFixture {
         return (store, adapt)
     }
 
+    /// The builder over the demo season, with what its plan would be already worked out.
+    @MainActor
+    static func formModel(
+        _ context: PlanContext? = nil, _ change: (PlanModel) -> Void = { _ in }
+    ) throws -> PlanModel {
+        let context = try context ?? Self.context(store())
+        let model = PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
+        change(model)
+        let request = try #require(model.request())
+        model.answer = PlanFormAnswer(
+            key: model.previewKey, preview: try PlanLoader.preview(request, context: context))
+        return model
+    }
+
     /// A store with the demo season and a saved 10K plan made on `now`.
     static func storeWithPlan() throws -> StrideStore {
         let store = try store()

@@ -236,7 +236,7 @@ data class DanielsPlanResult(
 )
 
 /** The builder could not make the plan validate. Mirrors the TS `Error` buildDanielsPlan throws. */
-class DanielsPlanException(message: String) : IllegalStateException(message)
+class DanielsPlanException(message: String, val rules: List<String> = emptyList()) : IllegalStateException(message)
 
 /**
  * [validatePlan] plus, for a race plan, [validateDanielsTaper] (kept outside validatePlan: repairPlan has no taper
@@ -1473,8 +1473,9 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
         validation = validateDanielsPlan(plan, guardrailContext).copy(repaired = true)
     }
     if (!validation.valid) {
-        val errors = validation.violations.filter { it.severity == "error" }.joinToString("\n") { "${it.rule}: ${it.message}" }
-        throw DanielsPlanException("buildDanielsPlan: the plan does not validate:\n$errors")
+        val broken = validation.violations.filter { it.severity == "error" }
+        val errors = broken.joinToString("\n") { "${it.rule}: ${it.message}" }
+        throw DanielsPlanException("buildDanielsPlan: the plan does not validate:\n$errors", broken.map { it.rule })
     }
     plan = inUnits(plan, units)
     val result = DanielsPlanResult(plan, guardrailContext, repairs, validation, unrepaired = unrepaired?.let { inUnits(it, units) })

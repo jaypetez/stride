@@ -82,6 +82,27 @@ struct GarminConnectModelTests {
         #expect(harness.model.status == .connected)
     }
 
+    @Test("The first start's Connect syncs a key that is there already, once; elsewhere it is only shown (IOS-135)")
+    func keyAlreadyThere() async throws {
+        for (found, started) in [(true, 1), (false, 0)] {
+            let harness = try GarminConnectHarness(syncsKeyFound: found)
+            harness.secrets.failReads(with: .keychain(operation: "read", status: -25_308))
+            harness.model.reload()
+            #expect(harness.syncs.started == 0, "nothing is known yet")
+            harness.secrets.failReads(with: nil)
+            try harness.connected(expiringIn: 40)
+            harness.model.reload()
+            #expect(harness.model.isConnected && harness.syncs.started == started)
+        }
+        // Without one, only the key that is pasted.
+        let empty = try GarminConnectHarness(syncsKeyFound: true)
+        empty.model.reload()
+        #expect(empty.syncs.started == 0)
+        empty.model.setKey("gpk-good")
+        await empty.model.connect()
+        #expect(empty.syncs.started == 1)
+    }
+
     @Test("Connection errors map as on Android")
     func errorMapping() {
         #expect(GarminConnectError(.keyMissing) == .invalidKey)

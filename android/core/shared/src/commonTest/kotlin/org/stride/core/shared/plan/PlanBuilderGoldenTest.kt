@@ -2,16 +2,27 @@ package org.stride.core.shared.plan
 
 import kotlin.test.Test
 import kotlin.test.assertIs
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.golden.checkKotlinGolden
+import org.stride.core.shared.race.VdotUserInputs
+import org.stride.core.shared.today.CheckInAnswers
 
 /**
  * `plan-builder.json` (IOS-046): the plan builder form's plans and the plan screen's data, Kotlin-generated (no
@@ -88,6 +99,63 @@ class PlanBuilderGoldenTest {
         )
     }
 
+    /** What the form shows before the plan is made (IOS-128). [kept] is the stored text of the check-ins. */
+    private fun previewCase(name: String, request: PlanFormRequest, context: PlanBuildContext, kept: CheckInAnswers): JsonObject {
+        val rows = AdaptRows(
+            vdotInputs = VdotUserInputs(timeTrials = listOf(VdotTimeTrial("trial-1", "2026-12-06", 5_000.0, 1_350.0)))
+        )
+        val imperial = request.distance == RaceDistance.HALF
+        val preview = PlanForm(request, context, kept).preview(imperial, rows.formPredictions(context.today, TimeZone.UTC))
+        return case(
+            name,
+            "formPreview",
+            buildJsonObject {
+                put("request", json.encodeToJsonElement(PlanFormRequest.serializer(), request))
+                put("context", json.encodeToJsonElement(PlanBuildContext.serializer(), context))
+                put("rows", json.encodeToJsonElement(AdaptRows.serializer(), rows))
+                put("kept", kept.stored)
+                put("imperial", imperial)
+            },
+            preview?.let { json.encodeToJsonElement(PlanFormPreview.serializer(), it) } ?: JsonNull
+        )
+    }
+
+    private fun previewCases(requests: Map<String, PlanFormRequest>): List<JsonObject> {
+        val none = CheckInAnswers()
+        fun ill(kind: IllnessKind) = none.ill(kind, PlanFixtures.TODAY, at = 0)
+        val knee = PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = true)
+        val race = requests.getValue("10K race with a goal time")
+        val demo = PlanFixtures.context()
+        val asked = PlanPreferences(extraLongRuns = true)
+        val marathon = requests.getValue("marathon over 24 weeks with a goal time").copy(preferences = asked)
+        return listOf(
+            previewCase("the form: a 10K with a goal time", race, demo, none),
+            previewCase(
+                "the form: a half in miles, a goal too fast for now",
+                requests.getValue("half marathon, 4 run days, long run on Saturday").copy(goalTimeSec = 4_500.0),
+                demo,
+                none
+            ),
+            previewCase("the form: a fitness build", requests.getValue("8-week fitness build"), demo, none),
+            previewCase("the form: longer long runs refused", marathon, demo, none),
+            previewCase(
+                "the form: longer long runs",
+                LongerLongRuns.marathon.copy(preferences = asked),
+                LongerLongRuns.context(70.0),
+                none
+            ),
+            previewCase("the form: days kept light", race, demo, none.sore(knee, PlanFixtures.TODAY, emptyList()).answers),
+            previewCase(
+                "the form: a race on a day that is kept light",
+                race.copy(raceDate = "2026-12-20"),
+                demo,
+                none.sore(knee, PlanFixtures.TODAY, emptyList()).answers
+            ),
+            previewCase("the form: nothing while training is stopped", race, demo, ill(IllnessKind.CARDIAC)),
+            previewCase("the form: a race too soon", race.copy(raceDate = "2026-12-13"), demo, none)
+        )
+    }
+
     @Test
     fun planBuilderGolden() {
         val requests = PlanFixtures.requests.toMap()
@@ -105,7 +173,7 @@ class PlanBuilderGoldenTest {
                     true
                 ),
                 viewCase("8-week build in week 2", requests.getValue("8-week fitness build"), "2026-12-23", false)
-            )
+            ) + previewCases(requests)
         checkKotlinGolden(
             "plan-builder.json",
             buildJsonObject {
@@ -117,8 +185,8 @@ class PlanBuilderGoldenTest {
                         put(
                             "description",
                             "The plan builder form (IOS-046): one plan per kind the form makes from the demo season on a pinned " +
-                                "day (PlanBuilder.build), a refused request, and the plan screen's data for three of them " +
-                                "(PlanViews.build)."
+                                "day (PlanBuilder.build), a refused request, the plan screen's data for three of them " +
+                                "(PlanViews.build), and what the form shows before a plan is made (PlanForm.preview, IOS-128)."
                         )
                     }
                 )

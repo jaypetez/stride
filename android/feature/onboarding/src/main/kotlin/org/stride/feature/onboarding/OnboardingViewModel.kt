@@ -119,6 +119,7 @@ class OnboardingViewModel @Inject constructor(
     private val healthConnect: HealthConnectController,
     private val importedRuns: ImportedRuns,
     private val clock: StrideClock,
+    private val rescorer: RunRescorer,
     private val savedState: SavedStateHandle
 ) : ViewModel() {
     /**
@@ -242,7 +243,9 @@ class OnboardingViewModel @Inject constructor(
             try {
                 val profile = validProfile(current.profile)
                 if (profile != null) {
+                    val before = prefs.current().profile
                     prefs.updateProfile(profile)
+                    rescorer.profileSaved(before, profile)
                     opened.send(page)
                 }
                 state.update { it.copy(working = false) }
@@ -287,8 +290,10 @@ class OnboardingViewModel @Inject constructor(
                 // demoMode=true as its last step, so if the screen went away mid-load a cancellation
                 // there would leave demo on but onboarding incomplete (AUD-030).
                 withContext(NonCancellable) {
+                    val before = prefs.current().profile
                     if (enterDemo) demo.enter()
                     persist(profile, parqFlagged = !current.screening.cleared, rollbackDemo = enterDemo)
+                    rescorer.profileSaved(before, profile)
                 }
                 finished.send(destination)
             } catch (cancelled: CancellationException) {

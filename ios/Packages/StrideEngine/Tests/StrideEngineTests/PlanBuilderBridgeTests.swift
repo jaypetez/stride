@@ -65,7 +65,7 @@ import Testing
             [
                 "buildFormPlan": { c in
                     switch try build(c) {
-                    case .built(let plan, let validation, let repairs, _):
+                    case .built(let plan, let validation, let repairs, _, _):
                         return [
                             "outcome": "built", "valid": validation.valid, "repairs": try Golden.tree(repairs),
                             "plan": try Golden.parse(plan.json),
@@ -77,7 +77,7 @@ import Testing
                     }
                 },
                 "planView": { c in
-                    guard case .built(let plan, _, _, _) = try build(c) else {
+                    guard case .built(let plan, _, _, _, _) = try build(c) else {
                         throw NotBuilt(name: c.name)
                     }
                     let imperial = (c.input["imperial"] as? Bool) ?? false
@@ -85,7 +85,25 @@ import Testing
                         plan, today: try #require(c.string("today")), units: imperial ? .imperial : .metric)
                     return try Golden.tree(view)
                 },
+                "formPreview": { c in
+                    let imperial = (c.input["imperial"] as? Bool) ?? false
+                    let preview = try engine.planFormPreview(
+                        try c.decode(PlanFormRequest.self, "request"),
+                        context: try c.decode(PlanBuildContext.self, "context"),
+                        kept: KeptCheckIns(stored: c.string("kept")),
+                        rows: try c.decode(PlanAdaptRows.self, "rows"), zone: "UTC",
+                        units: imperial ? .imperial : .metric)
+                    return try preview.map { try Golden.tree($0) } ?? NSNull()
+                },
             ])
+    }
+
+    /// Whole weeks that end on race day, and the Monday a build starts on.
+    @Test func formLength() throws {
+        let race = try engine.planFormLength(raceDate: "2027-03-10", weeks: 8, today: "2026-12-10")
+        #expect(race == PlanFormLength(weeks: 12, startDate: "2026-12-17"))
+        let build = try engine.planFormLength(raceDate: nil, weeks: 6, today: "2026-12-10")
+        #expect(build == PlanFormLength(weeks: 6, startDate: "2026-12-14"))
     }
 
     /// Four weeks of 70 km before Monday 2026-12-14, and a marathon with longer long runs asked for (#1219).
@@ -113,7 +131,7 @@ import Testing
         let form = longRuns
         func build(_ kept: KeptCheckIns, replacing old: TrainingPlan? = nil) throws -> TrainingPlan {
             guard
-                case .built(let plan, _, _, _) = try engine.buildFormPlan(
+                case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
                     form.request, context: form.context, kept: kept, replacing: old)
             else { throw NotBuilt(name: "longer long runs") }
             return plan
@@ -158,7 +176,8 @@ import Testing
         let form = longRuns
         let none = KeptCheckIns(stored: nil)
         guard
-            case .built(let plan, _, _, _) = try engine.buildFormPlan(form.request, context: form.context, kept: none)
+            case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
+                form.request, context: form.context, kept: none)
         else { throw NotBuilt(name: "a plan to bring back") }
         func back(_ state: String?) throws -> (plan: TrainingPlan, stateJson: String)? {
             try engine.broughtBack(
@@ -181,7 +200,7 @@ import Testing
         let none = KeptCheckIns(stored: nil)
         func build(deleted: TrainingPlan?) throws -> TrainingPlan {
             guard
-                case .built(let plan, _, _, _) = try engine.buildFormPlan(
+                case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
                     form.request, context: form.context, kept: none, deleted: deleted)
             else { throw NotBuilt(name: "after a deleted plan") }
             return plan

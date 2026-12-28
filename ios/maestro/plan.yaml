@@ -56,6 +56,6 @@ tags:
 # Delete it from the menu: the form is back, and offers the plan again.
 - runFlow: common/delete-plan.yaml
 - assertVisible:
-    id: "plan.kind"
+    id: "plan.builder.hero"
 - assertVisible:
     id: "plan.restore"
