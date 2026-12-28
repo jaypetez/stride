@@ -312,10 +312,11 @@ private class LongRunAgainstRuns(val date: String, val normalM: Double, val next
 
 /**
  * The longer long run of [week] against the real runs. The run that did it is any run of its day, else the longest of its week,
- * or of the day before or after it, when that is long enough to be it: runners move their long run by a day. Null for a week
- * without one. Mirrors replan.ts#markedLongRun.
+ * or of the day before or after it, when that is long enough to be it: runners move their long run by a day. While its day is
+ * still ahead only the day before counts: a long quality run earlier in the week is not it. Null for a week without one. Mirrors
+ * replan.ts#markedLongRun.
  */
-private fun againstRuns(plan: TrainingPlan, week: PlanWeek, realRuns: List<RecentRun>): LongRunAgainstRuns? {
+private fun againstRuns(plan: TrainingPlan, week: PlanWeek, realRuns: List<RecentRun>, asOf: String): LongRunAgainstRuns? {
     if (!isExtraLongRunWeek(plan, week)) return null
     val long = week.days.firstOrNull { d -> d.sessions.any { it.type == WorkoutType.LONG } } ?: return null
     val planned = metresOf(week.days)
@@ -324,7 +325,7 @@ private fun againstRuns(plan: TrainingPlan, week: PlanWeek, realRuns: List<Recen
     val ownWeek = week.days.map { planDayDate(plan, week, it) }.toSet()
     val enoughM = min(maxM, metresOf(listOf(long)) * EXTRA_LONG_RUN_MISSED_SHARE)
     val near = realRuns.filter { it.distanceM >= enoughM }
-        .filter { it.date in ownWeek || abs(DateKeys.daysBetween(date, it.date)) <= MATCH_WINDOW_DAYS }
+        .filter { (date < asOf && it.date in ownWeek) || abs(DateKeys.daysBetween(date, it.date)) <= MATCH_WINDOW_DAYS }
         .maxByOrNull { it.distanceM }
     val onDay = realRuns.filter { it.date == date }.maxByOrNull { it.distanceM }
     val ran = onDay?.takeIf { near == null || it.distanceM >= enoughM } ?: near
@@ -339,7 +340,7 @@ private fun againstRuns(plan: TrainingPlan, week: PlanWeek, realRuns: List<Recen
  */
 fun extraLongRunsReplaced(plan: TrainingPlan, runs: List<PlanHistoryRun>, asOf: String): ExtraLongRunsDone? {
     val real = realRuns(runs, asOf)
-    val longs = plan.weeks.mapNotNull { againstRuns(plan, it, real) }
+    val longs = plan.weeks.mapNotNull { againstRuns(plan, it, real, asOf) }
     val replaced = longs.filter { it.ran != null || it.date >= asOf }
         .map { ReplacedLongRun(it.ran?.date ?: it.date, it.ran != null, it.nextWeekMaxKm) }
         .sortedBy { it.date }
@@ -361,7 +362,7 @@ internal fun extraLongRunsDone(
     val normalM = mutableListOf<RecentRun>()
     var easierWeek: EasierWeek? = null
     for ((i, week) in weeks.withIndex()) {
-        val long = againstRuns(plan, week, realRuns) ?: continue
+        val long = againstRuns(plan, week, realRuns, asOf) ?: continue
         normalM += long.asNormal()
         val stays = i < from && long.date >= asOf
         if (i + 1 >= from && (long.ran != null || stays)) easierWeek = EasierWeek(i + 1 - from, long.nextWeekMaxKm)

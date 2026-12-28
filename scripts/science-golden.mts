@@ -8768,6 +8768,7 @@ function disruptionsFile(): GoldenFile {
       longerLongRunsSeason: SRC,
       restoreLongRuns: 'packages/core/src/coach/replan.ts',
       newPlanLongerLongRuns: 'packages/core/src/coach/plan-inputs.ts',
+      newPlanAfterLongerLongRun: 'packages/core/src/coach/plan-inputs.ts',
       adaptPlanForToday: SRC,
       illnessHeld: SRC,
       applyReadinessToPlan: SRC,

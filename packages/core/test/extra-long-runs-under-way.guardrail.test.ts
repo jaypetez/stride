@@ -955,6 +955,17 @@ describe('no longer long run beside one just done (#1219)', () => {
     expect(make(asOf).longRunsNotUntil).toBeUndefined();
   });
 
+  it('a long quality run earlier in the week is not the one still ahead', () => {
+    const { date } = DONE.at(-1) as { date: string };
+    const asOf = addDays(date, -1);
+    const { runs } = live(PLAN, asOf, 'done');
+    const midweek = { date: addDays(date, -3), distanceM: 27_000, sportType: 'run' };
+    const last = extraLongRunsReplaced(PLAN, [...runs, midweek], asOf)?.replaced?.find(
+      (r) => r.date >= addDays(date, -6) && r.date <= date,
+    );
+    expect(last).toMatchObject({ date, done: false });
+  });
+
   it('a missed one leaves no easier week', () => {
     const { date } = DONE.at(-1) as { date: string };
     const asOf = addDays(date, 2);

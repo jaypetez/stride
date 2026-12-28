@@ -664,12 +664,15 @@ export function newPlanOnHeldDays(
  * the normal limits would have given, the most the week after it may hold, and the
  * run that did it. That is any run of its day, else the longest of its week, or of
  * the day before or after it, when that is long enough to be it: runners move
- * their long run by a day. Undefined for a week without one.
+ * their long run by a day. While its day is still ahead only the day before
+ * counts: a long quality run earlier in the week is not it. Undefined for a week
+ * without one.
  */
 function markedLongRun(
   plan: TrainingPlan,
   week: PlanWeek,
   realRuns: readonly RecentRun[],
+  asOf: string,
 ): { date: string; normalM: number; nextWeekMaxKm: number; ran?: RecentRun } | undefined {
   if (!isExtraLongRunWeek(plan, week)) return undefined;
   const long = week.days.find((d) => d.sessions.some((s) => s.type === 'long'));
@@ -688,7 +691,7 @@ function markedLongRun(
     realRuns.filter(
       (r) =>
         r.distanceM >= enoughM &&
-        (ownWeek.has(r.date) || Math.abs(daysBetween(date, r.date)) <= MATCH_WINDOW_DAYS),
+        ((date < asOf && ownWeek.has(r.date)) || Math.abs(daysBetween(date, r.date)) <= MATCH_WINDOW_DAYS),
     ),
   );
   const onDay = longest(realRuns.filter((r) => r.date === date));
@@ -719,7 +722,7 @@ export function extraLongRunsReplaced(
   asOf: string,
 ): ExtraLongRunsDone | undefined {
   const real = kit.realRuns(runs, asOf);
-  const longs = plan.weeks.flatMap((w) => markedLongRun(plan, w, real) ?? []);
+  const longs = plan.weeks.flatMap((w) => markedLongRun(plan, w, real, asOf) ?? []);
   const replaced = longs
     .filter((l) => l.ran || l.date >= asOf)
     .map((l) => ({
@@ -747,7 +750,7 @@ function extraLongRunsDone(
   const normalM: RecentRun[] = [];
   let easierWeek: ExtraLongRunsDone['easierWeek'];
   for (const [i, week] of weeks.entries()) {
-    const long = markedLongRun(plan, week, realRuns);
+    const long = markedLongRun(plan, week, realRuns, asOf);
     if (!long) continue;
     normalM.push(...asNormalRun(long));
     const stays = i < from && long.date >= asOf;
