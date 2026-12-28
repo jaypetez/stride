@@ -6,6 +6,8 @@ import SwiftUI
 struct PlanDayLane: View {
     let day: PlanDayView
     let paceUnit: String
+    /// Whether the session with this key may be marked done.
+    var canBeDone: (String) -> Bool = { _ in true }
     var onMark: ((String, PlanMarkAction) -> Void)?
 
     var body: some View {
@@ -29,7 +31,9 @@ struct PlanDayLane: View {
                     PlanBodyText(PlanText.rest, muted: true)
                 }
                 ForEach(runs, id: \.index) { session in
-                    PlanSessionLane(session: session, paceUnit: paceUnit, date: day.date, onMark: onMark)
+                    PlanSessionLane(
+                        session: session, paceUnit: paceUnit, date: day.date,
+                        canBeDone: session.progressKey.map(canBeDone) ?? true, onMark: onMark)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -54,6 +58,7 @@ struct PlanSessionLane: View {
     let session: PlanSessionView
     let paceUnit: String
     var date: String?
+    var canBeDone = true
     var onMark: ((String, PlanMarkAction) -> Void)?
 
     private var status: PlanSessionStatus { PlanSessionStatus(wire: session.status) }
@@ -63,11 +68,12 @@ struct PlanSessionLane: View {
             page
                 .contextMenu {
                     if let mark = markAction {
-                        PlanSessionMarks(status: status, onMark: mark)
+                        PlanSessionMarks(status: status, canBeDone: canBeDone, onMark: mark)
                     }
                 }
             if let mark = markAction, let date, let key = session.progressKey {
-                PlanSessionMenu(title: session.title, date: date, key: key, status: status, onMark: mark)
+                PlanSessionMenu(
+                    title: session.title, date: date, key: key, status: status, canBeDone: canBeDone, onMark: mark)
             }
         }
     }
