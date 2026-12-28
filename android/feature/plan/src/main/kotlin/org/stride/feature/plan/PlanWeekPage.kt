@@ -499,7 +499,7 @@ private fun SessionRow(
         SessionActions(
             title = s.title,
             date = day.date,
-            status = s.state.status,
+            canUnlink = s.matchedRunId != null || s.state.status != SessionStatus.PENDING,
             expanded = menu,
             onExpanded = { menu = it },
             onMark = { action: PlanProgressAction -> actions.onMark(s.key, action) },

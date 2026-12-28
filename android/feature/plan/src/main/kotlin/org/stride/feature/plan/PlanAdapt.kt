@@ -120,14 +120,15 @@ internal fun StatusGlyph(status: SessionStatus, modifier: Modifier = Modifier) {
 }
 
 /**
- * A session's actions (PLAN-064): mark it done or skipped, or unlink the run matched to it. A 48 dp overflow button
+ * A session's actions (PLAN-064): mark it done or skipped, or with [canUnlink] take off its mark or the run matched to it,
+ * also when that run shows no mark. A 48 dp overflow button
  * that TalkBack names with the session and its day.
  */
 @Composable
 internal fun SessionActions(
     title: String,
     date: String,
-    status: SessionStatus,
+    canUnlink: Boolean,
     expanded: Boolean,
     onExpanded: (Boolean) -> Unit,
     onMark: ((PlanProgressAction) -> Unit)?,
@@ -164,7 +165,7 @@ internal fun SessionActions(
                 DropdownMenuItem(text = {
                     Text(stringResource(R.string.plan_mark_skipped))
                 }, onClick = { choose(PlanProgressAction.SKIPPED) })
-                if (status != SessionStatus.PENDING) {
+                if (canUnlink) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.plan_mark_unlink)) },
                         onClick = { choose(PlanProgressAction.UNLINK) }
