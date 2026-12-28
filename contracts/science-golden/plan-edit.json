@@ -8694,7 +8694,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (68 min), 12.2 km",
+            "after": "Easy run (69 min), 12.4 km",
             "before": "Easy run (62 min), 11.1 km",
             "date": "2026-05-15",
             "reason": "Rebuilt for your change."
@@ -9089,12 +9089,12 @@
                 [2, "threshold", "T-A1", 8580, 2434, 41],
                 [3, "easy", null, 11106, 3709, 48],
                 [4, "threshold", "T-A1", 9388, 2640, 45],
-                [5, "easy", null, 12219, 4081, 52],
+                [5, "easy", null, 12441, 4155, 53],
                 [6, "rest", null, null, 0, 0],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 41.3,
-              "targetTss": 186,
+              "targetDistanceKm": 41.5,
+              "targetTss": 187,
               "weekNumber": 11
             },
             {
@@ -9183,7 +9183,7 @@
         "status": "ready",
         "summary": "Change your goal: race on Sun 21 Jun",
         "weeks": [
-          {"afterKm": 41.3, "beforeKm": 39.3, "weekNumber": 11},
+          {"afterKm": 41.5, "beforeKm": 39.3, "weekNumber": 11},
           {"afterKm": 0, "beforeKm": 10, "weekNumber": 12},
           {"afterKm": 47, "beforeKm": null, "weekNumber": 13},
           {"afterKm": 68, "beforeKm": null, "weekNumber": 14},

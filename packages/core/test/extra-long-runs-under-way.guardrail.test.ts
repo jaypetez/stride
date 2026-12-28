@@ -616,8 +616,8 @@ describe('longer long runs in a plan under way (#1219)', () => {
     date: '2026-05-09',
     runM: 15_018,
     long: '2026-05-10',
-    longM: 18_173,
-    lessM: 1_361,
+    longM: 18_188,
+    lessM: 1_346,
   };
 
   // Every limit is repaired on the whole plan. A finished week made shorter there took the ramp of the weeks ahead down.

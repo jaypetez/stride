@@ -204,6 +204,9 @@ checks each structured session against its week's planned distance
 ([`danielsVolumeCaps`](../../packages/core/src/coach/guardrail-daniels.ts)),
 and [`repairDanielsCaps`](../../packages/core/src/coach/guardrail-daniels.ts)
 trims what is over: fewer reps first, then shorter reps. Paces never change.
+What a capped long run loses goes to the week's easy runs, each at most 25%
+longer and never past 150 min, the time limit of a normal long run. The rest is
+left out.
 
 | Work | Cap per session |
 |---|---|
@@ -251,6 +254,10 @@ and [`repairDanielsLoad`](../../packages/core/src/coach/guardrail-daniels.ts):
 - **Easy share (warning).** At least 70% of a week's running time easy.
 
 ACWR is never used to fail or repair a plan.
+
+When a plan under way is repaired, only the days ahead change. Days that are
+over count as they are: a finished week is the base for the ramp of the next
+one, and is never cut first.
 
 **Sources.** Frandsen et al. 2025 (588,071 sessions): weekly ratios and ACWR
 showed no positive link with injury, while one run more than 10% longer than
@@ -1231,7 +1238,7 @@ that its value matches the code.
 | `STRIDE_MAX_SEC` | 30 s | guardrail-daniels.ts | An R step this short is a stride |
 | `CAP_TOLERANCE_M` | 1 m | guardrail-daniels.ts | Rounding slack on volume caps |
 | `LONG_CAP_MARGIN_M` | 5 m | guardrail-daniels.ts | Repairs cap the long run this far under its limit |
-| `LONG_EXCESS_MAX_GROWTH` | 25% | guardrail-daniels.ts | Most an easy run grows to absorb a capped long run |
+| `LONG_EXCESS_MAX_GROWTH` | 25% | guardrail-daniels.ts | Most an easy run grows to absorb a capped long run, and never past 150 min |
 | `TAPER_GUARDRAIL_MIN_MEAN_CUT` | 30% | guardrail-taper.ts | A smaller mean cut is no taper |
 | `TAPER_GUARDRAIL_MAX_MEAN_CUT` | 70% | guardrail-taper.ts | A larger mean cut detrains |
 | `TAPER_LENGTH_DAYS` | 5k 7, 10k 10, half 14 days | taper.ts | Taper length below the marathon |

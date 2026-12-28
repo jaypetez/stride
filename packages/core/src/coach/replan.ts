@@ -2159,7 +2159,7 @@ function attemptReplan(
     const view = slice(joined, c, 'real');
     const real = actionable(realHistoryErrors(validatePlan(view, viewCtx), seeded), c);
     if (real.some((v) => v.rule === LOAD_RULES.singleRunSpike)) {
-      const r = repairDanielsLoad(view, viewCtx);
+      const r = repairDanielsLoad(view, viewCtx, undefined, freeIn(view));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     } else if (real.length > 0) {

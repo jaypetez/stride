@@ -1885,7 +1885,7 @@ private fun attemptReplan(
         val view = slice(joined, c, real = true)
         val real = actionable(realHistoryErrors(validatePlan(view, viewCtx), seeded), c)
         if (real.any { it.rule == LoadRules.SINGLE_RUN_SPIKE }) {
-            val r = repairDanielsLoad(view, viewCtx.load)
+            val r = repairDanielsLoad(view, viewCtx.load, free = freeIn(view))
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         } else if (real.isNotEmpty()) {

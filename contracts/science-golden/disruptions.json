@@ -1284,7 +1284,7 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (35 min), 6.1 km",
+            "after": "Easy run (35 min), 6.0 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1308,7 +1308,7 @@
             "reason": "Day 4 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (29 min), 5.1 km",
+            "after": "Easy run (30 min), 5.2 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
