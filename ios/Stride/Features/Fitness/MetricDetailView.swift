@@ -35,7 +35,7 @@ struct MetricDetailScreen: View {
         MetricDetailView(model: model, id: id, scrubber: scrubber)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(FloodlitColors.background.color.ignoresSafeArea())
-            .navigationTitle(ProgressText.name(id, race: model.formatter.race))
+            .navigationTitle(model.name(id))
             .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -89,7 +89,9 @@ struct MetricDetailView: View {
         .accessibilityIdentifier(ProgressID.page(id))
     }
 
-    private var name: String { ProgressText.name(id, race: model.formatter.race) }
+    private var name: String { model.name(id) }
+    /// The page of the weeks on plan: a count and its rule, without a chart to fill, a target or the coach.
+    private var isWeeks: Bool { id == .streak }
 
     private func content(_ page: MetricPageState, width: CGFloat) -> some View {
         FloodlitPage {
@@ -101,17 +103,17 @@ struct MetricDetailView: View {
             }
             MetricHeadline(page: page, name: name, formatter: model.formatter, scrubber: scrubber)
             // Nothing to look back over while the headline says that training is stopped.
-            if !page.isStopped {
+            if !page.isStopped && !isWeeks {
                 MetricRangeSwitch(page: id.rawValue, selected: page.range) { range in
                     model.select(range, for: id)
                 }
             }
-            if let chart = page.page.chart {
+            if let chart = page.page.chart, !isWeeks {
                 MetricDetailChart(
                     detail: page.detail, chart: chart, formatter: model.formatter, name: name,
                     rangeSpoken: ProgressText.range(page.range).spoken, scrubber: scrubber)
             }
-            if let explanation = page.page.explanation {
+            if let explanation = page.page.explanation, !isWeeks {
                 MetricSection(title: ProgressText.meansHeading, text: explanation)
             }
             if id == .loadRatio || id == .fatigue {
@@ -122,7 +124,9 @@ struct MetricDetailView: View {
                 .accessibilityIdentifier(ProgressID.seeRunningLoad(id))
             }
             if let cards = page.cards {
-                MetricFitnessCards(id: id, cards: cards, isStopped: model.isStopped)
+                MetricFitnessCards(
+                    id: id, cards: cards, isStopped: model.isStopped,
+                    weeks: isWeeks ? nil : WeeksOnPlanText.text(model.weeks, formatter: model.formatter))
             }
             sections(page, width: width)
         }
@@ -130,8 +134,8 @@ struct MetricDetailView: View {
 
     @ViewBuilder private func sections(_ page: MetricPageState, width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
-            MetricSection(title: ProgressText.methodHeading, text: page.page.method)
-            if let anchor = page.detail.methodsAnchor {
+            MetricSection(title: ProgressText.methodHeading, text: isWeeks ? WeeksOnPlanText.method : page.page.method)
+            if let anchor = isWeeks ? WeeksOnPlanText.methodsAnchor : page.detail.methodsAnchor {
                 NavigationLink(value: Route.methods(anchor: anchor)) {
                     Text(ProgressText.readMethod)
                 }
@@ -148,12 +152,14 @@ struct MetricDetailView: View {
             .accessibilityIdentifier(ProgressID.related(id))
         }
         // The coach about this metric, with the page's own numbers over the range it shows (NAV-033).
-        NavigationLink(value: Route.coach(metric: id.rawValue, range: page.range.rawValue)) {
-            Text(ProgressText.askCoach)
-                .frame(maxWidth: .infinity)
+        if !isWeeks {
+            NavigationLink(value: Route.coach(metric: id.rawValue, range: page.range.rawValue)) {
+                Text(ProgressText.askCoach)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.floodlit(.tonal))
+            .accessibilityIdentifier(ProgressID.askCoach(id))
         }
-        .buttonStyle(.floodlit(.tonal))
-        .accessibilityIdentifier(ProgressID.askCoach(id))
     }
 }
 
@@ -289,6 +295,8 @@ struct MetricFitnessCards: View {
     let cards: FitnessScreenModel
     /// The race page has nothing but the stop then; the steps stay on the VDOT page.
     var isStopped = false
+    /// The weeks on plan, for the calendar.
+    var weeks: MetricTileText?
 
     var body: some View {
         switch id {
@@ -297,7 +305,7 @@ struct MetricFitnessCards: View {
         case .racePrediction:
             if let vdot = cards.vdot, !isStopped { VdotCard(card: vdot) }
         case .weeklyVolume, .streak:
-            if let calendar = cards.calendar { TrainingCalendarCard(card: calendar) }
+            if let calendar = cards.calendar { TrainingCalendarCard(card: calendar, weeks: weeks) }
         case .intensity:
             if let intensity = cards.intensity { IntensityCard(card: intensity) }
             if let zones = cards.zones, !zones.hr.isEmpty { FitnessZonesCard(card: zones, shows: .heartRate) }

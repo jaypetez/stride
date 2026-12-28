@@ -944,7 +944,7 @@ Rosenblat et al. 2025.
 
 ## Weeks on plan
 
-**What the rule is.** The main streak on Android
+**What the rule is.** The main streak in the Android and iPhone apps
 ([`weeksOnPlan`](../../packages/core/src/coach/weeks-on-plan.ts)) counts weeks
 in a row, Monday to Sunday, in which you did what your plan asked. It replaces
 the streak of running days, which rewarded never resting.

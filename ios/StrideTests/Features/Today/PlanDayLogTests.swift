@@ -305,3 +305,72 @@ extension PlanDayLogTests {
         }
     }
 }
+
+// MARK: - Deleting the answers
+
+extension PlanDayLogTests {
+    /// How the week before the fixture's was judged once the answers were deleted. Its first two sessions were missed,
+    /// and `answer` was given on its Monday, without Today having been opened since.
+    private static func weekOnceDeleted(
+        _ name: String, _ answer: (CheckInStore, StrideStore, StrideClock) throws -> Void
+    ) throws -> String? {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        try fixture.store.write { db in
+            let week = PlanProgressRecord.filter(Column("date") >= "2026-11-30" && Column("date") < "2026-12-07")
+            for var row in try week.fetchAll(db) {
+                let missed = row.date <= "2026-12-02"
+                row.status = missed ? "missed" : "completed"
+                if missed { row.activityId = nil }
+                try row.update(db)
+            }
+        }
+        let checkIns = CheckInStore()
+        checkIns.changeDays(.real) { _ in
+            PlanDayLog(stored: #"{"since":"2026-09-01","syncedOn":"2026-12-10"}"#)
+        }
+        try answer(checkIns, fixture.store, later(days: -10, fixture.clock))
+        #expect(try excused(checkIns.days(.real)).isEmpty, "\(name): only the answer knows its days")
+        try checkIns.deleteAnswers(in: fixture.store, clock: fixture.clock)
+        #expect(checkIns.kept(.real).stored == nil, "\(name)")
+
+        // Only how the week went is left: no day of it, and nothing of why.
+        let text = try #require(checkIns.days(.real).stored)
+        #expect(try excused(checkIns.days(.real)).allSatisfy { $0 >= "2026-12-07" }, "\(name)")
+        #expect(!text.contains(#/2026-12-0[1-6]/#) && !text.contains(#/(?i)(ill|fever|sick|systemic|pain|knee|rest)/#))
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        let weeks = try #require(root["weeks"] as? [[String: Any]])
+        return weeks.first { $0["weekStart"] as? String == "2026-11-30" }?["state"] as? String
+    }
+
+    @Test("Deleting the answers does not turn the days they held into missed ones")
+    func deletedAnswersMissNothing() throws {
+        #expect(try Self.weekOnceDeleted("no answer") { _, _, _ in } == "not_kept")
+        let fever = try Self.weekOnceDeleted("fever") { checkIns, _, clock in
+            try checkIns.answer(.systemic, .real, clock: clock)
+        }
+        #expect(fever == "kept")
+        let stop = try Self.weekOnceDeleted("pain at night") { checkIns, store, clock in
+            let report = PainReport(
+                area: .knee, severity: .mild, changesStride: false, note: "severe pain at night")
+            try checkIns.answer(report, in: store, clock: clock)
+        }
+        #expect(stop == "kept")
+    }
+
+    @Test("An answer is not deleted while the dates it held cannot be")
+    func daysThatCannotGo() throws {
+        let store = try StrideStore.inMemory(.real)
+        let folder = Folder()
+        defer { folder.remove() }
+        let checkIns = CheckInStore(directory: folder.url)
+        try checkIns.answer(.systemic, .real, clock: FitnessFixture.clock)
+        try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: false)
+        #expect(throws: (any Error).self) { try checkIns.deleteAnswers(in: store, clock: Self.later(days: 7)) }
+        #expect(checkIns.kept(.real).stored != nil)
+
+        try FileManager.default.removeItem(at: folder.file)
+        try checkIns.deleteAnswers(in: store, clock: Self.later(days: 7))
+        #expect(checkIns.kept(.real).stored == nil)
+    }
+}

@@ -277,6 +277,34 @@ extension CheckInNotSavedTests {
         }
     }
 
+    /// #1247: the dates the answers held go first, so while those cannot go neither do the answers.
+    @Test("Answers that could not be deleted are all still there; the runner is told and can try again")
+    @MainActor func deletionFails() async throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        var (_, context) = try PlanFixture.adaptStore("not-deleted")
+        let store = CheckInStore(directory: folder.url)
+        context.checkIns = store
+        try store.answer(.systemic, .real, clock: context.clock)
+        let kept = store.kept(.real)
+        let log = folder.url.appending(component: PlanDayLogs.fileName)
+        try? FileManager.default.removeItem(at: log)
+        try FileManager.default.createDirectory(at: log, withIntermediateDirectories: false)
+
+        let model = PlanModel(context: context)
+        model.setCheckInOpen(true)
+        await model.changeCheckIn { try $0.deleteAnswers(in: $1, clock: $2) }
+        #expect(model.checkIn.open && model.checkIn.message == CheckInText.notChanged)
+        // Today and Plan say it too, for the button outside the sheet.
+        #expect(model.adaptMessage == CheckInText.notChanged)
+        #expect(store.kept(.real) == kept)
+
+        try FileManager.default.removeItem(at: log)
+        await model.changeCheckIn { try $0.deleteAnswers(in: $1, clock: $2) }
+        #expect(!model.checkIn.open && model.adaptMessage == nil)
+        #expect(store.kept(.real).stored == nil)
+    }
+
     @Test("Feeling fine that cannot be saved gives no session and says that nothing changed")
     @MainActor func feelingFineIsNotSaved() async throws {
         let folder = Folder()

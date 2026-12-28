@@ -859,17 +859,6 @@
         }
       }
     },
-    "Your answer could not be changed. Try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your answer could not be changed. Try again."
-          }
-        }
-      }
-    },
     "Your answer is saved on this device only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.": {
       "extractionState": "manual",
       "localizations": {

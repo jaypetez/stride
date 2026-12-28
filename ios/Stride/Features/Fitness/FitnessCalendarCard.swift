@@ -1,10 +1,12 @@
 import StrideEngine
 import SwiftUI
 
-/// RACE-020: streak tiles above a GitHub-style heatmap of daily load (Android `CalendarCard`). Every count and
-/// level comes from the engine; this view only colours and places the cells.
+/// RACE-020: the days trained, with the weeks on plan when given, above a GitHub-style heatmap of daily load (Android
+/// `CalendarCard`). Every count and level comes from the engine; this view only colours and places the cells.
 struct TrainingCalendarCard: View {
     let card: CalendarCardModel
+    /// Nil on the page whose headline says them.
+    var weeks: MetricTileText?
 
     private var description: String {
         FitnessText.calendar(
@@ -19,10 +21,7 @@ struct TrainingCalendarCard: View {
     }
 
     var body: some View {
-        FloodlitCard(
-            title: FitnessText.calendarTitle,
-            subtitle: FitnessText.calendarSubtitle(active: card.activeDays, weeks: card.weeks.count)
-        ) {
+        FloodlitCard(title: FitnessText.calendarTitle) {
             SideBySide(spacing: FloodlitSpacing.medium) { tiles }
             // The grid and its colour key are one element: VoiceOver reads its description, months and key.
             VStack(alignment: .leading, spacing: Spacing.step3) {
@@ -36,12 +35,13 @@ struct TrainingCalendarCard: View {
     }
 
     @ViewBuilder private var tiles: some View {
+        if let weeks, let value = weeks.value {
+            FloodlitStatTile(
+                label: weeks.name, value: value.text, unit: value.unit, spoken: value.spoken, caption: weeks.status)
+        }
         FloodlitStatTile(
-            label: FitnessText.dayStreak, value: "\(card.currentDays)", caption: FitnessText.longest(card.longestDays),
-            icon: .brand(.fire))
-        FloodlitStatTile(
-            label: FitnessText.weekStreak, value: "\(card.currentWeeks)",
-            caption: FitnessText.longest(card.longestWeeks), icon: .brand(.calendar))
+            label: FitnessText.daysTrained, value: "\(card.activeDays)",
+            caption: FitnessText.inWeeks(card.weeks.count), icon: .brand(.calendar))
     }
 }
 

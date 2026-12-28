@@ -246,30 +246,20 @@ enum FitnessText {
     static func slowerThan(_ pace: String) -> String { progressString("slower than \(pace)") }
 
     static var calendarTitle: String { progressString("Training calendar") }
-    static func calendarSubtitle(active: Int, weeks: Int) -> String {
-        active == 1
-            ? progressString("1 active day in the last \(weeks) weeks")
-            : progressString("\(active) active days in the last \(weeks) weeks")
-    }
     static func calendar(_ card: CalendarCardModel, from: String, until: String) -> String {
-        let days = progressString(
+        progressString(
             """
             Training calendar heatmap from \(from) to \(until); darker means more load. Days trained: \
             \(card.activeDays).
             """)
-        let streaks = progressString(
-            """
-            Day streak: \(card.currentDays), longest \(card.longestDays). Week streak: \(card.currentWeeks), longest \
-            \(card.longestWeeks).
-            """)
-        return "\(days) \(streaks)"
     }
     static func calendarGrid(months: String, days: String) -> String {
         progressString("Columns are weeks, marked \(months). Rows are days, marked \(days).")
     }
-    static var dayStreak: String { progressString("Day streak") }
-    static var weekStreak: String { progressString("Week streak") }
-    static func longest(_ count: Int) -> String { progressString("Longest \(count)") }
+    static var daysTrained: String { progressString("Days trained") }
+    static func inWeeks(_ count: Int) -> String {
+        count == 1 ? progressString("in 1 week") : progressString("in \(count) weeks")
+    }
     static var less: String { progressString("Less") }
     static var more: String { progressString("More") }
     static var calendarKey: String {

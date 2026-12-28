@@ -1,0 +1,127 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld weeks on plan in all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weeks on plan in all"
+          }
+        }
+      }
+    },
+    "1 week on plan in all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 week on plan in all"
+          }
+        }
+      }
+    },
+    "In progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress"
+          }
+        }
+      }
+    },
+    "Last week counts after the next sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last week counts after the next sync"
+          }
+        }
+      }
+    },
+    "There is no plan to count weeks for.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no plan to count weeks for."
+          }
+        }
+      }
+    },
+    "This week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week"
+          }
+        }
+      }
+    },
+    "This week is in progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week is in progress"
+          }
+        }
+      }
+    },
+    "Weeks in a row, Monday to Sunday, in which you did what your plan asked. Rest days count, and so do easier days and days held for illness, pain or time off. One session left out in a week is fine. Running more than planned changes nothing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weeks in a row, Monday to Sunday, in which you did what your plan asked. Rest days count, and so do easier days and days held for illness, pain or time off. One session left out in a week is fine. Running more than planned changes nothing."
+          }
+        }
+      }
+    },
+    "Weeks on plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weeks on plan"
+          }
+        }
+      }
+    },
+    "Your plan could not be read.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan could not be read."
+          }
+        }
+      }
+    },
+    "Your plan has no week under way.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan has no week under way."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

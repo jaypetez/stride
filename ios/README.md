@@ -663,7 +663,8 @@ Stride/                the app target
                        training no pace or race time is shown. The pages reuse cards (intensity split, calendar
                        heatmap, zones) over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT progression
                        chart, its table and the race estimates; Vdot.xcstrings. DurabilityScreen (IOS-133) compares
-                       how the long runs held up; Durability.xcstrings. ExtraTile holds the hub's week card and the
+                       how the long runs held up; Durability.xcstrings. WeeksOnPlan (IOS-129) words the engine's
+                       weeks on plan, the streak's tile and page; WeeksOnPlan.xcstrings. ExtraTile holds the hub's week card and the
                        tiles of the pages that are not metrics
   Features/Load/       running load beside total load (IOS-133); Load.xcstrings
   Features/WeekReview/ the week review and its picture for the system share sheet (IOS-133), which holds nothing about

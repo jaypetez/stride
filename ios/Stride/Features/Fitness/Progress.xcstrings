@@ -199,28 +199,6 @@
         }
       }
     },
-    "%lld active days in the last %lld weeks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld active days in the last %lld weeks"
-          }
-        }
-      }
-    },
-    "1 active day in the last %lld weeks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 active day in the last %lld weeks"
-          }
-        }
-      }
-    },
     "1 year": {
       "extractionState": "manual",
       "localizations": {
@@ -408,24 +386,13 @@
         }
       }
     },
-    "Day streak": {
+    "Days trained": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Day streak"
-          }
-        }
-      }
-    },
-    "Day streak: %lld, longest %lld. Week streak: %lld, longest %lld.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day streak: %lld, longest %lld. Week streak: %lld, longest %lld."
+            "value": "Days trained"
           }
         }
       }
@@ -668,17 +635,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loading progress"
-          }
-        }
-      }
-    },
-    "Longest %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Longest %lld"
           }
         }
       }
@@ -1273,6 +1229,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "h"
+          }
+        }
+      }
+    },
+    "in %lld weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %lld weeks"
+          }
+        }
+      }
+    },
+    "in 1 week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in 1 week"
           }
         }
       }
