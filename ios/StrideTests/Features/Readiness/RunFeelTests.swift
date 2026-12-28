@@ -11,15 +11,25 @@ import Testing
 struct RunFeelTests {
     private static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
 
-    private static func store() throws -> (rows: StrideStore, feels: RunFeelStore, run: Int64) {
-        let rows = try RunsFixture.store()
-        return (rows, RunFeelStore(store: { rows }, clock: clock), try RunsFixture.routedRun(in: rows).id)
+    /// A store with the demo's runs, and one of them.
+    private struct Kept {
+        let rows: StrideStore
+        let feels: RunFeelStore
+        let run: Int64
+
+        init() throws {
+            let store = try RunsFixture.store()
+            rows = store
+            feels = RunFeelStore(store: { store }, clock: RunFeelTests.clock)
+            run = try RunsFixture.routedRun(in: store).id
+        }
     }
 
     @Test("An answer is kept, changed and removed")
     func keepChangeRemove() async throws {
-        let (rows, feels, run) = try Self.store()
-        let model = RunFeelModel(store: feels)
+        let kept = try Kept()
+        let (rows, run) = (kept.rows, kept.run)
+        let model = RunFeelModel(store: kept.feels)
         #expect(!model.isReady, "nothing is asked before the stored answer is read")
         await model.load(run)
         #expect(model.isReady && model.feel == nil)
@@ -38,8 +48,9 @@ struct RunFeelTests {
 
     @Test("An effort off the scale and a store that cannot be opened are not saved, and say so")
     func notSaved() async throws {
-        let (rows, feels, run) = try Self.store()
-        let model = RunFeelModel(store: feels)
+        let kept = try Kept()
+        let (rows, run) = (kept.rows, kept.run)
+        let model = RunFeelModel(store: kept.feels)
         #expect(await model.save(run, effort: 11, note: nil) == false)
         #expect(model.failed)
         #expect(try rows.runFeel(activityId: run) == nil)
@@ -54,11 +65,12 @@ struct RunFeelTests {
 
     @Test("Only a run is asked about")
     func onlyRuns() async throws {
-        let (rows, feels, run) = try Self.store()
+        let kept = try Kept()
+        let (rows, run) = (kept.rows, kept.run)
         try rows.write { db in
             try db.execute(sql: "UPDATE activity SET sport = 'STRENGTH' WHERE id = ?", arguments: [run])
         }
-        let model = RunFeelModel(store: feels)
+        let model = RunFeelModel(store: kept.feels)
         await model.load(run)
         #expect(!model.isReady)
         await model.load(-1)
