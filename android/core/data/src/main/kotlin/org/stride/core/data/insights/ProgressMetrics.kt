@@ -9,7 +9,8 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricTiles
 import org.stride.core.shared.metrics.MetricTilesSession
-import org.stride.core.shared.metrics.whileStopped
+import org.stride.core.shared.metrics.ProgressHold
+import org.stride.core.shared.metrics.under
 import org.stride.core.shared.races.StoredRaceResult
 import org.stride.core.shared.runs.RaceVerdictRow
 
@@ -27,20 +28,17 @@ class ProgressMetrics internal constructor(
     val hasDailyLoads: Boolean,
     /** How many runs' streams building the tiles read: 0 once every run's split is stored (NAV-005). */
     internal val streamsLoaded: Int = 0,
-    /** A check-in stops training: [tiles] and [detail] have no training pace and no race time. */
-    val stopped: Boolean = false,
-    /** A check-in rests today or stops training: no page says what to do with its numbers. */
-    val resting: Boolean = false
+    /** What the check-ins leave of today; [tiles] and [detail] are under it. */
+    val hold: ProgressHold = ProgressHold()
 ) {
+    /** A check-in rests today or stops training: no page says what to do with its numbers. */
+    val resting: Boolean get() = hold.resting
+
     /** The same numbers under [hold], the check-ins of today. */
-    internal fun under(hold: CheckInHoldState): ProgressMetrics = ProgressMetrics(
-        session,
-        if (hold.stopped) tiles.copy(tiles = tiles.tiles.map { it.whileStopped() }) else tiles,
-        hasDailyLoads,
-        streamsLoaded,
-        hold.stopped,
-        hold.rests
-    )
+    internal fun under(hold: CheckInHoldState): ProgressMetrics {
+        val today = ProgressHold(stopped = hold.stopped, resting = hold.rests)
+        return ProgressMetrics(session, tiles.under(today), hasDailyLoads, streamsLoaded, today)
+    }
 
     /** The race-prediction tile's distance (the goal race's, else 10 km); null without a prediction. */
     val predictionDistanceM: Double? get() = session.input.prediction?.distanceM
@@ -49,8 +47,7 @@ class ProgressMetrics internal constructor(
     fun tile(id: MetricId): MetricTile = tiles.tiles.first { it.id == id }
 
     /** One metric's page over [range]. Pure computation: call it off the main thread. */
-    fun detail(id: MetricId, range: MetricRange): MetricDetail =
-        session.detail(id, range).let { if (stopped) it.whileStopped() else it }
+    fun detail(id: MetricId, range: MetricRange): MetricDetail = session.detail(id, range).under(hold)
 }
 
 /** A stored `race_result` row as core:shared reads it. */

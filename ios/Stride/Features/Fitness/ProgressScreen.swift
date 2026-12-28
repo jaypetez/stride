@@ -32,13 +32,18 @@ struct ProgressScreen: View {
                     .padding(.vertical, Spacing.step3)
                     .frame(maxWidth: FitnessLayout.maxContentWidth)
                     .frame(maxWidth: .infinity)
-                    .background(BrandColors.background.color)
+                    .background(background.color)
             }
-            .background(BrandColors.background.color.ignoresSafeArea())
+            .background(background.color.ignoresSafeArea())
             .navigationTitle(Route.progress.title)
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.progress.screenID)
+    }
+
+    /// Runs and Records are not redesigned yet; the bar is the colour of the page under it.
+    private var background: ColorToken {
+        section == .overview ? FloodlitColors.background : BrandColors.background
     }
 
     @ViewBuilder private var content: some View {
@@ -53,13 +58,13 @@ struct ProgressScreen: View {
     }
 }
 
-/// The Progress switch: Overview, Runs and Records as one `SegmentedSwitch` labelled "Progress view", each segment
+/// The Progress switch: Overview, Runs and Records as one `FloodlitSwitch` labelled "Progress view", each segment
 /// `progress.segment.<view>`.
 struct ProgressSwitch: View {
     @Binding var section: ProgressSection
 
     var body: some View {
-        SegmentedSwitch(
+        FloodlitSwitch(
             segments: ProgressSection.allCases.map { view in
                 SwitchSegment(value: view, label: ProgressText.section(view), id: view.segmentID)
             },

@@ -455,12 +455,13 @@ Stride/                the app target
                        after a sync, a plan change, a return to the foreground and a new day, then reloads the widget
   Intents/             "What's my run today?" for Siri and Shortcuts (IOS-092): the engine's answer in the plan
                        screen's words, from the database or today's widget snapshot
-  Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (NAV-031):
-                       the engine's metric tiles in four groups and a page
+  Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (IOS-132):
+                       the hero (fitness, fatigue, form), the engine's metric tiles in four groups and a page
                        per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
-                       its words in Progress.xcstrings; the pages reuse the IOS-044 cards (PMC, ACWR, resting HR,
-                       intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
-                       (IOS-045): the VDOT progression chart, its table and the race estimates; Vdot.xcstrings
+                       its words in Progress.xcstrings. FitnessSource reads the kept check-in answer: while it stops
+                       training no pace or race time is shown. The pages reuse cards (intensity split, calendar
+                       heatmap, zones) over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT progression
+                       chart, its table and the race estimates; Vdot.xcstrings
   Features/Today/      Today (IOS-041): loader, model, cards and the `Today` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
@@ -469,6 +470,7 @@ Stride/                the app target
   Demo/                demo mode (the shared demo season) and the clock with its launch arguments
   DesignSystem/        Night track theme, components, Tokens.generated.swift
     Floodlit/          the redesign's tokens and components (IOS-110), for redesigned screens only
+    Charts/            the redesign's charts and their shared scrubber (IOS-111)
   Assets.xcassets/     generated colours, icons, app icon and launch screen
   Resources/Fonts/     generated copies of the brand fonts
   Localizable.xcstrings  the String Catalog: user-facing text, matching Android's copy
@@ -485,7 +487,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
-                       ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
+                       ranges, related pages, every state), ProgressScreenTests (progress-screen.json parity, the
+                       check-in's hold, picking a day), VdotCardTests, snapshots in __Snapshots__/
   Features/Today/      TodayParityTests (today-screen.json), the model, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
                        its snapshots per family in __Snapshots__/
@@ -511,7 +514,7 @@ lint.sh                runs both on Linux (Docker); lint-check.txt has the viola
 
 The shell (IOS-023, NAV-032) mirrors Android's `TopLevelDestination.kt`: **Today, Plan,
 Progress, You**, with the same labels and Phosphor icons (the fill weight when selected).
-Progress has an **Overview / Runs / Records** switch (`ProgressScreen`, `SegmentedSwitch`):
+Progress has an **Overview / Runs / Records** switch (`ProgressScreen`, `FloodlitSwitch`):
 the metric hub, the runs list and races and records, the screens of the five-tab app's
 Fitness and Runs tabs and its Races & records page (docs/design/progress.md §5). You has a
 Methods row. Onboarding is its own flow before them (`AppRoot` checks the
@@ -590,10 +593,11 @@ fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
 
 ### Floodlit (the redesign)
 
-Redesigned screens use the components in `Stride/DesignSystem/Floodlit/` and
+Redesigned screens use the components in `Stride/DesignSystem/Floodlit/`, the
+charts in `Stride/DesignSystem/Charts/` and
 `FloodlitColors`; the others keep the parts above until their own issue. The API
 and its rules are in [`COMPONENTS.md`](../docs/design/revamp/COMPONENTS.md#ios).
-`FloodlitShowcase.swift` shows each component in use. Its samples are the previews,
+`FloodlitShowcase.swift` and `ChartShowcase.swift` show each one in use. Their samples are the previews,
 the snapshots (`FloodlitSnapshotTests`) and, in a debug build launched with
 `-StrideFloodlit`, the pages `FloodlitUITests` audits.
 

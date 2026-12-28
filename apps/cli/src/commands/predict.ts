@@ -7,8 +7,9 @@ import {
   loadVdotHistoryView,
   PROFILE_SET_NOTE,
   type RacePredictionsView,
+  raceLengthText,
   type VdotEvidence,
-  type VdotHistory,
+  type VdotHistoryView,
 } from '@stride/core';
 import pc from 'picocolors';
 import { loadApp, refNowIso } from '../app';
@@ -36,10 +37,10 @@ export async function predictCommand(opts: { demo?: boolean; json?: boolean }): 
   printVdotHistory(history);
 }
 
-function evidenceLabel(e: VdotEvidence): string {
+function evidenceLabel(e: VdotEvidence, units: VdotHistoryView['units']): string {
   const effort =
     e.distanceM && e.timeSec
-      ? ` ${(e.distanceM / 1000).toFixed(1)} km in ${formatRaceTime(e.timeSec)}`
+      ? ` ${raceLengthText(e.distanceM, units)} in ${formatRaceTime(e.timeSec)}`
       : '';
   switch (e.kind) {
     case 'start':
@@ -54,7 +55,7 @@ function evidenceLabel(e: VdotEvidence): string {
 }
 
 /** PLAN-045: one compact line per evidence step, then the band to race day. */
-export function printVdotHistory(h: VdotHistory): void {
+export function printVdotHistory(h: VdotHistoryView): void {
   heading(`VDOT history (last ${h.weeks} weeks; changes only on evidence)`);
   if (h.steps.length === 0) {
     info(`  ${h.reason ?? 'No VDOT history yet.'}`);
@@ -63,7 +64,7 @@ export function printVdotHistory(h: VdotHistory): void {
   for (const s of h.steps) {
     const time = s.goalTimeSec ? pc.dim(`  ≈ ${formatRaceTime(s.goalTimeSec)}`) : '';
     info(
-      `  ${s.date}  ${s.vdot.toFixed(1).padStart(4)}  ${s.evidence.map(evidenceLabel).join('; ')}${time}`,
+      `  ${s.date}  ${s.vdot.toFixed(1).padStart(4)}  ${s.evidence.map((e) => evidenceLabel(e, h.units)).join('; ')}${time}`,
     );
   }
   const last = h.band?.points.at(-1);

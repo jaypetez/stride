@@ -5,68 +5,55 @@ import SwiftUI
 /// level comes from the engine; this view only colours and places the cells.
 struct TrainingCalendarCard: View {
     let card: CalendarCardModel
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    private var subtitle: String {
-        let days = card.activeDays == 1 ? "1 active day" : "\(card.activeDays) active days"
-        return "\(days) in the last \(card.weeks.count) weeks"
-    }
 
     private var description: String {
-        let start = card.start.map(FitnessDates.shortDate) ?? ""
-        let end = card.end.map(FitnessDates.shortDate) ?? ""
-        return "Training calendar heatmap from \(start) to \(end); darker means more load. "
-            + "Active days: \(card.activeDays). Day streak: \(card.currentDays), longest \(card.longestDays). "
-            + "Week streak: \(card.currentWeeks), longest \(card.longestWeeks)."
-    }
-
-    /// The streak tiles side by side at the usual sizes; stacked at the accessibility sizes.
-    private var tileLayout: AnyLayout {
-        if typeSize.isAccessibilitySize {
-            return AnyLayout(VStackLayout(spacing: Spacing.step4))
-        }
-        return AnyLayout(HStackLayout(spacing: Spacing.step4))
+        FitnessText.calendar(
+            card, from: card.start.map(FitnessDates.shortDate) ?? "", until: card.end.map(FitnessDates.shortDate) ?? "")
     }
 
     /// The grid's own words (its month and weekday labels), so VoiceOver reads what the grid shows.
     private var gridLabels: String {
-        let months = card.months.map { FitnessDates.month($0.month) }.joined(separator: ", ")
-        let days = [0, 2, 4].map { FitnessDates.weekday(row: $0) }.joined(separator: ", ")
-        return "Columns are weeks, marked \(months). Rows are days, marked \(days)."
+        FitnessText.calendarGrid(
+            months: card.months.map { FitnessDates.month($0.month) }.joined(separator: ", "),
+            days: [0, 2, 4].map { FitnessDates.weekday(row: $0) }.joined(separator: ", "))
     }
 
     var body: some View {
-        StrideCard(title: "Training calendar", subtitle: subtitle) {
-            tileLayout { tiles }
+        FloodlitCard(
+            title: FitnessText.calendarTitle,
+            subtitle: FitnessText.calendarSubtitle(active: card.activeDays, weeks: card.weeks.count)
+        ) {
+            SideBySide(spacing: FloodlitSpacing.medium) { tiles }
             // The grid and its colour key are one element: VoiceOver reads its description, months and key.
             VStack(alignment: .leading, spacing: Spacing.step3) {
                 HeatmapGrid(card: card)
                 HeatmapLegend()
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(description) \(gridLabels) \(HeatmapLegend.key)")
+            .accessibilityLabel("\(description) \(gridLabels) \(FitnessText.calendarKey)")
         }
         .accessibilityIdentifier(FitnessID.calendar)
     }
 
     @ViewBuilder private var tiles: some View {
-        StreakTile(
-            label: "Day streak", value: "\(card.currentDays)", caption: "Longest \(card.longestDays)", icon: .fire)
-        StreakTile(
-            label: "Week streak", value: "\(card.currentWeeks)", caption: "Longest \(card.longestWeeks)",
-            icon: .calendar)
+        FloodlitStatTile(
+            label: FitnessText.dayStreak, value: "\(card.currentDays)", caption: FitnessText.longest(card.longestDays),
+            icon: .brand(.fire))
+        FloodlitStatTile(
+            label: FitnessText.weekStreak, value: "\(card.currentWeeks)",
+            caption: FitnessText.longest(card.longestWeeks), icon: .brand(.calendar))
     }
 }
 
-/// Heatmap colours from Night track tokens: rest days on the raised surface, load levels as mixes of the fitness
+/// Heatmap colours from Floodlit tokens: rest days on the empty track, load levels as mixes of the fitness
 /// colour into the card surface (Android `calendarLevelColors`).
 enum HeatmapColors {
     /// Share of the fitness colour for levels 1 to 4.
     private static let mix: [Double] = [0.3, 0.55, 0.8, 1]
 
     static func color(level: Int) -> Color {
-        guard level > 0, mix.indices.contains(level - 1) else { return BrandColors.surfaceRaised.color }
-        return BrandColors.surface.color.mix(with: ChartColors.fitness.color, by: mix[level - 1])
+        guard level > 0, mix.indices.contains(level - 1) else { return FloodlitColors.track.color }
+        return FloodlitColors.surface.color.mix(with: ChartColors.fitness.color, by: mix[level - 1])
     }
 
     static let levels = 0...4
@@ -100,7 +87,7 @@ struct HeatmapGrid: View {
     private func label(_ text: String) -> some View {
         Text(text)
             .font(StrideFont.body(TypeScale.xSmall))
-            .foregroundStyle(BrandColors.textMuted.color)
+            .foregroundStyle(FloodlitColors.textMuted.color)
             .fixedSize()
     }
 }
@@ -169,61 +156,19 @@ struct HeatmapLayout: Layout {
     }
 }
 
-/// "Less ▢▢▢▢▢ More": part of the heatmap's accessibility element, which reads ``key``.
+/// "Less ▢▢▢▢▢ More": part of the heatmap's accessibility element, which reads `FitnessText.calendarKey`.
 struct HeatmapLegend: View {
     var body: some View {
         HStack(spacing: Spacing.step2) {
-            Text("Less")
+            Text(FitnessText.less)
             ForEach(HeatmapColors.levels, id: \.self) { level in
                 RoundedRectangle(cornerRadius: Radius.small / 2)
                     .fill(HeatmapColors.color(level: level))
                     .frame(width: Spacing.step4, height: Spacing.step4)
             }
-            Text("More")
+            Text(FitnessText.more)
         }
         .font(StrideFont.body(TypeScale.xSmall))
-        .foregroundStyle(BrandColors.textMuted.color)
-    }
-
-    /// What the key says, for the heatmap's accessibility label.
-    static let key = "Colour key: from less load (lighter cells) to more load (darker cells)."
-}
-
-/// A streak count with its label and longest run (Android's `StatTile` in `CalendarCard`). The label is in the body
-/// text colour: the shared `StatTile`'s muted small caps fall under 4.5:1 in the audit on this card.
-struct StreakTile: View {
-    let label: String
-    let value: String
-    let caption: String
-    let icon: StrideIcon
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step1) {
-            HStack(spacing: Spacing.step2) {
-                icon.image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Spacing.step5, height: Spacing.step5)
-                    .foregroundStyle(BrandColors.accentText.color)
-                    .accessibilityHidden(true)
-                Text(label)
-                    .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                    .foregroundStyle(BrandColors.text.color)
-            }
-            Text(value)
-                .font(StrideFont.display(TypeScale.xxxLarge))
-                .foregroundStyle(BrandColors.text.color)
-            Text(caption)
-                .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.text.color)
-        }
-        .padding(Spacing.step4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(BrandColors.surface.color, in: RoundedRectangle(cornerRadius: Radius.medium))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.medium)
-                .strokeBorder(BrandColors.border.color, lineWidth: 1)
-        }
-        .accessibilityElement(children: .combine)
+        .foregroundStyle(FloodlitColors.textMuted.color)
     }
 }

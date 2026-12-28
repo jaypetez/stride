@@ -16,13 +16,15 @@ struct MetricTileText: Equatable, Sendable {
     let status: String?
     /// The change line as shown (with an arrow) and as spoken (in words).
     let change: (shown: String, spoken: String)?
-    /// The engine's empty reason, when the metric has no data.
+    /// Why there is no value: the engine's empty reason, or that training is stopped.
     let empty: String?
+    /// There is a number, but not while training is stopped.
+    var isStopped = false
 
     /// The one spoken label: name, value with its unit in full, status, change (or the empty reason).
     var spoken: String {
         if let empty {
-            return [name, ProgressText.noData, empty].joined(separator: ", ")
+            return (isStopped ? [name, empty] : [name, ProgressText.noData, empty]).joined(separator: ", ")
         }
         return [name, value?.spoken, status, change?.spoken].compactMap { $0 }.joined(separator: ", ")
     }
@@ -30,7 +32,7 @@ struct MetricTileText: Equatable, Sendable {
     static func == (lhs: MetricTileText, rhs: MetricTileText) -> Bool {
         lhs.name == rhs.name && lhs.value == rhs.value && lhs.status == rhs.status
             && lhs.change?.shown == rhs.change?.shown && lhs.change?.spoken == rhs.change?.spoken
-            && lhs.empty == rhs.empty
+            && lhs.empty == rhs.empty && lhs.isStopped == rhs.isStopped
     }
 }
 
@@ -53,11 +55,26 @@ struct MetricFormatter: Sendable {
             value: tile.value.map { value(tile.id, $0) },
             status: engine.statusWord(of: tile),
             change: tile.change.map { change(tile.id, $0) },
-            empty: engine.emptyText(of: tile))
+            empty: tile.stopped ? engine.trainingPaused : engine.emptyText(of: tile), isStopped: tile.stopped)
     }
 
-    /// The engine's value `number` of metric `id`: its text, its unit, its spoken form.
+    /// The engine's value `number` of metric `id`: its text, its unit, its spoken form. Form has a sign.
     func value(_ id: MetricId, _ number: Double) -> MetricValueText {
+        guard id == .form else { return size(id, number) }
+        let decimals = catalogue[id]?.decimals ?? 0
+        return MetricValueText(
+            text: engine.signed(number, decimals: decimals), unit: nil, spoken: spoken(number, decimals: decimals))
+    }
+
+    /// `number` for VoiceOver, which skips the minus sign.
+    func spoken(_ number: Double, decimals: Int = 0) -> String {
+        number < 0
+            ? ProgressText.spokenMinus(engine.number(abs(number), decimals: decimals))
+            : engine.number(number, decimals: decimals)
+    }
+
+    /// A value, or the size of a change, without a sign.
+    private func size(_ id: MetricId, _ number: Double) -> MetricValueText {
         let definition = catalogue[id]
         let decimals = definition?.decimals ?? 0
         let plain = engine.number(number, decimals: decimals)
@@ -100,27 +117,15 @@ struct MetricFormatter: Sendable {
 
     /// The change line; its size has no sign, as the arrow and the words carry the direction.
     func change(_ id: MetricId, _ change: MetricChange) -> (shown: String, spoken: String) {
-        let size = abs(change.delta)
+        let parts = size(id, abs(change.delta))
         let sizeText: String
         switch catalogue[id]?.unit {
         case .seconds?, .secPerKm?, .km?:
-            sizeText = value(id, size).text
+            sizeText = parts.text
         default:
-            let parts = value(id, size)
             sizeText = [parts.text, parts.unit].compactMap { $0 }.joined(separator: " ")
         }
         return ProgressText.change(change.direction, size: sizeText, week: change.days == Self.weekDays)
-    }
-
-    /// An axis label on a metric page's chart, in the metric's unit.
-    func axisLabel(_ id: MetricId, _ number: Double) -> String {
-        switch catalogue[id]?.unit {
-        case .seconds?: engine.duration(number)
-        case .secPerKm?: engine.pace(secPerKm: number, units: units)
-        case .km?: engine.distance(km: number, units: units, decimals: 0)
-        case .ratio?: engine.number(number, decimals: 1)
-        default: engine.number(number, decimals: 0)
-        }
     }
 
     /// The tile's change compares with this many days earlier for "since last week" (else "since last month"): the

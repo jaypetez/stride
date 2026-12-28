@@ -396,9 +396,9 @@ private fun trainingPacesEngine(c: Context): MetricEngine {
                 c.input.vdotNow?.source?.let { VdotSource.serializer().wire(it) },
                 defined(
                     "vdot" to r1(vdot),
-                    "thresholdSecPerKm" to jsMathRound(paces.threshold.secPerKm),
-                    "easyFastSecPerKm" to jsMathRound(paces.easy.fast.secPerKm),
-                    "easySlowSecPerKm" to jsMathRound(paces.easy.slow.secPerKm)
+                    "thresholdSecPerKm" to round(paces.threshold.secPerKm, PACE_DECIMALS),
+                    "easyFastSecPerKm" to round(paces.easy.fast.secPerKm, PACE_DECIMALS),
+                    "easySlowSecPerKm" to round(paces.easy.slow.secPerKm, PACE_DECIMALS)
                 )
             )
         }
@@ -550,10 +550,19 @@ private fun engineFor(id: MetricId, c: Context): MetricEngine = when (id) {
 
 // --- assembling tiles and details ------------------------------------------
 
-/** A rounded point, null before the metric's first data. */
-private fun pointOf(def: MetricDefinition, e: MetricEngine, day: String): MetricSeriesPoint {
+/**
+ * Decimals a pace keeps until it is printed. A pace is rounded once, after the change to the runner's unit, as the pace
+ * ladder does: whole seconds per km turned into miles can be a second off it.
+ */
+private const val PACE_DECIMALS = 6
+
+/** Decimals of a metric's value and its page's series. */
+private val MetricDefinition.valueDecimals: Int get() = if (unit == MetricUnit.SEC_PER_KM) PACE_DECIMALS else decimals
+
+/** A point rounded to [decimals], null before the metric's first data. */
+private fun pointOf(e: MetricEngine, day: String, decimals: Int): MetricSeriesPoint {
     val v = if (e.start != null && day >= e.start) e.point(day) else null
-    return MetricSeriesPoint(day, v?.let { round(it, def.decimals) })
+    return MetricSeriesPoint(day, v?.let { round(it, decimals) })
 }
 
 /** The point days ending on [asOf], oldest first: daily, or 7 days apart. */
@@ -574,7 +583,7 @@ private fun sparklineOf(def: MetricDefinition, e: MetricEngine, asOf: String): L
     } else {
         METRIC_WEEK_DAYS * (METRIC_SPARKLINE_WEEKLY_POINTS - 1)
     }
-    return pointDays(def.cadence, DateKeys.addDays(asOf, -span), asOf).map { pointOf(def, e, it) }
+    return pointDays(def.cadence, DateKeys.addDays(asOf, -span), asOf).map { pointOf(e, it, def.decimals) }
 }
 
 private fun changeOf(def: MetricDefinition, e: MetricEngine, asOf: String): MetricChange? {
@@ -605,7 +614,7 @@ private fun tileOf(def: MetricDefinition, e: MetricEngine, c: Context): MetricTi
         id = def.id,
         group = def.group,
         unit = def.unit,
-        value = v?.let { round(it, def.decimals) },
+        value = v?.let { round(it, def.valueDecimals) },
         statusKey = statusKey,
         tone = metricTone(def.id, statusKey),
         change = changeOf(def, e, c.asOf),
@@ -634,7 +643,7 @@ fun metricDetail(id: MetricId, range: MetricRange, input: MetricInput, asOf: Str
         val rangeStart = range.days?.let { DateKeys.addDays(c.asOf, -(it - 1)) } ?: start
         if (DateKeys.daysBetween(start, rangeStart) > 0) rangeStart else start
     }
-    val series = from?.let { f -> pointDays(def.cadence, f, c.asOf).map { pointOf(def, e, it) } }.orEmpty()
+    val series = from?.let { f -> pointDays(def.cadence, f, c.asOf).map { pointOf(e, it, def.valueDecimals) } }.orEmpty()
     val status = if (headline.emptyReason != null) null else e.status()
     return MetricDetail(
         id = id,
@@ -652,10 +661,6 @@ fun metricDetail(id: MetricId, range: MetricRange, input: MetricInput, asOf: Str
         related = def.related
     )
 }
-
-/** The explanation of a detail, its template filled in; null when the detail has none. */
-fun metricExplanation(detail: MetricDetail): String? =
-    detail.explanationKey?.let { METRIC_EXPLANATIONS[it] }?.let { renderMetricText(it, detail.explanationValues) }
 
 /** A detail's "How Stride works it out" sentence, its numbers filled in (NAV-004). Mirrors tiles.ts#metricMethodText. */
 fun metricMethod(detail: MetricDetail): String = renderMetricText(METRIC_METHODS.getValue(detail.methodKey), detail.methodValues)

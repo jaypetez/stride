@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.stride.core.model.UnitSystem
 import org.stride.core.shared.golden.checkKotlinGolden
 
 /** Writes and checks contracts/science-golden/metric-tiles-screen.json (NAV-002); see [MetricTilesScreenGolden]. */
@@ -71,6 +72,6 @@ class MetricTilesScreenGoldenTest {
         assertTrue(tiles.all { it.emptyReason != null && it.value == null && it.tone == MetricTone.NEUTRAL })
         val detail = session.detail(MetricId.FORM, MetricRange.ALL)
         assertNull(detail.from)
-        assertNull(metricExplanation(detail))
+        assertNull(metricExplanation(detail, UnitSystem.METRIC))
     }
 }
