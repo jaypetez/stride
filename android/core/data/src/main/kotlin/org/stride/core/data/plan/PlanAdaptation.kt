@@ -413,12 +413,10 @@ class PlanAdaptation @Inject constructor(
     }
 
     /** Deletes the saved pain answer and any mention of one in the saved plan, whose eased days stay; false without either. */
-    suspend fun deletePain(): Boolean = deletePain(datesGone = false)
-
-    private suspend fun deletePain(datesGone: Boolean): Boolean = withContext(dispatcher) {
+    suspend fun deletePain(): Boolean = withContext(dispatcher) {
         mutex.withLock {
             // The dates first: an app closed in between, or a write that fails, still leaves an answer to delete them with.
-            if (!datesGone && pains.canDelete()) forgetHeldDays()
+            if (pains.canDelete()) forgetHeldDays()
             pains.delete().also { deleted -> if (deleted) readToday(note = null) }
         }
     }
@@ -427,12 +425,20 @@ class PlanAdaptation @Inject constructor(
      * Deletes every saved answer that can be, in force or not ([CheckInHoldState.deletable]). A cardiac stop stays, and so
      * does an answer that cannot be read. False when there was none. While the dates they held cannot go, neither answer does.
      */
-    suspend fun deleteAnswers(): Boolean {
-        withContext(dispatcher) {
-            mutex.withLock { if (holds.now().deletesIllness || pains.canDelete()) forgetHeldDays() }
+    suspend fun deleteAnswers(): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            if (holds.now().deletesIllness || pains.canDelete()) forgetHeldDays()
+            var illness = false
+            var pain = false
+            try {
+                illness = dropIllness()
+                pain = pains.delete()
+            } finally {
+                // Today only once both are gone: worked out in between, it would note the days of the one still there again.
+                if (illness || pain) showWithoutAnswer(illness)
+            }
+            illness || pain
         }
-        val illness = deleteCheckIn(datesGone = true)
-        return deletePain(datesGone = true) || illness
     }
 
     /** "I tapped this by mistake", right after answering ([CheckInHoldState.canTakeBack]): what was kept before is back. */
@@ -477,27 +483,31 @@ class PlanAdaptation @Inject constructor(
      * one, which only clearance ends. With an answer that cannot be read only the days of earlier ones go. The dates it held
      * and the plan come first, so an app closed in between, or a write that fails, still leaves an answer to delete.
      */
-    suspend fun deleteCheckIn(): Boolean = deleteCheckIn(datesGone = false)
+    suspend fun deleteCheckIn(): Boolean = changeHold {
+        if (holds.now().deletesIllness) forgetHeldDays()
+        dropIllness()
+    }
 
-    private suspend fun deleteCheckIn(datesGone: Boolean): Boolean = changeHold {
-        if (holds.now().deletesIllness) {
-            if (!datesGone) forgetHeldDays()
-            plans.forgetIllness()
-        }
-        holds.delete()
+    /** The answer itself, once its days are gone, and before it what the plan says of it. */
+    private suspend fun dropIllness(): Boolean {
+        if (holds.now().deletesIllness) plans.forgetIllness()
+        return holds.delete()
     }
 
     private suspend fun changeHold(change: suspend () -> Boolean): Boolean = withContext(dispatcher) {
         mutex.withLock {
             change().also { changed ->
-                if (changed) {
-                    answers.emit(CheckInSymptom.NONE)
-                    // It is saved: a view that cannot be read now does not make it a failure.
-                    if (bestEffort { readToday(note = null) } == null) lastToday.value = null
-                }
+                if (changed) showWithoutAnswer(illness = true)
                 forgetOldDays()
             }
         }
+    }
+
+    /** Today after an answer was changed or deleted. */
+    private suspend fun showWithoutAnswer(illness: Boolean) {
+        if (illness) answers.emit(CheckInSymptom.NONE)
+        // It is saved: a view that cannot be read now does not make it a failure.
+        if (bestEffort { readToday(note = null) } == null) lastToday.value = null
     }
 
     /**

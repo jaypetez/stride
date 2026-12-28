@@ -50,7 +50,7 @@ internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(
     clock,
     recomputer,
     dispatcher,
-    checkIns
+    checkInDisk
 )
 
 /** The athlete's own edits over the fixture's real repositories. */
