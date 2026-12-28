@@ -507,10 +507,13 @@ Stride/                the app target
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
   Features/Runs/       Runs (IOS-042, IOS-131): the list by month with its totals, the filters, the plan mark and offline
-                       route thumbnails (the window keeps the filter; words in Runs.xcstrings), activity detail,
-                       charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
-                       and the full-screen map that pans, zooms and rotates with markers and pace colours: a
-                       cover on iPhone, beside the stats on iPad where both fit (MAP-022)
+                       route thumbnails (the window keeps the filter; words in Runs.xcstrings)
+  Features/Runs/Detail/  a run's page (IOS-130, core:shared's RunPage; words in RunPage.xcstrings): the route from
+                       edge to edge on a still MapKit map with the offline drawing as fallback (MAP-021), the planned
+                       session and how each step went, how it felt (Features/Readiness), the traces that share one
+                       scrubber with both routes, splits, laps, fade, zones and load; and the full-screen map that
+                       pans, zooms and rotates with markers and pace colours: a cover on iPhone, beside the page on
+                       iPad where both fit (MAP-022)
   Features/Races/      Records (IOS-043, IOS-131): the runs that may have been races, the personal records and the races
                        with the runner's verdicts, all from the engine's RecordsPage; words in Races.xcstrings
   Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
@@ -579,7 +582,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
   Features/Onboarding/ OnboardingModelTests and onboarding snapshots in __Snapshots__/
-  Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
+  Features/Runs/       RunsLoaderTests and RunDetailTests (the demo season through the engine), Runs and run page snapshots
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
