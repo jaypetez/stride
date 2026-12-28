@@ -30,6 +30,7 @@ import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.shared.coach.PendingPlanPreview
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
+import org.stride.core.shared.plan.MovedNote
 import org.stride.core.shared.plan.moveRequest
 import org.stride.core.testing.MainDispatcherRule
 

@@ -122,14 +122,18 @@ extension StrideStore {
     /// Makes the previous revision current again (one level: it has no previous
     /// of its own). `json` and `state` are what the engine's undo gave for it
     /// (nil keeps the previous revision's own). Returns it, or nil when there is
-    /// nothing to restore.
+    /// nothing to restore, or when `change` is given and is no longer the saved
+    /// plan.
     @discardableResult
-    func restorePreviousPlan(json: String? = nil, state: String? = nil) throws -> SavedPlanRecord? {
+    func restorePreviousPlan(
+        undoing change: SavedPlanChange? = nil, json: String? = nil, state: String? = nil
+    ) throws -> SavedPlanRecord? {
         try write { db in
             guard var previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) else {
                 return nil
             }
             let undone = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
+            if let change, change != undone.map({ SavedPlanChange($0) }) { return nil }
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
             previous.slot = .current
             previous.planJson = json ?? previous.planJson

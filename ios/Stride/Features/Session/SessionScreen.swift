@@ -27,6 +27,8 @@ struct SessionActions {
     var onRetry: () -> Void = {}
     var onOpenPlan: () -> Void = {}
     var onMark: (PlanMarkAction) -> Void = { _ in }
+    var onEdit: (SessionEditKind) -> Void = { _ in }
+    var onUndo: () -> Void = {}
 }
 
 /// One session of the plan in the app (IOS-122): the model over the open database, and a reload whenever a sync
@@ -41,15 +43,29 @@ struct SessionRoute: View {
 
     var body: some View {
         SessionScreen(
-            date: date, state: model?.state ?? .loading, message: model?.message,
+            date: model?.date ?? date, state: model?.state ?? .loading, message: model?.message,
+            notice: model?.change.notice, isUndoing: model?.change.isUndoing ?? false,
             actions: SessionActions(
                 onRetry: { [model] in Task { await model?.retry() } },
                 onOpenPlan: { [navigation] in
                     navigation?.open(NavigationTarget(destination: .plan))
                 },
-                onMark: { [model] action in Task { await model?.mark(action) } }),
+                onMark: { [model] action in Task { await model?.mark(action) } },
+                onEdit: { [model] in model?.openEdit($0) },
+                onUndo: { [model] in Task { await model?.undoEdit() } }),
             context: context
         )
+        .sheet(item: edit) { kind in
+            if let model, let session = model.editing {
+                SessionEditSheet(
+                    kind: kind, model: session, change: model.change,
+                    onMove: { day in Task { await model.previewMove(to: day) } },
+                    onShorten: { minutes in Task { await model.previewShorter(minutes) } },
+                    onApply: { Task { await model.applyEdit() } }, onClose: { model.closeEdit() })
+            }
+        }
+        .strideHaptic(.confirm, trigger: model?.change.successes ?? 0)
+        .strideHaptic(.reject, trigger: model?.change.failures ?? 0)
         .strideHaptic(.confirm, trigger: model?.marks ?? 0)
         .strideHaptic(.reject, trigger: model?.failures ?? 0)
         .onChange(of: (model?.marks ?? 0) + (model?.failures ?? 0)) {
@@ -62,6 +78,10 @@ struct SessionRoute: View {
         }
         .reloadsOnDataChange { [model] in await model?.load() }
     }
+
+    private var edit: Binding<SessionEditKind?> {
+        Binding(get: { model?.edit }, set: { if $0 == nil { model?.closeEdit() } })
+    }
 }
 
 /// The session page (Android `SessionScreen`): what to run, step by step, why, and what to do with it. While training is
@@ -70,12 +90,17 @@ struct SessionScreen: View {
     let date: String
     let state: SessionPageState
     var message: String?
+    /// What came of moving or shortening it.
+    var notice: PlanChangeNotice?
+    var isUndoing = false
     var actions = SessionActions()
     var context: PlanContext = .preview
 
     var body: some View {
         FloodlitPage(subtitle: PlanDates.day(date)) {
-            SessionPageContent(date: date, state: state, message: message, actions: actions, context: context)
+            SessionPageContent(
+                date: date, state: state, message: message, notice: notice, isUndoing: isUndoing, actions: actions,
+                context: context)
         }
         .navigationTitle(SessionText.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -94,6 +119,9 @@ struct SessionPageContent: View {
     let date: String
     let state: SessionPageState
     var message: String?
+    /// What came of moving or shortening it.
+    var notice: PlanChangeNotice?
+    var isUndoing = false
     var actions = SessionActions()
     var context: PlanContext = .preview
 
@@ -146,6 +174,9 @@ struct SessionPageContent: View {
 
     @ViewBuilder private func session(_ model: SessionPage.Model, _ content: SessionContent) -> some View {
         SessionHero(hero: SessionHeroContent(model), actions: actions)
+        if let notice {
+            PlanChangeNoticeCard(notice: notice, isUndoing: isUndoing, onUndo: actions.onUndo)
+        }
         if let message {
             FloodlitCard(title: message) {}
                 .accessibilityIdentifier(SessionID.message)

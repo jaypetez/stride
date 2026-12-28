@@ -125,7 +125,10 @@ data class PainToday(
         inPlan -> emptyList()
         stopped -> painHolds(PainLevel.STOP, day)
         else -> stages
-    }.map { HeldDays(it.from, it.to, stop = it.stopsRunning(day)) }
+    }.map {
+        val stop = it.stopsRunning(day)
+        HeldDays(it.from, it.to, stop, rest = stop || it.kind == PlanHoldKind.REST)
+    }
 
     private val stage: PlanHold? get() = holdOn(stages, day)
 

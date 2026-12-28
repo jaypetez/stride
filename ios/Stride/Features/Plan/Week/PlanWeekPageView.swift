@@ -64,6 +64,11 @@ struct PlanWeekPageView: View {
                     PlanWeekCard(shown: shown, range: saved.weekRange, actions: actions)
                 }
                 RowGroup {
+                    NavigationLink(value: Route.planEdit) {
+                        LinkRowLabel(PlanEditText.title, subtitle: PlanEditText.openHint, icon: .brand(.calendar))
+                    }
+                    .buttonStyle(.floodlitPress)
+                    .accessibilityIdentifier(PlanEditID.open)
                     LinkRow(PlanAdaptText.checkInOpen, icon: .system("heart.text.square"), action: actions.onCheckIn)
                         .accessibilityIdentifier(PlanID.checkInOpen)
                     NavigationLink(value: Self.coach) {

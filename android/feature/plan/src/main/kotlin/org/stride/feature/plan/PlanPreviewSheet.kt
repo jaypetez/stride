@@ -34,6 +34,7 @@ import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.designsystem.theme.textColor
 import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.shared.plan.MovedNote
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.ui.Format
 
@@ -128,14 +129,15 @@ internal fun PreviewContent(
     }
 }
 
-/** Each week whose distance changes, before and after. */
+/** Each week whose distance changes, before and after; a long list opens on demand. */
 @Composable
 private fun PreviewWeeks(preview: PlanEditPreview) {
     if (preview.weeks.isEmpty()) return
     val none = stringResource(R.string.plan_preview_nothing)
+    var all by rememberSaveable(preview.title) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FieldLabel(stringResource(R.string.plan_preview_weeks))
-        preview.weeks.take(SHOWN_WEEKS).forEach { w ->
+        (if (all) preview.weeks else preview.weeks.take(SHOWN_WEEKS)).forEach { w ->
             Row(modifier = Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(text = isolated(w.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(
@@ -145,8 +147,13 @@ private fun PreviewWeeks(preview: PlanEditPreview) {
                 )
             }
         }
-        val more = preview.weeks.size - SHOWN_WEEKS
-        if (more > 0) MutedText(pluralStringResource(R.plurals.plan_preview_more_weeks, more, more))
+        if (!all && preview.weeks.size > SHOWN_WEEKS) {
+            StrideTextButton(
+                text = pluralStringResource(R.plurals.plan_preview_all_weeks, preview.weeks.size, preview.weeks.size),
+                onClick = { all = true },
+                modifier = Modifier.testTag("plan.preview.weeks.all")
+            )
+        }
     }
 }
 

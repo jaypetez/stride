@@ -49,7 +49,6 @@ import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.mergePlanDays
@@ -72,7 +71,6 @@ import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.keeping
 import org.stride.core.shared.plan.lastLongRunBreak
-import org.stride.core.shared.plan.rebuilt
 import org.stride.core.shared.plan.withPainForgotten
 import org.stride.core.shared.plan.withoutEarlyLongRuns
 import org.stride.core.shared.plan.withoutIllnessWords
@@ -161,12 +159,21 @@ fun StoredPlan.hasUndone(change: PlanChangeRef): Boolean = plan.id == change.pla
 sealed interface UndoResult {
     /**
      * The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). [less] says why
-     * some longer long runs (#1219) did not come back with it; null when all did.
+     * some longer long runs (#1219) did not come back with it; null when all did. [daysHeld]: a day a kept check-in holds stays
+     * easier than it was (#1277).
      */
-    data class Restored(val plan: TrainingPlan, val undone: AppliedAdaptation?, val less: String? = null) : UndoResult
+    data class Restored(
+        val plan: TrainingPlan,
+        val undone: AppliedAdaptation?,
+        val less: String? = null,
+        val daysHeld: Boolean = false
+    ) : UndoResult
 
-    /** Nothing was undone: the change keeps the longer long runs within their limits, which still hold; [why] says it plainly. */
-    data class Stays(val why: String) : UndoResult
+    /**
+     * Nothing was undone: the change keeps the runner within limits that still hold; [why] says it plainly. [longRuns]: they
+     * are those of the longer long runs, and not a check-in's.
+     */
+    data class Stays(val why: String, val longRuns: Boolean = false) : UndoResult
 
     /** No plan, or nothing to undo. */
     data object NothingToUndo : UndoResult
@@ -504,15 +511,11 @@ class PlanRepository @Inject constructor(
      * saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]). [only] names the
      * change itself, for an undo asked for long after the athlete looked (a notification).
      *
-     * The one thing not restored exactly: when the undone change had [rebuilt] the plan, no day of [held] gets more running
-     * than it has now, or anything hard. [progress] says which days are already run: a finding about them that the eased
-     * week leaves is kept in its context, as for an edit. And no longer long run comes back over its limits: [limits] gives
-     * what may be restored of the current and the previous plan ([PlanAdapt.undo]).
+     * What a check-in holds and the longer long runs are not restored exactly: [limits] gives what may be restored of the
+     * current and the previous plan ([PlanAdapt.undo]).
      */
     suspend fun undo(
         revision: Int? = null,
-        held: List<HeldDays> = emptyList(),
-        progress: PlanProgress? = null,
         only: PlanChangeRef? = null,
         limits: suspend (
             StoredPlan,
@@ -521,26 +524,17 @@ class PlanRepository @Inject constructor(
     ): UndoResult = withContext(dispatcher) {
         writes.withLock {
             // Checked under the lock: no other change can come in between.
-            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, held, progress, limits)
+            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, limits)
         }
-    }
-
-    private fun PreviousPlan.easedOn(held: List<HeldDays>, now: TrainingPlan, progress: PlanProgress?): PreviousPlan {
-        val today = clock.today().toString()
-        val eased = easeHeldDays(plan, now, held, progress, today, context)?.plan ?: return this
-        val accepted = acceptedFindings(eased, progress, today, context, before = plan)?.ifEmpty { null }
-        return PreviousPlan(eased, context.copy(accepted = accepted))
     }
 
     private suspend fun restorePrevious(
         revision: Int?,
-        held: List<HeldDays>,
-        progress: PlanProgress?,
         limits: suspend (StoredPlan, AdaptPlan) -> UndoDecision
     ): UndoResult {
         val now = current()
         val undone = now?.adaptation?.lastChange
-        val prev = now?.previous?.let { if (undone?.rebuilt == true) it.easedOn(held, now.plan, progress) else it }
+        val prev = now?.previous
         return when {
             now != null && revision != null && revision != (now.plan.revision ?: 1) -> UndoResult.TooLate
 
@@ -552,12 +546,17 @@ class PlanRepository @Inject constructor(
 
             else -> {
                 val back = limits(now, AdaptPlan(prev.plan, prev.context))
-                back.next?.let { restore(now, it, back.reasons) } ?: UndoResult.Stays(back.reasons.joinToString(" "))
+                val next = back.next
+                when {
+                    next != null -> restore(now, next, back)
+                    back.reasons.isEmpty() -> UndoResult.NothingToUndo
+                    else -> UndoResult.Stays(back.reasons.joinToString(" "), back.longRuns)
+                }
             }
         }
     }
 
-    private suspend fun restore(now: StoredPlan, back: AdaptPlan, reasons: List<String>): UndoResult {
+    private suspend fun restore(now: StoredPlan, back: AdaptPlan, how: UndoDecision): UndoResult {
         write(
             StoredPlan(
                 back.plan,
@@ -569,7 +568,7 @@ class PlanRepository @Inject constructor(
             )
         )
         recordGoal(now.plan, back.plan)
-        return UndoResult.Restored(back.plan, now.adaptation?.lastChange, reasons.firstOrNull())
+        return UndoResult.Restored(back.plan, now.adaptation?.lastChange, how.reasons.firstOrNull(), how.daysHeld)
     }
 
     /**

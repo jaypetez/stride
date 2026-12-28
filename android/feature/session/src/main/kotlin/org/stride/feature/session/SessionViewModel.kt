@@ -31,10 +31,17 @@ import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.session.SessionMoveDay
+import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
 
 /** The change being made in the sheet. */
 enum class SessionEditKind { MOVE, SHORTEN }
+
+/** There is a day to move it to, or a shorter length to pick: not once a check-in holds its day. */
+internal fun SessionScreenModel.allows(edit: SessionEditKind): Boolean = when (edit) {
+    SessionEditKind.MOVE -> moveDays.isNotEmpty()
+    SessionEditKind.SHORTEN -> shorterMinutes.isNotEmpty()
+}
 
 /** The edit sheet: first the choices of [kind], then [preview] of the one picked. Nothing is saved before Apply. */
 @Immutable
@@ -71,7 +78,10 @@ sealed interface SessionEffect {
     data object Undone : SessionEffect
 
     /** Undone, but not all longer long runs (#1219) came back; [why] says why. */
-    data class UndoneLess(val why: String) : SessionEffect
+    data class UndoneLess(val why: String, val daysHeld: Boolean = false) : SessionEffect
+
+    /** Undone, but the days a kept check-in holds stay easier than they were (#1277). */
+    data object UndoneHeld : SessionEffect
 
     /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
     data class UndoStays(val why: String) : SessionEffect
@@ -110,8 +120,7 @@ class SessionViewModel @AssistedInject constructor(
             SessionUiState(
                 screen = screen,
                 units = now.settings.unitSystem,
-                // A stop also closes a change that was being made.
-                edit = e.takeIf { screen !is SessionScreenState.Halted },
+                edit = e?.let { openOn(screen, it) },
                 date = day
             )
         }
@@ -130,6 +139,22 @@ class SessionViewModel @AssistedInject constructor(
                 else -> SessionEffect.Cleared
             }
         )
+    }
+
+    /**
+     * [open] while [screen] still offers it. Else it is closed for good, also once the check-in that stopped training or holds
+     * the day is over. A change that is being saved stays: saving looks at the check-in itself.
+     */
+    private fun openOn(screen: SessionScreenState, open: SessionEditState): SessionEditState? {
+        val offered = when (screen) {
+            is SessionScreenState.Session -> open.applying || screen.model.allows(open.kind)
+            is SessionScreenState.None -> open.applying
+            is SessionScreenState.Waiting -> true
+            is SessionScreenState.Halted -> false
+        }
+        if (offered) return open
+        if (edit.compareAndSet(open, null)) draft = null
+        return null
     }
 
     fun openEdit(kind: SessionEditKind) {
@@ -206,7 +231,8 @@ class SessionViewModel @AssistedInject constructor(
             is UndoResult.Restored -> {
                 movedFrom?.let { shownDate.value = it }
                 movedFrom = null
-                effectChannel.send(r.less?.let { SessionEffect.UndoneLess(it) } ?: SessionEffect.Undone)
+                val whole = if (r.daysHeld) SessionEffect.UndoneHeld else SessionEffect.Undone
+                effectChannel.send(r.less?.let { SessionEffect.UndoneLess(it, r.daysHeld) } ?: whole)
             }
 
             is UndoResult.Stays -> effectChannel.send(SessionEffect.UndoStays(r.why))

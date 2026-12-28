@@ -135,6 +135,48 @@ class PlanEditingTest {
         assertEquals(plan, env.plans.current()?.plan)
     }
 
+    /** Shown before midnight and confirmed after it: a day of it can be over by then. */
+    @Test
+    fun aPreviewOfYesterdayIsNotSaved() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val request = PlanEditRequest.Skip(planSessions(plan).filter { it.date > TODAY }[2].date)
+        env.clock.instant = Instant.parse("${TODAY}T23:58:00Z")
+        val draft = assertNotNull(editing.preview(request))
+        assertTrue(draft.preview.canApply, draft.preview.message)
+        env.clock.instant = Instant.parse("${TODAY}T23:59:00Z")
+        assertIs<PlanSaveResult.Saved>(editing.apply(draft), "still the same day")
+        assertIs<UndoResult.Restored>(editing.undo())
+
+        val again = assertNotNull(editing.preview(request))
+        env.clock.instant = Instant.parse("${LocalDate.parse(TODAY).plusDays(1)}T00:01:00Z")
+        assertEquals(PlanSaveResult.PlanChanged, editing.apply(again))
+        assertEquals(plan, env.plans.current()?.plan)
+        assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(request))), "shown again on the new day")
+    }
+
+    /** A sync between the preview and the tap: today's run is done, and the change may put a hard day next to it. */
+    @Test
+    fun aPreviewFromBeforeARunIsNotSaved() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val request = PlanEditRequest.Skip(plan.nextRun().date)
+        val draft = assertNotNull(editing.preview(request))
+        env.progress.refresh()
+        assertIs<PlanSaveResult.Saved>(editing.apply(draft), "a sync that brings nothing new")
+        assertIs<UndoResult.Restored>(editing.undo())
+
+        val again = assertNotNull(editing.preview(request))
+        val run = env.db.activityDao().allChronological().last()
+        val today = LocalDate.parse(TODAY).toEpochDay() * 86_400 + 3_600
+        env.db.activityDao().upsert(listOf(run.copy(id = run.id + 1_000, localDate = TODAY, startEpochSec = today)))
+        env.progress.refresh()
+        assertEquals(PlanSaveResult.PlanChanged, editing.apply(again))
+        assertEquals(plan, env.plans.current()?.plan)
+    }
+
     /** Undo takes back the change the athlete saw, never a later one, and the earlier change stays in the history. */
     @Test
     fun undoNeverTakesBackALaterChange() = runTest(UnconfinedTestDispatcher()) {

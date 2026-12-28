@@ -170,7 +170,7 @@ public struct PlanEditDraft: Sendable {
 public enum PlanEditSave: Sendable {
     /// Save this as a new revision, and keep the plan it replaces for one undo.
     case save(KeptPlan)
-    /// The plan or the check-ins changed since the preview. Say so and show a new preview; never save the old one.
+    /// The plan, the check-ins, the runs or the day changed since the preview. Say so and show a new preview; never save the old one.
     case planChanged
     /// Nothing to save, or training is stopped by now.
     case nothingToSave
@@ -257,15 +257,15 @@ extension StrideEngine {
         }
     }
 
-    /// What confirming `draft` does on `today`. `saved` is the plan as it is stored at this moment (nil: none), `kept`
-    /// the check-ins at this moment: read both again, never the ones the preview had.
+    /// What confirming `draft` does. `saved` is the plan as it is stored at this moment (nil: none), `request` its state
+    /// and rows on the day it is now, `kept` the check-ins: read all of it again, never what the preview had.
     public func planEditConfirmed(
-        _ draft: PlanEditDraft, saved: KeptPlan?, kept: KeptCheckIns, today: String, zone: String
+        _ draft: PlanEditDraft, saved: TrainingPlan?, kept: KeptCheckIns, request: PlanAdaptRequest
     ) throws -> PlanEditSave {
+        let request = try Bridge.json(request)
         let k = try Bridge.call {
             try Self.planEdit.confirm(
-                edit: draft.ref.value, kept: kept.kotlin, plan: saved?.plan.ref.value, stateJson: saved?.stateJson,
-                today: today, zone: zone)
+                edit: draft.ref.value, kept: kept.kotlin, plan: saved?.ref.value, requestJson: request)
         }
         if k.outcome == "plan_changed" { return .planChanged }
         guard k.outcome == "save", let plan = k.plan else { return .nothingToSave }

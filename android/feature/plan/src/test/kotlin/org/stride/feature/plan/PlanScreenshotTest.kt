@@ -48,6 +48,7 @@ import org.stride.core.science.plan.limitWords
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.plan.LongRunSwitch
+import org.stride.core.shared.plan.MovedNote
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.race.ExpectedConditions

@@ -76,7 +76,7 @@ struct SessionHero: View {
     }
 }
 
-/// Send to Apple Watch while the run is still to come; skip a session ahead; clear a mark.
+/// Move or shorten it; send to Apple Watch while the run is still to come; skip a session ahead; clear a mark.
 struct SessionSecondActions: View {
     let model: SessionPage.Model
     let watch: SessionWatch?
@@ -84,9 +84,22 @@ struct SessionSecondActions: View {
     let context: PlanContext
     @State private var isSending = false
 
+    private var canMove: Bool { model.allows(.move) }
+    private var canShorten: Bool { model.allows(.shorten) }
+
     var body: some View {
-        if watch != nil || model.skipsAhead || model.canClear {
+        if watch != nil || model.skipsAhead || model.canClear || canMove || canShorten {
             FlowRows(spacing: FloodlitSpacing.small) {
+                if canMove {
+                    StrideButton(PlanEditText.move, icon: .brand(.calendar), kind: .tonal) { actions.onEdit(.move) }
+                        .accessibilityIdentifier(PlanEditID.sessionMove)
+                }
+                if canShorten {
+                    StrideButton(PlanEditText.shorten, icon: .system("timer"), kind: .tonal) {
+                        actions.onEdit(.shorten)
+                    }
+                    .accessibilityIdentifier(PlanEditID.sessionShorten)
+                }
                 if let watch {
                     StrideButton(WatchText.send, icon: .system("applewatch"), kind: .tonal) { isSending = true }
                         .accessibilityIdentifier(SessionID.watch)

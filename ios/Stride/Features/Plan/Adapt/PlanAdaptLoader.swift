@@ -26,7 +26,7 @@ enum PlanUndoResult: Sendable, Equatable {
     case restored(message: String)
     /// The change keeps the runner within limits that still hold; the message says why.
     case stays(message: String)
-    /// There was nothing to undo, or a check-in stops training.
+    /// There was nothing to undo.
     case nothing
 }
 
@@ -146,14 +146,17 @@ enum PlanAdaptLoader {
     }
 
     /// Restores the previous revision (one level) and re-matches progress. Nothing when there is nothing to undo, and
-    /// while a check-in stops training.
+    /// when `change` is given and the plan changed again since. While a check-in stops training the plan stays, and the
+    /// message says so.
     static func undo(
         _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
-        checkIns: CheckInStore? = nil
+        checkIns: CheckInStore? = nil, change: SavedPlanChange? = nil
     ) throws -> PlanUndoResult {
         guard let record = try store.savedPlan() else { return .nothing }
+        if let change, change != SavedPlanChange(record) { return .nothing }
         let request = try request(
             store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
+        guard let previous = try store.previousPlan() else { return .nothing }
         let plan = try? TrainingPlan(json: record.planJson)
         if let checkIns {
             let kept = checkIns.kept(store.mode)
@@ -161,21 +164,24 @@ enum PlanAdaptLoader {
             let stopped =
                 plan.map { engine.checkInDay(kept, plan: $0, request: request, units: .metric).summary.stopped }
                 ?? engine.checkInSummary(kept, today: clock.today).stopped
-            guard !stopped else { return .nothing }
+            guard !stopped else { return .stays(message: PlanAdaptText.undoStays(engine.trainingPaused)) }
         }
-        guard let previous = try store.previousPlan() else { return .nothing }
         let before = try TrainingPlan(json: previous.planJson)
         let undo = try engine.undo(
             plan ?? before, request: request, previous: before, previousState: previous.stateJson)
         switch undo {
+        case .stays(let reasons) where reasons.isEmpty:
+            return .nothing
         case .stays(let reasons):
             return .stays(message: PlanAdaptText.undoStays(reasons.joined(separator: " ")))
-        case .restored(let plan, let state, let reasons):
+        case .restored(let plan, let state, let reasons, let daysHeld):
             checkIns?.keepPastDays(store, clock: clock)
             // Unchanged, it comes back exactly as it was stored.
-            try store.restorePreviousPlan(json: plan.json == before.json ? nil : plan.json, state: state)
+            let restored = try store.restorePreviousPlan(
+                undoing: change, json: plan.json == before.json ? nil : plan.json, state: state)
+            guard restored != nil else { return .nothing }
             try refreshProgress(store, preferences: preferences, clock: clock)
-            return .restored(message: reasons.first.map(PlanAdaptText.undoneLess) ?? PlanAdaptText.undone)
+            return .restored(message: PlanAdaptText.undone(less: reasons.first, daysHeld: daysHeld))
         }
     }
 

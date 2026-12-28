@@ -147,8 +147,6 @@ struct PlanDayLogTests {
         Self.expectNothingMissed(try Self.weekAfterPain(then: .moderate, on: "2026-12-03", daysAgo: 7))
     }
 
-    // MARK: - Keeping it
-
     @Test("Today is noted whenever it is worked out, a take-back ends that, and a day still held stays")
     func notesToday() throws {
         let fixture = try TodayFixture.demoAfterSync()
@@ -303,6 +301,16 @@ extension PlanDayLogTests {
             #expect(checkIns.summary(.real, clock: clock).stopped)
             #expect(try days.isSubset(of: Self.excused(checkIns.days(.real))))
         }
+    }
+
+    @Test("The yes to the question about a run's note keeps the days of the pain answer before it")
+    func confirmedOnRun() throws {
+        let checkIns = CheckInStore()
+        let knee = PainReport(area: .knee, severity: .severe, changesStride: false)
+        try checkIns.answer(knee, in: try StrideStore.inMemory(.real), clock: Self.later(days: -3))
+        try checkIns.confirm(runNote: "I fainted", .real, clock: FitnessFixture.clock)
+        #expect(checkIns.summary(.real, clock: FitnessFixture.clock).stopped)
+        #expect(try Self.excused(checkIns.days(.real)).contains("2026-12-08"))
     }
 }
 

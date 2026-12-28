@@ -182,6 +182,29 @@ class SessionViewModelTest {
         }
     }
 
+    /** A cold eases the day: the open sheet closes, and does not come back when the answer is taken back. */
+    @Test
+    fun aHeldDayClosesTheOpenSheet() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val vm = fx.viewModel(fx.qualityDay())
+        vm.uiState.test {
+            awaitModel { m -> SessionEditKind.entries.all(m::allows) }
+            for (kind in SessionEditKind.entries) {
+                vm.openEdit(kind)
+                var state = awaitItem()
+                while (state.edit?.kind != kind) state = awaitItem()
+                fx.adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+                while (state.edit != null) state = awaitItem()
+                val held = assertIs<SessionScreenState.Session>(state.screen).model
+                assertTrue(!held.allows(kind), "$kind")
+                assertTrue(fx.adaptation.takeBackCheckIn())
+                while ((state.screen as? SessionScreenState.Session)?.model?.allows(kind) != true) state = awaitItem()
+                assertNull(state.edit, "$kind")
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun withoutAPlanTheSuggestionHasNothingToMark() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
