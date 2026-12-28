@@ -17,7 +17,9 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.race.VdotUserInputs
+import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.today.IllnessAnswers
 
 /** What the plan form shows before a plan is made (IOS-128): the same plan that is saved, and nothing during a stop. */
 class PlanFormTest {
@@ -94,10 +96,11 @@ class PlanFormTest {
     /** The days that stay light are told before the plan is made, and each is one the shown plan really has. */
     @Test
     fun theDaysAnAnswerKeepsLightAreTold() {
-        // The rest after a fever is only days long, so it is answered on the day before the plan starts.
+        // A week of fever, answered again on the day before the plan starts: its easy days reach the first long run.
         val eve = "2026-12-13"
+        val fever = IllnessAnswers(CheckInAnswer(IllnessKind.SYSTEMIC, answeredOn = eve, since = "2026-12-05"))
         val forms = listOf(
-            PlanForm(race, PlanFixtures.context().copy(today = eve), none.ill(IllnessKind.SYSTEMIC, eve, at = 0)),
+            PlanForm(race, PlanFixtures.context().copy(today = eve), CheckInAnswers(fever)),
             form(kept = sore(PainSeverity.MODERATE)),
             form(kept = sore(PainSeverity.SEVERE))
         )

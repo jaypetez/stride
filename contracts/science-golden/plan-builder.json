@@ -49018,7 +49018,7 @@
       }
     },
     {
-      "name": "the form: a race close by after a fever",
+      "name": "the form: a race on a day that is kept light",
       "fn": "formPreview",
       "input": {
         "request": {
@@ -49998,7 +49998,7 @@
             "raceConditions": {}
           }
         },
-        "kept": "{\"checkIn\":\"{\\\"symptom\\\":\\\"systemic\\\",\\\"answeredOn\\\":\\\"2026-12-10\\\",\\\"since\\\":\\\"2026-12-10\\\"}\",\"sickDays\":null,\"pain\":null,\"painDays\":null,\"version\":1}",
+        "kept": "{\"checkIn\":null,\"sickDays\":null,\"pain\":\"{\\\"date\\\":\\\"2026-12-10\\\",\\\"report\\\":{\\\"area\\\":\\\"knee\\\",\\\"severity\\\":\\\"moderate\\\",\\\"changesStride\\\":true}}\",\"painDays\":null,\"version\":1}",
         "imperial": false
       },
       "output": {
@@ -50006,18 +50006,18 @@
           "bars": [
             {
               "weekNumber": 1,
-              "plannedKm": 21.213,
+              "plannedKm": 1.785,
               "doneKm": 0.0,
               "kind": "race"
             }
           ],
-          "summary": "Week 1 of 1 starts 2026-12-14, phase I, 31 km planned, one quality session, race week.",
+          "summary": "Week 1 of 1 starts 2026-12-14, phase I, 12 km planned, no quality sessions, race week.",
           "doneText": "0 km",
-          "plannedText": "31 km",
+          "plannedText": "12 km",
           "race": {
             "weekNumber": 1,
             "raceText": "10.0 km",
-            "aroundText": "21 km"
+            "aroundText": "2 km"
           },
           "parts": [
             {
@@ -50032,17 +50032,30 @@
           "safety": [],
           "nothingChanged": true
         },
-        "goal": {
-          "timeSec": 2700.0,
-          "timeText": "45:00",
-          "paceText": "4:30 /km",
-          "rating": "stretch",
-          "ratingText": "A stretch",
-          "summary": "You would need to get a little fitter by race day. Training paces stay at your current fitness.",
-          "gapSec": 107.0,
-          "gapText": "1:47 faster than your prediction"
-        },
-        "lightDays": [],
+        "lightDays": [
+          {
+            "date": "2026-12-14",
+            "before": "Easy run, 4.5 km"
+          },
+          {
+            "date": "2026-12-16",
+            "before": "Threshold run, 8.7 km"
+          },
+          {
+            "date": "2026-12-17",
+            "before": "Easy run, 3.6 km",
+            "after": "Easy run, 1.8 km"
+          },
+          {
+            "date": "2026-12-18",
+            "before": "Easy run, 2.7 km"
+          },
+          {
+            "date": "2026-12-19",
+            "before": "Easy run, 1.8 km"
+          }
+        ],
+        "heldRace": "Do not race while you are recovering. Ask a professional before you race.",
         "refusals": [],
         "fits": true
       }
