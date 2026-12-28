@@ -31,6 +31,7 @@ import org.stride.core.science.model.SimpleStep
 import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.TuneUpRace
+import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -471,7 +472,11 @@ private class PlanEditor(
         var left = minutes * 60
         val sessions = day.sessions.map { s ->
             if (!isAdaptableRun(s)) return@map s
-            val next = if (left < DISRUPTION_MIN_SESSION_MIN * 60) restInstead(s, "No time left today.") else shortenSession(s, left)
+            val next = if (left < DISRUPTION_MIN_SESSION_MIN * 60) {
+                restInstead(s, "No time left today.")
+            } else {
+                shortenSession(s, left, planDisplayUnits(plan))
+            }
             left -= next.targetDurationSec ?: 0.0
             next
         }
@@ -1045,9 +1050,9 @@ private fun trimEnds(steps: MutableList<WorkoutStep>, kind: StepKind, minSec: Do
 /**
  * [s] in at most [maxSec], keeping its key part: the cool-down and warm-up shrink first, then repeats drop from the
  * last block on. A hard session that still does not fit becomes an easy run. An easy or long run is simply shorter.
- * Mirrors plan-edit.ts#shortenSession.
+ * What is left is described in [units]. Mirrors plan-edit.ts#shortenSession.
  */
-fun shortenSession(s: WorkoutSuggestion, maxSec: Double): WorkoutSuggestion {
+fun shortenSession(s: WorkoutSuggestion, maxSec: Double, units: Units = Units.METRIC): WorkoutSuggestion {
     val sec = s.targetDurationSec ?: 0.0
     if (!isAdaptableRun(s) || sec <= maxSec) return s
     val why = "Shortened to ${jsString(jsRound(maxSec / 60))} min."
@@ -1067,7 +1072,7 @@ fun shortenSession(s: WorkoutSuggestion, maxSec: Double): WorkoutSuggestion {
             val tss = structuredSessionTss(steps, thresholdFromSession(s))
             return withSteps(s, steps).copy(
                 title = "${s.title} (short version)",
-                description = describeSteps(steps),
+                description = describeSteps(steps, units),
                 rationale = "$why The key part stays. ${s.rationale}",
                 targetTss = s.targetTss?.let { min(it, tss) }
             )

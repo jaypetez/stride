@@ -31,6 +31,7 @@ import type {
   PlanWeek,
   SimpleStep,
   TrainingPlan,
+  Units,
   WorkoutStep,
   WorkoutSuggestion,
 } from '@stride/schemas';
@@ -50,7 +51,14 @@ import {
   resolveRaceDistanceM,
   thresholdFromSession,
 } from './planner';
-import { describeSteps, type StepAmount, sessionTotals, stepAmount, withSteps } from './steps';
+import {
+  describeSteps,
+  planDisplayUnits,
+  type StepAmount,
+  sessionTotals,
+  stepAmount,
+  withSteps,
+} from './steps';
 import { I_BOUT_LIMIT_SEC, R_BOUT_LIMIT_SEC } from './workouts';
 
 // --- Constants (each with its source and evidence) ---
@@ -1490,10 +1498,12 @@ function trimIntensity(
  * intensity's volume, by fewer reps and then shorter reps; paces never change.
  * The week shrinks with the session, so the caps are re-derived until it fits.
  * Returns the same session object, and no rules, when nothing is over a cap.
+ * A trimmed one is described in `units`.
  */
 export function trimSessionToCaps(
   session: WorkoutSuggestion,
   weeklyM: number,
+  units: Units = 'metric',
 ): { session: WorkoutSuggestion; fixed: string[] } {
   if (!session.steps || session.steps.length === 0 || !isRun(session)) {
     return { session, fixed: [] };
@@ -1519,7 +1529,7 @@ export function trimSessionToCaps(
   return {
     session: {
       ...withSteps(session, steps),
-      description: describeSteps(steps),
+      description: describeSteps(steps, units),
       rationale: `${session.rationale} Trimmed to Daniels' per-session caps (DRF4 ch. 4).`,
     },
     fixed: [...fixed].sort(),
@@ -1656,6 +1666,7 @@ export function repairDanielsCaps(
 } {
   if (!validateDanielsCaps(plan).some((v) => v.severity === 'error')) return { plan, fixed: [] };
   const daniels = plan.methodology === 'daniels';
+  const units = planDisplayUnits(plan);
   const fixed: GuardrailViolation[] = [];
   const weeks = sortedWeeks(plan);
   const fix = (rule: string, weekNumber: number, message: string) =>
@@ -1685,7 +1696,7 @@ export function repairDanielsCaps(
     for (let pass = 0; pass < 5; pass++) {
       let changed = false;
       for (const slot of slotsOf(wi)) {
-        const t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]));
+        const t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]), units);
         if (t.fixed.length === 0) continue;
         replaceSession(weeks, slot, t.session);
         changed = true;

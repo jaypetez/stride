@@ -6,11 +6,13 @@
  */
 import type { PlanDay, TrainingPlan } from '@stride/schemas';
 import { PlanPreferences, TrainingPlan as TrainingPlanSchema } from '@stride/schemas';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { findingKey, planEditKit } from '../src/coach/disruptions';
 import {
   acceptedFindings,
   adaptForGap,
   applyCheckpoint,
+  applyReadinessToPlan,
   asksMore,
   buildAthletePlan,
   type CheckpointEvaluation,
@@ -613,6 +615,220 @@ describe('a re-plan close to the race', () => {
     (p?.weeks ?? []).filter((w) =>
       w.days.some((d) => d.sessions.some((x) => x.rationale.includes(REFILLED))),
     );
+
+  it('keeps most of the running a healthy runner had, all of the added part easy (#1214)', {
+    timeout: 60_000,
+  }, () => {
+    let n = 0;
+    let light = 0;
+    let given = 0;
+    for (const goal of GOALS) {
+      for (const [weeks, km, days] of [
+        [8, 25, 5],
+        [12, 40, 4],
+        [16, 60, 5],
+      ] as const) {
+        const plan = buildPlan({ ...goal, preferences: prefs(days) }, weeks, km, 48);
+        if (!plan) continue;
+        for (let left = 5; left < 14; left++) {
+          const asOf = addDays(plan.goal.date as string, -left);
+          if (left >= newRaceMinDays(resolveRaceDistanceM(plan.goal))) continue;
+          const s: Scene = {
+            name: '',
+            plan,
+            asOf,
+            lived: live(plan, km, asOf, 0),
+            rnd: Math.random,
+          };
+          for (const q of [
+            null,
+            { kind: 'days', longRunDay: 6 },
+            { kind: 'days', runDaysPerWeek: days + 1 },
+            { kind: 'days', qualityDays: [2, 5] },
+          ] as (PlanEditRequest | null)[]) {
+            const make = () =>
+              q
+                ? editPlan(plan, s.lived.progress, q, optsOf(s, 48)).plan
+                : replan(plan, s.lived.progress, optsOf(s, 48)).plan;
+            const next = make();
+            if (!next) continue;
+            const label = `${goal.distance} ${weeks} weeks ${km} km, ${left} left, ${JSON.stringify(q)}`;
+            n++;
+            if (ahead(next, asOf).m < 0.75 * ahead(plan, asOf).m) light++;
+            expect(asksNoMore(plan, next, asOf), label).toEqual([]);
+            const off = vi.spyOn(planEditKit, 'keepSavedDays').mockReturnValue(null);
+            const without = make() as TrainingPlan;
+            off.mockRestore();
+            if (ahead(next, asOf).m > ahead(without, asOf).m) {
+              given++;
+              // A day of low readiness is never harder and never longer than the runner's own plan had it.
+              const race = plan.goal.date as string;
+              for (let d = asOf; d < race; d = addDays(d, 1)) {
+                const shown = applyReadinessToPlan(next, s.lived.progress, {
+                  asOf: d,
+                  runs: s.lived.runs,
+                  readiness: { [d]: { level: 'low', score: 20 } },
+                }).plan;
+                const is = work(dayMap(shown as TrainingPlan).get(d));
+                const was = work(dayMap(plan).get(d));
+                is.forEach((x, i) => {
+                  expect(x, `${label}, low on ${d}`).toBeLessThanOrEqual((was[i] as number) + 1e-6);
+                });
+              }
+            }
+            // What goes back is never the reason for a finding, not even a warning.
+            const ctx = { recentRuns: s.lived.runs.filter((r) => r.date < asOf) };
+            const found = (p: TrainingPlan) =>
+              validatePlan(p, ctx).violations.map((v) => `${v.severity} ${findingKey(v)}`);
+            const had = found(without);
+            expect(
+              found(next).filter((k) => !had.includes(k)),
+              label,
+            ).toEqual([]);
+            for (const w of refilled(next)) {
+              for (const d of w.days) {
+                if (!d.sessions.some((x) => x.rationale.includes(REFILLED))) continue;
+                expect(
+                  d.sessions.some((x) => hasHardWork(x)),
+                  label,
+                ).toBe(false);
+              }
+            }
+            checkStorable(s, next, undefined, plan);
+          }
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(200);
+    expect(given).toBeGreaterThan(20);
+    expect(light / n).toBeLessThan(0.1);
+  });
+
+  it('adds no finding when a weekday off rests a day of the finished plan (#1214)', () => {
+    const goal = GOALS.find((g) => g.distance === 'marathon') as (typeof GOALS)[number];
+    const preferences = PlanPreferences.parse({ runDaysPerWeek: 4, longRunDay: 7, units: 'km' });
+    const plan = buildPlan({ ...goal, preferences }, 16, 40, 48) as TrainingPlan;
+    for (let left = 5; left < 14; left++) {
+      const asOf = addDays(plan.goal.date as string, -left);
+      const lived = live(plan, 40, asOf, 0);
+      const from = addDays(asOf, -28);
+      // A runner who ran a third of the plan lately.
+      const runs = lived.runs.map((r) =>
+        r.date < from ? r : { ...r, distanceM: r.distanceM * 0.3 },
+      );
+      const progress = {
+        ...lived.progress,
+        entries: lived.progress.entries.map((e) =>
+          e.date < from || e.actualDistanceM === undefined
+            ? e
+            : { ...e, status: 'partial' as const, actualDistanceM: e.actualDistanceM * 0.3 },
+        ),
+      };
+      const o = {
+        asOf,
+        profile: PROFILE,
+        runs,
+        currentVdot: { vdot: 48, source: 'race' as const },
+      };
+      const ctx = { recentRuns: runs.filter((r) => r.date < asOf) };
+      for (const day of [1, 2, 3, 4, 5, 6]) {
+        const q: PlanEditRequest = { kind: 'days', unavailableDays: [day] };
+        const next = editPlan(plan, progress, q, o).plan;
+        const off = vi.spyOn(planEditKit, 'keepSavedDays').mockReturnValue(null);
+        const without = editPlan(plan, progress, q, o).plan;
+        off.mockRestore();
+        if (!next || !without) continue;
+        expect(planEditKit.addsFindings(without, next, ctx), `${left} left, day ${day}`).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  it('gives nothing back on the return from a break nobody told it about (#1214)', {
+    timeout: 60_000,
+  }, () => {
+    const rule = vi.spyOn(planEditKit, 'keepSavedDays');
+    let back = 0;
+    let healthy = 0;
+    for (const goal of GOALS) {
+      const km = 60;
+      const plan = buildPlan({ ...goal, preferences: prefs(5) }, 12, km, 48);
+      if (!plan) continue;
+      for (const [off, since] of [
+        [9, 0],
+        [9, 4],
+        [6, 0],
+        [5, 3],
+        [4, 0],
+        [0, 0],
+      ] as const) {
+        for (let left = 5; left < 14; left++) {
+          const asOf = addDays(plan.goal.date as string, -left);
+          if (left >= newRaceMinDays(resolveRaceDistanceM(plan.goal))) continue;
+          const lived = live(plan, km, asOf, 0);
+          const end = addDays(asOf, -since);
+          const inBreak = (d: string) => d >= addDays(end, -off) && d < end;
+          const runs = lived.runs.filter((r) => !inBreak(r.date));
+          const { entries } = lived.progress;
+          // Marked as missed, not marked at all, and no progress or no runs at all.
+          const missed = entries.map((e) =>
+            inBreak(e.date)
+              ? {
+                  key: e.key,
+                  date: e.date,
+                  index: e.index,
+                  status: 'missed' as const,
+                  source: e.source,
+                }
+              : e,
+          );
+          const cases = [
+            { progress: { ...lived.progress, entries: missed }, runs },
+            {
+              progress: { ...lived.progress, entries: entries.filter((e) => !inBreak(e.date)) },
+              runs,
+            },
+            ...(off > 0
+              ? [
+                  { progress: null, runs },
+                  { progress: lived.progress, runs: [] },
+                ]
+              : []),
+          ];
+          for (const c of cases) {
+            for (const q of [
+              null,
+              { kind: 'days', longRunDay: 6 },
+              { kind: 'days', qualityDays: [2, 5] },
+            ] as (PlanEditRequest | null)[]) {
+              rule.mockClear();
+              const o = {
+                asOf,
+                profile: PROFILE,
+                runs: c.runs,
+                currentVdot: { vdot: 48, source: 'race' as const },
+              };
+              try {
+                if (q) editPlan(plan, c.progress, q, o);
+                else replan(plan, c.progress, o);
+              } catch (e) {
+                if (!(e instanceof ReplanError)) throw e;
+              }
+              const label = `${goal.distance}, ${off} days off until ${since} days ago, ${left} left, ${JSON.stringify(q)}`;
+              if (off > 0) expect(rule, label).not.toHaveBeenCalled();
+              if (off > 0) back++;
+              else if (rule.mock.calls.length > 0) healthy++;
+            }
+          }
+        }
+      }
+    }
+    rule.mockRestore();
+    expect(back).toBeGreaterThan(200);
+    // Without days off the same changes do reach the rule.
+    expect(healthy).toBeGreaterThan(5);
+  });
 
   it('fills no more days close to the race than the runner asks for', { timeout: 60_000 }, () => {
     let n = 0;

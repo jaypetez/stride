@@ -97,6 +97,15 @@ class PlanEditGoldenTest {
         )
     }
 
+    /** The words of a day shortened in a plan in miles (#1209). */
+    private val shortenInMiles: (GoldenCase) -> JsonElement = { c ->
+        val s = scene(c)
+        val date: String = c.arg("date")
+        val plan = s.plan.copy(goal = s.plan.goal.copy(preferences = PlanPreferences(units = "mi")))
+        val next = assertNotNull(editPlan(plan, s.progress, PlanEditRequest.Shorten(date, c.arg("minutes")), s.opts).plan)
+        encode(next.weeks.flatMap { it.days }.first { it.date == date }.sessions.map { listOf(it.title, it.description) })
+    }
+
     private val replanNow: (GoldenCase) -> JsonElement = { c ->
         val asOf: String = c.arg("asOf")
         val s = scene(disruptionDanielsPlan(), asOf, c.arg("first"))
@@ -137,7 +146,7 @@ class PlanEditGoldenTest {
                 planId = "p"
             )
         ).result.plan
-        val lived = disruptionLived(plan, km, asOf, 0)
+        val lived = disruptionLived(plan, km, asOf, c.arg<Int?>("missed") ?: 0)
         val edits = PlanEditOptions(asOf, AthleteProfile(), lived.runs, vdot, held = c.arg<List<HeldDays>?>("held").orEmpty())
         for (q in c.arg<List<PlanEditRequest?>>("steps")) {
             plan = if (q == null) {
@@ -170,6 +179,7 @@ class PlanEditGoldenTest {
             "plan-edit.json",
             mapOf(
                 "editPlan" to edit,
+                "shortenInMiles" to shortenInMiles,
                 "painCheckIn" runs { c ->
                     val s = scene(c)
                     // A report given and saved the day before.

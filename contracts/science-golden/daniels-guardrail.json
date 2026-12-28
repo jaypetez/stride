@@ -20856,10 +20856,514 @@
           "violations": []
         }
       }
+    },
+    {
+      "fn": "validateDanielsCaps",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {
+            "distance": "10k",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 5, "units": "mi"}
+          },
+          "id": "miles-week",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~60 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        },
+                        {
+                          "distanceM": 3000,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "distanceM": 2000,
+                              "intensity": "T",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 240}
+                            },
+                            {
+                              "durationSec": 60,
+                              "intensity": "jog",
+                              "kind": "recovery",
+                              "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                            }
+                          ]
+                        },
+                        {
+                          "distanceM": 2000,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        }
+                      ],
+                      "targetDistanceM": 15546,
+                      "targetDurationSec": 4410,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 77,
+                      "title": "Threshold session (60 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "83 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 12000,
+                      "targetDurationSec": 5005,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 68,
+                      "title": "Long run (83 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "a T session over its cap in a plan in miles",
+      "output": [
+        {
+          "message": "Week 1 day 2: 8.0 km of T is over the 7.5 km cap for a 51.5 km week (10% of the week or 30 min as cruise intervals, never over 24 km).",
+          "rule": "daniels.t_cap",
+          "severity": "error",
+          "weekNumber": 1
+        }
+      ]
+    },
+    {
+      "fn": "repairPlan",
+      "input": {
+        "ctx": {
+          "recentRuns": [
+            {"date": "2026-07-10", "distanceM": 16000}
+          ]
+        },
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {
+            "distance": "10k",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 5, "units": "mi"}
+          },
+          "id": "miles-week",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~60 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        },
+                        {
+                          "distanceM": 3000,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "distanceM": 2000,
+                              "intensity": "T",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 240}
+                            },
+                            {
+                              "durationSec": 60,
+                              "intensity": "jog",
+                              "kind": "recovery",
+                              "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                            }
+                          ]
+                        },
+                        {
+                          "distanceM": 2000,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        }
+                      ],
+                      "targetDistanceM": 15546,
+                      "targetDurationSec": 4410,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 77,
+                      "title": "Threshold session (60 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "83 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 12000,
+                      "targetDurationSec": 5005,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 68,
+                      "title": "Long run (83 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "a T session over its cap in a plan in miles",
+      "output": {
+        "fixed": [
+          {
+            "message": "Repaired: trimmed the week 1 day 2 session to Daniels' caps.",
+            "rule": "daniels.t_cap",
+            "severity": "error",
+            "weekNumber": 1
+          }
+        ],
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {
+            "distance": "10k",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 5, "units": "mi"}
+          },
+          "id": "miles-week",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "10 min E + 1.86 mi E + 3 × 1.24 mi T w/1 min jg + 1.24 mi E",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        },
+                        {
+                          "distanceM": 3000,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        },
+                        {
+                          "repeat": 3,
+                          "steps": [
+                            {
+                              "distanceM": 2000,
+                              "intensity": "T",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 240}
+                            },
+                            {
+                              "durationSec": 60,
+                              "intensity": "jog",
+                              "kind": "recovery",
+                              "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                            }
+                          ]
+                        },
+                        {
+                          "distanceM": 2000,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 330}
+                        }
+                      ],
+                      "targetDistanceM": 13364,
+                      "targetDurationSec": 3870,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 77,
+                      "title": "Threshold session (60 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "56 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 3337,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 43,
+                      "title": "Easy run (56 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "83 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 12000,
+                      "targetDurationSec": 5005,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 68,
+                      "title": "Long run (83 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 49.4,
+              "targetTss": 274,
+              "weekNumber": 1
+            }
+          ]
+        },
+        "validation": {
+          "repaired": false,
+          "valid": true,
+          "violations": []
+        }
+      }
     }
   ],
   "meta": {
-    "caseCount": 159,
+    "caseCount": 161,
     "description": "Evidence-based load guardrails for methodology \"daniels\" plans: single-run spike (Frandsen 2025), hard-day spacing (Stanley 2013) and weak-evidence weekly warnings (PLAN-013; not ported to Kotlin yet).",
     "formatVersion": 1,
     "functions": {

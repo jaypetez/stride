@@ -142,13 +142,18 @@ const ahead = (plan: TrainingPlan, asOf: string) =>
 const weekM = (w: PlanWeek) =>
   w.days.reduce((t, d) => t + d.sessions.reduce((a, s) => a + (s.targetDistanceM ?? 0), 0), 0);
 
-/** Every week after a longer long run is an easier one, or a taper week. */
-function expectEasierWeeks(plan: TrainingPlan): void {
+/**
+ * Every week after a longer long run is an easier one, or a taper week. With `asOf`, only the
+ * weeks not over yet: a race on another weekday draws the past weeks from another day, so runs
+ * already done end up in a neighbouring week.
+ */
+function expectEasierWeeks(plan: TrainingPlan, asOf?: string): void {
   const slack = EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE / EXTRA_LONG_RUN_NEXT_WEEK_FRACTION;
   plan.weeks.forEach((w, i) => {
     const next = plan.weeks[i + 1];
     const maxM = recoveryWeekMaxM(plan, w);
     if (!next || maxM === undefined || next.phase === 'taper') return;
+    if (asOf && planDayDate(plan, next, next.days[next.days.length - 1] as PlanDay) < asOf) return;
     expect(weekM(next), `week ${next.weekNumber}`).toBeLessThanOrEqual(maxM * (1 + slack));
   });
 }
@@ -318,6 +323,90 @@ describe('longer long runs in a plan under way (#1219)', () => {
     const r = editPlan(PLAN, progress, { kind: 'skip', date: easy?.date ?? '' }, opts);
     expect(r.plan).not.toBeNull();
     expect(ahead(r.plan as TrainingPlan, asOf)).toEqual([]);
+  });
+
+  // A re-plan close to the race keeps days of the saved plan and gives lost runs back (#1214): never one of these. The
+  // race becomes a shorter one: a marathon cannot be moved to the next two weeks.
+  describe.each([40, 44, 52, 58, 72, 93])('a nearer race is chosen on day %i', (day) => {
+    const asOf = addDays(START, day);
+    const { runs, progress } = live(PLAN, asOf, 'done');
+    const held = [{ from: asOf, to: addDays(asOf, 3), stop: false }];
+    const savedM = new Map<string, number>();
+    for (const s of planSessions(PLAN)) {
+      savedM.set(s.date, (savedM.get(s.date) ?? 0) + (s.session.targetDistanceM ?? 0));
+    }
+
+    /** No run ahead is over the normal long run limits, no week has the mark, and a week after a longer run is easier. */
+    function expectNormal(plan: TrainingPlan | null): void {
+      if (!plan) return;
+      // A run already done keeps its mark; a normal long run may share its week when the race is on another weekday.
+      const done = (w: PlanWeek) =>
+        w.days.some(
+          (d) => planDayDate(plan, w, d) < asOf && d.sessions.some((s) => s.type === 'long'),
+        );
+      const shared = ahead({ ...plan, weeks: plan.weeks.filter(done) }, asOf).map((r) => r.date);
+      expect(ahead(plan, asOf).filter((r) => !shared.includes(r.date))).toEqual([]);
+      expectEasierWeeks(plan, asOf);
+      // The 7 days after a longer run hold no more than the saved plan had, whatever week they are in now.
+      for (const long of ahead(PLAN, addDays(asOf, -7)).filter((r) => r.date < asOf)) {
+        const after = [1, 2, 3, 4, 5, 6, 7].map((n) => addDays(long.date, n));
+        const nowM = planSessions(plan)
+          .filter((s) => after.includes(s.date) && s.session.type !== 'race')
+          .reduce((t, s) => t + (s.session.targetDistanceM ?? 0), 0);
+        const mostM = after.reduce((t, date) => t + (savedM.get(date) ?? 0), 0);
+        expect(nowM, `the 7 days after ${long.date}`).toBeLessThanOrEqual(mostM + 1000);
+      }
+      for (const w of plan.weeks) {
+        const { maxM, maxSec } = longRunLimits(weekM(w));
+        for (const d of w.days) {
+          const date = planDayDate(plan, w, d);
+          if (date < asOf) continue;
+          for (const s of d.sessions) {
+            const m = s.targetDistanceM ?? 0;
+            // Below 18 km the distance limit is about a short week, not about these runs.
+            if (s.type === 'race' || s.type === 'rest' || m <= 18_000) continue;
+            // Today's own run of the saved plan may stay as it is.
+            if (date === asOf && m <= (savedM.get(date) ?? 0) + 1) continue;
+            expect(m, `${date} ${s.title}`).toBeLessThanOrEqual(maxM + 50);
+            expect(s.targetDurationSec ?? 0, `${date} ${s.title}`).toBeLessThanOrEqual(maxSec + 1);
+          }
+        }
+      }
+    }
+
+    it.each([
+      ['5k', 7],
+      ['5k', 11],
+      ['10k', 10],
+      ['10k', 13],
+      ['half', 14],
+      ['half', 17],
+      ['marathon', 17],
+    ] as const)('a %s in %i days: none comes back, then or later', (distance, left) => {
+      const date = addDays(asOf, left);
+      for (const more of [{}, { held }]) {
+        const opts = { asOf, runs, profile, currentVdot: vdot, ...more };
+        const near = editPlan(PLAN, progress, { kind: 'goal', distance, date }, opts);
+        expect(near.plan).not.toBeNull();
+        const saved = near.plan as TrainingPlan;
+        expectNormal(saved);
+        for (const request of [
+          { kind: 'days', longRunDay: 6 } as const,
+          { kind: 'days', runDaysPerWeek: 6 } as const,
+          { kind: 'goal', date: addDays(date, 1) } as const,
+        ]) {
+          expectNormal(editPlan(saved, progress, request, opts).plan);
+        }
+        if (!('held' in more)) continue;
+        // On a held day nothing gets longer than the saved plan had it.
+        for (const s of planSessions(saved)) {
+          if (s.date < asOf || s.date > held[0].to || s.session.type === 'race') continue;
+          expect(s.session.targetDistanceM ?? 0, s.date).toBeLessThanOrEqual(
+            (savedM.get(s.date) ?? 0) + 1,
+          );
+        }
+      }
+    });
   });
 
   // The race on each other weekday, from the last day of a week, just after a longer run and between.
