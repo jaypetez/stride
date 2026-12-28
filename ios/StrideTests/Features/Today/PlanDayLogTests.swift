@@ -147,24 +147,6 @@ struct PlanDayLogTests {
         Self.expectNothingMissed(try Self.weekAfterPain(then: .moderate, on: "2026-12-03", daysAgo: 7))
     }
 
-    @Test("Nor after a stop for a run's note, answered at once or asked about, took the place of the first")
-    func painThenRunNote() throws {
-        let start = Self.later(days: -10)
-        let clock = Self.later(days: -7)
-        let store = try StrideStore.inMemory(.real)
-        let stops: [(CheckInStore) throws -> Void] = [
-            { try $0.stop(forRunNote: "severe pain in my shin", .real, clock: clock) },
-            { try $0.confirm(runNote: "severe pain in my shin", .real, clock: clock) },
-        ]
-        for stop in stops {
-            let checkIns = CheckInStore()
-            let knee = PainReport(area: .knee, severity: .severe, changesStride: false)
-            try checkIns.answer(knee, in: store, clock: start)
-            try stop(checkIns)
-            #expect(try Self.excused(checkIns.days(.real)).contains(start.today))
-        }
-    }
-
     // MARK: - Keeping it
 
     @Test("Today is noted whenever it is worked out, a take-back ends that, and a day still held stays")
@@ -202,6 +184,16 @@ struct PlanDayLogTests {
         #expect(checkIns.days(.real).stored == nil)
         checkIns.noteDay(.real, under: checkIns.kept(.real)) { _ in Self.eased(clock.today) }
         #expect(try Self.excused(checkIns.days(.real)) == [clock.today])
+    }
+
+    @Test("The yes to the question about a run's note keeps the days of the pain answer before it")
+    func confirmedOnRun() throws {
+        let checkIns = CheckInStore()
+        let knee = PainReport(area: .knee, severity: .severe, changesStride: false)
+        try checkIns.answer(knee, in: try StrideStore.inMemory(.real), clock: Self.later(days: -3))
+        try checkIns.confirm(runNote: "I fainted", .real, clock: FitnessFixture.clock)
+        #expect(checkIns.summary(.real, clock: FitnessFixture.clock).stopped)
+        #expect(try Self.excused(checkIns.days(.real)).contains("2026-12-08"))
     }
 
     @Test("A new plan, a re-plan, deleting the plan and its undo keep how the past days went")

@@ -96,24 +96,21 @@ final class CheckInStore: Sendable {
     /// Stops training for a warning sign in the `note` on how a run felt (#1313), which is read and never kept. Throws
     /// as ``answer(_:_:clock:)`` does; the stop counts either way.
     func stop(forRunNote note: String, _ mode: StoreMode, clock: StrideClock) throws {
-        try hold(mode, clock, keepsDays: true) { try engine.stoppedByRun($0, note: note, today: clock.today) }
+        try hold(mode, clock) { try engine.stoppedByRun($0, note: note, today: clock.today) }
     }
 
     /// The "yes" to the question about that note: training is stopped, and the question is closed. Throws as above.
     func confirm(runNote note: String, _ mode: StoreMode, clock: StrideClock) throws {
-        try hold(mode, clock, keepsDays: true) { try engine.confirmedOnRun($0, note: note, today: clock.today) }
+        try hold(mode, clock) { try engine.confirmedOnRun($0, note: note, today: clock.today) }
     }
 
-    /// `keepsDays`: the next answer is about pain, and takes the place of one that held days before today.
     private func hold(
-        _ mode: StoreMode, _ clock: StrideClock, keepsDays: Bool = false,
-        _ change: (KeptCheckIns) throws -> KeptCheckIns
+        _ mode: StoreMode, _ clock: StrideClock, _ change: (KeptCheckIns) throws -> KeptCheckIns
     ) throws {
         defer { announce() }
         try state.withLock { kept in
             let before = read(mode, kept)
             let next = try change(before)
-            if keepsDays { keepHeldDays(of: before, mode, clock, &kept) }
             do {
                 try replace(next, mode, &kept)
             } catch {
