@@ -12,9 +12,11 @@ import org.stride.core.shared.today.DayReader
  */
 object RaceHubBridge {
     /** The [RacePage] with the [RaceEntries] in [entriesJson]. For the app's own screen only. */
-    fun pageJson(day: DayReader, entriesJson: String): String {
-        val page = runCatching { wireJson.decodeFromString(RaceEntries.serializer(), entriesJson) }
-            .fold(day::racePage) { RacePage.halted(listOf(DAY_UNREADABLE), hasPlan = true) }
-        return wireJson.encodeToString(RacePage.serializer(), page)
-    }
+    fun pageJson(day: DayReader, entriesJson: String): String =
+        wireJson.encodeToString(RacePage.serializer(), with(entriesJson, day::racePage) { it })
+
+    /** A page made [of] the [RaceEntries] in [entriesJson]; [stop] when they cannot be read: a health answer may be among them. */
+    internal fun <T> with(entriesJson: String, of: (RaceEntries) -> T, stop: (RacePage) -> T): T =
+        runCatching { wireJson.decodeFromString(RaceEntries.serializer(), entriesJson) }
+            .fold(of) { stop(RacePage.halted(listOf(DAY_UNREADABLE), hasPlan = true)) }
 }

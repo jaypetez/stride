@@ -53,7 +53,6 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.RacePacingRoute
 import org.stride.core.navigation.RaceRoute
-import org.stride.core.science.plan.RACE_CHECKLIST
 import org.stride.core.science.plan.RACE_WEEK_DAYS
 import org.stride.core.science.plan.RaceChecklistItem
 import org.stride.core.science.plan.RaceWeekPhase
@@ -61,9 +60,11 @@ import org.stride.core.science.plan.RaceWeekViewDay
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.SessionStepModel
 import org.stride.core.shared.race.RaceDayModel
+import org.stride.core.shared.race.RaceEdits
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceTarget
 import org.stride.core.shared.race.RaceTargetSource
+import org.stride.core.shared.race.explained
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
@@ -195,7 +196,7 @@ fun RaceDayScreen(state: RaceDayUiState, actions: RaceDayActions, onBack: () -> 
 
 private const val M_PER_KM = 1000.0
 
-private val RaceChecklistItem.isOwn: Boolean get() = RACE_CHECKLIST.none { it.id == id }
+private val RaceChecklistItem.isOwn: Boolean get() = RaceEdits.isOwnItem(id)
 
 /** "09:30" the way the phone shows times. */
 @Composable
@@ -273,7 +274,7 @@ private fun RaceWeek(
         }
     }
     // Each kind of run is explained once, on its first day.
-    val explained = week.days.flatMap { hub.sessions[it.date].orEmpty() }.distinctBy { it.type }.map { it.key }.toSet()
+    val explained = hub.explained.toSet()
     week.days.forEach { day ->
         DayCard(
             day,

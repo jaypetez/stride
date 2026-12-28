@@ -1,20 +1,28 @@
 package org.stride.core.shared.race
 
 import kotlin.math.abs
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.vdot.RacePredictions
 import org.stride.core.science.vdot.assessGoal
 
 /** Where the time being paced for comes from. The screens always say which one is in use. */
+@Serializable
 enum class RaceTargetSource {
+    @SerialName("goal")
     GOAL,
+
+    @SerialName("prediction")
     PREDICTION,
 
     /** A time the runner set themselves. */
+    @SerialName("chosen")
     CHOSEN
 }
 
 /** The finish time to pace and fuel for. */
+@Serializable
 data class RaceTarget(
     val sec: Double,
     val source: RaceTargetSource,

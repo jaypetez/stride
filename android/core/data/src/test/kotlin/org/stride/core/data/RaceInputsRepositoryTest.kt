@@ -26,10 +26,10 @@ import org.stride.core.data.healthconnect.deleteActivity
 import org.stride.core.data.healthconnect.replaceActivity
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
-import org.stride.core.data.repository.CourseResult
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RaceInputsRepository
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.shared.race.CourseResult
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.RaceConditions
 import org.stride.core.shared.race.RaceDayOutcome

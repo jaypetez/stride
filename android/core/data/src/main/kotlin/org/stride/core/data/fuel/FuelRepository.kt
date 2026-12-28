@@ -21,14 +21,13 @@ import org.stride.core.database.entity.FuelLogEntity
 import org.stride.core.database.entity.FuelProductEntity
 import org.stride.core.database.entity.FuelSettingsEntity
 import org.stride.core.database.entity.RaceChecklistEntity
-import org.stride.core.science.fuel.FUEL_MAX_G_PER_HOUR
 import org.stride.core.science.fuel.FuelProduct
-import org.stride.core.science.plan.RACE_WEEK_DAYS
 import org.stride.core.science.plan.RaceChecklistEdit
 import org.stride.core.shared.export.ExportedFuel
 import org.stride.core.shared.export.ExportedRaceChecklist
 import org.stride.core.shared.export.StoredFuelLog
 import org.stride.core.shared.fuel.FuelLogEntry
+import org.stride.core.shared.race.RaceEdits
 
 /**
  * What the runner enters about fuelling and race week: their products, the practice log, the race rate they work
@@ -57,8 +56,7 @@ class FuelRepository @Inject constructor(
 
     /** Adds a product, or changes the one with [id]. False (nothing saved) without a name or with impossible grams. */
     suspend fun saveProduct(name: String, carbsG: Double, id: String? = null): Boolean = write { dao ->
-        val product = FuelProduct(id ?: newId(), name.trim(), carbsG)
-        if (!product.isValid) return@write false
+        val product = RaceEdits.product(id ?: newId(), name, carbsG) ?: return@write false
         val createdAt = dao.product(product.id)?.createdAt ?: clock.now().toString()
         dao.upsertProduct(FuelProductEntity(product.id, product.name, product.carbsG, createdAt))
         true
@@ -68,19 +66,16 @@ class FuelRepository @Inject constructor(
 
     /** Adds an entry (blank [FuelLogEntry.id]) or changes one. False (nothing saved) when its numbers make no sense. */
     suspend fun saveLog(entry: FuelLogEntry): Boolean = write { dao ->
-        val valid = entry.durationMin > 0 && entry.durationMin.isFinite() &&
-            entry.takenG >= 0 && entry.takenG.isFinite() && entry.plannedG >= 0 && entry.plannedG.isFinite() &&
-            (entry.sweatLossMlPerHour ?: 0) >= 0
-        if (valid) dao.upsertLog(entry.copy(id = entry.id.ifBlank(::newId)).toEntity())
-        valid
+        val valid = RaceEdits.logEntry(entry) ?: return@write false
+        dao.upsertLog(valid.copy(id = entry.id.ifBlank(::newId)).toEntity())
+        true
     }
 
     suspend fun deleteLog(id: String) = write { it.deleteLog(id) }
 
     /** The race rate to work toward, clamped to 0-90 g/h; null goes back to the default. */
     suspend fun setGoal(gPerHour: Double?) = write { dao ->
-        val goal = gPerHour?.takeIf { it.isFinite() }?.coerceIn(0.0, FUEL_MAX_G_PER_HOUR.toDouble())
-        dao.upsertSettings(FuelSettingsEntity(goalGPerHour = goal))
+        dao.upsertSettings(FuelSettingsEntity(goalGPerHour = RaceEdits.rate(gPerHour)))
     }
 
     /** Ticks or unticks an item. */
@@ -92,7 +87,8 @@ class FuelRepository @Inject constructor(
     /** Rewords or moves an item; blank [text] goes back to the default wording. */
     suspend fun editItem(raceDate: String, itemId: String, text: String?, daysBefore: Int) = write { dao ->
         dao.updateChecklistItem(raceDate, itemId) {
-            it.copy(text = text?.trim()?.ifEmpty { null }, daysBefore = daysBefore.coerceIn(0, RACE_WEEK_DAYS))
+            val edited = RaceEdits.reworded(it.toModel(), text, daysBefore)
+            it.copy(text = edited.text, daysBefore = edited.daysBefore)
         }
     }
 
@@ -103,10 +99,8 @@ class FuelRepository @Inject constructor(
 
     /** Adds the runner's own item. False (nothing saved) when [text] is blank. */
     suspend fun addItem(raceDate: String, text: String, daysBefore: Int): Boolean = write { dao ->
-        val wording = text.trim()
-        if (wording.isEmpty()) return@write false
-        val day = daysBefore.coerceIn(0, RACE_WEEK_DAYS)
-        dao.upsertChecklistItem(RaceChecklistEntity(raceDate, OWN_ITEM_PREFIX + newId(), wording, day))
+        val item = RaceEdits.ownItem(newId(), text, daysBefore) ?: return@write false
+        dao.upsertChecklistItem(RaceChecklistEntity(raceDate, item.itemId, item.text, item.daysBefore))
         true
     }
 
@@ -118,11 +112,6 @@ class FuelRepository @Inject constructor(
     private suspend fun <T> write(block: suspend (FuelDao) -> T): T = withContext(io) { block(holder.db.fuelDao()) }
 
     private fun newId(): String = UUID.randomUUID().toString()
-
-    private companion object {
-        /** Keeps the runner's items apart from the engine's checklist ids. */
-        const val OWN_ITEM_PREFIX = "own-"
-    }
 }
 
 /** Settings, Export all data: everything the runner entered here. */
@@ -148,7 +137,7 @@ private fun FuelLogEntry.toEntity() = FuelLogEntity(
     plannedG = plannedG,
     takenG = takenG,
     comfort = comfort.wire,
-    note = note?.trim()?.ifEmpty { null },
+    note = note,
     activityId = activityId,
     sessionKey = sessionKey,
     sweatLossMlPerHour = sweatLossMlPerHour
