@@ -302,7 +302,10 @@ class HeldDaysRebuildTest : PainAppCase() {
         }
     }
 
-    /** The change was made before the answer: its undo puts no longer or hard run back on a day the answer holds, whatever it was. */
+    /**
+     * The change was made before the answer. New days are undone with the held days eased. A move or a swap is undone whole or
+     * not at all, so no run is lost between two days.
+     */
     @Test
     fun undoingAnEarlierChangeAddsNothingToAHeldDay() = test(5.minutes) { app ->
         app.plan()
@@ -311,11 +314,14 @@ class HeldDaysRebuildTest : PainAppCase() {
         app.at(today)
         app.ran(plan, missed = today..today)
         val hard = DAY.plusDays(15)
+        val easy = DAY.plusDays(16)
         assertTrue(plan.on(hard).any(::isPlannedQuality), "a hard session tomorrow")
+        assertEquals(30.0, plan.minutes(easy), 0.01)
         val changes = listOf(
             Step("new days") { app.edit(PlanEditRequest.Days(longRunDay = 6)) },
             Step("a move") { app.edit(PlanEditRequest.Move(hard.toString(), DAY.plusDays(19).toString())) },
-            Step("a swap") { app.edit(PlanEditRequest.Swap(hard.toString(), DAY.plusDays(17).toString())) }
+            Step("a swap") { app.edit(PlanEditRequest.Swap(hard.toString(), DAY.plusDays(17).toString())) },
+            Step(EASY_MOVE) { app.edit(PlanEditRequest.Move(easy.toString(), DAY.plusDays(19).toString())) }
         )
         for (change in changes) {
             for (answer in app.answers()) {
@@ -326,15 +332,48 @@ class HeldDaysRebuildTest : PainAppCase() {
                 assertTrue(changed != plan, case)
                 answer.run()
                 val until = app.heldUntil()
-                assertIs<UndoResult.Restored>(app.editing.undo(), case)
+                val undone = app.editing.undo()
                 val back = app.saved()
-                generateSequence(today) { it.plusDays(1) }.takeWhile { it <= until }.forEach { d ->
-                    assertTrue(back.minutes(d) <= changed.minutes(d) + 0.01, "$case, $d: ${back.minutes(d)} of ${changed.minutes(d)}")
-                    assertTrue(changed.on(d).any(::isPlannedQuality) || back.on(d).none(::isPlannedQuality), "$case, $d is hard")
+                when {
+                    change.name == "new days" -> {
+                        assertIs<UndoResult.Restored>(undone, case)
+                        generateSequence(today) { it.plusDays(1) }.takeWhile { it <= until }.forEach { d ->
+                            val (was, now) = changed.minutes(d) to back.minutes(d)
+                            assertTrue(now <= was + 0.01, "$case, $d: $now of $was")
+                            assertTrue(changed.on(d).any(::isPlannedQuality) || back.on(d).none(::isPlannedQuality), "$case, $d")
+                        }
+                    }
+
+                    // The one that allows easy running tomorrow and the day after.
+                    change.name == EASY_MOVE && answer.name == "${PainSeverity.MILD} pain" -> {
+                        assertIs<UndoResult.Restored>(undone, case)
+                        assertEquals(plan, back, case)
+                    }
+
+                    else -> {
+                        assertEquals(UndoResult.Stays(HELD), undone, case)
+                        assertEquals(changed, back, case)
+                    }
                 }
                 app.adaptation.deleteAnswers()
             }
         }
+    }
+
+    /** What stayed can be undone once the hold is over, in the week after the change, when no other change came since. */
+    @Test
+    fun aRefusedUndoWorksOnceTheHoldIsOver() = test { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 30.0)
+        val today = DAY.plusDays(14)
+        app.at(today)
+        app.ran(plan, missed = today..today)
+        app.edit(PlanEditRequest.Move(DAY.plusDays(15).toString(), DAY.plusDays(19).toString()))
+        app.adaptation.checkInPain(pain(PainSeverity.MILD).copy(since = today.toString()))
+        assertEquals(UndoResult.Stays(HELD), app.editing.undo())
+        app.at(app.heldUntil().plusDays(1))
+        assertIs<UndoResult.Restored>(app.editing.undo())
+        assertEquals(plan, app.saved())
     }
 
     /** A stop refuses every undo, and a run left out on a held day stays out: the undo says why. */
@@ -349,8 +388,7 @@ class HeldDaysRebuildTest : PainAppCase() {
         app.edit(PlanEditRequest.Skip(today.toString()))
         val skipped = app.saved()
         // Not "your plan is back": the run stays out while the answer holds the day.
-        val why = "The days it changed are held to easier running or rest for now."
-        assertEquals(UndoResult.Stays(why), app.editing.undo())
+        assertEquals(UndoResult.Stays(HELD), app.editing.undo())
         assertEquals(skipped, app.saved())
         app.adaptation.checkIn(CheckInSymptom.CARDIAC)
         assertEquals(UndoResult.Stays("Training is paused."), app.editing.undo())
@@ -434,5 +472,7 @@ class HeldDaysRebuildTest : PainAppCase() {
 
     private companion object {
         const val THRESHOLD_MPS = 3.8
+        const val HELD = "The days it changed are held to easier running or rest for now."
+        const val EASY_MOVE = "a move of an easy run"
     }
 }

@@ -8,9 +8,11 @@ import org.stride.core.science.model.Activity
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
+import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanHoldCause
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
@@ -53,6 +55,7 @@ import org.stride.core.science.plan.evaluateCheckpoint
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.gapCurrentVdot
 import org.stride.core.science.plan.gapReturnDays
+import org.stride.core.science.plan.hasHardWork
 import org.stride.core.science.plan.heldAfterGap
 import org.stride.core.science.plan.illnessFlags
 import org.stride.core.science.plan.illnessHeld
@@ -63,6 +66,7 @@ import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.plan.replan
 import org.stride.core.science.plan.replanWeekStart
 import org.stride.core.science.plan.restoreLongRuns
+import org.stride.core.science.plan.sessionKey
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.plan.withoutRaise
 import org.stride.core.science.pmc.AcwrOptions
@@ -82,6 +86,7 @@ import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.race.toVdotInput
 import org.stride.core.shared.today.CheckInHold
+import org.stride.core.shared.today.ranKeys
 
 /** One `daily_load` row as the loop reads it (Android `DailyLoadEntity`, iOS `DailyLoadRecord`). */
 @Serializable
@@ -131,6 +136,9 @@ class AdaptInputs internal constructor(
 
 /** Starts the key of an automatic change that shortened the longer long runs (#1219). */
 private const val LONG_RUNS_KEY = "long_runs:"
+
+/** The runs an eased day may have: a long one is more than that. */
+private val EASY_RUNS = setOf(WorkoutType.EASY, WorkoutType.RECOVERY)
 
 /** Why an undo left the plan as it is. It names no check-in. */
 private const val DAYS_HELD = "The days it changed are held to easier running or rest for now."
@@ -392,28 +400,29 @@ object PlanAdapt {
     }
 
     /**
-     * An undo of the last change of [stored], whatever it was: [previous] comes back, but no day of [held] gets more running than
-     * it has now, or anything hard (#1277). When that leaves nothing to bring back, the plan stays. And no longer long run (#1219)
-     * comes back that is too soon after [held] days or too long for what the runner really runs ([restoreLongRuns]). No plan and
-     * no reason: nothing can be undone.
+     * An undo of the last change of [stored]: [previous] comes back, without a longer long run (#1219) that is too soon after
+     * [held] days or too long for what the runner really runs ([restoreLongRuns]). What [held] days get back depends on the
+     * change (#1277). One that rebuilt the plan is undone with those days eased: no more running than they have now, and nothing
+     * hard. A move, swap, skip or cut of single sessions is undone whole or not at all: when a held day may not have its run
+     * back, the plan stays as it is, so no run gets lost between two days. No plan and no reason: nothing can be undone.
      */
+    @Suppress("ReturnCount") // single sessions are their own case
     fun undo(stored: AdaptPlan, previous: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): UndoDecision {
         // Pain days saved in the plan by that change: the kept answer eases them again by itself, and twice is too much.
         val savedPain = stored.plan.holds.orEmpty() - previous.plan.holds.orEmpty().toSet()
         val still = savedPain.any { it.cause == PlanHoldCause.PAIN && it.unnamed != true }
-        val changed = previous.plan.changedFrom(stored.plan)
-        val before = when {
-            stored.log?.lastChange?.rebuilt == true -> previous.easedOn(held, stored.plan, inputs.progress, today)
-
-            still -> previous
-
-            else -> held.on(changed).let { days ->
-                if (days.isEmpty()) previous else previous.easedOn(days, stored.plan, inputs.progress, today)
-            }
+        val rebuilt = stored.log?.lastChange?.rebuilt == true
+        val stays = UndoDecision(null, listOf(DAYS_HELD))
+        if (!rebuilt && (still || previous.plan.hasTermsOf(stored.plan))) {
+            val whole = still || previous.plan.fits(held, stored.plan, inputs.progress, today)
+            return if (whole) withoutLongRuns(stored, previous, inputs, today, held) else stays
         }
+        val changed = previous.plan.changedFrom(stored.plan)
+        val days = if (rebuilt) held else held.on(changed)
+        val before = if (days.isEmpty() && !rebuilt) previous else previous.easedOn(days, stored.plan, inputs.progress, today)
         return when {
             before == null -> UndoDecision(null)
-            before != previous && before.plan.asksAs(stored.plan, changed) -> UndoDecision(null, listOf(DAYS_HELD))
+            before != previous && before.plan.asksAs(stored.plan, changed) -> stays
             else -> withoutLongRuns(stored, before, inputs, today, held)
         }
     }
@@ -460,12 +469,35 @@ object PlanAdapt {
     }
 
     /** Nothing but words is different in [other] on [dates]: the same runs there, and the same goal, races and holds. */
-    private fun TrainingPlan.asksAs(other: TrainingPlan, dates: List<String>): Boolean {
-        fun TrainingPlan.runs() = weeks.flatMap { it.days }.filter { it.date in dates }.map { d ->
-            d.date to d.sessions.filter { it.type != WorkoutType.REST }.map { Triple(it.type, it.targetDurationSec, it.targetDistanceM) }
+    private fun TrainingPlan.asksAs(other: TrainingPlan, dates: List<String>): Boolean = hasTermsOf(other) &&
+        weeks.flatMap { it.days }.filter { it.date in dates }.all { d -> runsOf(d) == other.weeks.runsOn(d.date) }
+
+    /** The same goal, races, holds and end as [other]: only single sessions can differ. */
+    private fun TrainingPlan.hasTermsOf(other: TrainingPlan): Boolean = goal == other.goal &&
+        tuneUps.orEmpty() == other.tuneUps.orEmpty() && holds.orEmpty() == other.holds.orEmpty() && endDate == other.endDate
+
+    /** What [day] asks for, without its words. */
+    private fun runsOf(day: PlanDay) = day.sessions.filter { it.type != WorkoutType.REST }
+        .map { Triple(it.type, it.targetDurationSec, it.targetDistanceM) }
+
+    private fun List<PlanWeek>.runsOn(date: String?) = flatMap { it.days }.filter { it.date == date }.flatMap(::runsOf)
+
+    /**
+     * Every day of [held] still ahead has the runs of [now] here, or ones the hold leaves as they are: a race, which every
+     * screen holds itself, or an easy run on a day that allows running. How long that run may be is the hold's to say, as for
+     * any other day of the plan.
+     */
+    private fun TrainingPlan.fits(held: List<HeldDays>, now: TrainingPlan, progress: PlanProgress?, today: String): Boolean {
+        val ran = ranKeys(now, progress)
+        return weeks.flatMap { it.days }.all { d ->
+            val date = d.date.orEmpty()
+            val holds = held.filter { date in it.from..it.to }
+            val done = date < today || d.sessions.indices.any { sessionKey(date, it) in ran }
+            holds.isEmpty() || done || runsOf(d) == now.weeks.runsOn(date) || d.sessions.all { s ->
+                val easy = s.type in EASY_RUNS && !hasHardWork(s) && holds.none { it.stop }
+                s.type == WorkoutType.REST || s.type == WorkoutType.RACE || easy
+            }
         }
-        return goal == other.goal && tuneUps.orEmpty() == other.tuneUps.orEmpty() && holds.orEmpty() == other.holds.orEmpty() &&
-            endDate == other.endDate && runs() == other.runs()
     }
 
     /**

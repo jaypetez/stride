@@ -59,12 +59,14 @@ import Testing
                     let undo = try engine.undo(
                         try plan(c), request: try request(c), previous: previous,
                         previousState: c.string("previousState"))
-                    guard case .restored(let plan, let state, let reasons) = undo else {
-                        return ["plan": NSNull()] as [String: Any]
+                    switch undo {
+                    case .stays(let reasons):
+                        return ["plan": NSNull(), "reasons": reasons] as [String: Any]
+                    case .restored(let plan, let state, let reasons):
+                        return [
+                            "plan": try Golden.parse(plan.json), "state": try Golden.parse(state), "reasons": reasons,
+                        ] as [String: Any]
                     }
-                    return [
-                        "plan": try Golden.parse(plan.json), "state": try Golden.parse(state), "reasons": reasons,
-                    ] as [String: Any]
                 },
             ])
     }

@@ -2,4 +2,4 @@
 "@stride/core": patch
 ---
 
-Undoing a plan change while you are ill or in pain no longer brings back longer or harder runs on the days your check-in holds, whatever the change was: a re-plan, new days, a moved run or a race. The other days come back as they were. When nothing can come back, the app says why (#1277).
+Undoing a plan change while you are ill or in pain no longer brings back longer or harder runs on the days your check-in holds. After a re-plan or new days those days stay easier and the others come back as they were. A moved, swapped, skipped or shortened run is undone completely, or, when its day may not have it back for now, not at all, and the app says why (#1277).
