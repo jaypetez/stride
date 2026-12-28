@@ -267,8 +267,13 @@ private fun withWeekTotals(week: PlanWeek): PlanWeek {
     return week.copy(targetTss = toFixed(tss, 0), targetDistanceKm = toFixed(weekDistanceM(week.days) / 1000, 1))
 }
 
-/** Caps the longest session at <= 45% of the week. Mirrors guardrail.ts#capLongRun. */
-private fun capLongRun(days: List<PlanDay>, weekNumber: Int, fixed: MutableList<GuardrailViolation>): List<PlanDay> {
+/** Caps the longest session of the [open] days at <= 45% of the week. Mirrors guardrail.ts#capLongRun. */
+private fun capLongRun(
+    days: List<PlanDay>,
+    weekNumber: Int,
+    fixed: MutableList<GuardrailViolation>,
+    open: (PlanDay) -> Boolean
+): List<PlanDay> {
     val totalSec = weekDurationSec(days)
     if (totalSec <= 0) return days
     var maxSec = 0.0
@@ -276,7 +281,7 @@ private fun capLongRun(days: List<PlanDay>, weekNumber: Int, fixed: MutableList<
     var si = -1
     days.forEachIndexed { dIdx, day ->
         day.sessions.forEachIndexed { sIdx, s ->
-            val dur = if (isCappedSession(s)) s.targetDurationSec ?: 0.0 else 0.0
+            val dur = if (isCappedSession(s) && open(day)) s.targetDurationSec ?: 0.0 else 0.0
             if (dur > maxSec) {
                 maxSec = dur
                 di = dIdx
@@ -302,15 +307,16 @@ private fun capLongRun(days: List<PlanDay>, weekNumber: Int, fixed: MutableList<
 }
 
 /**
- * Scales the week's long + quality sessions by [factor] (never below 10 min); null when nothing changed. With [allRuns]
- * (Daniels plans only) every run scales. A race never does: its distance is what it is. Mirrors guardrail.ts#scaleWeekQualityLong.
+ * Scales the long + quality sessions of the week's [free] days by [factor] (never below 10 min); null when nothing changed.
+ * With [allRuns] (Daniels plans only) every run scales. A race never does: its distance is what it is. Mirrors
+ * guardrail.ts#scaleWeekQualityLong.
  */
-private fun scaleWeekQualityLong(week: PlanWeek, factor: Double, allRuns: Boolean = false): PlanWeek? {
+private fun scaleWeekQualityLong(week: PlanWeek, factor: Double, free: FreeDays, allRuns: Boolean = false): PlanWeek? {
     var changed = false
     val days = week.days.map { d ->
         d.copy(
             sessions = d.sessions.map { s ->
-                val scalable = s.type != WorkoutType.RACE && if (allRuns) {
+                val scalable = free(week, d) && s.type != WorkoutType.RACE && if (allRuns) {
                     s.type != WorkoutType.REST && s.type != WorkoutType.CROSS_TRAINING
                 } else {
                     s.type == WorkoutType.LONG || s.type in QUALITY_TYPES
@@ -329,16 +335,19 @@ private fun scaleWeekQualityLong(week: PlanWeek, factor: Double, allRuns: Boolea
     return if (changed) week.copy(days = days) else null
 }
 
+/** How [scaleWhile] makes a week lighter: by [factor] a step, only on the [free] days, with [daniels] easy runs too. */
+private class RampScale(val factor: Double, val daniels: Boolean, val free: FreeDays)
+
 /**
- * Scales weeks[idx] (in place) by [factor] while [overCap] holds, at most MAX_REPAIR_ITERS times or until no
- * session can shrink further (with [daniels], easy runs may scale once nothing else can). Returns whether anything
+ * Scales weeks[idx] (in place) by [how] while [overCap] holds, at most MAX_REPAIR_ITERS times or until no
+ * session can shrink further (in a Daniels plan easy runs may scale once nothing else can). Returns whether anything
  * was scaled.
  */
-private fun scaleWhile(weeks: MutableList<PlanWeek>, idx: Int, factor: Double, daniels: Boolean, overCap: () -> Boolean): Boolean {
+private fun scaleWhile(weeks: MutableList<PlanWeek>, idx: Int, how: RampScale, overCap: () -> Boolean): Boolean {
     var steps = 0
     while (steps < MAX_REPAIR_ITERS && overCap()) {
-        val next = scaleWeekQualityLong(weeks[idx], factor)
-            ?: (if (daniels) scaleWeekQualityLong(weeks[idx], factor, allRuns = true) else null)
+        val next = scaleWeekQualityLong(weeks[idx], how.factor, how.free)
+            ?: (if (how.daniels) scaleWeekQualityLong(weeks[idx], how.factor, how.free, allRuns = true) else null)
             ?: break
         weeks[idx] = withWeekTotals(next)
         steps++
@@ -363,25 +372,25 @@ private fun downgradeToEasy(day: PlanDay): PlanDay {
 }
 
 /** Repair (1): of two hard [days] in a row the later becomes easy, or the one before a race. Two races stay. */
-private fun easeBackToBack(days: MutableList<PlanDay>, n: Int, fixed: MutableList<GuardrailViolation>) {
+private fun easeBackToBack(days: MutableList<PlanDay>, week: PlanWeek, free: FreeDays, fixed: MutableList<GuardrailViolation>) {
     for (i in 1 until days.size) {
         if (days[i].day != days[i - 1].day + 1 || !isHardDay(days[i]) || !isHardDay(days[i - 1])) continue
         val k = if (isRaceDay(days[i])) i - 1 else i
-        if (!isRaceDay(days[k])) {
+        if (!isRaceDay(days[k]) && free(week, days[k])) {
             days[k] = downgradeToEasy(days[k])
-            fixed += violation(RULE_B2B, n, "Repaired: converted day ${days[k].day} to an easy run.")
+            fixed += violation(RULE_B2B, week.weekNumber, "Repaired: converted day ${days[k].day} to an easy run.")
         }
     }
 }
 
 /** Repair (0): the same across a week boundary, day 7 and day 1. */
-private fun easeAcrossWeeks(sorted: MutableList<PlanWeek>, fixed: MutableList<GuardrailViolation>) {
+private fun easeAcrossWeeks(sorted: MutableList<PlanWeek>, free: FreeDays, fixed: MutableList<GuardrailViolation>) {
     for (wi in 1 until sorted.size) {
         val first = hardAcrossWeeks(sorted[wi - 1], sorted[wi]) ?: continue
         val at = if (isRaceDay(first)) wi - 1 else wi
         val week = sorted[at]
         val hard = if (at == wi) first else week.days.first { it.day == 7 }
-        if (!isRaceDay(hard)) {
+        if (!isRaceDay(hard) && free(week, hard)) {
             sorted[at] = week.copy(days = week.days.map { if (it === hard) downgradeToEasy(it) else it })
             fixed += violation(RULE_B2B, week.weekNumber, "Repaired: converted week ${week.weekNumber} day ${hard.day} to an easy run.")
         }
@@ -389,14 +398,14 @@ private fun easeAcrossWeeks(sorted: MutableList<PlanWeek>, fixed: MutableList<Gu
 }
 
 /** Repairs (1) back-to-back hard days (unless [daniels]) and (2) the rest minimum in one week; returns the new day list. */
-private fun repairStructure(week: PlanWeek, daniels: Boolean, fixed: MutableList<GuardrailViolation>): List<PlanDay> {
+private fun repairStructure(week: PlanWeek, daniels: Boolean, free: FreeDays, fixed: MutableList<GuardrailViolation>): List<PlanDay> {
     val n = week.weekNumber
     val days = week.days.sortedBy { it.day }.toMutableList()
-    if (!daniels) easeBackToBack(days, n, fixed)
+    if (!daniels) easeBackToBack(days, week, free, fixed)
     val restCount = days.count(::isRestDay)
     if (restCount < MIN_REST_DAYS) {
         val candidates = days.indices
-            .filter { !isRestDay(days[it]) && !isHardDay(days[it]) }
+            .filter { !isRestDay(days[it]) && !isHardDay(days[it]) && free(week, days[it]) }
             .sortedBy { dayTss(days[it]) }
         for (idx in candidates.take(MIN_REST_DAYS - restCount)) {
             val day = days[idx]
@@ -422,21 +431,28 @@ private fun repairStructure(week: PlanWeek, daniels: Boolean, fixed: MutableList
  * easy run of the same length; (2) the lowest-TSS non-hard day becomes rest when below the minimum; (3) the
  * longest session is capped at 45%; (4) each loading week's long + quality sessions are scaled (x0.85 per step
  * with a seeded ctx, x0.9 otherwise; up to 40 steps) until its ramp is within cap. Week totals are recomputed.
- * Re-validate afterwards: some violations may remain. Mirrors packages/core/src/coach/guardrail.ts#repairPlan.
+ * Re-validate afterwards: some violations may remain. [free]: the days a repair may change, all of them by default. The
+ * others are over: they count as they are, for the ramp and the share of the weeks after them, so a week that is over
+ * never pulls the weeks ahead down (#1219, #1306). Mirrors
+ * packages/core/src/coach/guardrail.ts#repairPlan.
  */
-fun repairPlan(plan: TrainingPlan, ctx: PlanGuardrailContext = PlanGuardrailContext()): RepairResult {
+fun repairPlan(
+    plan: TrainingPlan,
+    ctx: PlanGuardrailContext = PlanGuardrailContext(),
+    free: FreeDays = ALL_DAYS
+): RepairResult {
     if (!isDaniels(plan)) {
-        val caps = repairDanielsCaps(plan)
-        val legacy = repairLegacy(caps.plan, ctx, daniels = false)
+        val caps = repairDanielsCaps(plan, free)
+        val legacy = repairLegacy(caps.plan, ctx, daniels = false, free)
         return RepairResult(legacy.plan, caps.fixed + legacy.fixed)
     }
     val fixed = mutableListOf<GuardrailViolation>()
     var current = plan
     var pass = 0
     while (pass++ < MAX_DANIELS_REPAIR_PASSES) {
-        val caps = repairDanielsCaps(current)
-        val load = repairDanielsLoad(caps.plan, ctx.load)
-        val legacy = repairLegacy(load.plan, ctx, daniels = true)
+        val caps = repairDanielsCaps(current, free)
+        val load = repairDanielsLoad(caps.plan, ctx.load, free = free)
+        val legacy = repairLegacy(load.plan, ctx, daniels = true, free)
         fixed += caps.fixed + load.fixed + legacy.fixed
         current = legacy.plan
         val stuck = caps.fixed.isEmpty() && load.fixed.isEmpty() && legacy.fixed.isEmpty()
@@ -446,13 +462,17 @@ fun repairPlan(plan: TrainingPlan, ctx: PlanGuardrailContext = PlanGuardrailCont
 }
 
 /** Repairs (0)-(4); with [daniels], (0)/(1) are skipped and the ramp repair may scale easy runs. Mirrors guardrail.ts#repairLegacy. */
-private fun repairLegacy(plan: TrainingPlan, ctx: PlanGuardrailContext, daniels: Boolean): RepairResult {
+private fun repairLegacy(plan: TrainingPlan, ctx: PlanGuardrailContext, daniels: Boolean, free: FreeDays): RepairResult {
     val fixed = mutableListOf<GuardrailViolation>()
     val sorted = plan.weeks.sortedBy { it.weekNumber }.toMutableList()
-    if (!daniels) easeAcrossWeeks(sorted, fixed)
+    if (!daniels) easeAcrossWeeks(sorted, free, fixed)
     val weeks = sorted.map { week ->
-        val days = capLongRun(repairStructure(week, daniels, fixed), week.weekNumber, fixed)
-        withWeekTotals(week.copy(days = days))
+        if (hasFreeDay(week, free)) {
+            val days = capLongRun(repairStructure(week, daniels, free, fixed), week.weekNumber, fixed) { free(week, it) }
+            withWeekTotals(week.copy(days = days))
+        } else {
+            week
+        }
     }.toMutableList()
 
     val useCtlRamp = ctx.seedCtl != null && hasTargetTss(weeks)
@@ -465,12 +485,14 @@ private fun repairLegacy(plan: TrainingPlan, ctx: PlanGuardrailContext, daniels:
         val idx = weeks.indexOfFirst { it.weekNumber == weekNumber }
         val prev = prevLoadTss
         val scaled = when {
-            useCtlRamp -> scaleWhile(weeks, idx, 0.85, daniels) {
+            useCtlRamp -> scaleWhile(weeks, idx, RampScale(0.85, daniels, free)) {
                 val rise = projectWeekRises(weeks, ctx.seedCtl, ctx.seedAtl ?: 0.0)[weekNumber]?.rise
                 rise != null && rise > rampCap
             }
 
-            prev != null && prev > 0 -> scaleWhile(weeks, idx, 0.9, daniels) { weekTss(weeks[idx]) > prev * MAX_WEEKLY_RAMP }
+            prev != null && prev > 0 -> scaleWhile(weeks, idx, RampScale(0.9, daniels, free)) {
+                weekTss(weeks[idx]) > prev * MAX_WEEKLY_RAMP
+            }
 
             else -> false
         }

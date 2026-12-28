@@ -17,6 +17,7 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.wellness.ReadinessVerdict
@@ -101,7 +102,7 @@ class RepositoryChatFactsSource @Inject constructor(
 
             is CoachToolCall.PlanWeek -> withPlan(base) { plan ->
                 // Days a check-in still holds are eased here too, or the coach would name a hard session for tomorrow.
-                val week = planWeekFacts(days(plan), today, units, call.week)
+                val week = planWeekFacts(days(plan), today, units, call.week, done())
                     ?: return@withPlan base.copy(note = "The plan has no such week.")
                 // What the rules changed today, and why, is not in the week.
                 val now = if (week.days.any { it.date == today }) dayFacts(plan, today, units) else null
@@ -112,7 +113,7 @@ class RepositoryChatFactsSource @Inject constructor(
             is CoachToolCall.Day -> {
                 val plan = plans.plan.first()
                 base.copy(
-                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(days(it), call.date, units) },
+                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(days(it), call.date, units, done()) },
                     today = plan?.takeIf { call.date == today }?.let { dayFacts(it, today, units) },
                     activities = recent(units).filter { it.first == call.date }.map { it.second },
                     note = if (plan == null) NO_PLAN else null
@@ -184,7 +185,7 @@ class RepositoryChatFactsSource @Inject constructor(
     }
 
     private suspend fun planContext(base: ChatFacts, plan: TrainingPlan, today: String, units: UnitSystem): ChatFacts {
-        val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
+        val facts = buildPlanFacts(plan.withoutRunnerText(), today, units, progress = done()).plan
         val held = raceHeld(plan)
         return base.copy(
             // No time to chase in a race a check-in holds; the day it was for stays.
@@ -248,6 +249,9 @@ class RepositoryChatFactsSource @Inject constructor(
 
     override suspend fun limit(hold: ChatHold): TrainingLimit? = hold.limit(if (hold == ChatHold.EASY) today.current() else null)
 
+    /** What was done of the plan: such a run keeps the name it was run under. */
+    private suspend fun done(): PlanProgress? = today.current().progress
+
     private suspend fun hold(): ChatHold = today.current().chatHold()
 
     /** No race of [plan] is left to work towards: a check-in holds it, or it was run. The weeks' focus always names it. */
@@ -273,7 +277,7 @@ class RepositoryChatFactsSource @Inject constructor(
     private suspend fun dayFacts(saved: TrainingPlan, date: String, units: UnitSystem): TodayFacts {
         val shown = todayAsShown()
         // Without a view the saved day would be given as today's: pain has eased it all the same.
-        return todayFacts(if (shown == null) days(saved) else saved, shown, date, units)
+        return todayFacts(if (shown == null) days(saved) else saved, shown, date, units, done())
     }
 
     /** Every stored activity with its local day, newest first. */

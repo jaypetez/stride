@@ -40,6 +40,27 @@ struct CheckInStoreTests {
         #expect(CheckInStore(directory: folder.url).text(.real) == nil)
     }
 
+    @Test("Every write is announced, for the screens that were built under the answer before")
+    @MainActor
+    func everyWriteIsAnnounced() async throws {
+        let store = CheckInStore()
+        let writes: [(CheckInStore) throws -> Void] = [
+            { try $0.answer(.cardiac, .real, clock: Self.clock()) },
+            { try $0.takeBack(.real, clock: Self.clock(minutes: 1)) },
+            { try $0.answer(.cardiac, .real, clock: Self.clock()) },
+            { try $0.clinicianCleared(.real, clock: Self.clock()) },
+            { try $0.answer(.aboveNeck, .real, clock: Self.clock()) },
+            { try $0.delete(.real, clock: Self.clock()) },
+            { $0.endDemo() },
+            { try $0.removeAll() },
+        ]
+        for (index, write) in writes.enumerated() {
+            try write(store)
+            for _ in 0..<1_000 where store.changes.revision <= index { await Task.yield() }
+            #expect(store.changes.revision == index + 1)
+        }
+    }
+
     @Test("A fever keeps its recovery days, a head cold counts for its day, and both can be deleted")
     func feverAndHeadCold() throws {
         let store = CheckInStore()
@@ -200,8 +221,8 @@ struct CheckInStoreTests {
             store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns)
         #expect(result == .refused(message: PlanAdaptText.replanPaused))
         #expect(
-            try !PlanAdaptLoader.undo(
-                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns))
+            try PlanAdaptLoader.undo(
+                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns) == .nothing)
         #expect(try store.savedPlan() == saved)
     }
 

@@ -153,7 +153,7 @@ struct ActionTile: View {
                         .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                         .foregroundStyle((isEnabled ? FloodlitColors.text : FloodlitColors.textMuted).color)
                     if let subtitle {
-                        Text(subtitle)
+                        UnitText(subtitle)
                             .font(StrideFont.body(TypeScale.small))
                             .foregroundStyle(FloodlitColors.textMuted.color)
                     }
@@ -163,6 +163,7 @@ struct ActionTile: View {
             .padding(FloodlitSpacing.large)
             .frame(maxWidth: .infinity, alignment: .leading)
             .ownHeight()
+            .rowHeight()
             .background(FloodlitColors.control.color, in: RoundedRectangle(cornerRadius: FloodlitRadius.large))
         }
         .buttonStyle(.floodlitPress)
@@ -217,7 +218,7 @@ struct ChecklistRow: View {
                     .font(StrideFont.body(TypeScale.medium))
                     .foregroundStyle((isEnabled ? FloodlitColors.text : FloodlitColors.textMuted).color)
                 if let supporting {
-                    Text(supporting)
+                    UnitText(supporting)
                         .font(StrideFont.body(TypeScale.small))
                         .foregroundStyle(FloodlitColors.textMuted.color)
                 }

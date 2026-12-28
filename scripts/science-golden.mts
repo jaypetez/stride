@@ -44,6 +44,7 @@ import {
   adaptForGap,
   adaptForIllness,
   adaptForInjury,
+  adaptForMissedLongRuns,
   adaptPlanForToday,
   applyReadinessToPlan,
   detectGap,
@@ -55,6 +56,11 @@ import {
   illnessHeld,
 } from '../packages/core/src/coach/disruptions.ts';
 import { type ExecutionOptions, executionReport } from '../packages/core/src/coach/execution.ts';
+import {
+  type ExtraLongRunCheck,
+  extraLongRunReason,
+  extraLongRunRefusal,
+} from '../packages/core/src/coach/extra-long-runs.ts';
 import { fitWorkoutMessages, sessionToFitWorkout } from '../packages/core/src/coach/fit-workout.ts';
 import { planFuelRuns, planRaceMinutes } from '../packages/core/src/coach/fuel-plan.ts';
 import {
@@ -67,6 +73,7 @@ import {
   DANIELS_CAP_POLICY,
   danielsVolumeCaps,
   LOAD_GUARDRAIL_POLICY,
+  type RecentRun,
   repairDanielsCaps,
   sessionCapFindings,
   sessionHardZone,
@@ -109,6 +116,7 @@ import {
   type PlanHistoryRun,
 } from '../packages/core/src/coach/plan-inputs.ts';
 import { holdOn } from '../packages/core/src/coach/plan-keep.ts';
+import { planAsShown } from '../packages/core/src/coach/plan-shown.ts';
 import {
   glyphText,
   planHeaderPlate,
@@ -144,6 +152,8 @@ import {
   validateRecoveryBlock,
 } from '../packages/core/src/coach/recovery.ts';
 import {
+  extraLongRunsReplaced,
+  metresRunByDay,
   planDayDate,
   ReplanError,
   type ReplanGap,
@@ -151,6 +161,7 @@ import {
   replanEntryOptions,
   replanProgress,
   replanWeekStart,
+  restoreLongRuns,
 } from '../packages/core/src/coach/replan.ts';
 import { recentRunSpike, runSpike } from '../packages/core/src/coach/run-spike.ts';
 import {
@@ -272,6 +283,7 @@ import {
 } from '../packages/core/src/metrics/input.ts';
 import { metricDetail, metricTiles } from '../packages/core/src/metrics/tiles.ts';
 import { metricTrend, weeklyLoadSplit } from '../packages/core/src/metrics/trends.ts';
+import { metricExplanation } from '../packages/core/src/metrics/view.ts';
 import {
   activitySegmentEfforts,
   bestEfforts,
@@ -458,6 +470,7 @@ import {
   reviewRun,
   reviewWellness,
   runOf,
+  SHORT_LONG_PLAN,
   TEMPO,
 } from '../packages/core/test/run-fixtures.ts';
 import {
@@ -472,6 +485,7 @@ import {
   type PlanDay,
   type PlanHold,
   type PlanPhase,
+  PlanPreferences,
   type PlanPreferencesInput,
   type PlanProgress,
   type PlanProgressEntry,
@@ -496,7 +510,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, CheckInAnswersGoldenTest, PlanModelsGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, ProgressScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, CheckInAnswersGoldenTest, PlanModelsGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * The check cases of `coach-facts.json`, `coach-number-check.json` and `coach-hold-check.json` do have a TypeScript twin,
  * which only replays them (`packages/core/test/number-check.test.ts`, #1144, and `hold-check.test.ts`, #1195); Kotlin stays their owner.
  * `--check` leaves them alone instead of reporting them as unexpected.
@@ -519,6 +533,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-calendar.json',
   'plan-models.json',
   'profile-rules.json',
+  'progress-screen.json',
   'race-cockpit.json',
   'race-day.json',
   'race-evidence.json',
@@ -527,6 +542,8 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'today-day.json',
   'today-screen.json',
   'today-widget.json',
+  'runs-list.json',
+  'warning-sign-question.json',
   'watch-workouts.json',
 ]);
 /** Reference clock used when STRIDE_NOW is unset (matches scripts/smoke.mjs). */
@@ -6956,6 +6973,68 @@ function danielsGuardrailFile(): GoldenFile {
     );
     run(cases, name, 'validatePlan', { plan, ctx }, (i) => validatePlan(i.plan, i.ctx));
   }
+  // #1219: a week marked for a longer marathon long run, on each limit and past it.
+  const markedPlan = (
+    km: number,
+    weekKm: number,
+    goal: RaceGoal,
+    marked = true,
+    minutes?: number,
+  ) => {
+    const long = runKm(7, km);
+    if (minutes) long[1] = { ...long[1], targetDurationSec: minutes * 60 };
+    const e = (weekKm - km) / 4;
+    const easyKm = (d: number) => runKm(d, e, 'easy');
+    return {
+      ...dgPlan(`marked-${km}-${weekKm}`, [
+        dgWeek(
+          1,
+          [off(1), easyKm(2), easyKm(3), off(4), easyKm(5), easyKm(6), long],
+          'build',
+          marked ? { extraLongRun: true } : {},
+        ),
+      ]),
+      goal,
+    };
+  };
+  const marathonGoal = RaceGoal.parse({ distance: 'marathon' });
+  const markedCases: Array<[string, TrainingPlan]> = [
+    ['marked: 28 km, 40% of 70 km, 180 min passes', markedPlan(28, 70, marathonGoal, true, 180)],
+    ['marked: 181 min fails', markedPlan(28, 70, marathonGoal, true, 181)],
+    ['marked: 28.4 km is over 40% of 70 km', markedPlan(28.4, 70, marathonGoal, true, 175)],
+    ['marked: 33 km is over the limit for any week', markedPlan(33, 90, marathonGoal, true, 170)],
+    ['not marked: the normal limits', markedPlan(28, 70, marathonGoal, false, 180)],
+    [
+      'marked, but not a marathon: the normal limits',
+      markedPlan(28, 70, RaceGoal.parse({ distance: 'half' }), true, 180),
+    ],
+  ];
+  // The week after a marked 70 km week: at most 90% of it, and 0.5% for rounding.
+  const thenWeek = (easy: number, phase: PlanPhase = 'build') => {
+    const p = markedPlan(28, 70, marathonGoal, true, 180);
+    const d = (day: number) => runKm(day, easy / 4, 'easy');
+    const next = dgWeek(2, [off(1), d(2), d(3), off(4), d(5), d(6), runKm(7, 15)], phase);
+    return { ...p, id: `then-${easy}-${phase}`, weeks: [...p.weeks, next] };
+  };
+  markedCases.push(
+    ['after a longer long run: 90.4% of the week passes', thenWeek(48.3)],
+    ['after a longer long run: 90.6% gets shorter easy runs', thenWeek(48.4)],
+    ['after a longer long run: a full week gets shorter easy runs', thenWeek(56)],
+    ['after a longer long run: a taper week is recovery already', thenWeek(48.4, 'taper')],
+  );
+  // The long run is on Sunday 2026-07-19.
+  const raceOn = (date: string) => markedPlan(28, 70, { ...marathonGoal, date }, true, 180);
+  markedCases.push(
+    ['marked, 20 days before a Saturday race: passes', raceOn('2026-08-08')],
+    ['marked, 19 days before the race: the normal limits', raceOn('2026-08-07')],
+  );
+  for (const [name, plan] of markedCases) {
+    run(cases, name, 'validateDanielsCaps', { plan }, (i) => validateDanielsCaps(i.plan));
+    run(cases, name, 'repairPlan', { plan, ctx: { recentRuns: history(30) } }, (i) => {
+      const out = repairPlan(i.plan, i.ctx);
+      return { ...out, validation: validatePlan(out.plan, i.ctx) };
+    });
+  }
   run(cases, 'Z1 time of a mixed week', 'weekZoneTimeSec', { week: z1Plan.weeks[0] }, (i) =>
     weekZoneTimeSec(i.week),
   );
@@ -7212,6 +7291,27 @@ function danielsCapCases(
       h.runKm(7, 16),
     ]),
   ]);
+  const kmWeek = h.dgPlan('miles-week', [
+    h.dgWeek(1, [
+      h.off(1),
+      [
+        2,
+        sess('threshold', [
+          leaf('E', { m: 3000 }, 330, 'warmup'),
+          rep(4, leaf('T', { m: 2000 }, 240), jog({ sec: 60 })),
+          leaf('E', { m: 2000 }, 330, 'cooldown'),
+        ]),
+      ],
+      h.runKm(3, 8, 'easy'),
+      h.runKm(4, 8, 'easy'),
+      h.runKm(5, 8, 'easy'),
+      h.runKm(7, 12),
+    ]),
+  ]);
+  const milesWeek = {
+    ...kmWeek,
+    goal: { ...kmWeek.goal, preferences: PlanPreferences.parse({ units: 'mi' }) },
+  };
   const planCases: Array<[string, TrainingPlan, number]> = [
     ['long run 18 km in a 60 km week passes', longWeek('long-60', 60, 18), 18],
     ['long run 18.01 km in a 60 km week fails', longWeek('long-60-over', 60, 18.01), 18.01],
@@ -7224,6 +7324,7 @@ function danielsCapCases(
     ['slow runner: 25 km at 6:30/km is over 150 min', slow, 25],
     ['three I sessions in a week', threeI, 12],
     ['library week (I-B5 + T-B3 at VDOT 45, ~50 km)', libraryWeek, 16],
+    ['a T session over its cap in a plan in miles', milesWeek, 16],
   ];
   for (const [name, plan, km] of planCases) {
     const ctx = { recentRuns: [{ date: '2026-07-10', distanceM: km * 1000 }] };
@@ -7661,8 +7762,11 @@ function danielsPlanView(r: ReturnType<typeof buildDanielsPlan>) {
           },
         }
       : {}),
+    // #1219: only when the runner asked for longer long runs.
+    ...(r.extraLongRuns ? { extraLongRuns: r.extraLongRuns } : {}),
     weeks: r.plan.weeks.map((w) => ({
       weekNumber: w.weekNumber,
+      ...(w.extraLongRun ? { extraLongRun: true } : {}),
       phase: w.phase,
       danielsPhase: w.danielsPhase,
       focus: w.focus,
@@ -7767,6 +7871,42 @@ function danielsPlanFile(now: string): GoldenFile {
       },
     ],
   ];
+  // #1219: the option for longer marathon long runs, on and refused.
+  const extra = (
+    km: number,
+    vdot: number,
+    longestKm: number,
+    over: Partial<DanielsPlanParams> = {},
+  ): DanielsPlanParams => ({
+    ...base,
+    goal: { distance: 'marathon', date: '2027-05-09' },
+    vdot,
+    recentWeeklyKm: km,
+    longestRecentRunM: longestKm * 1000,
+    weeks: 18,
+    entry: { skipPhaseI: true },
+    preferences: { runDaysPerWeek: 5, longRunDay: 7, extraLongRuns: true },
+    ...over,
+  });
+  plans.push(
+    ['longer long runs (#1219): on, 60 km a week', extra(60, 50, 18)],
+    ['longer long runs: on, 75 km a week', extra(75, 50, 22.5)],
+    [
+      'longer long runs: on, 75 km a week, a new plan that starts with base weeks',
+      extra(75, 50, 22.5, { entry: {} }),
+    ],
+    [
+      'longer long runs: on in a return after missed training, not in its first weeks',
+      extra(75, 50, 22.5, { weekMaxKm: [50, 55, 60] }),
+    ],
+    ['longer long runs: refused, 28 km takes more than 3 hours', extra(75, 37.4, 22.5)],
+    [
+      'longer long runs: refused, too few km a week, in miles',
+      extra(50, 50, 18, {
+        preferences: { runDaysPerWeek: 5, longRunDay: 7, units: 'mi', extraLongRuns: true },
+      }),
+    ],
+  );
   for (const [name, params] of plans) {
     run(cases, name, 'buildDanielsPlan', { params }, (i) =>
       danielsPlanView(buildDanielsPlan(i.params as DanielsPlanParams)),
@@ -7836,6 +7976,50 @@ function danielsPlanFile(now: string): GoldenFile {
       marathon2QWeek(i.weeksToRace),
     );
   }
+  for (const w of [18, 17, 16]) {
+    run(
+      cases,
+      `${w} weeks to race, longer long runs`,
+      'marathon2QWeek',
+      { weeksToRace: w, extraLongRuns: true },
+      (i) => marathon2QWeek(i.weeksToRace, i.extraLongRuns),
+    );
+  }
+  // #1219: each limit of the option, on it and just past it.
+  const ready: ExtraLongRunCheck = {
+    marathon: true,
+    weeks: 18,
+    runDays: 4,
+    recentWeeklyKm: 55,
+    peakKm: 71.5,
+    minRunSec: 10_800,
+    longestRecentM: 18_000,
+    underWay: false,
+    imperial: false,
+  };
+  const checks: Array<[string, Partial<ExtraLongRunCheck>]> = [
+    ['on every limit', {}],
+    ['not a marathon', { marathon: false }],
+    ['3 weeks to go', { weeks: 3 }],
+    ['3 run days', { runDays: 3 }],
+    ['54.9 km a week', { recentWeeklyKm: 54.9 }],
+    ['54.9 km a week, in miles', { recentWeeklyKm: 54.9, imperial: true }],
+    ['1 second over 180 minutes', { minRunSec: 10_801 }],
+    ['28 km is just over 40%', { peakKm: 69.9 }],
+    ['28 km is 40%', { peakKm: 70 }],
+    ['longest run 17.9 km', { longestRecentM: 17_900 }],
+    ['14 weeks, longest run 19.9 km', { weeks: 14, longestRecentM: 19_900 }],
+    ['12 weeks, no run', { weeks: 12, longestRecentM: 0 }],
+    ['12 weeks, 22 km', { weeks: 12, longestRecentM: 22_000 }],
+    ['a plan under way, 9 weeks, 23.9 km', { weeks: 9, longestRecentM: 23_900, underWay: true }],
+    ['a plan under way, no run', { weeks: 9, longestRecentM: 0, underWay: true }],
+  ];
+  for (const [name, over] of checks) {
+    run(cases, name, 'extraLongRunRefusal', { check: { ...ready, ...over } }, (i) => {
+      const refusal = extraLongRunRefusal(i.check);
+      return refusal ? { refusal, reason: extraLongRunReason(refusal, i.check) } : null;
+    });
+  }
   for (const [w, current, goal] of [
     [18, 50, 50],
     [12, 50, 50],
@@ -7884,6 +8068,7 @@ function danielsPlanFile(now: string): GoldenFile {
       weekEmphasis: 'packages/core/src/coach/daniels-plan.ts',
       structuredSessionTss: 'packages/core/src/coach/daniels-plan.ts',
       marathon2QWeek: 'packages/core/src/coach/marathon-plan.ts',
+      extraLongRunRefusal: 'packages/core/src/coach/extra-long-runs.ts',
       marathonTrainingVdot: 'packages/core/src/coach/marathon-plan.ts',
       marathonBaseWeeks: 'packages/core/src/coach/marathon-plan.ts',
       marathonLong30kWeeks: 'packages/core/src/coach/marathon-plan.ts',
@@ -8250,6 +8435,294 @@ function disruptionsFile(): GoldenFile {
     });
   }
 
+  // #1219: the longer marathon long runs go first after a break, an illness or an injury, and when they are out of reach.
+  const longer: ReplanScenario = {
+    goal: LONGER_GOAL,
+    weeks: 18,
+    km: 75,
+    vdot: 50,
+    asOfDay: 58,
+    past: 'done',
+    seeded: false,
+    todayDone: false,
+  };
+  for (const [name, past, note, gapDays, raceMoved = 0] of [
+    ['all done: no change', 'done', undefined, 0],
+    ['every long run missed: the normal limits', 'sundays-missed', undefined, 0],
+    ['head cold', 'done', 'head cold', 0],
+    ['injured', 'done', 'pulled my calf', 0],
+    ['4 days off, no run missed', 'done', undefined, 4],
+    ['5 days off', 'done', undefined, 5],
+    ['8 days off, no re-plan possible', 'done', undefined, 8, 10],
+    ['the race a day earlier, 20 days after the last one: no change', 'done', undefined, 0, -1],
+    ['the race 2 days earlier: the last one goes', 'done', undefined, 0, -2],
+  ] as const) {
+    run(
+      cases,
+      `longer long runs, ${name}`,
+      'longerLongRuns',
+      { scenario: { ...longer, past }, note, gapDays, ...(raceMoved ? { raceMoved } : {}) },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        // A race date the weeks no longer end on cannot be re-planned.
+        const { goal } = s.plan;
+        if (i.raceMoved) goal.date = addDays(goal.date as string, i.raceMoved);
+        const opts = { asOf: s.asOf, runs: s.runs, note: i.note };
+        const gap = {
+          days: i.gapDays,
+          band: gapBand(i.gapDays),
+          firstDay: addDays(s.asOf, -i.gapDays),
+          lastDay: addDays(s.asOf, -1),
+          ongoing: false,
+          missedKeys: [],
+        };
+        const r =
+          i.gapDays > 0
+            ? adaptForGap(s.plan, s.progress, gap, {
+                ...opts,
+                profile: profile({}),
+                currentVdot: s.vdot,
+              })
+            : i.note === 'head cold'
+              ? adaptForIllness(s.plan, s.progress, opts)
+              : i.note
+                ? adaptForInjury(s.plan, s.progress, opts)
+                : adaptForMissedLongRuns(s.plan, s.progress, opts);
+        const marks = (p: TrainingPlan | null) =>
+          p?.weeks.filter((w) => w.extraLongRun).map((w) => w.weekNumber);
+        return {
+          before: marks(s.plan),
+          after: marks(r.plan),
+          ...disruptionSummary(r, r.plan, s.progress, s.asOf),
+        };
+      },
+    );
+  }
+
+  const longRunsOf = (plan: TrainingPlan) =>
+    plan.weeks
+      .filter((w) => w.extraLongRun)
+      .map((w) => [
+        w.weekNumber,
+        ...w.days.flatMap((x) =>
+          x.sessions.filter((y) => y.type === 'long').map((y) => y.targetDistanceM ?? 0),
+        ),
+      ]);
+  // A runner who is never exactly on plan, checked every morning: the share of each run, in turn.
+  const noisy = (seed: number) => {
+    let x = seed;
+    return Array.from({ length: 90 }, () => {
+      x = (x * 1103515245 + 12345) % 2147483648;
+      return Math.round((0.97 + (0.06 * x) / 2147483648) * 1000) / 1000;
+    });
+  };
+  // `easy` is the share of every run that is not a longer long run; `off` holds days without running.
+  type Season = [string, number, number[], { easy?: number; off?: [number, number] }?];
+  const seasons: Season[] = [60, 75].flatMap((km) => [
+    ...[1.02, 0.999, 0.995, 0.99, 0.95, 0.85].map((f): Season => [`always ${f} of plan`, km, [f]]),
+    ...[1, 2, 3].map((n): Season => [`within 3%, runner ${n}`, km, noisy(n)]),
+  ]);
+  seasons.push(
+    ['every long run, 30% of the easy runs', 75, [1], { easy: 0.3 }],
+    ['every long run, 60% of the easy runs', 90, [1], { easy: 0.6 }],
+    ['8 days off, nothing saved', 75, [1], { off: [47, 54] }],
+    ['1 run missed', 75, [1], { off: [47, 47] }],
+    ['4 days off', 75, [1], { off: [43, 46] }],
+  );
+  // A new plan waits as long after a break in the runs as a re-plan does, and for the day the caller knows.
+  for (const [name, off, told] of [
+    ['no break', undefined, undefined],
+    ['5 days off up to the day before', [1, 5], undefined],
+    ['4 days off up to the day before', [1, 4], undefined],
+    ['5 days off, 3 days back', [4, 8], undefined],
+    ['5 days off, 15 days back', [16, 20], undefined],
+    ['told of a later day', undefined, 32],
+    ['told of an earlier day than the runs say', [1, 5], 2],
+  ] as Array<[string, [number, number] | undefined, number | undefined]>) {
+    run(
+      cases,
+      `longer long runs, a new plan of 10 weeks: ${name}`,
+      'newPlanLongerLongRuns',
+      { km: 80, weeks: 10, vdot: 50, off, told },
+      (i) => {
+        const runs = replanHistory(i.km).filter((r) => {
+          const ago = daysBetween(r.date, REPLAN_START);
+          return !i.off || ago < i.off[0] || ago > i.off[1];
+        });
+        const inputs = danielsPlanInputs({
+          profile: profile({}),
+          runs,
+          asOf: addDays(REPLAN_START, -1),
+          currentVdot: { vdot: i.vdot, source: 'race' },
+        });
+        const { result } = buildAthletePlan(inputs, {
+          goal: {
+            distance: 'marathon',
+            name: 'marathon',
+            date: addDays(REPLAN_START, i.weeks * 7 - 1),
+            preferences: { runDaysPerWeek: 5, longRunDay: 7, units: 'km', extraLongRuns: true },
+          },
+          startDate: REPLAN_START,
+          weeks: i.weeks,
+          asOf: REPLAN_START,
+          planId: 'g',
+          ...(i.told ? { extraLongRunsNotUntil: addDays(REPLAN_START, i.told) } : {}),
+        });
+        return {
+          on: result.extraLongRuns?.on ?? null,
+          notUntil: result.plan.longRunsNotUntil ?? null,
+          longRuns: longRunsOf(result.plan),
+        };
+      },
+    );
+  }
+  // A new plan keeps the easier week after the last longer long run of the plan it replaces (day 62), done or still ahead.
+  for (const [days, longShift = 0] of [
+    [-1],
+    [1],
+    [2],
+    [3],
+    [4],
+    [5],
+    [6],
+    [7],
+    [8],
+    [1, -1],
+    [2, 1],
+  ] as Array<[number, number?]>) {
+    const how = longShift ? `, done a day ${longShift < 0 ? 'early' : 'late'}` : '';
+    run(
+      cases,
+      `longer long runs, a new plan made ${days} days after one${how}`,
+      'newPlanAfterLongerLongRun',
+      { scenario: { ...longer, asOfDay: 62 + days, longShift }, weeks: 10 },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        const start = i.scenario.asOfDay < 62 ? addDays(s.asOf, 2) : s.asOf;
+        const inputs = danielsPlanInputs({
+          profile: profile({}),
+          runs: s.runs,
+          asOf: s.asOf,
+          currentVdot: s.vdot,
+        });
+        const done = extraLongRunsReplaced(s.plan, s.runs, s.asOf);
+        const { result } = buildAthletePlan(inputs, {
+          goal: { ...s.plan.goal, date: addDays(start, i.weeks * 7 - 1) },
+          startDate: start,
+          weeks: i.weeks,
+          asOf: s.asOf,
+          planId: 'g',
+          ...(done ? { extraLongRunsDone: done } : {}),
+        });
+        return {
+          replaced: done?.replaced ?? null,
+          normalM: done?.normalM ?? null,
+          on: result.extraLongRuns?.on ?? null,
+          notUntil: result.plan.longRunsNotUntil ?? null,
+          longRuns: longRunsOf(result.plan),
+          weekKm: result.plan.weeks.slice(0, 3).map((w) => w.targetDistanceKm ?? null),
+        };
+      },
+    );
+  }
+  // An undo puts the plan back, not its longer long runs that are too soon or too long.
+  for (const [name, past, asOfDay, easedDaysAgo, paused, cutWeeks = 0] of [
+    ['nothing known: the plan as it was', 'done', 58, undefined, false],
+    ['3 days after an easy day', 'done', 58, 3, false],
+    ['20 days after an easy day', 'done', 58, 20, false],
+    ['the kept answer still eases today', 'done', 58, undefined, true],
+    ['the last long runs were cut short', 'partial', 61, undefined, false],
+    ['the race 14 days after this one', 'done', 81, undefined, false, 4],
+  ] as const) {
+    run(
+      cases,
+      `longer long runs, undo: ${name}`,
+      'restoreLongRuns',
+      {
+        scenario: { ...longer, past, asOfDay, ...(cutWeeks ? { cutWeeks } : {}) },
+        easedDaysAgo,
+        paused,
+      },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        const r = restoreLongRuns(s.plan, s.plan, s.progress, {
+          asOf: s.asOf,
+          runs: s.runs,
+          ...(i.easedDaysAgo ? { easedUntil: addDays(s.asOf, -i.easedDaysAgo) } : {}),
+          held: i.paused ? [{ from: s.asOf, to: s.asOf, stop: false }] : [],
+        });
+        return {
+          reasons: r.reasons,
+          notUntil: r.plan.longRunsNotUntil ?? null,
+          longRuns: longRunsOf(r.plan),
+        };
+      },
+    );
+  }
+  for (const [name, km, shares, more = {}] of seasons) {
+    const scenario = { ...longer, km, asOfDay: 0 };
+    run(
+      cases,
+      `longer long runs over 18 weeks, ${km} km, ${name}`,
+      'longerLongRunsSeason',
+      { scenario, shares, ...more },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        let plan = s.plan;
+        const runs = [...s.runs];
+        const entries: PlanProgressEntry[] = [];
+        const changes: string[] = [];
+        for (let d = 0; d < i.scenario.weeks * 7 - 1; d++) {
+          const asOf = addDays(s.asOf, d);
+          const progress: PlanProgress = {
+            planId: 'g',
+            updatedAt: asOf,
+            entries: [...entries],
+            overrides: [],
+          };
+          const r = adaptForMissedLongRuns(plan, progress, { asOf, runs });
+          if (r.changed && r.plan) {
+            plan = r.plan;
+            changes.push(`${asOf}: ${r.reasons.join(' ')}`);
+          }
+          for (const p of planSessions(plan)) {
+            const planned = p.session.targetDistanceM ?? 0;
+            if (p.date !== asOf || planned <= 0) continue;
+            if (i.off && d >= i.off[0] && d <= i.off[1]) {
+              entries.push({
+                key: p.key,
+                date: p.date,
+                index: p.index,
+                status: 'missed',
+                source: 'matcher',
+              });
+              continue;
+            }
+            const marked = p.session.type === 'long' && plan.weeks[Math.floor(d / 7)]?.extraLongRun;
+            const f = marked
+              ? (i.shares[entries.length % i.shares.length] as number)
+              : (i.easy ?? (i.shares[entries.length % i.shares.length] as number));
+            runs.push({ date: asOf, distanceM: planned * f, sportType: 'run' });
+            entries.push({
+              key: p.key,
+              date: p.date,
+              index: p.index,
+              status: 'completed',
+              source: 'matcher',
+              activityId: `a-${p.key}`,
+              actualDistanceM: Math.round(planned * f),
+            });
+          }
+        }
+        return {
+          changes,
+          longRuns: longRunsOf(plan),
+          ranM: Math.round(Math.max(...runs.map((r) => r.distanceM))),
+        };
+      },
+    );
+  }
+
   const RQ = ['REQEERL', 'REQEERL', 'REQEERL', 'REEEERX'];
   const low = { level: 'low', score: 40 } as const;
   for (const [name, asOf, missed, lowDays, phases] of [
@@ -8298,6 +8771,11 @@ function disruptionsFile(): GoldenFile {
       gapVdotAfterRides: SRC,
       adaptForIllness: SRC,
       adaptForInjury: SRC,
+      longerLongRuns: SRC,
+      longerLongRunsSeason: SRC,
+      restoreLongRuns: 'packages/core/src/coach/replan.ts',
+      newPlanLongerLongRuns: 'packages/core/src/coach/plan-inputs.ts',
+      newPlanAfterLongerLongRun: 'packages/core/src/coach/plan-inputs.ts',
       adaptPlanForToday: SRC,
       illnessHeld: SRC,
       applyReadinessToPlan: SRC,
@@ -8699,6 +9177,15 @@ function replanHistory(weeklyKm: number): PlanHistoryRun[] {
   return out;
 }
 
+/** A marathon whose runner asked for longer long runs (#1219). */
+const LONGER_GOAL: RaceGoal = RaceGoal.parse({
+  distance: 'marathon',
+  name: 'marathon',
+  preferences: { runDaysPerWeek: 5, longRunDay: 7, extraLongRuns: true },
+});
+
+const ranOn = ([date, distanceM]: readonly [string, number]): RecentRun => ({ date, distanceM });
+
 type ReplanPast =
   | 'done'
   | 'third-missed'
@@ -8709,6 +9196,7 @@ type ReplanPast =
   | 'longer'
   | 'partial'
   | 'nothing'
+  | 'sundays-missed'
   | 'marked';
 
 /** How much of the n-th past session was run (0 = missed), and whether it was only marked done. */
@@ -8737,6 +9225,8 @@ function replanOutcome(
       return { f: 0.6 };
     case 'nothing':
       return { f: 0 };
+    case 'sundays-missed':
+      return { f: isoWeekday(date) === 7 ? 0 : 1 };
     case 'marked':
       return n % 2 === 0 ? { f: 1, marked: true } : { f: 1 };
   }
@@ -8763,6 +9253,10 @@ interface ReplanScenario {
   raceLater?: number;
   /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
   gone?: number;
+  /** The race moved this many weeks nearer: the plan ends there (#1219). */
+  cutWeeks?: number;
+  /** Days each longer long run was done early (-1) or late (1), once that day is over (#1219). */
+  longShift?: number;
 }
 
 /** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
@@ -8799,6 +9293,11 @@ function replanScenario(c: ReplanScenario) {
   if (c.raceLater !== undefined) {
     plan.goal = { ...plan.goal, preferences: { ...old, longRunDay: 7 } };
   }
+  if (c.cutWeeks) {
+    plan.weeks = plan.weeks.slice(0, -c.cutWeeks);
+    plan.endDate = addDays(REPLAN_START, plan.weeks.length * 7 - 1);
+    plan.goal = { ...plan.goal, date: plan.endDate };
+  }
   const asOf = addDays(REPLAN_START, c.asOfDay);
   const entries: PlanProgressEntry[] = [];
   const runs = [...before];
@@ -8816,7 +9315,9 @@ function replanScenario(c: ReplanScenario) {
       entries.push({ ...base, status: 'completed', source: 'user' });
       return;
     }
-    runs.push({ date: s.date, distanceM: planned * o.f, sportType: 'run' });
+    const moved = addDays(s.date, c.longShift ?? 0);
+    const date = planned > 24_000 && moved < asOf ? moved : s.date;
+    runs.push({ date, distanceM: planned * o.f, sportType: 'run' });
     entries.push({
       ...base,
       status: o.f >= 0.8 ? 'completed' : 'partial',
@@ -8863,6 +9364,7 @@ function replanPlanView(p: TrainingPlan) {
       danielsPhase: w.danielsPhase,
       targetDistanceKm: w.targetDistanceKm,
       targetTss: w.targetTss,
+      ...(w.extraLongRun ? { extraLongRun: true } : {}),
       sessions: w.days.flatMap((d) =>
         d.sessions.map((s) => [
           d.day,
@@ -9007,6 +9509,46 @@ function replanFile(): GoldenFile {
       sc(marathon, 16, 50, 45, 49, 'last14-missed', { gap: { days: 14, vdotFactor: 0.97 } }),
     ],
   ];
+  // #1219: longer marathon long runs in a plan under way.
+  scenarios.push(
+    ['longer long runs, week 8, all done: they stay', sc(LONGER_GOAL, 18, 75, 50, 52, 'done')],
+    [
+      'longer long runs, the day after the first one: an easier week',
+      sc(LONGER_GOAL, 18, 75, 50, 63, 'done'),
+    ],
+    [
+      'longer long runs, one done a day early and the race 2 weeks nearer: none beside it',
+      sc(LONGER_GOAL, 18, 75, 50, 63, 'done', { cutWeeks: 2, longShift: -1 }),
+    ],
+    [
+      'longer long runs, one done a day late and the race 2 weeks nearer: none beside it',
+      sc(LONGER_GOAL, 18, 75, 50, 64, 'done', { cutWeeks: 2, longShift: 1 }),
+    ],
+    [
+      'longer long runs, every long run missed: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 63, 'sundays-missed'),
+    ],
+    [
+      'longer long runs, back from an 8-day break: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 58, 'last10-missed', { gap: { days: 10, vdotFactor: 0.98 } }),
+    ],
+    [
+      'longer long runs, ill for a week: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 52, 'done', { held: [0, 6] }),
+    ],
+    [
+      'longer long runs, pain: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 52, 'done', { pain: 'mild' }),
+    ],
+    [
+      'longer long runs, the race now 21 days after this one: it stays',
+      sc(LONGER_GOAL, 18, 75, 50, 81, 'done', { cutWeeks: 3 }),
+    ],
+    [
+      'longer long runs, the race now 14 days after this one: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 81, 'done', { cutWeeks: 4 }),
+    ],
+  );
   for (const [name, scenario] of scenarios) {
     run(cases, name, 'replan', { scenario }, (i) => {
       const c = i.scenario;
@@ -9054,6 +9596,7 @@ function replanFile(): GoldenFile {
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
           savedPlanEased: r.savedPlanEased ?? false,
+          ...(r.extraLongRuns ? { extraLongRuns: r.extraLongRuns } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
           repairs: r.repairs.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
@@ -9149,6 +9692,58 @@ function replanFile(): GoldenFile {
     );
   }
 
+  // Every run counts once, on the day it was run, whatever day its session was planned on (#1219).
+  const twoRuns: TrainingPlan = shell([
+    {
+      ...phaseWeek(1),
+      days: [6, 7].map((day) => ({
+        day,
+        date: `2026-03-0${day + 1}`,
+        sessions: [makeSession(day === 7 ? 'long' : 'easy', 60, 3)],
+      })),
+    },
+  ]);
+  const [SAT, SUN] = ['2026-03-07', '2026-03-08'];
+  const long = { key: `${SUN}.0`, date: SUN, index: 0, activityId: 'b', actualDistanceM: 25_000 };
+  const easy = { key: `${SAT}.0`, date: SAT, index: 0, activityId: 'a', actualDistanceM: 10_000 };
+  type Ran = typeof long | { key: string; date: string; index: number };
+  const ranCases: Array<[string, Ran[], RecentRun[]]> = [
+    ['on their days', [easy, long], [[SAT, 10_000] as const, [SUN, 25_000] as const].map(ranOn)],
+    ['the long run a day late', [long], [ranOn(['2026-03-09', 25_000])]],
+    ['the long run a day early, on the day of a missed one', [long], [ranOn([SAT, 25_000])]],
+    ['rounded another way', [long], [ranOn(['2026-03-09', 25_001])]],
+    ['two days late is another run', [long], [ranOn(['2026-03-10', 25_000])]],
+    ['another run the day after', [long], [ranOn(['2026-03-09', 8000])]],
+    ['its run is not known', [long], []],
+    ['marked done by hand', [{ key: long.key, date: SUN, index: 0 }], []],
+    [
+      'one run never does two sessions',
+      [{ ...easy, actualDistanceM: 25_000 }, long],
+      [ranOn([SUN, 25_000])],
+    ],
+  ];
+  for (const [name, ran, runs] of ranCases) {
+    const done: PlanProgress = {
+      planId: 'g',
+      updatedAt: '2026-03-10',
+      entries: ran.map((e) => ({ ...e, status: 'completed', source: 'matcher' })),
+      overrides: [],
+    };
+    run(
+      cases,
+      `run by day: ${name}`,
+      'metresRunByDay',
+      { plan: twoRuns, progress: done, runs },
+      (i) => {
+        const r = metresRunByDay(i.plan, i.progress, i.runs);
+        return {
+          byDay: Object.fromEntries([...r.byDay].sort(([a], [b]) => a.localeCompare(b))),
+          doneElsewhere: [...r.doneElsewhere.keys()].sort(),
+        };
+      },
+    );
+  }
+
   return {
     file: 'replan.json',
     description:
@@ -9158,6 +9753,7 @@ function replanFile(): GoldenFile {
       replanWeekStart: 'packages/core/src/coach/replan.ts',
       replanEntryOptions: 'packages/core/src/coach/replan.ts',
       replanProgress: 'packages/core/src/coach/replan.ts',
+      metresRunByDay: 'packages/core/src/coach/replan.ts',
       planDayDate: 'packages/core/src/coach/replan.ts',
     },
     notes: [
@@ -9844,6 +10440,37 @@ function metricTilesFile(now: string): GoldenFile {
     (i) => i.ids.map((id) => metricDetail(id, '4w', i.input as MetricInput, i.asOf)),
   );
 
+  const race = { medianSec: 7228, lowSec: 6960, highSec: 7507 };
+  const paces = { thresholdSecPerKm: 309, easyFastSecPerKm: 360, easySlowSecPerKm: 403, vdot: 38 };
+  const details: { key: string | null; values: Record<string, number> }[] = [
+    ...METRIC_IDS.map((id) => {
+      const d = metricDetail(id, '4w', demo, now);
+      return { key: d.explanationKey, values: d.explanationValues };
+    }),
+    ...['race', 'time_trial', 'profile', 'training'].map((source) => ({
+      key: `trainingPaces.${source}`,
+      values: paces,
+    })),
+    ...[1609.344, 5000, 10_000, 12_000, 21_097.5, 42_195, 50_000].map((distanceM) => ({
+      key: 'racePrediction.high',
+      values: { distanceM, ...race },
+    })),
+    {
+      key: 'racePrediction.medium',
+      values: { distanceM: 5000, medianSec: 1199.6, lowSec: 59, highSec: 3600 },
+    },
+    { key: 'racePrediction.low', values: { distanceM: 10_000, ...race } },
+    { key: 'weeklyVolume.normal', values: { km: 50, previousKm: 32.2 } },
+    { key: 'weeklyVolume.rampTooFast', values: { km: 64.4, rampPct: 48, capPct: 35 } },
+    { key: 'weeklyVolume.rest', values: { km: 0, capPct: 35 } },
+    { key: null, values: {} },
+  ];
+  for (const units of ['metric', 'imperial'] as const) {
+    run(cases, `the explanations, ${units}`, 'metricExplanation', { units, details }, (i) =>
+      i.details.map((d) => metricExplanation(d.key, d.values, i.units)),
+    );
+  }
+
   return {
     file: 'metric-tiles.json',
     description:
@@ -9852,8 +10479,10 @@ function metricTilesFile(now: string): GoldenFile {
       METRIC_CATALOGUE: 'packages/core/src/metrics/catalogue.ts',
       metricTiles: 'packages/core/src/metrics/tiles.ts',
       metricDetail: 'packages/core/src/metrics/tiles.ts',
+      metricExplanation: 'packages/core/src/metrics/view.ts',
     },
     notes: [
+      'metricExplanation: the template of the key with its values in the runner units. *SecPerKm are m:ss per km or mile, medianSec/lowSec/highSec m:ss or h:mm:ss, distanceM the standard distance label or its length with 1 decimal, km and previousKm 1 decimal; every other value prints as String(n).',
       'asOf is truncated to YYYY-MM-DD; daily loads, wellness, intensity days and VDOT steps after it are ignored. Wellness is deduped by date (restingHrTrend rule).',
       'Every value, series point and change is rounded with toFixed(catalogue decimals). change.delta = round(to - from); direction from its sign. change is null when asOf - changeDays is before the metric start or either side is null.',
       'Sparkline: 28 daily points (asOf-27..asOf) or 8 weekly points (asOf-49, asOf-42, .., asOf); a point before the metric start is null. Weekly points are the 7 days ending on that day (rolling), not calendar weeks.',
@@ -10093,6 +10722,31 @@ function planEditFile(): GoldenFile {
     });
   }
   edit('shorten the long run', 'daniels', D(22), { kind: 'shorten', date: D(27), minutes: 45 });
+  /** The words of the day `minutes` shortens in a plan in miles. */
+  const inMiles = ({
+    date,
+    minutes,
+    ...i
+  }: {
+    kind: Kind;
+    asOf: string;
+    first: PlanEditRequest[];
+    date: string;
+    minutes: number;
+  }) => {
+    const s = scene(i);
+    const goal = { ...s.plan.goal, preferences: PlanPreferences.parse({ units: 'mi' }) };
+    const request: PlanEditRequest = { kind: 'shorten', date, minutes };
+    const { plan } = editPlan({ ...s.plan, goal }, s.progress, request, s.opts);
+    const day = plan?.weeks.flatMap((w) => w.days).find((d) => d.date === date);
+    return day?.sessions.map((x) => [x.title, x.description]);
+  };
+  // The first day ahead with a step of 1 km or more: in miles, or `1000 m` where a plan in km has `1 km`.
+  const long = Array.from({ length: 28 }, (_, k) => D(43 + k))
+    .map((date) => ({ kind: 'daniels' as Kind, asOf: D(43), first: [], date, minutes: 45 }))
+    .find((i) => inMiles(i)?.some(([, text]) => / mi\b|\d{4} m\b/.test(text ?? '')));
+  if (!long) throw new Error('golden setup: no day to shorten has a step of 1 km');
+  run(cases, 'shorten a hard day of a plan in miles', 'shortenInMiles', long, inMiles);
   edit('skip a run', 'daniels', D(22), { kind: 'skip', date: D(23) });
   edit('skip a rest day', 'hand', D(7), { kind: 'skip', date: D(7) });
   edit('one day off', 'daniels', D(22), { kind: 'time_off', from: D(24), to: D(24) });
@@ -10249,6 +10903,8 @@ function planEditFile(): GoldenFile {
       'Editing a plan by hand (move, swap, shorten, skip, days off, running days, goal, tune-up races) and the pain check-in. Each case builds its plan (hand: RQEQERL x 3 + REEEERX; daniels: the 12-week 10k of disruptions.json), lives it to asOf, saves the `first` edits, then previews the request; `earlier` is a pain report saved the day before.',
     functions: {
       editPlan: 'packages/core/src/coach/plan-edit.ts',
+      shortenInMiles:
+        'packages/core/src/coach/plan-edit.ts (title and description of the shortened day)',
       painCheckIn: 'packages/core/src/coach/pain.ts',
       holdOn: 'packages/core/src/coach/plan-keep.ts',
     },
@@ -10460,7 +11116,24 @@ function planEditRacesFile(): GoldenFile {
     distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
-    { weeks, km = 40, held }: { weeks?: number; km?: number; held?: HeldDays[] } = {},
+    {
+      weeks,
+      km = 40,
+      held,
+      missed,
+      longer,
+      vdot = 48,
+      ...days
+    }: {
+      weeks?: number;
+      km?: number;
+      held?: HeldDays[];
+      missed?: number;
+      longer?: boolean;
+      vdot?: number;
+      runDaysPerWeek?: number;
+      longRunDay?: number;
+    } = {},
   ) =>
     run(
       cases,
@@ -10469,11 +11142,14 @@ function planEditRacesFile(): GoldenFile {
       {
         distance,
         km,
-        vdot: 48,
+        vdot,
         asOf,
         steps,
         ...(weeks ? { weeks } : {}),
         ...(held ? { held } : {}),
+        ...(missed ? { missed } : {}),
+        ...(longer ? { longer } : {}),
+        ...days,
       },
       (i) => {
         const currentVdot = { vdot: i.vdot, source: 'race' as const };
@@ -10486,14 +11162,27 @@ function planEditRacesFile(): GoldenFile {
             currentVdot,
           }),
           {
-            goal: { distance: i.distance, name: i.distance, date: D((i.weeks ?? 12) * 7 - 1) },
+            goal: {
+              distance: i.distance,
+              name: i.distance,
+              date: D((i.weeks ?? 12) * 7 - 1),
+              ...(i.longer
+                ? {
+                    preferences: PlanPreferences.parse({
+                      extraLongRuns: true,
+                      runDaysPerWeek: i.runDaysPerWeek,
+                      longRunDay: i.longRunDay,
+                    }),
+                  }
+                : {}),
+            },
             startDate: D_START,
             weeks: i.weeks ?? 12,
             asOf: D_START,
             planId: 'p',
           },
         ).result.plan;
-        const lived = disruptionLived(plan, i.km, i.asOf, 0);
+        const lived = disruptionLived(plan, i.km, i.asOf, i.missed ?? 0);
         const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
         for (const q of i.steps) {
           const next = q
@@ -10507,6 +11196,50 @@ function planEditRacesFile(): GoldenFile {
       },
     );
   replay('a corrected race moved back a day keeps its race', 'half', D(76), [later(80), later(81)]);
+  // A race on another weekday draws the weeks already run from another day: they refuse nothing and cost no run ahead.
+  const longer = { weeks: 18, km: 75, longer: true };
+  for (const [name, asOf, days] of [
+    ['a day earlier on the last day of a week', 54, [124]],
+    ['six days later on the last day of a week', 54, [131]],
+    ['a day earlier just after a longer long run', 44, [124]],
+    ['a day earlier, then a day later', 58, [124, 125]],
+    ['two days later, then one more', 63, [127, 128]],
+    ['a week later just after a longer long run', 44, [132]],
+    ['two weeks earlier just after a longer long run', 65, [111]],
+  ] as const) {
+    const moves = days.map((n) => later(n));
+    replay(`longer long runs, the race ${name}`, 'marathon', D(asOf), [...moves, null], longer);
+  }
+  // A week that is over takes nothing from the runs ahead: each of these had less running ahead before.
+  for (const [km, asOf, by] of [
+    [75, 32, 3],
+    [65, 34, -4],
+    [65, 34, 3],
+    [65, 36, -4],
+  ] as const) {
+    const name = `longer long runs at ${km} km, on day ${asOf} the race moved by ${by} days`;
+    replay(name, 'marathon', D(asOf), [later(125 + by)], { ...longer, km });
+  }
+  // No longer run beside one that is no big share of its new week, or that is still ahead in a week that stays.
+  const wednesdays = { weeks: 16, km: 105, vdot: 58, runDaysPerWeek: 6, longRunDay: 3 };
+  const sundays = { weeks: 18, vdot: 52, longRunDay: 7 };
+  for (const [name, asOf, by, runner] of [
+    ['a small share of its week, the race a week later', 69, 7, wednesdays],
+    ['a small share of its week, the race 3 days earlier', 69, -3, wednesdays],
+    [
+      'still ahead tomorrow, the race a week later',
+      103,
+      7,
+      { ...sundays, km: 75, runDaysPerWeek: 6 },
+    ],
+    ['still ahead today, the race 3 days later', 104, 3, { ...sundays, km: 90, runDaysPerWeek: 5 }],
+  ] as const) {
+    const moved = later(runner.weeks * 7 - 1 + by);
+    replay(`longer long runs: one ${name}`, 'marathon', D(asOf), [moved], {
+      ...runner,
+      longer: true,
+    });
+  }
   replay('re-plan now of a light corrected plan', 'marathon', D(77), [later(82), null]);
   replay('re-plan now in race week keeps the threshold session as it was', '10k', D(78), [null]);
   replay('a new goal time in race week adds nothing', '10k', D(78), [
@@ -10532,6 +11265,37 @@ function planEditRacesFile(): GoldenFile {
     km: 25,
     held: [{ ...eased, stop: true }],
   });
+  // A healthy runner whose rebuild on other weekdays would leave far less than the saved plan (#1214).
+  replay(
+    'a new long run day in race week keeps the easy running',
+    'half',
+    D(48),
+    [{ kind: 'days', longRunDay: 6 }],
+    { weeks: 8, km: 25 },
+  );
+  replay('re-plan now close to the race keeps the easy running', 'marathon', D(45), [null], {
+    weeks: 8,
+    km: 25,
+  });
+  replay('a new long run day before a marathon keeps the easy running', 'marathon', D(73), [
+    { kind: 'days', longRunDay: 6 },
+  ]);
+  replay(
+    'a new long run day before a marathon with days held gets nothing back',
+    'marathon',
+    D(73),
+    [{ kind: 'days', longRunDay: 6 }],
+    { held: [{ from: D(73), to: D(76), stop: true }] },
+  );
+  for (const missed of [5, 9]) {
+    replay(
+      `a new long run day before a marathon, back today after ${missed} days off, gets nothing back`,
+      'marathon',
+      D(73),
+      [{ kind: 'days', longRunDay: 6 }],
+      { missed },
+    );
+  }
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],
@@ -10886,6 +11650,112 @@ function raceWeekFile(): GoldenFile {
       'Race week and race day: the taper sessions of the last seven days and the dated, editable checklist (Android revamp).',
     functions: {
       RACE_CHECKLIST: 'packages/core/src/coach/race-week.ts',
+      raceWeekView: 'packages/core/src/coach/race-week.ts',
+    },
+    cases,
+  };
+}
+
+/** Short long runs under the name they are shown by (#1223): the copy to show, and what is written from it. */
+function planShownFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const legacy = buildPlanSkeleton({
+    goal: RaceGoal.parse({ distance: 'half' }),
+    startDate: '2026-07-27',
+    weeks: 2,
+    planId: 'legacy',
+    createdAt: '2026-07-20T00:00:00Z',
+    profile: AthleteProfile.parse({}),
+    seed: { weeklyMinutes: 240, longestRunMin: 25, vdot: 48.3, runCount: 12 },
+  });
+  const withSteps: TrainingPlan = {
+    ...SHORT_LONG_PLAN,
+    weeks: SHORT_LONG_PLAN.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => ({
+        ...d,
+        sessions: d.sessions.map((s) =>
+          s.type === 'long'
+            ? {
+                ...s,
+                steps: [{ kind: 'steady' as const, intensity: 'E' as const, durationSec: 1200 }],
+              }
+            : s,
+        ),
+      })),
+    })),
+  };
+  const longer: TrainingPlan = {
+    ...SHORT_LONG_PLAN,
+    weeks: SHORT_LONG_PLAN.weeks.map((w) => ({ ...w, extraLongRun: true })),
+  };
+  const why = (rationale: string): TrainingPlan => ({
+    ...SHORT_LONG_PLAN,
+    weeks: SHORT_LONG_PLAN.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => ({
+        ...d,
+        sessions: d.sessions.map((s) => (s.type === 'long' ? { ...s, rationale } : s)),
+      })),
+    })),
+  });
+  const builds =
+    "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).";
+  const done = (status: PlanSessionStatus) => reviewProgress({ '2026-07-05': status });
+  const plans: [string, TrainingPlan, PlanProgress | null][] = [
+    ['no short long run', REVIEW_PLAN, null],
+    ['a long run cut under the easy runs', SHORT_LONG_PLAN, null],
+    ['the same, done', SHORT_LONG_PLAN, done('completed')],
+    ['the same, partly done', SHORT_LONG_PLAN, done('partial')],
+    ['the same, missed', SHORT_LONG_PLAN, done('missed')],
+    [
+      'the progress of another plan',
+      SHORT_LONG_PLAN,
+      { ...done('completed'), planId: 'another-plan' },
+    ],
+    ['with faster parts or steps', withSteps, null],
+    ['a week with a longer long run', longer, null],
+    ['no reason of its own', why(''), null],
+    ['a cut of its own', why("Shortened: the long run's share of a lighter week."), null],
+    [
+      'what a long run is for, then two caps',
+      why(
+        `${builds} Capped at 6.8 km to stay within 30% of the week (Daniels' long-run cap). Capped at 6.5 km.`,
+      ),
+      null,
+    ],
+    [
+      'a race week',
+      why('Race week (DRF4 ch. 15): two-thirds of your normal long run keeps endurance.'),
+      null,
+    ],
+    ['a check-in', why('Planned: Long run. Easy running only for now.'), null],
+    ['a plan from before Daniels, seeded with short long runs', legacy, null],
+  ];
+  for (const [name, plan, progress] of plans) {
+    run(cases, name, 'planAsShown', { plan, progress }, (i) => planAsShown(i.plan, i.progress));
+  }
+  for (const progress of [null, done('completed')]) {
+    const name = progress ? 'done' : 'ahead';
+    run(cases, `calendar, ${name}`, 'planToIcs', { plan: SHORT_LONG_PLAN, progress }, (i) =>
+      planToIcs(i.plan, { progress: i.progress }),
+    );
+    const p = {
+      raceDate: '2026-07-12',
+      asOf: '2026-07-05',
+      plan: SHORT_LONG_PLAN,
+      progress,
+      edits: [],
+    };
+    run(cases, `race week, ${name}`, 'raceWeekView', { p }, (i) => raceWeekView(i.p));
+  }
+  return {
+    file: 'plan-shown.json',
+    description:
+      'A long run that ended up shorter than the easy runs of its week, under the name it is shown by (#1223). The stored plan stays as it is.',
+    functions: {
+      planAsShown: 'packages/core/src/coach/plan-shown.ts',
+      planToIcs: 'packages/core/src/coach/ics.ts',
       raceWeekView: 'packages/core/src/coach/race-week.ts',
     },
     cases,
@@ -11641,6 +12511,7 @@ function weekReviewFile(): GoldenFile {
     }),
     wellness: reviewWellness(50, 7.5, 55, 6.6),
   };
+  const missed = reviewProgress({ '2026-06-30': 'completed', '2026-07-05': 'missed' });
   const justStarted: WeekReviewInput = {
     ...base,
     plan: null,
@@ -11681,6 +12552,10 @@ function weekReviewFile(): GoldenFile {
         asOf: '2026-07-01',
         progress: reviewProgress({ '2026-06-30': 'completed' }),
       },
+    ],
+    [
+      'a long run cut under the easy runs, missed',
+      { ...mixed, plan: SHORT_LONG_PLAN, progress: missed },
     ],
     [
       'a week with days a check-in held or eased',
@@ -12292,6 +13167,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     fitWorkoutFile(),
     fuellingFile(),
     raceWeekFile(),
+    planShownFile(),
     recoveryFile(),
     longRunsFile(),
     executionFile(),

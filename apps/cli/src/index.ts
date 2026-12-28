@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import pc from 'picocolors';
 import pkg from '../package.json' with { type: 'json' };
 import { analyzeCommand } from './commands/analyze';
+import { checkInCommand } from './commands/check-in';
 import { connectCommand } from './commands/connect';
 import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
@@ -139,6 +140,20 @@ wellness
     ),
   );
 
+program
+  .command('check-in')
+  .description(
+    'The illness you told Stride in a --note: show what it holds, answer again, delete it, or say that a clinician cleared you',
+  )
+  .argument('[action]', 'answer | delete | cleared (omit to see what holds today)')
+  .argument('[answer]', 'answer: none | above_neck | systemic | cardiac')
+  .option('--confirm <words>', 'cleared: the words the command asks for')
+  .action(
+    run((action: string | undefined, answer: string | undefined, opts: { confirm?: string }) =>
+      checkInCommand(action, answer, opts),
+    ),
+  );
+
 const timeTrial = program
   .command('time-trial')
   .description('Solo all-out time trials: a VDOT source alongside races');
@@ -226,6 +241,11 @@ program
     '--long-run-day <day>',
     'long-run day: mon..sun or 1-7 (1 = Monday; saved with a race goal)',
   )
+  .option(
+    '--extra-long-runs',
+    'marathon: allow up to 3 long runs of 28-32 km when your training is ready for them; they cost more recovery (saved with the goal)',
+  )
+  .option('--no-extra-long-runs', 'marathon: back to the normal long runs')
   .option('--weeks <n>', 'plan length in weeks (default 8; 4-16 with --build)')
   .option('--start <date>', 'plan start date (YYYY-MM-DD)')
   .option('--date <date>', 'goal race date (YYYY-MM-DD)')
@@ -260,6 +280,7 @@ program
           goalTime?: string;
           runDays?: string;
           longRunDay?: string;
+          extraLongRuns?: boolean;
           weeks?: string;
           start?: string;
           date?: string;

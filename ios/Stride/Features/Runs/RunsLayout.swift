@@ -7,6 +7,8 @@ import SwiftUI
 struct RunsLayout<Detail: View>: View {
     let load: RunsLoad<RunsListModel>
     var title = Route.activities.title
+    /// The picked filter's key.
+    @Binding var filter: String
     @Binding var selection: Int64?
     var onRetry: () -> Void = {}
     @ViewBuilder let detail: (Int64) -> Detail
@@ -18,18 +20,28 @@ struct RunsLayout<Detail: View>: View {
                 if WideLayout.splits(sizeClass, width: geometry.size.width) {
                     split
                 } else {
-                    RunsListView(load: load, title: title, onRetry: onRetry)
+                    list
                 }
             }
         } else {
-            RunsListView(load: load, title: title, onRetry: onRetry)
+            list
         }
     }
 
-    /// The newest run, selected when nothing is.
+    private var list: some View {
+        RunsListView(load: load, title: title, filter: $filter, onRetry: onRetry)
+    }
+
+    /// The newest run of the filter, selected when nothing is. A selected run stays open when a filter hides its row.
     private var firstRun: Int64? {
         guard case .loaded(let model) = load else { return nil }
-        return model.months.first?.rows.first?.id
+        return model.filter(filter)?.months.first?.rows.first?.id
+    }
+
+    /// The selected run is no longer among the activities, whatever the filter: after the demo began or ended.
+    private var selectionIsGone: Bool {
+        guard case .loaded(let model) = load, let selection else { return false }
+        return !model.rows.contains { $0.id == selection }
     }
 
     /// A loaded, non-empty list: loading, errors and the empty state keep the full width.
@@ -37,7 +49,7 @@ struct RunsLayout<Detail: View>: View {
 
     private var split: some View {
         HStack(spacing: 0) {
-            RunsListView(load: load, title: title, selection: $selection, onRetry: onRetry)
+            RunsListView(load: load, title: title, filter: $filter, selection: $selection, onRetry: onRetry)
                 .frame(width: WideLayout.listWidth)
             Divider()
             Group {
@@ -50,6 +62,11 @@ struct RunsLayout<Detail: View>: View {
         .onChange(of: firstRun, initial: true) { _, first in
             if selection == nil {
                 selection = first
+            }
+        }
+        .onChange(of: selectionIsGone, initial: true) { _, isGone in
+            if isGone {
+                selection = firstRun
             }
         }
     }

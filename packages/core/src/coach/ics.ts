@@ -14,14 +14,15 @@ import type { PlanWeek, TrainingPlan, Units, WorkoutSuggestion } from '@stride/s
 import { addDays } from '../science/dates';
 import { formatDuration } from '../science/util';
 import { PACES_DOCS_URL } from './paces';
+import { type DoneRuns, planAsShown } from './plan-shown';
 import {
   formatPlanDistance,
   formatTargetPace,
-  planDisplayUnits,
   sessionDateKey,
   sessionStepLines,
   sessionSummaryText,
 } from './plan-text';
+import { planDisplayUnits } from './steps';
 
 export interface PlanToIcsOptions {
   /**
@@ -41,6 +42,8 @@ export interface PlanToIcsOptions {
    * own units (`goal.preferences.units`), else metric.
    */
   units?: Units;
+  /** What was done: a run that is done keeps its name ({@link planAsShown}). */
+  progress?: DoneRuns | null;
 }
 
 const CRLF = '\r\n';
@@ -179,7 +182,7 @@ export function planToIcs(plan: TrainingPlan, opts: PlanToIcsOptions = {}): stri
   ];
   if (opts.tz) lines.push(`X-WR-TIMEZONE:${escapeIcsText(opts.tz)}`);
 
-  for (const week of plan.weeks) {
+  for (const week of planAsShown(plan, opts.progress).weeks) {
     for (const day of week.days) {
       day.sessions.forEach((session, index) => {
         if (session.type === 'rest' && !opts.includeRest) return;

@@ -35,7 +35,7 @@ import { addDays, toDateKey } from '../science/dates';
 import {
   CAP_TOLERANCE_M,
   danielsVolumeCaps,
-  LONG_RUN_MAX_SEC,
+  longRunLimits,
   sessionDistanceM,
   sessionEffectiveCaps,
   sessionWorkVolume,
@@ -423,7 +423,7 @@ const BASE_CAP_KEY: Record<QualityLetter, 'mM' | 'tM' | 'iM' | 'rM'> = {
  * `sessionCapFindings` reports the zone's volume cap, `at` from
  * {@link CAP_AT_FRACTION} of it. Unstructured sessions count toward their
  * quality letter's zone (else E) and carry no cap. Also the long run against
- * `danielsVolumeCaps(week).longM` and {@link LONG_RUN_MAX_SEC}.
+ * {@link longRunLimits}.
  */
 export function weekIntensityVsCaps(week: PlanWeek): WeekIntensityVsCaps {
   const weeklyM = weekRunM(week);
@@ -490,14 +490,15 @@ export function weekIntensityVsCaps(week: PlanWeek): WeekIntensityVsCaps {
   });
   let longOut: LongVsCap | null = null;
   if (long) {
-    const distance = capStatus(long.m, base.longM, CAP_TOLERANCE_M);
-    const time = capStatus(long.sec, LONG_RUN_MAX_SEC, 0);
+    const limits = longRunLimits(weeklyM, week.extraLongRun === true);
+    const distance = capStatus(long.m, limits.maxM, CAP_TOLERANCE_M);
+    const time = capStatus(long.sec, limits.maxSec, 0);
     const rank: Record<CapStatus, number> = { under: 0, at: 1, over: 2 };
     longOut = {
       km: round(long.m / 1000, 1),
-      capKm: round(base.longM / 1000, 1),
+      capKm: round(limits.maxM / 1000, 1),
       durationSec: Math.round(long.sec),
-      capSec: LONG_RUN_MAX_SEC,
+      capSec: limits.maxSec,
       status: rank[time] > rank[distance] ? time : distance,
     };
   }

@@ -1,5 +1,6 @@
 import Foundation
 import StrideEngine
+import Synchronization
 import Testing
 
 @testable import Stride
@@ -85,6 +86,53 @@ struct PlanModelTests {
         let model = PlanModel(snapshot: snapshot, context: PlanFixture.context(nil))
         #expect(model.snapshot == snapshot)
         #expect(model.form.raceDate == snapshot.defaults.defaultRaceDate)
+    }
+
+    @Test("A load that ends after a newer one does not bring its older plan back")
+    func theNewestLoadWins() async throws {
+        let units = Mutex(Units.metric)
+        let isReading = Mutex(false)
+        let release = DispatchSemaphore(value: 0)
+        var context = PlanFixture.context(nil)
+        // The first read waits after it has taken the units.
+        context.units = {
+            let now = units.withLock { $0 }
+            guard !Thread.isMainThread else { return now }
+            let isFirst = isReading.withLock { reading in
+                defer { reading = true }
+                return !reading
+            }
+            if isFirst { release.wait() }
+            return now
+        }
+        let model = PlanModel(context: context)
+        let older = Task { await model.load() }
+        while !isReading.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
+        units.withLock { $0 = .imperial }
+        await model.load()
+        #expect(model.snapshot?.units == .imperial)
+        release.signal()
+        await older.value
+        #expect(model.snapshot?.units == .imperial)
+    }
+
+    @Test("A check-in answer loads the plan once, for its own screen and for every listener")
+    func oneAnswerGivesOneLoad() async throws {
+        let model = PlanModel(context: PlanFixture.context(try PlanFixture.storeWithPlan()))
+        await model.load()
+        let before = model.reads
+        await model.changeCheckIn { store, mode, clock in
+            try store.answer(.cardiac, mode, clock: clock)
+            // The listener of another window, before this screen loads.
+            Task { @MainActor in await model.load() }
+        }
+        #expect(model.reads == before + 1)
+        #expect(model.snapshot?.saved?.checkIn?.stopped == true)
+
+        async let screen: Void = model.load()
+        async let listener: Void = model.load()
+        _ = await (screen, listener)
+        #expect(model.reads == before + 2)
     }
 
     @Test("A model kept across appears shows the database and units of its latest load (#921)")

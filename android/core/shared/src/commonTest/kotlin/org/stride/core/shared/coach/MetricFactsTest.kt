@@ -126,6 +126,30 @@ class MetricFactsTest {
     }
 
     @Test
+    fun theExplanationIsInTheRunnersUnitsAndItsPacesPassTheNumberCheck() {
+        val paces = detail(
+            MetricId.TRAINING_PACES,
+            value = 309.0,
+            statusKey = "race",
+            change = null,
+            series = listOf(309.0),
+            explanationValues = mapOf(
+                "thresholdSecPerKm" to 309.0,
+                "easyFastSecPerKm" to 360.0,
+                "easySlowSecPerKm" to 403.0,
+                "vdot" to 38.0
+            )
+        )
+        val facts = buildMetricFacts(paces, UnitSystem.IMPERIAL)
+        assertEquals(
+            "Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 38 set by a race.",
+            facts.metric?.explanation
+        )
+        val reply = checkReplyNumbers("Your threshold pace is 8:17/mi. Run easy at 10:49/mi.", Json.parseToJsonElement(facts.toJson()))
+        assertTrue(reply.removed.isEmpty(), "removed ${reply.removed}")
+    }
+
+    @Test
     fun anEmptyMetricSaysWhyAndHasNoValue() {
         val hrv = detail(
             MetricId.HRV,

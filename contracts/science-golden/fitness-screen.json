@@ -3019,7 +3019,7 @@
             },
             "goal": {
               "race": "half",
-              "distanceKmText": "21.1",
+              "distanceText": "21.1 km",
               "goalTimeText": "1:45:00",
               "goalVdotText": "42.6"
             },
@@ -3220,7 +3220,7 @@
                     "kind": "race",
                     "used": true,
                     "vdotText": "39.4",
-                    "distanceKmText": "8.6",
+                    "distanceText": "8.6 km",
                     "timeText": "43:00",
                     "gapDays": 0,
                     "factorText": "1.000"
@@ -3235,7 +3235,7 @@
                     "kind": "race",
                     "used": false,
                     "vdotText": "36.4",
-                    "distanceKmText": "19.2",
+                    "distanceText": "19.2 km",
                     "timeText": "1:49:00",
                     "gapDays": 0,
                     "factorText": "1.000"
@@ -3313,28 +3313,28 @@
           "predictions": [
             {
               "race": "5k",
-              "distanceKmText": "5.0",
+              "distanceText": "5.0 km",
               "timeText": "25:09",
               "lowText": "23:26",
               "highText": "27:01"
             },
             {
               "race": "10k",
-              "distanceKmText": "10.0",
+              "distanceText": "10.0 km",
               "timeText": "53:22",
               "lowText": "51:23",
               "highText": "55:25"
             },
             {
               "race": "half",
-              "distanceKmText": "21.1",
+              "distanceText": "21.1 km",
               "timeText": "2:00:28",
               "lowText": "1:56:00",
               "highText": "2:05:07"
             },
             {
               "race": "marathon",
-              "distanceKmText": "42.2",
+              "distanceText": "42.2 km",
               "timeText": "3:38:22",
               "lowText": "3:23:24",
               "highText": "3:54:26"
@@ -5622,7 +5622,7 @@
             },
             "goal": {
               "race": "half",
-              "distanceKmText": "21.1",
+              "distanceText": "13.1 mi",
               "goalTimeText": "1:45:00",
               "goalVdotText": "42.6"
             },
@@ -5823,7 +5823,7 @@
                     "kind": "race",
                     "used": true,
                     "vdotText": "39.4",
-                    "distanceKmText": "8.6",
+                    "distanceText": "5.3 mi",
                     "timeText": "43:00",
                     "gapDays": 0,
                     "factorText": "1.000"
@@ -5838,7 +5838,7 @@
                     "kind": "race",
                     "used": false,
                     "vdotText": "36.4",
-                    "distanceKmText": "19.2",
+                    "distanceText": "12.0 mi",
                     "timeText": "1:49:00",
                     "gapDays": 0,
                     "factorText": "1.000"
@@ -5916,28 +5916,28 @@
           "predictions": [
             {
               "race": "5k",
-              "distanceKmText": "5.0",
+              "distanceText": "3.1 mi",
               "timeText": "25:09",
               "lowText": "23:26",
               "highText": "27:01"
             },
             {
               "race": "10k",
-              "distanceKmText": "10.0",
+              "distanceText": "6.2 mi",
               "timeText": "53:22",
               "lowText": "51:23",
               "highText": "55:25"
             },
             {
               "race": "half",
-              "distanceKmText": "21.1",
+              "distanceText": "13.1 mi",
               "timeText": "2:00:28",
               "lowText": "1:56:00",
               "highText": "2:05:07"
             },
             {
               "race": "marathon",
-              "distanceKmText": "42.2",
+              "distanceText": "26.2 mi",
               "timeText": "3:38:22",
               "lowText": "3:23:24",
               "highText": "3:54:26"

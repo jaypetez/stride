@@ -55,16 +55,19 @@ describe('stride plan with a STOP note (#1060)', () => {
     vi.mocked(console.log).mockClear();
 
     await planCommand({ ...STOP, ics, fitWorkouts: path.join(dir, 'fit') });
-    expect(files()).toEqual(before);
+    // Only the stop itself is kept (#1279).
+    const { 'check-in.json': kept, ...rest } = files();
+    expect(rest).toEqual(before);
+    expect(kept).not.toMatch(/pain|hills/);
     expect(fs.existsSync(path.join(dir, 'fit'))).toBe(false);
     expect(printed()).toMatch(/STOP — .*Stop exercising/);
     expect(printed()).toContain('Nothing was saved');
     expect(vi.mocked(console.log).mock.calls.flat().join('\n')).not.toMatch(/Saved plan|Wrote/);
   });
 
-  it('saves nothing in an empty store, and --json says so', async () => {
+  it('saves no plan in an empty store, and --json says so', async () => {
     await planCommand({ ...STOP, json: true });
-    expect(files()).toEqual({});
+    expect(Object.keys(files())).toEqual(['check-in.json']);
     const out = JSON.parse(String(vi.mocked(console.log).mock.calls.at(-1)?.[0]));
     expect(out).toMatchObject({ saved: false, halted: true });
     expect(out.plan.weeks).toHaveLength(1);

@@ -76,6 +76,7 @@ struct WideLayoutSnapshotTests {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let view = NavigationStack { screen }
                 .environment(\.routeMapTiles, false)
+                .environment(\.reduceMotionOverride, true)
                 .environment(\.horizontalSizeClass, window.sizeClass)
                 .environment(\.colorScheme, style == .dark ? .dark : .light)
             assertSnapshot(
@@ -98,7 +99,7 @@ struct WideLayoutSnapshotTests {
         let detail = try #require(try RunsLoader.detail(activityId: run.id, context: context))
         let selection: Binding<Int64?> = .constant(run.id)
         return RunsLayout(
-            load: .loaded(list), selection: selection,
+            load: .loaded(list), filter: .constant(RunsFilterModel.everything), selection: selection,
             detail: { _ in RunDetailView(load: .loaded(detail), embedded: true, mapOpen: mapOpen) })
     }
 

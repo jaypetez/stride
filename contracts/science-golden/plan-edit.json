@@ -2001,7 +2001,7 @@
         ],
         "changes": [
           {
-            "after": "Long run (45 min), 8.0 km",
+            "after": "Easy run (45 min), 8.0 km",
             "before": "Long run (92 min), 16.5 km",
             "date": "2026-03-29",
             "reason": "Short on time."
@@ -2227,6 +2227,20 @@
           {"afterKm": 56.8, "beforeKm": 58, "weekNumber": 5}
         ]
       }
+    },
+    {
+      "fn": "shortenInMiles",
+      "input": {
+        "asOf": "2026-04-14",
+        "date": "2026-04-28",
+        "first": [],
+        "kind": "daniels",
+        "minutes": 45
+      },
+      "name": "shorten a hard day of a plan in miles",
+      "output": [
+        ["5 × 1000 m I w/3 min jg (short version)", "10 min E + 4 × 20 s R w/40 s jg + 3 × 1000 m I w/3 min jg + 5 min E"]
+      ]
     },
     {
       "fn": "editPlan",
@@ -8272,7 +8286,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Long run (41 min), 7.4 km",
+            "after": "Easy run (41 min), 7.4 km",
             "before": "Long run (71 min), 12.8 km",
             "date": "2026-05-03",
             "reason": "Rebuilt for your change."
@@ -8680,7 +8694,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (68 min), 12.2 km",
+            "after": "Easy run (69 min), 12.4 km",
             "before": "Easy run (62 min), 11.1 km",
             "date": "2026-05-15",
             "reason": "Rebuilt for your change."
@@ -9075,12 +9089,12 @@
                 [2, "threshold", "T-A1", 8580, 2434, 41],
                 [3, "easy", null, 11106, 3709, 48],
                 [4, "threshold", "T-A1", 9388, 2640, 45],
-                [5, "easy", null, 12219, 4081, 52],
+                [5, "easy", null, 12441, 4155, 53],
                 [6, "rest", null, null, 0, 0],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 41.3,
-              "targetTss": 186,
+              "targetDistanceKm": 41.5,
+              "targetTss": 187,
               "weekNumber": 11
             },
             {
@@ -9169,7 +9183,7 @@
         "status": "ready",
         "summary": "Change your goal: race on Sun 21 Jun",
         "weeks": [
-          {"afterKm": 41.3, "beforeKm": 39.3, "weekNumber": 11},
+          {"afterKm": 41.5, "beforeKm": 39.3, "weekNumber": 11},
           {"afterKm": 0, "beforeKm": 10, "weekNumber": 12},
           {"afterKm": 47, "beforeKm": null, "weekNumber": 13},
           {"afterKm": 68, "beforeKm": null, "weekNumber": 14},
@@ -9733,7 +9747,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Long run (33 min), 5.9 km",
+            "after": "Easy run (33 min), 5.9 km",
             "before": "Rest",
             "date": "2026-04-18",
             "reason": "Rebuilt for your change."
@@ -13237,13 +13251,14 @@
     }
   ],
   "meta": {
-    "caseCount": 64,
+    "caseCount": 65,
     "description": "Editing a plan by hand (move, swap, shorten, skip, days off, running days, goal, tune-up races) and the pain check-in. Each case builds its plan (hand: RQEQERL x 3 + REEEERX; daniels: the 12-week 10k of disruptions.json), lives it to asOf, saves the `first` edits, then previews the request; `earlier` is a pain report saved the day before.",
     "formatVersion": 1,
     "functions": {
       "editPlan": "packages/core/src/coach/plan-edit.ts",
       "holdOn": "packages/core/src/coach/plan-keep.ts",
-      "painCheckIn": "packages/core/src/coach/pain.ts"
+      "painCheckIn": "packages/core/src/coach/pain.ts",
+      "shortenInMiles": "packages/core/src/coach/plan-edit.ts (title and description of the shortened day)"
     },
     "generator": "scripts/science-golden.mts",
     "notes": ["plan is replanPlanView plus goal, tuneUps and holds; the words of changed days are in changes", "edits never add load to a week except a rebuild, which replan guards"],

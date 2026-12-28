@@ -29,6 +29,7 @@ import type {
   RaceGoal,
   TrainingPlan,
   TuneUpRace,
+  Units,
   WorkoutStep,
   WorkoutSuggestion,
 } from '@stride/schemas';
@@ -49,12 +50,14 @@ import {
   neverAddsLoad,
   type PlanDayEdits,
 } from './disruptions';
+import type { ExtraLongRuns } from './extra-long-runs';
 import { KEPT_HISTORY, validatePlan } from './guardrail';
 import { holdEdits, holdOn, TUNE_UP_LONG_SHARE, tuneUpEdits } from './plan-keep';
+import { planAsShown } from './plan-shown';
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
 import { newRaceMinDays, planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
-import { describeSteps, sessionTotals, stepAmount, withSteps } from './steps';
+import { describeSteps, planDisplayUnits, sessionTotals, stepAmount, withSteps } from './steps';
 import { goalRaceSession } from './taper';
 
 /** Engineering default: a shortened hard session keeps at least this much warm-up. */
@@ -164,6 +167,7 @@ const LIMIT_WORDS: ReadonlyArray<[RegExp, string]> = [
   [/^load\.long_after_quality$/, 'The long run would come right after a hard session.'],
   [/^rest_minimum$/, 'That week would have no rest day.'],
   [/^(long_run_cap|daniels\.long_(cap|time))$/, 'One run would be too big a share of that week.'],
+  [/^daniels\.long_recovery$/, 'The week after a longer long run would not be easy enough.'],
   [
     /^load\.single_run_spike$/,
     'One run would be much longer than anything you ran in the last 30 days.',
@@ -238,7 +242,15 @@ interface Ctx {
   asOf: string;
   ran: ReturnType<typeof kit.ranEntries>;
   days: ReturnType<typeof kit.daysByDate>;
+  /** {@link days} as the screens show them ({@link planAsShown}): for words only. */
+  shown: ReturnType<typeof kit.daysByDate>;
 }
+
+/** The runs of `date` in words, as the screens name them. */
+const nameOf = (c: Ctx, date: string) => {
+  const day = c.shown.get(date)?.day;
+  return (day && titleOf(day)) || 'the run';
+};
 
 /** Limits `edited` breaks that `plan` did not, in weeks that are not over. */
 function newlyBroken(c: Ctx, edited: TrainingPlan): BrokenRule[] {
@@ -276,9 +288,19 @@ function settle(
   c: Ctx,
   edits: PlanDayEdits,
   summary: string,
-  o: { extra?: Partial<TrainingPlan>; notes?: string[] } = {},
+  /** `breakFrom`: the first day of a break of 3 days or more. */
+  o: { extra?: Partial<TrainingPlan>; notes?: string[]; breakFrom?: string } = {},
 ): PlanEditResult {
-  const edited = { ...kit.applyEdits(c.plan, edits, c.asOf, c.ran), ...o.extra };
+  const applied = { ...kit.applyEdits(c.plan, edits, c.asOf, c.ran), ...o.extra };
+  // #1219: longer long runs go back to the normal limits near the race, after a break, or when what was run no longer leads up to them.
+  const far = kit.dropLongRunsNearRace(applied, c.progress, c.asOf, c.opts.runs);
+  const rest = o.breakFrom
+    ? kit.dropExtraLongRuns(far.plan, c.progress, o.breakFrom)
+    : c.opts.runs.length > 0
+      ? kit.fitExtraLongRuns(far.plan, c.progress, c.asOf, c.opts.runs)
+      : { plan: far.plan, reasons: new Map<string, string>() };
+  const less = { plan: rest.plan, reasons: new Map([...far.reasons, ...rest.reasons]) };
+  const edited = less.plan;
   const { plan, validation } = kit.finalize(
     c.plan,
     edited,
@@ -305,7 +327,10 @@ function settle(
   if (!validation.valid) {
     return refused(summary, broken[0]?.message ?? 'It would break a training limit.', null, broken);
   }
-  const reasons = new Map([...edits].map(([date, e]) => [date, e.reason]));
+  const reasons = new Map([
+    ...less.reasons,
+    ...[...edits].map(([date, e]) => [date, e.reason] as const),
+  ]);
   const changes = kit.diffChanges(
     c.plan,
     plan,
@@ -387,13 +412,13 @@ function nearestDay(c: Ctx, from: string, wanted: string): string | null {
 
 function exchange(c: Ctx, a: string, b: string, kind: 'move' | 'swap'): PlanEditResult {
   const [da, db] = [c.days.get(a)?.day, c.days.get(b)?.day];
-  const name = (day: PlanDay | undefined) => (day && titleOf(day)) || 'the run';
+  const name = (date: string) => nameOf(c, date);
   const summary =
     kind === 'swap'
-      ? `Swap ${name(da)} on ${plainDate(a)} with ${name(db)} on ${plainDate(b)}`
+      ? `Swap ${name(a)} on ${plainDate(a)} with ${name(b)} on ${plainDate(b)}`
       : isRestDay(db)
-        ? `Move ${name(da)} from ${plainDate(a)} to ${plainDate(b)}`
-        : `Move ${name(da)} from ${plainDate(a)} to ${plainDate(b)}, and ${name(db)} to ${plainDate(a)}`;
+        ? `Move ${name(a)} from ${plainDate(a)} to ${plainDate(b)}`
+        : `Move ${name(a)} from ${plainDate(a)} to ${plainDate(b)}, and ${name(b)} to ${plainDate(a)}`;
   if (a === b) return refused(summary, 'That is the same day.');
   if (da && isRestDay(da)) return refused(summary, `There is no run on ${plainDate(a)}.`);
   const near = () => {
@@ -426,9 +451,13 @@ const stepsSec = (steps: readonly WorkoutStep[]) => sessionTotals(steps).duratio
  * shrink first (to {@link SHORTEN_MIN_COOLDOWN_MIN} and
  * {@link SHORTEN_MIN_WARMUP_MIN}), then repeats drop from the last block on.
  * A hard session that still does not fit becomes an easy run. An easy or long
- * run is simply shorter.
+ * run is simply shorter. What is left is described in `units`.
  */
-export function shortenSession(s: WorkoutSuggestion, maxSec: number): WorkoutSuggestion {
+export function shortenSession(
+  s: WorkoutSuggestion,
+  maxSec: number,
+  units: Units = 'metric',
+): WorkoutSuggestion {
   const sec = s.targetDurationSec ?? 0;
   if (!kit.isRun(s) || sec <= maxSec) return s;
   const why = `Shortened to ${Math.round(maxSec / 60)} min.`;
@@ -468,7 +497,7 @@ export function shortenSession(s: WorkoutSuggestion, maxSec: number): WorkoutSug
       return {
         ...withSteps(s, steps),
         title: `${s.title} (short version)`,
-        description: describeSteps(steps),
+        description: describeSteps(steps, units),
         rationale: `${why} The key part stays. ${s.rationale}`,
         ...(s.targetTss !== undefined ? { targetTss: Math.min(s.targetTss, tss) } : {}),
       };
@@ -497,7 +526,7 @@ function shorten(c: Ctx, date: string, minutes: number): PlanEditResult {
     const next =
       left < DISRUPTION_MIN_SESSION_MIN * 60
         ? kit.restInstead(s, 'No time left today.')
-        : shortenSession(s, left);
+        : shortenSession(s, left, planDisplayUnits(c.plan));
     left -= next.targetDurationSec ?? 0;
     return next;
   });
@@ -506,7 +535,7 @@ function shorten(c: Ctx, date: string, minutes: number): PlanEditResult {
 
 function skip(c: Ctx, date: string): PlanEditResult {
   const day = c.days.get(date)?.day;
-  const summary = `Skip ${(day && titleOf(day)) || 'the run'} on ${plainDate(date)}`;
+  const summary = `Skip ${nameOf(c, date)} on ${plainDate(date)}`;
   const lock = locked(c, date);
   if (lock) return refused(summary, lock);
   if (isRestDay(day)) return refused(summary, `There is no run on ${plainDate(date)}.`);
@@ -689,7 +718,11 @@ function timeOff(c: Ctx, from: string, to: string): PlanEditResult {
   if (days > GAP_RESUME_MAX_DAYS) {
     notes.push('When you are back, update your plan so your paces match your fitness.');
   }
-  return settle(c, w.edits, summary, { extra: w.extra, notes });
+  return settle(c, w.edits, summary, {
+    extra: w.extra,
+    notes,
+    ...(holds.length > 1 ? { breakFrom: from } : {}),
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -708,8 +741,11 @@ function rebuild(
   before: TrainingPlan = c.plan,
 ): PlanEditResult {
   let plan: TrainingPlan;
+  let longer: ExtraLongRuns | undefined;
   try {
-    plan = replan(next, c.progress, { ...c.opts, reason: summary, before }).plan;
+    const r = replan(next, c.progress, { ...c.opts, reason: summary, before });
+    plan = r.plan;
+    longer = r.extraLongRuns;
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
     const broken = uniqueRules(
@@ -739,6 +775,7 @@ function rebuild(
     weeks: editedWeeks(c.plan, plan),
     notes: [
       ...notes,
+      ...(longer?.reason ? [`No longer long runs: ${longer.reason}`] : []),
       ...lost.map(
         (t) =>
           `The ${formatDistanceWords(t.distanceM)} race on ${plainDate(t.date)} no longer fits and comes out.`,
@@ -853,9 +890,16 @@ function regroup(
       weeks.push(from);
       continue;
     }
+    // The mark for a longer long run (#1219) goes with its run, into whichever week that is now.
+    const { extraLongRun: _mark, ...fields } = from;
+    const marked = dates.some((d) => {
+      const at = days.get(d);
+      return at?.week.extraLongRun && at.day.sessions.some((s) => s.type === 'long');
+    });
     weeks.push(
       danielsWeekTotals({
-        ...from,
+        ...fields,
+        ...(marked ? { extraLongRun: true } : {}),
         weekNumber: w + 1,
         days: dates.map((date, i) => {
           if (race && date === raceDate) return { day: i + 1, date, sessions: [race] };
@@ -1301,7 +1345,12 @@ function moveTuneUp(c: Ctx, from: string, to: string): PlanEditResult {
   if (lock) return refused(summary, lock);
   const off = removeTuneUp(c, from);
   if (!off.plan) return refused(summary, off.reason ?? 'It would break a training limit.');
-  const without: Ctx = { ...c, plan: off.plan, days: kit.daysByDate(off.plan) };
+  const without: Ctx = {
+    ...c,
+    plan: off.plan,
+    days: kit.daysByDate(off.plan),
+    shown: kit.daysByDate(planAsShown(off.plan, c.progress)),
+  };
 
   const attempt = (date: string): { result: PlanEditResult; fix?: string } => {
     const title = `${words} to ${plainDate(date)}`;
@@ -1361,6 +1410,7 @@ export function editPlan(
     asOf,
     ran: kit.ranEntries(plan, progress),
     days: kit.daysByDate(plan),
+    shown: kit.daysByDate(planAsShown(plan, progress)),
   };
   switch (request.kind) {
     case 'move':

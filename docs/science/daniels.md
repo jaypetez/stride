@@ -43,6 +43,8 @@ Each rule carries one of these labels.
   doi:[10.3389/fspor.2021.735220](https://doi.org/10.3389/fspor.2021.735220).
 - Fokkema et al. 2020. *Scand J Med Sci Sports* 30:1692-704.
   doi:[10.1111/sms.13725](https://doi.org/10.1111/sms.13725).
+- Toresdahl B, et al. 2022. *Phys Sportsmed* 50:227-232 (abstract only).
+  doi:[10.1080/00913847.2021.1907257](https://doi.org/10.1080/00913847.2021.1907257).
 - Feely et al. 2023. *Front Sports Act Living* 4:1096124.
   doi:[10.3389/fspor.2022.1096124](https://doi.org/10.3389/fspor.2022.1096124).
 - Stanley J, et al. 2013. *Sports Med* 43:1259-77.
@@ -202,10 +204,13 @@ checks each structured session against its week's planned distance
 ([`danielsVolumeCaps`](../../packages/core/src/coach/guardrail-daniels.ts)),
 and [`repairDanielsCaps`](../../packages/core/src/coach/guardrail-daniels.ts)
 trims what is over: fewer reps first, then shorter reps. Paces never change.
+What a capped long run loses goes to the week's easy runs, each at most 25%
+longer and never past 150 min, the time limit of a normal long run. The rest is
+left out.
 
 | Work | Cap per session |
 |---|---|
-| Long run | 30% of the week under 64 km/week, else 25%; never over 150 min |
+| Long run | 30% of the week under 64 km/week, else 25%; never over 150 min (an [option](#extra-long-runs) for marathon plans loosens both) |
 | M | the lower of 29 km and 20% of the week (30% under 64 km), and at most 110 min |
 | T | the lower of 24 km and 10% of the week, but always at least 20 min steady or 30 min as cruise intervals |
 | I | the lower of 10 km and 8% of the week; at most 2 sessions with I a week |
@@ -249,6 +254,10 @@ and [`repairDanielsLoad`](../../packages/core/src/coach/guardrail-daniels.ts):
 - **Easy share (warning).** At least 70% of a week's running time easy.
 
 ACWR is never used to fail or repair a plan.
+
+When a plan under way is repaired, only the days ahead change. Days that are
+over count as they are: a finished week is the base for the ramp of the next
+one, and is never cut first.
 
 **Sources.** Frandsen et al. 2025 (588,071 sessions): weekly ratios and ACWR
 showed no positive link with injury, while one run more than 10% longer than
@@ -361,6 +370,163 @@ observational study). The count of 30 km runs: weak. Quality sessions per run
 day, the level band, the over-24-week rule, the template tie-breaks, the 32 km
 aim, the per-week fractions of the peak, the 3 base weeks and the 65 km tier
 are engineering defaults.
+
+<a id="extra-long-runs"></a>
+
+### Longer long runs (an option, off by default)
+
+A runner can ask for long runs of 28 to 32 km in a marathon plan (issue #1219).
+Off, every plan is the same as before. On, two limits are looser, only for the
+long run and only in the weeks the plan marks:
+
+- up to 40% of the week, where the normal cap is 25% (30% under 64 km);
+- up to 3 hours, where the normal cap is 150 min.
+
+At most 3 long runs reach 28 km: 9, 6 and 3 weeks before race day (weeks 10, 7
+and 4 when race week counts as 1). The long runs of weeks 16 and 13 build up to
+them and stay under 28 km. Each of these runs is at least 20 days before race day;
+a Sunday run for a Saturday race counts as 3 weeks. When the race moves nearer than
+that, the run goes back to the normal limits, also after an undo. The check of every
+plan holds this too. All other limits stay. No run is more than 10%
+longer than the longest of the 30 days before it. All other runs are held as if
+the option were off. No hard session is on the day before or after. The taper is the same as without the option.
+
+The week after a longer long run is at most 90% of it. This is checked in every
+plan, also after a re-plan or a change. The check allows 0.5% more for rounding;
+new plans stay under 90.1%. A week that is too long gets shorter easy runs. If
+that would take more than half of them, the long run goes back to the normal
+limits. Taper weeks count as easier weeks. When the race moves, the week of a longer
+long run already done and the easier week after it get no other one. That holds
+also when the run was done on another day of its week, or a day early or late.
+Weeks that are over set no limit. When
+the race moves to another weekday the weeks are counted from another day, so runs
+already done can share a week with others. If they alone are over the 90%, the
+change is not refused for it. The days left in that week then get no more than the
+plan already had on them. The mark for a longer long run stays with its run.
+
+The plan is built with the option only when all of this is true:
+
+- the race is a marathon;
+- at least 55 km a week over the last 4 weeks, and in at least 3 of those 4
+  weeks, and at least 4 run days;
+- 28 km takes at most 3 hours at the planned long-run pace;
+- 28 km is at most 40% of the biggest week;
+- the longest run of the last 30 days is at least 18 km with 16 weeks or more to
+  go, 20 km with 13 to 15 weeks and 22 km with 10 to 12 weeks;
+- the finished plan passes every check and really has a run of 28 km or more.
+
+If not, the runner gets the normal plan and the reason.
+
+Races do not count for these checks, nor for the 10% limit of a longer long run.
+Neither does a single run more than 1.5 times every other run of the 30 days
+around it: that is most often a ride saved as a run or a GPS error.
+
+Every marked long run says: stop after 3 hours, even if you have not reached the
+distance. The app, the calendar and the CLI show this. A watch does not: the run
+has no steps, so there is no Garmin workout file of it, and the Apple Watch
+workout ends by the planned time, which is never more than 3 hours.
+
+**In a plan under way.** Every rebuild (a re-plan, a new race date or run day, a
+pace raise) marks the weeks again, and only if 28 km (26.6 km when the plan has
+such runs already) can still be reached from what the runner really ran. It does
+not ask again for the longest run above, because the 10% rule decides. The
+runner's wish stays in the plan's goal.
+
+- After a break, planned time off of 3 days or more, an illness, an injury or
+  pain, all longer long runs still ahead go back to the normal limits first.
+  They can only come back with a later re-plan. For this option a break is 2
+  missed planned runs in a row or 5 days without a run, whichever comes first.
+  So one run left out between two rest days is no break here, although the rest
+  of the plan is eased after 3 days without a run. A break is read from the runs
+  themselves, so this also holds where nothing was saved.
+- No longer long run comes within 14 days after the last day that a break, an
+  illness, an injury or pain stopped or eased. This also holds after a re-plan,
+  an undo or a deleted answer: the plan keeps the day until which it waits, and
+  the app's day log counts too. A new plan waits as long: it reads the last 5 or
+  more days without a run from the runs, and the breaks, holds and wait of the
+  plan it replaces. Weeks before the first known run count as days without one.
+  When nothing knows the days any more, only the
+  breaks in the runs, the real weekly distance and the 10% and 40% limits decide.
+- Known limit: missed runs belong to the plan they were missed in. A plan made
+  without the option does not keep the wait. So when such a plan was made in
+  between, a break of 2 missed runs that was shorter than 5 days is forgotten.
+- The Android app knows more. Its day log keeps the missed runs of earlier plans
+  for 8 weeks, and it also reads the plan the runner just deleted. Known limit:
+  an illness or pain answer that was deleted before the option was on leaves no
+  date. If it cost at most 1 planned run, the new plan does not wait for it.
+- A new plan keeps the easier week too. It reads the last longer long run of the
+  plan it replaces, done or still ahead before the new plan starts. The new
+  plan's week that ends the 7 days after it holds at most 90% of that run's week,
+  and there is no longer long run in it, in a week before it, or up to 8 days
+  after the run (Stride's own choice: 7 days, and one more when the long-run day
+  moves). This holds for every kind of new plan, and after the runner deleted the
+  old one first. The iPhone app then keeps only the weeks of the longer long
+  runs. Known limit: when the new plan is changed in its first week, only the 8
+  days are kept, not the 90%.
+- The CLI and the API keep an illness told in a note, as the app keeps a
+  check-in: the kind and the days, never the note, on this computer only. The
+  wait counts from the last day it held.
+- The CLI, the API and the MCP server read the replaced plan for its longer long
+  runs, and for what it knows of breaks only when the option is on, or while such
+  an illness still holds days. If they cannot read
+  it or its progress, the new plan waits 14 days from today.
+- An undo brings back the plan as it was, but no longer long run that is too
+  soon or over its limits. When the change only made a longer long run shorter
+  and the limits still hold, the plan stays and the runner reads why.
+- From 7 days before a longer long run, the real last 4 weeks are checked. They
+  must hold at least 49.5 km a week (90% of 55 km, because the week after a
+  longer long run is easier). If not, all longer long runs still ahead go back
+  to the normal limits. From the day before, the run is also at most 40% of the
+  mean real week of those 4 weeks. So at about 60 km a week the longest run
+  often ends between 26.6 and 28 km, also for a runner who follows the plan.
+- Nobody runs exactly the planned distance. A longer long run that is more than
+  10% above the longest real run of the 30 days before it is shortened to that
+  limit, and the ones after it are worked out again from there.
+- A runner who really missed the work loses them: when the last marked long run
+  was under 90% of its plan and the next one is over the 10% limit, all longer
+  long runs still ahead go back to the normal limits. For 2 days the run may
+  still be on its way from the watch.
+- When this shortening leaves the longest one just under 28 km, it stays from
+  26.6 km on (95% of 28 km), because it is still within 10% of real running and
+  an easier week still follows; when none reaches that, all go.
+- In weeks that are held under the plan's level after missed training there is
+  no longer long run.
+- A longer long run already done does not make the other runs longer.
+
+**What the studies show.** These are group results. None of them tested this
+option.
+
+- Fokkema et al. 2020 (full text read): 441 marathon runners, asked and
+  followed, not a trial. Next to a longest run of 30-35 km, under 25 km went
+  with a finish 13.4 min slower (95% CI 5.3 to 21.6). For 25-30 km it was 6.4
+  min slower, which could be chance (95% CI -0.04 to 12.8). Over 35 km was not
+  clearly faster. It found no clear link with injury, but the ranges are wide,
+  so it does not show that long runs are safe. Runners with long runs may differ
+  in other ways, such as more training.
+- Toresdahl et al. 2022 (abstract only): 675 first-time New York marathon
+  runners. A longer longest run went with fewer race-day injuries (odds ratio
+  0.87, 95% CI 0.81 to 0.94). The abstract does not say per how many km. It is
+  not a cause either: healthy runners are the ones who can run longer. Runners
+  with 4 or more runs a week had more injuries than those with fewer.
+- Frandsen et al. 2025 (full text read): 5,205 runners. A run 10 to 30% longer
+  than the longest of the last 30 days went with 1.64 times the rate of overuse
+  injuries (95% CI 1.31 to 2.05). That is why the 10% rule stays.
+- We found no study that tests a time limit or a share of the week for the long
+  run. We cannot say that 3 hours or 40% is safe.
+
+**What coaches do.** This is habit, not evidence.
+
+- Daniels: 25 to 30% of the week and 150 min. We have not opened the book for
+  this section. An article quoting his team gives 2:30 to 3 hours.
+- Humphrey (Hansons): about 25 to 30% of the week and at most 3 hours; the
+  longest run is 16 miles (26 km).
+- Higdon, Intermediate 1 (his website): two runs of 20 miles (32 km), each in a
+  week of 43 miles (69 km). That is 47% of the week. The week after each is 32
+  to 35 miles.
+
+**Engineering defaults.** 3 hours, 40%, 28 to 32 km, at most 3 runs, 55 km a
+week, 4 run days, the longest recent runs, the 90% week, and the 90% and 26.6 km
+for a plan under way are Stride's own choices, on the careful side of those habits.
 
 <a id="taper"></a>
 
@@ -877,11 +1043,24 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   hold both, or lie in the first 14 days, pass 1.3 times the most you ran in
   any 7 of the last 42 days (or 20 km). After a break, when the biggest 7 days
   of the last 14 are under 75% of that most, only the last 14 days count, and
-  the limit is never above what you ran before the break. After the 14 days
+  the limit is never above what you ran before the break. A run done a day
+  early or late counts once, on the day you ran it. After the 14 days
   the limit grows 1.3 times a week, and the weeks themselves are built that
   way: the first at the limit, each later one up to 1.3 times more, until they
   meet the plan built without it. A week that gets clearly lighter becomes a
-  recovery week. When no re-plan passes like that,
+  recovery week. Moving the race moves the weeks to other days, and a run
+  can land on a rest day your plan had in the 7 days after your last long run.
+  It goes back to rest when, with that run, some 7 days hold more than 1.1 times
+  the most you ran in any 7 of the last 28 days. That 1.1 is Stride's own choice,
+  the common rule of thumb of 10%, not a measured limit. The running goes to no
+  other day; other runs of the same week may get shorter or go, those of another
+  week never. The run stays when no 7 days are that heavy, when it is the long
+  run itself, when resting would shorten another week, break a limit or leave
+  7 days in a row without a run, in the 7 days before the race, where the taper
+  is kept as it was built, and when
+  you chose other running days yourself. A marathon-pace or threshold run that
+  stands in for the long run can go: a hard session on a rest day of a heavy week
+  is what you want least. When no re-plan passes like that,
   close to a race on low volume, the taper shrinks with the join: its easy runs
   first, and when half of them is not enough its quality goes easy too.
   A plan from before race weekdays were fixed may then keep the weekdays it
@@ -946,7 +1125,11 @@ planned for it, with missed sessions counted as zero.
   fainting or disproportionate breathlessness halt with a referral and no
   plan. Then the "neck check" (a clinical rule of thumb): a head cold runs
   easy, at most 45 min, until symptom-free for 24 h. A note to `next` eases the
-  suggested run by the same rule, and Claude's reason may not go beyond it. "Sore legs, no fever" is
+  suggested run by the same rule, and Claude's reason may not go beyond it. The
+  CLI and the API keep the answer, so it still holds on a later day without a
+  note, by the app's rules: a stop until the runner confirms that a clinician
+  has cleared them, a fever for its rest and easy days, a head cold for that
+  day. "Sore legs, no fever" is
   no illness, but any other word that could report one keeps it one. Fever, chest, body aches
   or GI symptoms mean no running until 48 h symptom-free, then easy days equal
   to the sick days (at least 2), each run at most 45 min, before any quality.
@@ -1055,7 +1238,7 @@ that its value matches the code.
 | `STRIDE_MAX_SEC` | 30 s | guardrail-daniels.ts | An R step this short is a stride |
 | `CAP_TOLERANCE_M` | 1 m | guardrail-daniels.ts | Rounding slack on volume caps |
 | `LONG_CAP_MARGIN_M` | 5 m | guardrail-daniels.ts | Repairs cap the long run this far under its limit |
-| `LONG_EXCESS_MAX_GROWTH` | 25% | guardrail-daniels.ts | Most an easy run grows to absorb a capped long run |
+| `LONG_EXCESS_MAX_GROWTH` | 25% | guardrail-daniels.ts | Most an easy run grows to absorb a capped long run, and never past 150 min |
 | `TAPER_GUARDRAIL_MIN_MEAN_CUT` | 30% | guardrail-taper.ts | A smaller mean cut is no taper |
 | `TAPER_GUARDRAIL_MAX_MEAN_CUT` | 70% | guardrail-taper.ts | A larger mean cut detrains |
 | `TAPER_LENGTH_DAYS` | 5k 7, 10k 10, half 14 days | taper.ts | Taper length below the marathon |
@@ -1101,6 +1284,10 @@ that its value matches the code.
 | `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
 | `REPLAN_LONG_GAP_DAYS` | 4 days | replan.ts | A rebuilt long run this soon after one already run becomes easy |
+| `REPLAN_REST_AFTER_LONG_DAYS` | 7 days | replan.ts | A rest day of the saved plan this soon after the last long run stays one when a rebuilt plan has a run there that makes 7 days too heavy |
+| `REPLAN_REST_OVER` | 1.1 | replan.ts | Too heavy: 7 days with that run hold more than this many times the most of the last 28 days. A choice (the 10% rule of thumb), not a measured limit |
+| `REPLAN_REST_LOOKBACK_DAYS` | 28 days | replan.ts | The days whose biggest 7 days `REPLAN_REST_OVER` is held against |
+| `REPLAN_REST_BEFORE_RACE_DAYS` | 7 days | replan.ts | No rest day is forced this close to the race |
 | `REPLAN_JOIN_LOOKBACK_DAYS` | 42 days | replan.ts | Days whose biggest 7 days cap the days around a re-plan (x 1.3) |
 | `REPLAN_GONE_RUN_M` | 100 m | replan.ts | A run ahead that a re-plan cut to less than this is a rest day |
 | `REPLAN_LONG_REST_DAYS` | 7 days | replan.ts | A healthy athlete whose race moves close to it gets their own days when the re-plan would leave this many in a row without a run |
@@ -1112,6 +1299,7 @@ that its value matches the code.
 | `CONVERTED_TOLERANCE` | 5% | quantities.ts | How far Claude's text may round a number it gives in another unit ("3 hours" for 176 minutes) |
 | `LOOSE_WORD_BELOW` | 11 | quantities.ts | A smaller number word without a unit is ordinary language ("one of", "two things"), so Claude's text may use it |
 | `REPLAN_FIT_SHARE` | 0.75 | replan.ts | Cutting a rebuilt plan to its limits leaves every week at least this share of its running; a rebuild that needs more is not used |
+| `LIGHT_REPLAN_SHARE` | 0.75 | replan.ts | A plan a healthy runner changes close to the race with less than this share of the running it had gets the saved days back as easy running, unless the change asks for less |
 | `REPLAN_REPAIR_PASSES` | 8 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |
@@ -1125,6 +1313,33 @@ that its value matches the code.
 | `MARATHON_LONG_RUN_TARGET_M` | 32,000 m | marathon-plan.ts | Marathon long run aim, inside Fokkema's 30-35 km |
 | `MARATHON_LONG_30K_COUNT` | 3 runs | marathon-plan.ts | Runs of 30 km or more in the last 12 weeks (weak evidence) |
 | `MARATHON_PERFORMANCE_TIER_KM` | 65 km/week | marathon-plan.ts | Peak week that makes the performance tier |
+| `EXTRA_LONG_RUN_MAX_SEC` | 10,800 s | extra-long-runs.ts | Longest a marked marathon long run may take: 3 hours |
+| `EXTRA_LONG_RUN_FRACTION` | 40% | extra-long-runs.ts | Largest share of the week for a marked marathon long run |
+| `EXTRA_LONG_RUN_MIN_M` | 28,000 m | extra-long-runs.ts | The option counts only when a long run reaches this |
+| `EXTRA_LONG_RUN_MAX_M` | 32,000 m | extra-long-runs.ts | Longest marked marathon long run |
+| `EXTRA_LONG_RUN_WEEKS_OUT` | 10, 7, 4 weeks | extra-long-runs.ts | Weeks to race day that may hold a run of 28 km or more |
+| `EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT` | 16, 13 weeks | extra-long-runs.ts | Weeks to race day that build up to them |
+| `EXTRA_LONG_RUN_MIN_DAYS_OUT` | 20 days | extra-long-runs.ts | Fewest days from a longer long run to race day |
+| `EXTRA_LONG_RUN_BUILDUP_MAX_M` | 27,900 m | extra-long-runs.ts | Longest build-up long run |
+| `EXTRA_LONG_RUN_NEXT_WEEK_FRACTION` | 90% | extra-long-runs.ts | Most the week after a marked week may be, as a share of it |
+| `EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE` | 0.5% | extra-long-runs.ts | How far the check of that week goes above it, for rounding |
+| `RECOVERY_WEEK_MIN_EASY_SHARE` | 50% | guardrail-daniels.ts | Least of its easy running that week keeps when it is made easier; past that the long run gives |
+| `EXTRA_LONG_RUN_MISSED_SHARE` | 90% | extra-long-runs.ts | Under this share of its plan a marked long run counts as missed |
+| `EXTRA_LONG_RUN_KEEP_MIN_M` | 26,600 m | extra-long-runs.ts | A plan that has longer long runs keeps them while one ahead is at least this long |
+| `EXTRA_LONG_RUN_HISTORY_WEEKS` | 4 weeks | extra-long-runs.ts | Real weeks that count for the option |
+| `EXTRA_LONG_RUN_MIN_FULL_WEEKS` | 3 weeks | extra-long-runs.ts | How many of them must reach the least weekly distance |
+| `EXTRA_LONG_RUN_FAR_ABOVE` | 1.5 | extra-long-runs.ts | A single run over this many times every other one does not count for the option |
+| `EXTRA_LONG_RUN_REAL_SHARE` | 90% | extra-long-runs.ts | Least real running before a marked run, as a share of the least weekly distance |
+| `EXTRA_LONG_RUN_CHECK_DAYS` | 7 days | extra-long-runs.ts | Days before a marked run from which the real weeks are checked |
+| `EXTRA_LONG_RUN_SHARE_DAYS` | 1 day | extra-long-runs.ts | Days before a marked run from which it is held to 40% of the real mean week |
+| `EXTRA_LONG_RUN_SYNC_DAYS` | 2 days | extra-long-runs.ts | Days a marked run may still arrive from the watch |
+| `EXTRA_LONG_RUN_BREAK_RUNS` | 2 runs | extra-long-runs.ts | Missed planned runs in a row that count as a break for the option |
+| `EXTRA_LONG_RUN_BREAK_DAYS` | 5 days | extra-long-runs.ts | Days without a run that count as a break for the option |
+| `EXTRA_LONG_RUN_WAIT_DAYS` | 14 days | extra-long-runs.ts | No longer long run this soon after a break, an illness, an injury or pain |
+| `EXTRA_LONG_RUN_APART_DAYS` | 8 days | extra-long-runs.ts | A new plan has no longer long run this soon after one of the plan it replaces |
+| `EXTRA_LONG_RUN_MIN_WEEKLY_KM` | 55 km/week | extra-long-runs.ts | Least recent weekly distance for the option |
+| `EXTRA_LONG_RUN_MIN_RUN_DAYS` | 4 days | extra-long-runs.ts | Fewest run days a week for the option |
+| `EXTRA_LONG_RUN_MIN_LONGEST_KM` | 26, 24, 22, 20, 18 km | extra-long-runs.ts | Longest recent run a new plan needs, with 1 to 5 of those weeks left |
 | `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side (a race: only on its day) |
 | `COMPLETED_MIN_RATIO` | 80% | matching.ts | Share of plan that counts as completed |
 | `PARTIAL_MIN_RATIO` | 40% | matching.ts | Share of plan that counts as partial |

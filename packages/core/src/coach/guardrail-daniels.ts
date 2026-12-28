@@ -31,12 +31,34 @@ import type {
   PlanWeek,
   SimpleStep,
   TrainingPlan,
+  Units,
   WorkoutStep,
   WorkoutSuggestion,
 } from '@stride/schemas';
-import { daysBetween } from '../science/dates';
-import { carryPaceAnchors, makeSession, rescaleSession, thresholdFromSession } from './planner';
-import { describeSteps, type StepAmount, sessionTotals, stepAmount, withSteps } from './steps';
+import { addDays, daysBetween, toDateKey } from '../science/dates';
+import {
+  EXTRA_LONG_RUN_FRACTION,
+  EXTRA_LONG_RUN_MAX_M,
+  EXTRA_LONG_RUN_MAX_SEC,
+  EXTRA_LONG_RUN_MIN_DAYS_OUT,
+  EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
+  EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE,
+} from './extra-long-runs';
+import {
+  carryPaceAnchors,
+  makeSession,
+  rescaleSession,
+  resolveRaceDistanceM,
+  thresholdFromSession,
+} from './planner';
+import {
+  describeSteps,
+  planDisplayUnits,
+  type StepAmount,
+  sessionTotals,
+  stepAmount,
+  withSteps,
+} from './steps';
 import { I_BOUT_LIMIT_SEC, R_BOUT_LIMIT_SEC } from './workouts';
 
 // --- Constants (each with its source and evidence) ---
@@ -180,6 +202,8 @@ export interface RecentRun {
   /** YYYY-MM-DD. */
   date: string;
   distanceM: number;
+  /** #1219: a race; it does not count for the option for longer long runs. */
+  race?: boolean;
 }
 
 /** Athlete context for the load guardrail. */
@@ -241,6 +265,12 @@ export function sessionHardZone(
 function isQuality(s: WorkoutSuggestion, policy: GuardrailPolicy): boolean {
   return s.type !== 'long' && sessionHardZone(s, policy) !== undefined;
 }
+
+/** The days a repair may change. The others are over and count as they are (#1306). */
+export type FreeDays = (week: PlanWeek, day: PlanDay) => boolean;
+
+/** Whether a repair may change a day of `week`. */
+export const hasFreeDay = (week: PlanWeek, free: FreeDays) => week.days.some((d) => free(week, d));
 
 // --- Plan timeline ---
 
@@ -390,7 +420,7 @@ function spikeMessage(c: SpikeCheck, policy: GuardrailPolicy): string {
  * (`rescaleSession`; steps are dropped because they no longer fit). A session
  * without a duration gets its distance set directly.
  */
-function capSessionDistance(
+export function capSessionDistance(
   s: WorkoutSuggestion,
   limitM: number,
   why = 'to stay within +10% of your longest run in the last 30 days',
@@ -676,12 +706,13 @@ function replaceSession(
  * later of two hard sessions too close together; the quality session before a
  * long run), until spacing is clean; then (2) walk runs in calendar order and
  * cap each spike at its limit. Warnings are never repaired. Week totals are not
- * recomputed here (`repairPlan` does that).
+ * recomputed here (`repairPlan` does that). Only the `free` days change.
  */
 export function repairDanielsLoad(
   plan: TrainingPlan,
   ctx: LoadGuardrailContext = {},
   policy: GuardrailPolicy = LOAD_GUARDRAIL_POLICY,
+  free: FreeDays = () => true,
 ): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
   const fixed: GuardrailViolation[] = [];
   const weeks = sortedWeeks(plan);
@@ -689,7 +720,9 @@ export function repairDanielsLoad(
   if (policy.hardDaySpacing.severity === 'error') {
     const maxIters = timeline(weeks).length + 1;
     for (let iter = 0; iter < maxIters; iter++) {
-      const issue = spacingIssues(weeks, policy).find((x) => x.fix.session.type !== 'race');
+      const issue = spacingIssues(weeks, policy).find(
+        (x) => x.fix.session.type !== 'race' && free(x.fix.week, x.fix.day),
+      );
       if (!issue) break;
       replaceSession(weeks, issue.fix, downgradeToEasy(issue.fix.session));
       fixed.push(
@@ -706,6 +739,7 @@ export function repairDanielsLoad(
   if (policy.singleRunSpike.severity === 'error') {
     const caps: Array<{ slot: Slot; session: WorkoutSuggestion; check: SpikeCheck }> = [];
     walkSpikes(weeks, plan, ctx, policy, (slot, check) => {
+      if (!free(slot.week, slot.day)) return check.distanceM;
       const capped = capSessionDistance(slot.session, check.limitM);
       caps.push({ slot, session: capped, check });
       return sessionDistanceM(capped);
@@ -837,6 +871,7 @@ export const DANIELS_CAP_POLICY = {
 export const CAP_RULES = {
   longCap: 'daniels.long_cap',
   longTime: 'daniels.long_time',
+  longRecovery: 'daniels.long_recovery',
   mCap: 'daniels.m_cap',
   mTime: 'daniels.m_time',
   tCap: 'daniels.t_cap',
@@ -881,6 +916,63 @@ export function danielsVolumeCaps(weeklyM: number): DanielsVolumeCaps {
   };
 }
 
+/** The limits of one week's long run. */
+export interface LongRunLimits {
+  maxM: number;
+  maxSec: number;
+  /** What `maxM` comes from, as a violation names it: `30% of the 50.0 km week`. */
+  over: string;
+}
+
+/**
+ * A long run's limits in a week of `weeklyM` metres: Daniels' share and 150
+ * min, or with `extra` (a week marked for a longer marathon long run, #1219)
+ * 40% of the week, 32 km and 180 min.
+ */
+export function longRunLimits(weeklyM: number, extra = false): LongRunLimits {
+  const share = extra ? weeklyM * EXTRA_LONG_RUN_FRACTION : danielsVolumeCaps(weeklyM).longM;
+  const pct = extra ? Math.round(EXTRA_LONG_RUN_FRACTION * 100) : longPct(weeklyM);
+  const byDistance = extra && EXTRA_LONG_RUN_MAX_M < share;
+  return {
+    maxM: byDistance ? EXTRA_LONG_RUN_MAX_M : share,
+    maxSec: extra ? EXTRA_LONG_RUN_MAX_SEC : LONG_RUN_MAX_SEC,
+    over: byDistance ? 'the limit for any week' : `${pct}% of the ${km(weeklyM)} km week`,
+  };
+}
+
+/** Races longer than this get the marathon programme (`TAPER_CLASS_MAX_M.half`). */
+const MARATHON_PLAN_FROM_M = 30_000;
+
+/**
+ * Whether the week's long run has the longer limits (#1219): the builder marked
+ * it, in a Daniels plan for a marathon. A mark in any other plan counts for
+ * nothing.
+ */
+export function isExtraLongRunWeek(
+  plan: Pick<TrainingPlan, 'methodology' | 'kind' | 'goal'>,
+  week: Pick<PlanWeek, 'extraLongRun'>,
+): boolean {
+  return (
+    week.extraLongRun === true &&
+    plan.methodology === 'daniels' &&
+    plan.kind !== 'build' &&
+    resolveRaceDistanceM(plan.goal) > MARATHON_PLAN_FROM_M
+  );
+}
+
+/**
+ * Whether the longer limits hold for a long run on `day` of `week`: the week is
+ * marked ({@link isExtraLongRunWeek}) and the race is at least
+ * {@link EXTRA_LONG_RUN_MIN_DAYS_OUT} days later (#1219).
+ */
+export function isExtraLongRunDay(plan: TrainingPlan, week: PlanWeek, day: PlanDay): boolean {
+  if (!isExtraLongRunWeek(plan, week)) return false;
+  const race = plan.goal.date ?? plan.endDate;
+  if (!race) return true;
+  const date = day.date ?? addDays(plan.startDate, (week.weekNumber - 1) * 7 + day.day - 1);
+  return daysBetween(toDateKey(date), toDateKey(race)) >= EXTRA_LONG_RUN_MIN_DAYS_OUT;
+}
+
 type WorkIntensity = 'M' | 'T' | 'I' | 'R';
 const WORK_INTENSITIES: readonly WorkIntensity[] = ['M', 'T', 'I', 'R'];
 
@@ -889,6 +981,189 @@ export interface WorkVolume {
   volumeM: number;
   durationSec: number;
   bouts: number;
+}
+
+/** Engineering default: the easy runs of a week after a longer long run keep at least this share of their distance. */
+const RECOVERY_WEEK_MIN_EASY_SHARE = 0.5;
+/** Bound the loop that eases such a week: its caps shrink with it. */
+const RECOVERY_WEEK_ITERS = 12;
+const RECOVERY_WEEK_WHY = 'Shortened: an easier week follows a longer long run.';
+
+/** Whether a long run is over the normal limits of its week of `weeklyM` metres. */
+function overNormalLong(s: WorkoutSuggestion, weeklyM: number): boolean {
+  const normal = longRunLimits(weeklyM);
+  return (
+    s.type === 'long' &&
+    (sessionDistanceM(s) > normal.maxM + CAP_TOLERANCE_M || sessionDurationSec(s) > normal.maxSec)
+  );
+}
+
+/**
+ * The most the week after `week` may hold, metres, when `week` has a longer
+ * long run (#1219): 90% of it. Undefined after any other week. A taper week is
+ * a recovery week already; the callers leave it out.
+ */
+export function recoveryWeekMaxM(
+  plan: Pick<TrainingPlan, 'methodology' | 'kind' | 'goal'>,
+  week: PlanWeek,
+): number | undefined {
+  if (!isExtraLongRunWeek(plan, week)) return undefined;
+  const weeklyM = weekVolumeM(week);
+  const longer = week.days.some((d) => d.sessions.some((s) => overNormalLong(s, weeklyM)));
+  return longer ? weeklyM * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION : undefined;
+}
+
+/** Whether a week of `weekM` metres is over `maxM` ({@link recoveryWeekMaxM}) by more than rounding. */
+function overRecoveryWeek(weekM: number, maxM: number): boolean {
+  const slack = EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE / EXTRA_LONG_RUN_NEXT_WEEK_FRACTION;
+  return weekM > maxM * (1 + slack);
+}
+
+/**
+ * Whether the days of `week` that are over (`done`) hold too much by themselves
+ * for the week after a longer long run ({@link recoveryWeekMaxM}): no run still
+ * ahead can mend that. A plan never has such a week, but a race on another
+ * weekday draws the weeks from another day, and runs already done then share a
+ * week with others.
+ */
+export function recoveryWeekOver(
+  plan: TrainingPlan,
+  week: PlanWeek,
+  done: (day: PlanDay) => boolean,
+): boolean {
+  const before = plan.weeks.find((w) => w.weekNumber === week.weekNumber - 1);
+  const maxM = before && recoveryWeekMaxM(plan, before);
+  if (maxM === undefined) return false;
+  return weekVolumeM({ ...week, days: week.days.filter(done) }) > maxM - LONG_CAP_MARGIN_M;
+}
+
+/**
+ * `week` with its free easy and recovery runs shortened until it holds at most
+ * `maxM` metres, and its quality and long run within the caps of the lighter
+ * week. Null when that would take more than half of the easy running, unless
+ * `all`: then every free run gives, and quality becomes easy running first.
+ */
+function easeWeekTo(
+  week: PlanWeek,
+  maxM: number,
+  free: (day: PlanDay) => boolean,
+  all = false,
+): PlanWeek | null {
+  const easy = (s: WorkoutSuggestion) =>
+    s.type === 'easy' || s.type === 'recovery' || (all && isRun(s) && s.type !== 'race');
+  const edit = (w: PlanWeek, f: (s: WorkoutSuggestion) => WorkoutSuggestion): PlanWeek => ({
+    ...w,
+    days: w.days.map((d) => (free(d) ? { ...d, sessions: d.sessions.map(f) } : d)),
+  });
+  const easyM = (w: PlanWeek) =>
+    w.days
+      .filter(free)
+      .flatMap((d) => d.sessions)
+      .filter(easy)
+      .reduce((t, s) => t + sessionDistanceM(s), 0);
+  let out = all
+    ? edit(week, (s) =>
+        s.type !== 'race' && isQuality(s, LOAD_GUARDRAIL_POLICY)
+          ? downgradeToEasy(s, RECOVERY_WEEK_WHY)
+          : s,
+      )
+    : week;
+  const least = all ? 0 : easyM(week) * RECOVERY_WEEK_MIN_EASY_SHARE;
+  for (let iter = 0; iter < RECOVERY_WEEK_ITERS; iter++) {
+    const over = weekVolumeM(out) - maxM;
+    if (over <= CAP_TOLERANCE_M) return out;
+    const from = easyM(out);
+    const to = from - over - LONG_CAP_MARGIN_M;
+    if (from <= 0 || to < least) return null;
+    out = edit(out, (s) =>
+      easy(s) && sessionDistanceM(s) > 0
+        ? {
+            ...resizeToDistance(s, (sessionDistanceM(s) * to) / from),
+            rationale: s.rationale.includes(RECOVERY_WEEK_WHY)
+              ? s.rationale
+              : `${s.rationale} ${RECOVERY_WEEK_WHY}`,
+          }
+        : s,
+    );
+    const weeklyM = weekVolumeM(out);
+    out = edit(out, (s) => {
+      if (s.type !== 'long') return s.type === 'race' ? s : trimSessionToCaps(s, weeklyM).session;
+      const limitM = longRunLimits(weeklyM).maxM - LONG_CAP_MARGIN_M;
+      return sessionDistanceM(s) > limitM
+        ? capSessionDistance(s, limitM, 'to stay within its share of an easier week')
+        : s;
+    });
+  }
+  return weekVolumeM(out) - maxM <= CAP_TOLERANCE_M ? out : null;
+}
+
+/** `week` without its mark, its long run back within the normal limits. */
+function withNormalLong(week: PlanWeek): PlanWeek {
+  const { extraLongRun: _mark, ...rest } = week;
+  let out: PlanWeek = rest;
+  for (let iter = 0; iter < LONG_CAP_ITERS; iter++) {
+    const weeklyM = weekVolumeM(out);
+    if (!out.days.some((d) => d.sessions.some((s) => overNormalLong(s, weeklyM)))) break;
+    const normal = longRunLimits(weeklyM);
+    out = {
+      ...out,
+      days: out.days.map((d) => ({
+        ...d,
+        sessions: d.sessions.map((s) => {
+          if (!overNormalLong(s, weeklyM)) return s;
+          const bySec = (sessionDistanceM(s) * normal.maxSec) / Math.max(1, sessionDurationSec(s));
+          return capSessionDistance(
+            s,
+            Math.min(normal.maxM, bySec) - LONG_CAP_MARGIN_M,
+            'so an easier week can follow',
+          );
+        }),
+      })),
+    };
+  }
+  return out;
+}
+
+/**
+ * The easier week after each longer long run (#1219), kept or put back. A week
+ * that is too long gives up easy running first. When half of that is not
+ * enough, the long run goes back to the normal limits and loses its mark; when
+ * it is already run, every run left in the week gives. `free` says which days
+ * may change (default: all). Only shortens and eases. Returns `plan` itself
+ * when nothing is over; week totals are the caller's.
+ */
+export function easeWeeksAfterLongRuns(
+  plan: TrainingPlan,
+  free: (week: PlanWeek, day: PlanDay) => boolean = () => true,
+): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
+  const fixed: GuardrailViolation[] = [];
+  const weeks = sortedWeeks(plan);
+  for (let i = 0; i + 1 < weeks.length; i++) {
+    const week = weeks[i];
+    const next = weeks[i + 1];
+    const maxM = recoveryWeekMaxM(plan, week);
+    if (maxM === undefined || next.phase === 'taper') continue;
+    if (!overRecoveryWeek(weekVolumeM(next), maxM)) continue;
+    const may = (day: PlanDay) => free(next, day);
+    const longFree = week.days
+      .filter((d) => d.sessions.some((s) => s.type === 'long'))
+      .every((d) => free(week, d));
+    const eased = easeWeekTo(next, maxM, may);
+    if (eased) weeks[i + 1] = eased;
+    else if (longFree) weeks[i] = withNormalLong(week);
+    else {
+      const less = easeWeekTo(next, maxM, may, true);
+      if (!less) continue;
+      weeks[i + 1] = less;
+    }
+    fixed.push({
+      rule: CAP_RULES.longRecovery,
+      severity: 'error',
+      weekNumber: next.weekNumber,
+      message: `Repaired: week ${next.weekNumber} is easier than week ${week.weekNumber} with its longer long run again.`,
+    });
+  }
+  return fixed.length > 0 ? { plan: { ...plan, weeks }, fixed } : { plan, fixed };
 }
 
 function isRepeatStep(step: WorkoutStep): step is Extract<WorkoutStep, { repeat: number }> {
@@ -1233,10 +1508,12 @@ function trimIntensity(
  * intensity's volume, by fewer reps and then shorter reps; paces never change.
  * The week shrinks with the session, so the caps are re-derived until it fits.
  * Returns the same session object, and no rules, when nothing is over a cap.
+ * A trimmed one is described in `units`.
  */
 export function trimSessionToCaps(
   session: WorkoutSuggestion,
   weeklyM: number,
+  units: Units = 'metric',
 ): { session: WorkoutSuggestion; fixed: string[] } {
   if (!session.steps || session.steps.length === 0 || !isRun(session)) {
     return { session, fixed: [] };
@@ -1262,7 +1539,7 @@ export function trimSessionToCaps(
   return {
     session: {
       ...withSteps(session, steps),
-      description: describeSteps(steps),
+      description: describeSteps(steps, units),
       rationale: `${session.rationale} Trimmed to Daniels' per-session caps (DRF4 ch. 4).`,
     },
     fixed: [...fixed].sort(),
@@ -1288,15 +1565,27 @@ function longPct(weeklyM: number): number {
  * Daniels' per-session caps over a plan: each structured session's
  * {@link sessionCapFindings} against its week's distance, at most
  * {@link I_MAX_SESSIONS_PER_WEEK} sessions with I work a week and, for
- * `methodology: 'daniels'` plans, the long-run cap (30% of the week under
- * 64 km, else 25%; never over 150 min). `validatePlan` runs it on every plan;
- * a plan without steps or methodology has no findings.
+ * `methodology: 'daniels'` plans, the easier week after a longer long run
+ * ({@link recoveryWeekMaxM}) and the long-run cap (30% of the week under
+ * 64 km, else 25%; never over 150 min; see {@link longRunLimits} for a week
+ * marked for a longer one). `validatePlan` runs it on every plan; a plan without steps or methodology has no findings.
  */
 export function validateDanielsCaps(plan: TrainingPlan): GuardrailViolation[] {
   const daniels = plan.methodology === 'daniels';
   const out: GuardrailViolation[] = [];
+  let before: PlanWeek | undefined;
   for (const week of sortedWeeks(plan)) {
     const weeklyM = weekVolumeM(week);
+    const recoveryM = before && week.phase !== 'taper' ? recoveryWeekMaxM(plan, before) : undefined;
+    if (before && recoveryM !== undefined && overRecoveryWeek(weeklyM, recoveryM)) {
+      out.push({
+        rule: CAP_RULES.longRecovery,
+        severity: 'error',
+        weekNumber: week.weekNumber,
+        message: `Week ${week.weekNumber} has ${km(weeklyM)} km. After the longer long run in week ${before.weekNumber} it can have at most ${km(recoveryM)} km.`,
+      });
+    }
+    before = week;
     const n = week.weekNumber;
     const push = (rule: string, severity: GuardrailViolation['severity'], message: string) =>
       out.push({ rule, severity, weekNumber: n, message });
@@ -1311,20 +1600,20 @@ export function validateDanielsCaps(plan: TrainingPlan): GuardrailViolation[] {
         if (hasIWork(s)) iSessions++;
         if (!daniels || s.type !== 'long') continue;
         const d = sessionDistanceM(s);
-        const limit = danielsVolumeCaps(weeklyM).longM;
-        if (d > limit + CAP_TOLERANCE_M) {
+        const limits = longRunLimits(weeklyM, isExtraLongRunDay(plan, week, day));
+        if (d > limits.maxM + CAP_TOLERANCE_M) {
           push(
             CAP_RULES.longCap,
             'error',
-            `${at}: a ${km(d)} km long run is over ${longPct(weeklyM)}% of the ${km(weeklyM)} km week (${km(limit)} km).`,
+            `${at}: a ${km(d)} km long run is over ${limits.over} (${km(limits.maxM)} km).`,
           );
         }
         const sec = sessionDurationSec(s);
-        if (sec > LONG_RUN_MAX_SEC) {
+        if (sec > limits.maxSec) {
           push(
             CAP_RULES.longTime,
             'error',
-            `${at}: a ${mins(sec)} min long run is over the ${mins(LONG_RUN_MAX_SEC)} min ceiling.`,
+            `${at}: a ${mins(sec)} min long run is over the ${mins(limits.maxSec)} min ceiling.`,
           );
         }
       }
@@ -1372,21 +1661,27 @@ const LONG_CAP_ITERS = 12;
  * session to its caps ({@link trimSessionToCaps}: reps first, then rep length,
  * never pace); (3) for `methodology: 'daniels'` plans, cap the long run at 150
  * min and its share of the week, and spread the excess over the week's easy
- * and recovery runs (each up to +25%), so the week keeps its distance when
- * they have room; whatever they cannot take is dropped and the cap re-derived.
+ * and recovery runs (each up to +25% and 150 min), so the week keeps its distance
+ * when they have room; whatever they cannot take is dropped and the cap re-derived.
  * Returns the input plan (same object) when nothing is over a cap. Week totals
- * are not recomputed here (`repairPlan` does that).
+ * are not recomputed here (`repairPlan` does that). `free`: the days that
+ * may change (default: all).
  */
-export function repairDanielsCaps(plan: TrainingPlan): {
+export function repairDanielsCaps(
+  plan: TrainingPlan,
+  free?: FreeDays,
+): {
   plan: TrainingPlan;
   fixed: GuardrailViolation[];
 } {
   if (!validateDanielsCaps(plan).some((v) => v.severity === 'error')) return { plan, fixed: [] };
   const daniels = plan.methodology === 'daniels';
+  const units = planDisplayUnits(plan);
   const fixed: GuardrailViolation[] = [];
   const weeks = sortedWeeks(plan);
   const fix = (rule: string, weekNumber: number, message: string) =>
     fixed.push({ rule, severity: 'error', weekNumber, message: `Repaired: ${message}` });
+  const open = (s: Slot) => free === undefined || free(s.week, s.day);
   // The race of a week is never trimmed.
   const slotsOf = (wi: number) =>
     timeline([weeks[wi]])
@@ -1399,7 +1694,7 @@ export function repairDanielsCaps(plan: TrainingPlan): {
     // (1) Too many I sessions: the later ones become easy runs.
     let iCount = 0;
     for (const slot of slotsOf(wi)) {
-      if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK) continue;
+      if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK || !open(slot)) continue;
       const easy = downgradeToEasy(
         slot.session,
         `Downgraded to easy: at most ${I_MAX_SESSIONS_PER_WEEK} I sessions a week (DRF4 ch. 4).`,
@@ -1412,7 +1707,8 @@ export function repairDanielsCaps(plan: TrainingPlan): {
     for (let pass = 0; pass < 5; pass++) {
       let changed = false;
       for (const slot of slotsOf(wi)) {
-        const t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]));
+        if (!open(slot)) continue;
+        const t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]), units);
         if (t.fixed.length === 0) continue;
         replaceSession(weeks, slot, t.session);
         changed = true;
@@ -1429,7 +1725,7 @@ export function repairDanielsCaps(plan: TrainingPlan): {
     const key = (s: { di: number; si: number }) => `${s.di}:${s.si}`;
     const original = new Map(
       slotsOf(wi)
-        .filter((s) => s.session.type === 'easy' || s.session.type === 'recovery')
+        .filter((s) => (s.session.type === 'easy' || s.session.type === 'recovery') && open(s))
         .map((s) => [key(s), sessionDistanceM(s.session)]),
     );
     const reported = new Set<string>();
@@ -1441,21 +1737,24 @@ export function repairDanielsCaps(plan: TrainingPlan): {
     for (let iter = 0; iter < LONG_CAP_ITERS; iter++) {
       let changed = false;
       for (const slot of slotsOf(wi)) {
-        if (slot.session.type !== 'long') continue;
+        if (slot.session.type !== 'long' || !open(slot)) continue;
         const weeklyM = weekVolumeM(weeks[wi]);
         const before = sessionDistanceM(slot.session);
+        const extra = isExtraLongRunDay(plan, weeks[wi], slot.day);
         // A few metres under the cap, so the easy runs' rounding cannot tip it over.
-        const limit = danielsVolumeCaps(weeklyM).longM - LONG_CAP_MARGIN_M;
+        const { maxM, maxSec, over } = longRunLimits(weeklyM, extra);
+        const limit = maxM - LONG_CAP_MARGIN_M;
+        const cap = extra ? over : `${longPct(weeklyM)}% of the week`;
         let session = slot.session;
-        if (sessionDurationSec(session) > LONG_RUN_MAX_SEC) {
+        if (sessionDurationSec(session) > maxSec) {
           session = {
-            ...rescaleSession(session, LONG_RUN_MAX_SEC / 60),
-            rationale: `${session.rationale} Capped at ${mins(LONG_RUN_MAX_SEC)} min, Daniels' long-run ceiling.`,
+            ...rescaleSession(session, maxSec / 60),
+            rationale: `${session.rationale} Capped at ${mins(maxSec)} min, ${extra ? 'the' : "Daniels'"} long-run ceiling.`,
           };
           fixOnce(
             CAP_RULES.longTime,
             slot,
-            `capped the ${where(slot)} long run at ${mins(LONG_RUN_MAX_SEC)} min.`,
+            `capped the ${where(slot)} long run at ${mins(maxSec)} min.`,
           );
         }
         // Only a run over its cap is touched; it is reported even when the
@@ -1465,35 +1764,33 @@ export function repairDanielsCaps(plan: TrainingPlan): {
             session = capSessionDistance(
               session,
               limit,
-              `to stay within ${longPct(weeklyM)}% of the week (Daniels' long-run cap)`,
+              `to stay within ${cap} (${extra ? 'the' : "Daniels'"} long-run cap)`,
             );
           }
-          fixOnce(
-            CAP_RULES.longCap,
-            slot,
-            `capped the ${where(slot)} long run to ${longPct(weeklyM)}% of the week.`,
-          );
+          fixOnce(CAP_RULES.longCap, slot, `capped the ${where(slot)} long run to ${cap}.`);
         }
         if (session === slot.session) continue;
         changed = true;
         replaceSession(weeks, slot, session);
         let left = before - sessionDistanceM(session);
         // Spread the excess over the easy and recovery runs, each growing at
-        // most LONG_EXCESS_MAX_GROWTH over its original distance.
+        // most LONG_EXCESS_MAX_GROWTH over its original distance, and never past
+        // the time limit of a long run (#1319).
+        const roomOf = (s: Slot & { wi: number }) => {
+          const d = sessionDistanceM(s.session);
+          const grown = (original.get(key(s)) ?? d) * (1 + LONG_EXCESS_MAX_GROWTH);
+          const inTime = (d * LONG_RUN_MAX_SEC) / Math.max(1, sessionDurationSec(s.session));
+          return Math.min(grown, inTime - LONG_CAP_MARGIN_M) - d;
+        };
         for (let round = 0; round < 3 && left > CAP_TOLERANCE_M; round++) {
-          const open = slotsOf(wi).filter((s) => {
-            const orig = original.get(key(s));
-            return (
-              orig !== undefined &&
-              orig * (1 + LONG_EXCESS_MAX_GROWTH) - sessionDistanceM(s.session) > CAP_TOLERANCE_M
-            );
-          });
-          if (open.length === 0) break;
-          const share = left / open.length;
-          for (const e of open) {
+          const takers = slotsOf(wi).filter(
+            (s) => original.has(key(s)) && roomOf(s) > CAP_TOLERANCE_M,
+          );
+          if (takers.length === 0) break;
+          const share = left / takers.length;
+          for (const e of takers) {
             const d = sessionDistanceM(e.session);
-            const room = (original.get(key(e)) ?? d) * (1 + LONG_EXCESS_MAX_GROWTH) - d;
-            const add = Math.min(share, room);
+            const add = Math.min(share, roomOf(e));
             replaceSession(weeks, e, {
               ...resizeToDistance(e.session, d + add),
               rationale: e.session.rationale.includes('from the capped long run')
@@ -1507,5 +1804,7 @@ export function repairDanielsCaps(plan: TrainingPlan): {
       if (!changed) break;
     }
   }
-  return { plan: { ...plan, weeks }, fixed };
+  // (4) The easier week after a longer long run.
+  const eased = easeWeeksAfterLongRuns({ ...plan, weeks }, free);
+  return { plan: eased.plan, fixed: [...fixed, ...eased.fixed] };
 }

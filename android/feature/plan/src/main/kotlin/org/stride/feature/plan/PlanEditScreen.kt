@@ -120,6 +120,10 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
 
                     PlanEditEffect.Undone -> snackbar.showSnackbar(res.getString(R.string.plan_undone))
 
+                    is PlanEditEffect.UndoneLess -> snackbar.showSnackbar(res.getString(R.string.plan_undone_less, effect.why))
+
+                    is PlanEditEffect.UndoStays -> snackbar.showSnackbar(res.getString(R.string.plan_undo_stays, effect.why))
+
                     PlanEditEffect.UndoRefused -> snackbar.showSnackbar(res.getString(R.string.plan_undo_refused))
 
                     PlanEditEffect.Failed -> snackbar.showSnackbar(res.getString(R.string.plan_edit_failed))

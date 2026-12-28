@@ -9,11 +9,14 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.RecentRun
 import org.stride.core.science.plan.ReplanException
 import org.stride.core.science.plan.ReplanResult
 import org.stride.core.science.plan.ReplanScenario
 import org.stride.core.science.plan.livedPlan
+import org.stride.core.science.plan.metresRunByDay
 import org.stride.core.science.plan.replan
 import org.stride.core.science.plan.scenarioOptions
 
@@ -43,6 +46,7 @@ fun replanPlanView(p: TrainingPlan): JsonObject = buildJsonObject {
                     put("danielsPhase", w.danielsPhase?.let { encode(it) } ?: JsonNull)
                     put("targetDistanceKm", prim(w.targetDistanceKm))
                     put("targetTss", prim(w.targetTss))
+                    if (w.extraLongRun == true) put("extraLongRun", true)
                     put(
                         "sessions",
                         JsonArray(
@@ -93,6 +97,7 @@ private fun replanView(r: ReplanResult): JsonObject = buildJsonObject {
     put("replannedFrom", r.replannedFrom)
     put("fromWeek", r.fromWeek)
     put("savedPlanEased", r.savedPlanEased)
+    r.extraLongRuns?.let { put("extraLongRuns", encode(it)) }
     put("keptDays", encode(r.keptDays))
     put("regeneratedDays", encode(r.regeneratedDays))
     put("repairs", JsonArray(r.repairs.map { JsonPrimitive("${it.rule}@${it.weekNumber ?: "-"}") }))
@@ -108,5 +113,14 @@ fun replanScenarioView(c: ReplanScenario): JsonObject {
             put("error", encode(e.code))
             put("violations", JsonArray(e.violations.map(::violationRow)))
         }
+    }
+}
+
+/** What was run on each day, and the sessions done on another one. */
+fun metresRunView(plan: TrainingPlan, progress: PlanProgress, runs: List<RecentRun>): JsonObject {
+    val r = metresRunByDay(plan, progress, runs)
+    return buildJsonObject {
+        put("byDay", encode(r.byDay))
+        put("doneElsewhere", encode(r.doneElsewhere.keys.sorted()))
     }
 }

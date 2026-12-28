@@ -16,10 +16,11 @@ struct RunDetailScreen: View {
     let activityId: Int64
     var embedded = false
     @Environment(\.runsContext) private var context
-    @State private var load = RunsLoad<RunDetailModel?>.loading
+    /// Beside the list a quick second tap must win over a slow first run.
+    @State private var run = NewestLoad<RunDetailModel?>()
 
     var body: some View {
-        RunDetailView(load: load, embedded: embedded) {
+        RunDetailView(load: run.state, embedded: embedded) {
             Task { await reload() }
         }
         .task(id: activityId) { await reload() }
@@ -28,13 +29,7 @@ struct RunDetailScreen: View {
     private func reload() async {
         let context = context
         let activityId = activityId
-        let result = await Task.detached { () -> RunsLoad<RunDetailModel?> in
-            guard let model = try? RunsLoader.detail(activityId: activityId, context: context) else {
-                return .failed
-            }
-            return .loaded(model)
-        }.value
-        load = result
+        await run.load { try RunsLoader.detail(activityId: activityId, context: context) }
     }
 }
 

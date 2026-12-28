@@ -17,6 +17,7 @@ import { addDays, daysBetween, toDateKey } from '../science/dates';
 import { mean } from '../science/util';
 import type { ExecutionReport, StepStatus } from './execution';
 import { plannedIntensityLevel, planSessions, sessionKey } from './matching';
+import { planAsShown } from './plan-shown';
 import { danielsPoints } from './steps';
 
 /** Days before the week that make up "your normal". Engineering default. */
@@ -252,7 +253,7 @@ export function weekReview(input: WeekReviewInput): WeekReview {
   const asOf = toDateKey(input.asOf);
   const inProgress = asOf <= weekEnd;
   const until = inProgress ? asOf : weekEnd;
-  const plan = input.plan ?? null;
+  const plan = input.plan ? planAsShown(input.plan, input.progress) : null;
   const resting = input.resting ?? false;
 
   const week = input.activities.filter((a) => inRange(a.date, weekStart, until));

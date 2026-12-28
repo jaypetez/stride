@@ -13,9 +13,14 @@ import org.stride.core.science.fuel.practiceLimitGPerHour
 import org.stride.core.science.fuel.raceFuel
 import org.stride.core.science.fuel.sweatLoss
 import org.stride.core.science.fuel.toleratedGPerHour
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanToIcsOptions
 import org.stride.core.science.plan.RACE_CHECKLIST
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.planFuelRuns
 import org.stride.core.science.plan.planRaceMinutes
+import org.stride.core.science.plan.planToIcs
 import org.stride.core.science.plan.raceWeekView
 import org.stride.core.science.plan.recoveryBlock
 import org.stride.core.science.plan.recoveryBlockDays
@@ -23,7 +28,7 @@ import org.stride.core.science.plan.recoveryConflicts
 import org.stride.core.science.plan.usualWeeklyMinutes
 import org.stride.core.science.plan.validateRecoveryBlock
 
-/** fuelling.json, race-week.json and recovery.json, replayed on the JVM and the iOS simulator. */
+/** fuelling.json, race-week.json, plan-shown.json and recovery.json, replayed on the JVM and the iOS simulator. */
 class FuelRecoveryGoldenTest {
     @Serializable
     private data class VisibilityInput(val healthFlags: List<String>, val halted: Boolean)
@@ -63,6 +68,19 @@ class FuelRecoveryGoldenTest {
                 "raceWeekView" runs { c -> encode(raceWeekView(c.arg("p"))) }
             )
         )
+    }
+
+    @Test
+    fun planShownGolden() {
+        val checked = runGoldenFile(
+            "plan-shown.json",
+            mapOf(
+                "planAsShown" runs { c -> encode(c.arg<TrainingPlan>("plan").asShown(c.arg<PlanProgress?>("progress"))) },
+                "planToIcs" runs { c -> encode(planToIcs(c.arg("plan"), PlanToIcsOptions(progress = c.arg("progress")))) },
+                "raceWeekView" runs { c -> encode(raceWeekView(c.arg("p"))) }
+            )
+        )
+        assertTrue(checked >= 13, "got $checked cases")
     }
 
     @Test

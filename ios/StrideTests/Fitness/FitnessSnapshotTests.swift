@@ -6,9 +6,9 @@ import UIKit
 
 @testable import Stride
 
-/// Snapshots of the Fitness tab as the Progress hub (NAV-031) for the synced demo season: the hub on iPhone, and the
-/// hub beside the Form page on iPad, light and dark and at the largest accessibility Dynamic Type size; metric pages
-/// on iPhone; and the hub of an empty database, every tile showing its empty reason.
+/// Snapshots of the Fitness tab as the Progress hub (#1244) for the synced demo season: the hub on iPhone, and the
+/// hub beside a metric page on iPad, light and dark and at the largest accessibility Dynamic Type size; metric pages
+/// on iPhone; a picked day; the hub and a page while a check-in stops training; and an empty database.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
@@ -51,6 +51,8 @@ struct FitnessSnapshotTests {
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
             .environment(\.horizontalSizeClass, pad ? .regular : .compact)
+            // The charts are drawn from the start.
+            .environment(\.reduceMotionOverride, true)
         assertSnapshot(
             of: UIHostingController(rootView: root),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
@@ -98,6 +100,54 @@ struct FitnessSnapshotTests {
     func formPageIPhoneLight() throws {
         let model = try FitnessFixture.syncedModel()
         Self.assertView(MetricDetailScreen(model: model, id: .form), on: Self.phone, style: .light)
+    }
+
+    @Test("Form page with a day picked, iPhone, dark")
+    func formPagePickedIPhoneDark() throws {
+        let model = try FitnessFixture.syncedModel()
+        Self.assertView(
+            MetricDetailScreen(model: model, id: .form, scrubber: ChartScrubber(index: 40)), on: Self.phone,
+            style: .dark)
+    }
+
+    @Test("Form page, iPhone, largest accessibility text size")
+    func formPageIPhoneAccessibility5() throws {
+        let model = try FitnessFixture.syncedModel()
+        Self.assertView(
+            MetricDetailScreen(model: model, id: .form), on: Self.phoneTall, style: .dark, size: .accessibility5)
+    }
+
+    @Test("The hero with a day picked, iPhone, light")
+    func heroPickedIPhoneLight() throws {
+        let model = try FitnessFixture.syncedModel()
+        let hero = FloodlitPage {
+            FitnessHero(model: model, action: .push, scrubber: ChartScrubber(index: 40))
+        }
+        Self.assertView(hero, on: .iPhone13Pro, style: .light)
+    }
+
+    @Test("Hub while a check-in stops training, iPhone, light")
+    func hubIPhoneStopped() throws {
+        let model = try FitnessFixture.syncedModel(checkIn: .cardiac)
+        Self.assertView(FitnessScreen(model: model), on: Self.phone, style: .light)
+    }
+
+    @Test("Training paces while a check-in stops training, iPhone, dark")
+    func pacesPageIPhoneStopped() throws {
+        let model = try FitnessFixture.syncedModel(checkIn: .cardiac)
+        Self.assertView(MetricDetailScreen(model: model, id: .trainingPaces), on: .iPhone13Pro, style: .dark)
+    }
+
+    @Test("Weekly volume page, bars, iPhone, light")
+    func volumePageIPhoneLight() throws {
+        let model = try FitnessFixture.syncedModel()
+        Self.assertView(MetricDetailScreen(model: model, id: .weeklyVolume), on: Self.phone, style: .light)
+    }
+
+    @Test("Easy running page, iPhone, dark")
+    func intensityPageIPhoneDark() throws {
+        let model = try FitnessFixture.syncedModel()
+        Self.assertView(MetricDetailScreen(model: model, id: .intensity), on: Self.phone, style: .dark)
     }
 
     @Test("HRV page over 4 weeks, iPhone, dark")

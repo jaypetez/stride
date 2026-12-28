@@ -22,6 +22,29 @@ export const WellnessDay = z.object({
 export type WellnessDay = z.infer<typeof WellnessDay>;
 
 /**
+ * The illness check-in the CLI and the API keep (`check-in.json`, #1279): what
+ * kind it was and the days, never the words of the note. The same three fields
+ * as the app's kept answer. Strict: anything else in the file makes it one that
+ * cannot be read, and then training is paused.
+ */
+export const StoredCheckIn = z.strictObject({
+  symptom: z.enum(['cardiac', 'systemic', 'above_neck']),
+  /** The last day it was reported (YYYY-MM-DD). */
+  answeredOn: IsoDate,
+  /** The first day of this spell (YYYY-MM-DD). */
+  since: IsoDate,
+});
+export type StoredCheckIn = z.infer<typeof StoredCheckIn>;
+
+/**
+ * All that `check-in.json` holds: the answer, or once "I feel fine" or a clearance
+ * ended it, only the last day it held (as the app keeps its sick days). The longer
+ * marathon long runs wait after that day. No kind, and gone when nothing waits.
+ */
+export const CheckInFile = z.union([StoredCheckIn, z.strictObject({ lastHeld: IsoDate })]);
+export type CheckInFile = z.infer<typeof CheckInFile>;
+
+/**
  * Resting-HR trend verdict. `elevated` is a possible sign of illness, poor
  * recovery or overreaching; `insufficient_data` means there were too few
  * readings to judge (the trend then never penalises readiness).

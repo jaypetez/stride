@@ -34,11 +34,6 @@ import { describeSteps, STEP_LABEL } from './steps';
 
 const METERS_PER_MILE = 1609.344;
 
-/** The plan's display units: miles when the goal's preferences say so (the same rule as `planUnits`, kept here so the ICS module stays light). */
-export function planDisplayUnits(plan: TrainingPlan): Units {
-  return plan.goal.preferences?.units === 'mi' ? 'imperial' : 'metric';
-}
-
 // --- Dates --------------------------------------------------------------------
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;

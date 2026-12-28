@@ -1051,7 +1051,7 @@
             "reason": "9 days without running (2026-04-06 to 2026-04-14): re-planned from your current fitness at VDOT 49.4 (x 0.988, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (50 min), 8.9 km",
+            "after": "Easy run (50 min), 8.9 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-26",
             "reason": "9 days without running (2026-04-06 to 2026-04-14): re-planned from your current fitness at VDOT 49.4 (x 0.988, DRF4 Table 9.1). Missed volume is not made up."
@@ -1284,7 +1284,7 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (35 min), 6.1 km",
+            "after": "Easy run (35 min), 6.0 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1308,7 +1308,7 @@
             "reason": "Day 4 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (29 min), 5.1 km",
+            "after": "Easy run (30 min), 5.2 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1434,7 +1434,7 @@
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (33 min), 5.7 km",
+            "after": "Easy run (33 min), 5.7 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-05-10",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
@@ -1476,7 +1476,7 @@
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (21 min), 3.7 km",
+            "after": "Easy run (21 min), 3.7 km",
             "before": "Long run (72 min), 13.0 km",
             "date": "2026-05-17",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
@@ -1775,7 +1775,7 @@
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (22 min), 3.6 km",
+            "after": "Easy run (22 min), 3.6 km",
             "before": "Long run (72 min), 13.0 km",
             "date": "2026-05-17",
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
@@ -2840,6 +2840,2303 @@
       }
     },
     {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, all done: no change",
+      "output": {
+        "after": [3, 6, 9, 12, 15],
+        "before": [3, 6, 9, 12, 15],
+        "changed": false,
+        "changes": [],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "build", "build", "build", "build", "peak", "peak", "peak", "taper", "taper", "taper"],
+        "reasons": [],
+        "revision": null,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 90.997, "quality": 1, "tss": 409, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 97.499, "quality": 1, "tss": 441, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 95.305, "quality": 2, "tss": 429, "weekNumber": 14},
+          {"km": 97.497, "quality": 1, "tss": 436, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "sundays-missed",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, every long run missed: the normal limits",
+      "output": {
+        "after": [3, 6],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Long run (112 min), 19.9 km",
+            "before": "Long run (169 min), 29.9 km",
+            "date": "2026-05-03",
+            "reason": "Back to the normal limits: your last long runs were too short for a step to a longer one."
+          },
+          {
+            "after": "Long run (121 min), 21.5 km",
+            "before": "Long run (180 min), 31.8 km",
+            "date": "2026-05-24",
+            "reason": "Back to the normal limits: your last long runs were too short for a step to a longer one."
+          },
+          {
+            "after": "Tempo run (95 min), 20.1 km",
+            "before": "55 min E + 60 min M + 15 min E, 26.6 km",
+            "date": "2026-06-07",
+            "reason": "Back to the normal limits: your last long runs were too short for a step to a longer one."
+          },
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "Back to the normal limits: your last long runs were too short for a step to a longer one."
+          },
+          {
+            "after": "Long run (114 min), 20.5 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "Back to the normal limits: your last long runs were too short for a step to a longer one."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "recovery", "build", "build", "recovery", "peak", "peak", "recovery", "taper", "taper", "taper"],
+        "reasons": ["Back to the normal limits: your last long runs were too short for a step to a longer one."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 56.252, "quality": 0, "tss": 248, "weekNumber": 1},
+          {"km": 56.252, "quality": 0, "tss": 248, "weekNumber": 2},
+          {"km": 50.256, "quality": 0, "tss": 224, "weekNumber": 3},
+          {"km": 50.643, "quality": 1, "tss": 221, "weekNumber": 4},
+          {"km": 65.5, "quality": 1, "tss": 297, "weekNumber": 5},
+          {"km": 55.781, "quality": 1, "tss": 255, "weekNumber": 6},
+          {"km": 56.042, "quality": 1, "tss": 243, "weekNumber": 7},
+          {"km": 72.327, "quality": 1, "tss": 324, "weekNumber": 8},
+          {"km": 80.92, "quality": 1, "tss": 363, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 87.139, "quality": 1, "tss": 393, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 88.801, "quality": 2, "tss": 417, "weekNumber": 14},
+          {"km": 83.287, "quality": 0, "tss": 364, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "note": "head cold",
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, head cold",
+      "output": {
+        "after": [3, 6],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Easy run (45 min), 8.0 km",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-04-29",
+            "reason": "Head cold: easy only, at most 45 min."
+          },
+          {
+            "after": "Easy run (45 min), 8.0 km",
+            "before": "2 × 15 min T w/3 min, 12.7 km",
+            "date": "2026-04-30",
+            "reason": "Head cold: easy only, at most 45 min."
+          },
+          {
+            "after": "Easy run (88 min), 15.6 km",
+            "before": "Long run (169 min), 29.9 km",
+            "date": "2026-05-03",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          },
+          {
+            "after": "Long run (121 min), 21.5 km",
+            "before": "Long run (180 min), 31.8 km",
+            "date": "2026-05-24",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          },
+          {
+            "after": "Tempo run (95 min), 20.1 km",
+            "before": "55 min E + 60 min M + 15 min E, 26.6 km",
+            "date": "2026-06-07",
+            "reason": "Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
+          },
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
+          },
+          {
+            "after": "Long run (114 min), 20.5 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "recovery", "build", "build", "recovery", "peak", "peak", "recovery", "taper", "taper", "taper"],
+        "reasons": ["Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.", "Check in again when you are symptom-free; until then the next 2 days follow these rules.", "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 63.782, "quality": 0, "tss": 282, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 87.139, "quality": 1, "tss": 393, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 88.801, "quality": 2, "tss": 417, "weekNumber": 14},
+          {"km": 83.287, "quality": 0, "tss": 364, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "note": "pulled my calf",
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, injured",
+      "output": {
+        "after": [3, 6],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Rest",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-04-29",
+            "reason": "Rest: you mentioned an injury."
+          },
+          {
+            "after": "Easy run (83 min), 14.6 km",
+            "before": "Long run (169 min), 29.9 km",
+            "date": "2026-05-03",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          },
+          {
+            "after": "Long run (121 min), 21.5 km",
+            "before": "Long run (180 min), 31.8 km",
+            "date": "2026-05-24",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          },
+          {
+            "after": "Tempo run (95 min), 20.1 km",
+            "before": "55 min E + 60 min M + 15 min E, 26.6 km",
+            "date": "2026-06-07",
+            "reason": "You mentioned an injury, so today is rest. If it still hurts in a few days or gets worse, see a doctor or a physio before you run again."
+          },
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "You mentioned an injury, so today is rest. If it still hurts in a few days or gets worse, see a doctor or a physio before you run again."
+          },
+          {
+            "after": "Long run (114 min), 20.5 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "recovery", "build", "build", "recovery", "peak", "peak", "recovery", "taper", "taper", "taper"],
+        "reasons": ["You mentioned an injury, so today is rest. If it still hurts in a few days or gets worse, see a doctor or a physio before you run again.", "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 59.542, "quality": 1, "tss": 268, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 87.139, "quality": 1, "tss": 393, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 88.801, "quality": 2, "tss": 417, "weekNumber": 14},
+          {"km": 83.287, "quality": 0, "tss": 364, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 4,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, 4 days off, no run missed",
+      "output": {
+        "after": [3, 6, 9, 12, 15],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Easy run (73 min), 12.9 km",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-04-29",
+            "reason": "Back after 4 days off: easy running only for the first 2 days."
+          },
+          {
+            "after": "Easy run (48 min), 8.5 km",
+            "before": "2 × 15 min T w/3 min, 12.7 km",
+            "date": "2026-04-30",
+            "reason": "Back after 4 days off: easy running only for the first 2 days."
+          },
+          {
+            "after": "Easy run (73 min), 12.9 km",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-05-01",
+            "reason": "Back after 4 days off: 80% of the planned session."
+          },
+          {
+            "after": "Long run (135 min), 23.8 km",
+            "before": "Long run (169 min), 29.9 km",
+            "date": "2026-05-03",
+            "reason": "Back after 4 days off: 80% of the planned session."
+          },
+          {
+            "after": "Easy run (48 min), 8.4 km",
+            "before": "Easy run (77 min), 13.6 km",
+            "date": "2026-05-05",
+            "reason": "Back after 4 days off: 80% of the planned session."
+          },
+          {
+            "after": "Easy run (60 min), 10.5 km",
+            "before": "Easy run + strides (77 min), 13.6 km",
+            "date": "2026-05-06",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E, 17.3 km",
+            "before": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E, 18.5 km",
+            "date": "2026-05-07",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (60 min), 10.5 km",
+            "before": "Easy run + strides (77 min), 13.6 km",
+            "date": "2026-05-08",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Long run (94 min), 16.7 km",
+            "before": "T-L-T: 2 mi E + 2 × 1 mile T + 30-60 min E + 2 × 1 mile T + 2 mi E, 18.8 km",
+            "date": "2026-05-10",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (100 min), 17.7 km",
+            "before": "Easy run (118 min), 20.9 km",
+            "date": "2026-05-12",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (100 min), 17.7 km",
+            "before": "Easy run + strides (118 min), 20.9 km",
+            "date": "2026-05-13",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Threshold session (39 min), 8.8 km",
+            "before": "15 min T + 3 min jg + 10 min T + 2 min jg + 5 min T, 12.5 km",
+            "date": "2026-05-14",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (100 min), 17.7 km",
+            "before": "Easy run + strides (118 min), 20.9 km",
+            "date": "2026-05-15",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Tempo run (77 min), 16.0 km",
+            "before": "35 min E + 60 min M + 15 min E, 22.4 km",
+            "date": "2026-05-17",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Long run (148 min), 26.2 km",
+            "before": "Long run (180 min), 31.8 km",
+            "date": "2026-05-24",
+            "reason": "A little shorter, so the step from what you really ran lately stays small."
+          },
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Long run (163 min), 29.3 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "A little shorter, so the step from what you really ran lately stays small."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "recovery", "build", "build", "build", "peak", "peak", "peak", "taper", "taper", "taper"],
+        "reasons": ["4 days without running (2026-04-25 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up.", "A little shorter, so the step from what you really ran lately stays small."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 74.216, "quality": 0, "tss": 329, "weekNumber": 9},
+          {"km": 63.541, "quality": 1, "tss": 284, "weekNumber": 10},
+          {"km": 77.838, "quality": 2, "tss": 374, "weekNumber": 11},
+          {"km": 91.871, "quality": 1, "tss": 415, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 95.305, "quality": 2, "tss": 429, "weekNumber": 14},
+          {"km": 92.058, "quality": 0, "tss": 404, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 5,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, 5 days off",
+      "output": {
+        "after": [3, 6],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Easy run (73 min), 12.9 km",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-04-29",
+            "reason": "Back after 5 days off: easy running only for the first 2 days."
+          },
+          {
+            "after": "Easy run (48 min), 8.5 km",
+            "before": "2 × 15 min T w/3 min, 12.7 km",
+            "date": "2026-04-30",
+            "reason": "Back after 5 days off: easy running only for the first 2 days."
+          },
+          {
+            "after": "Easy run (73 min), 12.9 km",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-05-01",
+            "reason": "Back after 5 days off: 80% of the planned session."
+          },
+          {
+            "after": "Long run (93 min), 16.5 km",
+            "before": "Long run (169 min), 29.9 km",
+            "date": "2026-05-03",
+            "reason": "Back after 5 days off: 80% of the planned session."
+          },
+          {
+            "after": "Easy run (61 min), 10.8 km",
+            "before": "Easy run (77 min), 13.6 km",
+            "date": "2026-05-05",
+            "reason": "Back after 5 days off: 80% of the planned session."
+          },
+          {
+            "after": "Long run (121 min), 21.5 km",
+            "before": "Long run (180 min), 31.8 km",
+            "date": "2026-05-24",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          },
+          {
+            "after": "Tempo run (95 min), 20.1 km",
+            "before": "55 min E + 60 min M + 15 min E, 26.6 km",
+            "date": "2026-06-07",
+            "reason": "5 days without running (2026-04-24 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "5 days without running (2026-04-24 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up."
+          },
+          {
+            "after": "Long run (114 min), 20.5 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "recovery", "build", "build", "recovery", "peak", "peak", "recovery", "taper", "taper", "taper"],
+        "reasons": ["5 days without running (2026-04-24 to 2026-04-28): the first week back runs at about 80% of the plan, easy only for the first 2 days. Missed volume is not made up.", "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 66.867, "quality": 0, "tss": 295, "weekNumber": 9},
+          {"km": 75.279, "quality": 2, "tss": 329, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 87.139, "quality": 1, "tss": 393, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 88.801, "quality": 2, "tss": 417, "weekNumber": 14},
+          {"km": 83.287, "quality": 0, "tss": 364, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 8,
+        "raceMoved": 10,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, 8 days off, no re-plan possible",
+      "output": {
+        "after": [3, 6],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Easy run (39 min), 6.9 km",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-04-29",
+            "reason": "Day 1 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (26 min), 4.6 km",
+            "before": "2 × 15 min T w/3 min, 12.7 km",
+            "date": "2026-04-30",
+            "reason": "Day 2 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (39 min), 6.9 km",
+            "before": "Easy run + strides (91 min), 16.1 km",
+            "date": "2026-05-01",
+            "reason": "Day 3 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (111 min), 19.5 km",
+            "before": "Long run (169 min), 29.9 km",
+            "date": "2026-05-03",
+            "reason": "Day 5 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (50 min), 8.8 km",
+            "before": "Easy run (77 min), 13.6 km",
+            "date": "2026-05-05",
+            "reason": "Day 7 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (52 min), 9.1 km",
+            "before": "Easy run + strides (77 min), 13.6 km",
+            "date": "2026-05-06",
+            "reason": "Day 8 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (94 min), 16.6 km",
+            "before": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E, 18.5 km",
+            "date": "2026-05-07",
+            "reason": "8 days without running (2026-04-21 to 2026-04-28): re-planned from your current fitness at VDOT 49.5 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (81 min), 14.4 km",
+            "before": "T-L-T: 2 mi E + 2 × 1 mile T + 30-60 min E + 2 × 1 mile T + 2 mi E, 18.8 km",
+            "date": "2026-05-10",
+            "reason": "8 days without running (2026-04-21 to 2026-04-28): re-planned from your current fitness at VDOT 49.5 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Long run (121 min), 21.5 km",
+            "before": "Long run (180 min), 31.8 km",
+            "date": "2026-05-24",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          },
+          {
+            "after": "Tempo run (95 min), 20.1 km",
+            "before": "55 min E + 60 min M + 15 min E, 26.6 km",
+            "date": "2026-06-07",
+            "reason": "8 days without running (2026-04-21 to 2026-04-28): re-planned from your current fitness at VDOT 49.5 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "8 days without running (2026-04-21 to 2026-04-28): re-planned from your current fitness at VDOT 49.5 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Long run (114 min), 20.5 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "recovery", "recovery", "build", "recovery", "peak", "peak", "recovery", "taper", "taper", "taper"],
+        "reasons": ["8 days without running (2026-04-21 to 2026-04-28): re-planned from your current fitness at VDOT 49.5 (x 0.991, DRF4 Table 9.1). Missed volume is not made up.", "The rest of the plan could not be rebuilt (misaligned), so the existing plan is held to the return loads instead.", "Return (DRF4 Table 9.2): 4 days at 50% (about 39 km/week), then 4 days at 75% (about 58 km/week), easy running only.", "After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit.", "Race predictions are about 4% less certain after a break this long (Feely et al. 2023)."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 54.094, "quality": 0, "tss": 235, "weekNumber": 9},
+          {"km": 62.363, "quality": 0, "tss": 275, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 87.139, "quality": 1, "tss": 393, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 88.801, "quality": 2, "tss": 417, "weekNumber": 14},
+          {"km": 83.287, "quality": 0, "tss": 364, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "raceMoved": -1,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, the race a day earlier, 20 days after the last one: no change",
+      "output": {
+        "after": [3, 6, 9, 12, 15],
+        "before": [3, 6, 9, 12, 15],
+        "changed": false,
+        "changes": [],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "build", "build", "build", "build", "peak", "peak", "peak", "taper", "taper", "taper"],
+        "reasons": [],
+        "revision": null,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 90.997, "quality": 1, "tss": 409, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 97.499, "quality": 1, "tss": 441, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 95.305, "quality": 2, "tss": 429, "weekNumber": 14},
+          {"km": 97.497, "quality": 1, "tss": 436, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "raceMoved": -2,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, the race 2 days earlier: the last one goes",
+      "output": {
+        "after": [3, 6, 9, 12],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "Back to the normal limits: your race is less than 20 days after this run."
+          },
+          {
+            "after": "Long run (118 min), 21.3 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "Back to the normal limits: your race is less than 20 days after this run."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "build", "build", "build", "build", "peak", "peak", "recovery", "taper", "taper", "taper"],
+        "reasons": ["Back to the normal limits: your race is less than 20 days after this run."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 90.997, "quality": 1, "tss": 409, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 97.499, "quality": 1, "tss": 441, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 95.305, "quality": 2, "tss": 429, "weekNumber": 14},
+          {"km": 84.06, "quality": 0, "tss": 368, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {"km": 80, "vdot": 50, "weeks": 10},
+      "name": "longer long runs, a new plan of 10 weeks: no break",
+      "output": {
+        "longRuns": [
+          [1, 26393],
+          [4, 29028],
+          [7, 31927]
+        ],
+        "notUntil": null,
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [1, 5],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 5 days off up to the day before",
+      "output": {
+        "longRuns": [],
+        "notUntil": "2026-03-15",
+        "on": false
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [1, 4],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 4 days off up to the day before",
+      "output": {
+        "longRuns": [
+          [1, 26393],
+          [4, 29028],
+          [7, 31927]
+        ],
+        "notUntil": null,
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [4, 8],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 5 days off, 3 days back",
+      "output": {
+        "longRuns": [
+          [4, 26393],
+          [7, 29029]
+        ],
+        "notUntil": "2026-03-13",
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [16, 20],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 5 days off, 15 days back",
+      "output": {
+        "longRuns": [
+          [1, 26393],
+          [4, 29028],
+          [7, 31927]
+        ],
+        "notUntil": null,
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {"km": 80, "told": 32, "vdot": 50, "weeks": 10},
+      "name": "longer long runs, a new plan of 10 weeks: told of a later day",
+      "output": {
+        "longRuns": [],
+        "notUntil": "2026-04-03",
+        "on": false
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [1, 5],
+        "told": 2,
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: told of an earlier day than the runs say",
+      "output": {
+        "longRuns": [],
+        "notUntil": "2026-03-15",
+        "on": false
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 61,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made -1 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": false, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.8, 81.8, 81.8]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 63,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 1 days after one",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 84.9, 84.9]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 64,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 2 days after one",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.4, 81.4, 81.4]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 65,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 3 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.2, 81.2, 81.2]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 66,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 4 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.3, 81.3, 81.3]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 67,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 5 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 82.4, 82.4]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 68,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 6 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 85.8, 85.8]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 69,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 7 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [79, 79, 79]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 70,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 8 days after one",
+      "output": {
+        "longRuns": [
+          [1, 31815],
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [83.7, 75.3, 83.7]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 63,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": -1,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 1 days after one, done a day early",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-21", "distanceM": 18751},
+          {"date": "2026-04-11", "distanceM": 20749},
+          {"date": "2026-05-02", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-10",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-21", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-11", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-02", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 84.9, 84.9]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 64,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 1,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 2 days after one, done a day late",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-23", "distanceM": 18751},
+          {"date": "2026-04-13", "distanceM": 20749},
+          {"date": "2026-05-04", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-12",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-23", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-13", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-04", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.4, 81.4, 81.4]
+      }
+    },
+    {
+      "fn": "restoreLongRuns",
+      "input": {
+        "paused": false,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, undo: nothing known: the plan as it was",
+      "output": {
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29932],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "notUntil": null,
+        "reasons": []
+      }
+    },
+    {
+      "fn": "restoreLongRuns",
+      "input": {
+        "easedDaysAgo": 3,
+        "paused": false,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, undo: 3 days after an easy day",
+      "output": {
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [12, 24658],
+          [15, 29278]
+        ],
+        "notUntil": "2026-05-10",
+        "reasons": ["After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."]
+      }
+    },
+    {
+      "fn": "restoreLongRuns",
+      "input": {
+        "easedDaysAgo": 20,
+        "paused": false,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, undo: 20 days after an easy day",
+      "output": {
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29932],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "notUntil": null,
+        "reasons": []
+      }
+    },
+    {
+      "fn": "restoreLongRuns",
+      "input": {
+        "paused": true,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, undo: the kept answer still eases today",
+      "output": {
+        "longRuns": [
+          [3, 24746],
+          [6, 27216]
+        ],
+        "notUntil": "2026-05-13",
+        "reasons": ["After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."]
+      }
+    },
+    {
+      "fn": "restoreLongRuns",
+      "input": {
+        "paused": false,
+        "scenario": {
+          "asOfDay": 61,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "partial",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, undo: the last long runs were cut short",
+      "output": {
+        "longRuns": [
+          [3, 24746],
+          [6, 27216]
+        ],
+        "notUntil": null,
+        "reasons": ["Back to the normal limits: you ran less in the last 4 weeks than a longer long run needs."]
+      }
+    },
+    {
+      "fn": "restoreLongRuns",
+      "input": {
+        "paused": false,
+        "scenario": {
+          "asOfDay": 81,
+          "cutWeeks": 4,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, undo: the race 14 days after this one",
+      "output": {
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29932]
+        ],
+        "notUntil": null,
+        "reasons": ["Back to the normal limits: your race is less than 20 days after this run."]
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1.02]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, always 1.02 of plan",
+      "output": {
+        "changes": ["2026-06-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 19796],
+          [6, 21770],
+          [9, 23942],
+          [12, 26332],
+          [15, 28936]
+        ],
+        "ranM": 29515
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.999]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, always 0.999 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: A little shorter, so the step from what you really ran lately stays small.", "2026-05-04: A little shorter, so the step from what you really ran lately stays small.", "2026-05-25: A little shorter, so the step from what you really ran lately stays small.", "2026-06-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 19796],
+          [6, 21752],
+          [9, 23901],
+          [12, 26264],
+          [15, 28334]
+        ],
+        "ranM": 28306
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.995]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, always 0.995 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: A little shorter, so the step from what you really ran lately stays small.", "2026-05-04: A little shorter, so the step from what you really ran lately stays small.", "2026-05-25: A little shorter, so the step from what you really ran lately stays small.", "2026-06-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 19796],
+          [6, 21665],
+          [9, 23712],
+          [12, 25952],
+          [15, 28188]
+        ],
+        "ranM": 28047
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.99]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, always 0.99 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: A little shorter, so the step from what you really ran lately stays small.", "2026-05-04: A little shorter, so the step from what you really ran lately stays small.", "2026-05-25: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 19796],
+          [6, 21555],
+          [9, 23471],
+          [12, 25557],
+          [15, 27828]
+        ],
+        "ranM": 27550
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.95]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, always 0.95 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: Back to the normal limits: your last long runs were too short for a step to a longer one."],
+        "longRuns": [
+          [3, 19796],
+          [6, 20686]
+        ],
+        "ranM": 21468
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.85]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, always 0.85 of plan",
+      "output": {
+        "changes": ["2026-03-25: Back to the normal limits: your last long runs were too short for a step to a longer one."],
+        "longRuns": [
+          [3, 19796]
+        ],
+        "ranM": 19208
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1.001, 0.981, 0.979, 0.979, 0.987, 1.026, 0.971, 1.023, 0.978, 0.984, 0.987, 1.018, 0.995, 1.003, 1.024, 0.997, 0.981, 0.996, 1.02, 0.99, 0.985, 1.006, 0.976, 1.028, 1.004, 1.019, 1.005, 0.971, 1.014, 1.026, 1.007, 0.996, 1.01, 1.025, 1.013, 1.028, 1, 1.009, 0.99, 1.01, 1.015, 0.987, 0.971, 0.991, 1.02, 1.015, 0.997, 0.975, 0.971, 0.98, 0.987, 1.023, 1.01, 1.028, 1.014, 0.978, 0.976, 0.986, 1.028, 0.98, 1.016, 0.977, 0.992, 1.022, 0.993, 0.98, 0.993, 1.023, 1.015, 1.014, 1.016, 1.024, 0.983, 1.014, 1.021, 1.028, 0.987, 1.002, 0.994, 1.012, 0.987, 1.023, 0.987, 1.009, 0.973, 0.985, 0.996, 0.971, 0.981, 1.024]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, within 3%, runner 1",
+      "output": {
+        "changes": ["2026-05-25: A little shorter, so the step from what you really ran lately stays small.", "2026-06-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 19796],
+          [6, 21770],
+          [9, 23942],
+          [12, 26332],
+          [15, 28379]
+        ],
+        "ranM": 28975
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.972, 1.012, 0.989, 1.023, 1, 1.005, 1.029, 0.987, 0.978, 1.015, 1.005, 0.975, 0.996, 1.02, 1.017, 1.008, 1.007, 0.988, 0.997, 1.024, 0.982, 1.028, 1.028, 1.027, 1.006, 1.006, 0.976, 0.982, 1.017, 0.982, 1.03, 1.009, 1.016, 1.022, 1.009, 1.029, 1.012, 1.012, 1.005, 0.993, 1.024, 1.003, 1.007, 0.989, 1.024, 1.024, 0.979, 0.979, 0.994, 0.997, 0.971, 1.003, 1.008, 1.024, 1.023, 1.018, 1.024, 0.982, 1.009, 1.008, 0.995, 0.972, 1.013, 0.99, 0.996, 0.986, 1, 0.989, 0.983, 1.023, 0.976, 0.972, 1.011, 0.988, 0.998, 0.996, 1.011, 1.005, 0.981, 1.016, 1.006, 0.986, 0.994, 1.01, 1.016, 0.991, 0.991, 1.02, 1.009, 1.023]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, within 3%, runner 2",
+      "output": {
+        "changes": ["2026-04-13: A little shorter, so the step from what you really ran lately stays small.", "2026-06-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 19796],
+          [6, 21770],
+          [9, 23515],
+          [12, 25866],
+          [15, 28337]
+        ],
+        "ranM": 28280
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 60,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1.002, 0.983, 1.018, 1.019, 0.992, 0.985, 0.995, 1.011, 1, 0.986, 1.004, 1.027, 1.013, 0.985, 0.996, 0.982, 0.994, 1.011, 1.006, 1.006, 0.984, 1.019, 0.978, 1.024, 1.024, 0.971, 1.03, 1.023, 0.991, 1.007, 0.998, 1.01, 0.971, 1.006, 0.987, 0.994, 0.978, 0.989, 1.006, 0.995, 0.988, 1.026, 1.014, 0.986, 1.002, 0.975, 1.011, 0.976, 1.015, 0.991, 1.024, 0.976, 0.986, 0.996, 0.979, 0.988, 1.01, 0.977, 1.02, 0.994, 0.974, 1.017, 0.993, 0.982, 0.977, 0.992, 1.014, 1.02, 0.99, 1.022, 1.014, 1.008, 1.02, 0.997, 0.992, 1.015, 1.027, 0.996, 1.029, 0.986, 1.005, 0.987, 0.992, 0.974, 0.995, 0.978, 1, 1.004, 0.973, 0.971]
+      },
+      "name": "longer long runs over 18 weeks, 60 km, within 3%, runner 3",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-05-25: A little shorter, so the step from what you really ran lately stays small.", "2026-06-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 19796],
+          [6, 21685],
+          [9, 23851],
+          [12, 26234],
+          [15, 28331]
+        ],
+        "ranM": 28104
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1.02]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, always 1.02 of plan",
+      "output": {
+        "changes": [],
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29932],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 32639
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.999]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, always 0.999 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 24746],
+          [6, 27192],
+          [9, 29882],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 31967
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.995]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, always 0.995 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 24746],
+          [6, 27082],
+          [9, 29640],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 31839
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.99]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, always 0.99 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 24746],
+          [6, 26946],
+          [9, 29343],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 31679
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.95]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, always 0.95 of plan",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small.", "2026-04-13: A little shorter, so the step from what you really ran lately stays small.", "2026-05-04: A little shorter, so the step from what you really ran lately stays small.", "2026-05-25: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 24746],
+          [6, 25859],
+          [9, 27021],
+          [12, 28235],
+          [15, 29505]
+        ],
+        "ranM": 28030
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.85]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, always 0.85 of plan",
+      "output": {
+        "changes": ["2026-03-25: Back to the normal limits: your last long runs were too short for a step to a longer one."],
+        "longRuns": [
+          [3, 24746]
+        ],
+        "ranM": 22500
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1.001, 0.981, 0.979, 0.979, 0.987, 1.026, 0.971, 1.023, 0.978, 0.984, 0.987, 1.018, 0.995, 1.003, 1.024, 0.997, 0.981, 0.996, 1.02, 0.99, 0.985, 1.006, 0.976, 1.028, 1.004, 1.019, 1.005, 0.971, 1.014, 1.026, 1.007, 0.996, 1.01, 1.025, 1.013, 1.028, 1, 1.009, 0.99, 1.01, 1.015, 0.987, 0.971, 0.991, 1.02, 1.015, 0.997, 0.975, 0.971, 0.98, 0.987, 1.023, 1.01, 1.028, 1.014, 0.978, 0.976, 0.986, 1.028, 0.98, 1.016, 0.977, 0.992, 1.022, 0.993, 0.98, 0.993, 1.023, 1.015, 1.014, 1.016, 1.024, 0.983, 1.014, 1.021, 1.028, 0.987, 1.002, 0.994, 1.012, 0.987, 1.023, 0.987, 1.009, 0.973, 0.985, 0.996, 0.971, 0.981, 1.024]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, within 3%, runner 1",
+      "output": {
+        "changes": [],
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29932],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 32671
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [0.972, 1.012, 0.989, 1.023, 1, 1.005, 1.029, 0.987, 0.978, 1.015, 1.005, 0.975, 0.996, 1.02, 1.017, 1.008, 1.007, 0.988, 0.997, 1.024, 0.982, 1.028, 1.028, 1.027, 1.006, 1.006, 0.976, 0.982, 1.017, 0.982, 1.03, 1.009, 1.016, 1.022, 1.009, 1.029, 1.012, 1.012, 1.005, 0.993, 1.024, 1.003, 1.007, 0.989, 1.024, 1.024, 0.979, 0.979, 0.994, 0.997, 0.971, 1.003, 1.008, 1.024, 1.023, 1.018, 1.024, 0.982, 1.009, 1.008, 0.995, 0.972, 1.013, 0.99, 0.996, 0.986, 1, 0.989, 0.983, 1.023, 0.976, 0.972, 1.011, 0.988, 0.998, 0.996, 1.011, 1.005, 0.981, 1.016, 1.006, 0.986, 0.994, 1.01, 1.016, 0.991, 0.991, 1.02, 1.009, 1.023]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, within 3%, runner 2",
+      "output": {
+        "changes": ["2026-04-13: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29396],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 32070
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1.002, 0.983, 1.018, 1.019, 0.992, 0.985, 0.995, 1.011, 1, 0.986, 1.004, 1.027, 1.013, 0.985, 0.996, 0.982, 0.994, 1.011, 1.006, 1.006, 0.984, 1.019, 0.978, 1.024, 1.024, 0.971, 1.03, 1.023, 0.991, 1.007, 0.998, 1.01, 0.971, 1.006, 0.987, 0.994, 0.978, 0.989, 1.006, 0.995, 0.988, 1.026, 1.014, 0.986, 1.002, 0.975, 1.011, 0.976, 1.015, 0.991, 1.024, 0.976, 0.986, 0.996, 0.979, 0.988, 1.01, 0.977, 1.02, 0.994, 0.974, 1.017, 0.993, 0.982, 0.977, 0.992, 1.014, 1.02, 0.99, 1.022, 1.014, 1.008, 1.02, 0.997, 0.992, 1.015, 1.027, 0.996, 1.029, 0.986, 1.005, 0.987, 0.992, 0.974, 0.995, 0.978, 1, 1.004, 0.973, 0.971]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, within 3%, runner 3",
+      "output": {
+        "changes": ["2026-03-23: A little shorter, so the step from what you really ran lately stays small."],
+        "longRuns": [
+          [3, 24746],
+          [6, 27111],
+          [9, 29820],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 31743
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "easy": 0.3,
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, every long run, 30% of the easy runs",
+      "output": {
+        "changes": ["2026-03-16: Back to the normal limits: you ran less in the last 4 weeks than a longer long run needs."],
+        "longRuns": [],
+        "ranM": 22500
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "easy": 0.6,
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 90,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1]
+      },
+      "name": "longer long runs over 18 weeks, 90 km, every long run, 60% of the easy runs",
+      "output": {
+        "changes": ["2026-03-21: A little shorter, so the step from what you really ran lately stays small.", "2026-03-22: A little shorter, so the step from what you really ran lately stays small.", "2026-04-11: A little shorter, so the step from what you really ran lately stays small.", "2026-04-25: A little shorter, so the step from what you really ran lately stays small.", "2026-05-02: A little shorter, so the step from what you really ran lately stays small.", "2026-05-18: A little shorter, so the step from what you really ran lately stays small.", "2026-05-23: A little shorter, so the step from what you really ran lately stays small.", "2026-06-08: A little shorter, so the step from what you really ran lately stays small.", "2026-06-13: Back to the normal limits: your last long runs were too short for a step to a longer one."],
+        "longRuns": [
+          [3, 26224],
+          [6, 22552],
+          [9, 23680],
+          [12, 25294]
+        ],
+        "ranM": 27000
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "off": [47, 54],
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, 8 days off, nothing saved",
+      "output": {
+        "changes": ["2026-04-26: After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."],
+        "longRuns": [
+          [3, 24746],
+          [6, 27216]
+        ],
+        "ranM": 27216
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "off": [47, 47],
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, 1 run missed",
+      "output": {
+        "changes": [],
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29932],
+          [12, 31815],
+          [15, 31999]
+        ],
+        "ranM": 31999
+      }
+    },
+    {
+      "fn": "longerLongRunsSeason",
+      "input": {
+        "off": [43, 46],
+        "scenario": {
+          "asOfDay": 0,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "shares": [1]
+      },
+      "name": "longer long runs over 18 weeks, 75 km, 4 days off",
+      "output": {
+        "changes": ["2026-04-20: After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit."],
+        "longRuns": [
+          [3, 24746],
+          [6, 27216]
+        ],
+        "ranM": 27216
+      }
+    },
+    {
       "fn": "applyReadinessToPlan",
       "input": {
         "asOf": "2026-03-11",
@@ -3043,7 +5340,7 @@
     }
   ],
   "meta": {
-    "caseCount": 164,
+    "caseCount": 220,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
@@ -3058,7 +5355,12 @@
       "gapBand": "packages/core/src/coach/disruptions.ts",
       "gapReturnDays": "packages/core/src/coach/disruptions.ts",
       "gapVdotAfterRides": "packages/core/src/coach/disruptions.ts",
-      "illnessHeld": "packages/core/src/coach/disruptions.ts"
+      "illnessHeld": "packages/core/src/coach/disruptions.ts",
+      "longerLongRuns": "packages/core/src/coach/disruptions.ts",
+      "longerLongRunsSeason": "packages/core/src/coach/disruptions.ts",
+      "newPlanAfterLongerLongRun": "packages/core/src/coach/plan-inputs.ts",
+      "newPlanLongerLongRuns": "packages/core/src/coach/plan-inputs.ts",
+      "restoreLongRuns": "packages/core/src/coach/replan.ts"
     },
     "generator": "scripts/science-golden.mts",
     "notes": ["Plans: \"hand\" plans start 2026-03-02 (Monday), one 7-letter week each (R rest, E easy 45 min or `easyMin`, Q threshold 50 min, L long 90 min, X race 40 min; makeSession at threshold 3.8 m/s); the \"daniels\" plan is buildAthletePlan for a 12-week 10k (goal 40:00) from 50 km/week of history at VDOT 50.", "Lived: every plan session before asOf - missed is run as planned (a completed progress entry and a run); the rest before asOf are missed. Daily loads have 3600 s on each run day.", "Outputs record the reasons, the per-day changes, the plan revision, week phases and each week's effective load (past days as run): the never-add-load property is that no week exceeds the original plan's km, TSS or quality count."],

@@ -7,6 +7,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,14 +27,16 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.common.StrideLog
 import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.zoneShares
+import org.stride.core.data.plan.SignQuestion
 import org.stride.core.data.race.FuelHubRepository
 import org.stride.core.data.race.RunFuel
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
-import org.stride.core.data.repository.RunFeelRepository
+import org.stride.core.data.repository.RunFeelCheckIn
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.RunShoe
 import org.stride.core.data.repository.ShoeRepository
@@ -52,6 +56,11 @@ import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.shared.fuel.FuelLogDraft
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.runs.RunDetailModel
+import org.stride.core.shared.today.RunNoteNotice
+import org.stride.core.shared.today.RunNoteScreen
+import org.stride.core.shared.today.SignQuestionWords
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
 
 @Immutable
 data class ActivityDetailUiState(
@@ -81,10 +90,29 @@ data class ActivityDetailUiState(
     /** Garmin's file with this run's laps, streams and route could not be fetched; null when nothing is known to be missing. */
     val missing: MissingDetails? = null,
     /** The run's shoes and what else can be picked; null without any shoes. */
-    val shoe: RunShoe? = null
+    val shoe: RunShoe? = null,
+    /** What came of the note on how it felt. */
+    val feel: FeelState = FeelState()
 ) {
     val route: Route? get() = layers?.route
 }
+
+/** Saving how the run felt. A warning sign in the note is asked about, or answered with a [notice], before anything else. */
+@Immutable
+data class FeelState(
+    /** The question about a warning sign; training is stopped while it waits, and stays so without an answer. */
+    val asking: SignQuestionWords? = null,
+    /** A "no" is being saved. */
+    val answering: Boolean = false,
+    /** The "no" could not be saved: training is still stopped and the question still open. */
+    val answerFailed: Boolean = false,
+    val notice: RunNoteNotice? = null,
+    /** What could not be saved, to try again with; in memory only. */
+    val unsaved: FeelDraft? = null
+)
+
+@Immutable
+data class FeelDraft(val effort: Int?, val note: String?)
 
 /** A run without its detail, and how "Try again" is doing. */
 @Immutable
@@ -102,7 +130,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
     review: RunReviewRepository,
     races: RaceRepository,
     insights: InsightsRepository,
-    private val feels: RunFeelRepository,
+    private val feels: RunFeelCheckIn,
     fuelHub: FuelHubRepository,
     private val fuelLog: FuelRepository,
     private val shoes: ShoeRepository,
@@ -137,6 +165,8 @@ class ActivityDetailViewModel @AssistedInject constructor(
     private val shoe = shoes.observeRun(activityId).catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val feel = MutableStateFlow(FeelState())
+
     /** Everything here is worked out on [dispatcher], so a long run never holds up a frame. */
     val uiState: StateFlow<ActivityDetailUiState> = retryable.flow(onError = {
         ActivityDetailUiState(isLoading = false, loadFailed = true)
@@ -145,9 +175,9 @@ class ActivityDetailViewModel @AssistedInject constructor(
             activities.observeDetail(activityId).map(::Stored),
             review.observeRunDetail(activityId),
             races.observeRaceIds(),
-            combine(prefs.settings, missing, ::Pair),
+            combine(prefs.settings, missing, feel, ::Triple),
             combine(insights.paceBandVdot(), fuel, shoe, ::Triple)
-        ) { stored, model, raceIds, (settings, missing), (vdot, fuel, shoe) ->
+        ) { stored, model, raceIds, (settings, missing, feel), (vdot, fuel, shoe) ->
             ActivityDetailUiState(
                 isLoading = false,
                 detail = stored.detail,
@@ -163,6 +193,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
                 isRace = activityId in raceIds,
                 fuel = fuel,
                 shoe = shoe,
+                feel = feel,
                 missing = missing.takeIf { stored.detail?.activity?.hasStreams == false }
             )
         }
@@ -180,9 +211,81 @@ class ActivityDetailViewModel @AssistedInject constructor(
         }
     }
 
-    /** Keeps how the run felt; nothing entered removes it. The note stays on the phone. */
+    /** The question behind [FeelState.asking]; only one is open, the last one. */
+    private var openQuestion: SignQuestion? = null
+
+    /**
+     * Keeps how the run felt; nothing entered removes it. The note stays on the phone. A warning sign in it stops training first
+     * ([RunFeelCheckIn]), then the page asks about it. A later save without a question of its own leaves the open one, and
+     * what was said already, where they are.
+     */
     fun saveFeel(effort: Int?, note: String?) {
-        viewModelScope.launch { feels.save(activityId, effort, note) }
+        viewModelScope.launch {
+            val result = feels.save(activityId, effort, note)
+            val words = result.question?.let { signQuestion(note.orEmpty(), SignSource.NOTE) }
+            val unsaved = if (result.saved) null else FeelDraft(effort, note)
+            if (words != null) {
+                openQuestion = result.question
+                feel.value = FeelState(asking = words, unsaved = unsaved)
+                return@launch
+            }
+            val notice = when (result.screen) {
+                RunNoteScreen.STOPS -> RunNoteNotice.STOPPED
+
+                // "Your training does not change" is said only when nothing stops it, an earlier try of this note among them.
+                RunNoteScreen.OLDER -> if (attempt { feels.stopped() } != false) RunNoteNotice.STOPPED else RunNoteNotice.OLDER
+
+                RunNoteScreen.CLEAR -> null
+            }
+            feel.update { it.copy(notice = if (it.asking != null) null else notice ?: it.notice, unsaved = unsaved) }
+        }
+    }
+
+    /** The answer to the question about a warning sign. Only a "no" that is saved ends the stop; a "yes" keeps it once more. */
+    fun answerSign(had: Boolean) {
+        val open = openQuestion ?: return
+        if (feel.value.answering) return
+        feel.update { it.copy(answering = true, answerFailed = false) }
+        viewModelScope.launch {
+            if (had) {
+                // A stop that cannot be saved holds all the same until the app closes.
+                attempt { feels.confirmSign(open) }
+                if (openQuestion !== open) return@launch
+                openQuestion = null
+                feel.update { it.copy(asking = null, answering = false, notice = RunNoteNotice.STOPPED) }
+                return@launch
+            }
+            val ended = attempt { feels.denySign(open) } != null
+            // Something else may stop training still, "severe pain" in the same note among them.
+            val stopped = ended && attempt { feels.stopped() } != false
+            // Closed, or another note's by now.
+            if (openQuestion !== open) return@launch
+            if (ended) openQuestion = null
+            feel.update {
+                if (ended) {
+                    it.copy(asking = null, answering = false, notice = RunNoteNotice.STOPPED.takeIf { stopped })
+                } else {
+                    it.copy(answering = false, answerFailed = true)
+                }
+            }
+        }
+    }
+
+    /** Closed: without an answer the stop stays. */
+    fun closeFeel() {
+        openQuestion = null
+        feel.update { FeelState(unsaved = it.unsaved) }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // the question says it failed; cancellation is rethrown
+    private suspend fun <T : Any> attempt(work: suspend () -> T): T? = try {
+        work()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        // Only the type: a message could quote the note.
+        StrideLog.w("RunFeel", "the answer about a warning sign was not kept: ${e::class.simpleName}")
+        null
     }
 
     /** Says which shoes the run was done in. */

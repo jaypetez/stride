@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import Synchronization
 
 /// The on-device database (IOS-024): GRDB on SQLite with the tables of
 /// Android's Room schema (``StoreSchema``), migrated on open.
@@ -13,6 +14,7 @@ final class StrideStore: Sendable {
     /// The database file, or nil for an in-memory store (tests, previews).
     let url: URL?
     private let writer: any DatabaseWriter
+    private let written = Mutex(0)
 
     private init(mode: StoreMode, url: URL?, writer: any DatabaseWriter) throws {
         self.mode = mode
@@ -43,7 +45,13 @@ final class StrideStore: Sendable {
 
     /// Writes in one transaction.
     func write<T>(_ body: (Database) throws -> T) throws -> T {
-        try writer.write(body)
+        defer { written.withLock { $0 += 1 } }
+        return try writer.write(body)
+    }
+
+    /// Goes up after every write: two equal counts mean that no row changed between them.
+    var writes: Int {
+        written.withLock { $0 }
     }
 
     /// Closes the connection; later reads and writes fail.
@@ -67,6 +75,11 @@ extension StrideStore {
         try read { db in try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) }
     }
 
+    /// What ``deletePlan(keeping:)`` kept of the plan deleted last, until another one is saved.
+    func deletedPlan() throws -> SavedPlanRecord? {
+        try read { db in try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted) }
+    }
+
     /// Saves a plan as the current revision, with the adaptation `state` the
     /// engine gave for it. With `keepingPrevious` the plan it replaces becomes
     /// the previous revision (a re-plan); otherwise any previous revision is
@@ -76,6 +89,7 @@ extension StrideStore {
         try write { db in
             let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
+            try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.deleted)
             if keepingPrevious, var replaced {
                 replaced.slot = .previous
                 try replaced.insert(db)
@@ -96,32 +110,34 @@ extension StrideStore {
     }
 
     /// Makes the previous revision current again (one level: it has no previous
-    /// of its own). `state` gives the restored revision's adaptation state from
-    /// the current and the previous one (the engine's `undoState`; nil keeps
-    /// the previous revision's own). Returns it, or nil when there is nothing
-    /// to restore.
+    /// of its own). `json` and `state` are what the engine's undo gave for it
+    /// (nil keeps the previous revision's own). Returns it, or nil when there is
+    /// nothing to restore.
     @discardableResult
-    func restorePreviousPlan(
-        state: (_ current: String?, _ previous: String?) throws -> String? = { _, previous in previous }
-    ) throws -> SavedPlanRecord? {
+    func restorePreviousPlan(json: String? = nil, state: String? = nil) throws -> SavedPlanRecord? {
         try write { db in
             guard var previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) else {
                 return nil
             }
-            let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
             previous.slot = .current
-            previous.stateJson = try state(current?.stateJson, previous.stateJson)
+            previous.planJson = json ?? previous.planJson
+            previous.stateJson = state ?? previous.stateJson
             try previous.save(db)
             try Self.clearProgress(db, except: previous.planId)
             return previous
         }
     }
 
-    /// Deletes the saved plan, its previous revision, and all plan progress.
-    func deletePlan() throws {
+    /// Deletes the saved plan, its previous revision, and all plan progress. `json` is what the engine leaves of it for
+    /// the next new plan (its longer long runs, #1219).
+    func deletePlan(keeping json: String? = nil) throws {
         try write { db in
+            let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             _ = try SavedPlanRecord.deleteAll(db)
+            if let json, let current {
+                try SavedPlanRecord(slot: .deleted, planId: current.planId, planJson: json, stateJson: nil).insert(db)
+            }
             _ = try PlanProgressRecord.deleteAll(db)
             _ = try PlanProgressOverrideRecord.deleteAll(db)
         }
