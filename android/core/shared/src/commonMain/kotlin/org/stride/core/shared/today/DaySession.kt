@@ -250,6 +250,9 @@ class DaySession(
     /** What the adaptation loop has done to the plan. */
     internal val log: AdaptationLog? get() = stored?.log
 
+    /** The saved plan's progress as it is stored, and what was really run of it. */
+    internal val done: PlanDone get() = PlanDone(inputs?.progress, inputs?.ran)
+
     /** What was changed to keep the plan safe as it was built; null when that is not known. */
     internal val safety: List<SafetyChange>? get() = stored?.safety
 
