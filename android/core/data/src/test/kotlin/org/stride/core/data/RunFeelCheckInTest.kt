@@ -170,8 +170,8 @@ class RunFeelCheckInTest : PainAppCase() {
         assertFalse(app.hold().stopped, "gone, as it said")
 
         val question = assertNotNull(app.feels().save(RUN, null, sign).question)
-        app.disk.full = true
         app.feels().confirmSign(question)
+        app.disk.full = true
         assertFalse(app.feels().save(RUN, null, "severe pain in my shin").stopUnsaved, "the sign's stop is on file")
         app.restart()
         assertTrue(app.hold().stopped)
