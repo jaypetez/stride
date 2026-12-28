@@ -215,12 +215,16 @@ relaunch.
   and first deletes both database files (`StoreHolder.wipe`, or
   `StoreFiles.removeAll` when the database could not be opened at launch). If
   one cannot be deleted it says so and leaves everything else alone. Then it
-  cancels background sync and removes the workouts scheduled on the Apple Watch,
-  the kept health answer, every Keychain item, the temporary files and every
-  preference, which puts the app back on onboarding. Without a new database it
+  cancels background sync and removes the kept health answer, every Keychain
+  item, the temporary files and every preference, which puts the app back on
+  onboarding, and last the workouts scheduled on the Apple Watch. Without a new
+  database it
   asks the runner to close and open Stride (`YouRestartScreen`). A file next to
-  the databases (`WipeMarker`) says that a wipe has begun: a wipe that was cut
-  off is finished at the next launch, before the database opens or a sync runs.
+  the databases (`WipeMarker`) says what a wipe still has to do: a wipe that was
+  cut off is finished at the next launch, before the database opens or a sync
+  runs. If only the watch is left, that launch touches nothing else. Before the
+  first unlock after a restart the file cannot be read, so nothing is deleted,
+  the database stays closed and the file stays for a later launch.
 - **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
   `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
   the error words are onboarding's `ProfileError.message`.
