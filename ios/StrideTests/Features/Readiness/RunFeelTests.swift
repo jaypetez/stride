@@ -12,6 +12,7 @@ struct RunFeelTests {
     private static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
 
     /// A store with the demo's runs, and one of them.
+    @MainActor
     private struct Kept {
         let rows: StrideStore
         let feels: RunFeelStore
