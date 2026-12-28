@@ -15,6 +15,7 @@ enum RaceWeekID {
     static let restart = "raceday.start.again"
     static let finish = "raceday.finish"
     static let finishConfirm = "raceday.finish.confirm"
+    static let stoppedConfirm = "raceday.finish.stopped"
     static let screenOn = "raceday.screenOn"
     static let clock = "raceday.clock"
     static let signs = "raceday.signs"
@@ -42,8 +43,10 @@ struct RaceWeekActions {
     var onPickTime: () -> Void = {}
     /// Asks how to put the start right.
     var onCorrect: () -> Void = {}
-    /// Saves that the race is run, and opens the race page.
+    /// Asks whether the race is over.
     var onFinish: () -> Void = {}
+    /// Saves how the race ended, and opens the race page.
+    var onOver: (RaceOutcome) -> Void = { _ in }
 }
 
 /// Race week and race day in the app (IOS-143): the model over the open database, a reload whenever a sync finishes, a
@@ -64,9 +67,9 @@ struct RaceWeekRoute: View {
                 onOpenPlan: { [navigation] in navigation?.open(NavigationTarget(destination: .plan)) },
                 onOpenRace: { [navigation] in navigation?.open(Self.race) },
                 onSave: { [model] edit in Task { await model?.save(edit) } },
-                onFinish: { [model, navigation] in
+                onOver: { [model, navigation] outcome in
                     Task {
-                        if await model?.save(.finish) == true { navigation?.open(Self.race) }
+                        if await model?.save(.over(outcome)) == true { navigation?.open(Self.race) }
                     }
                 })
         )
@@ -147,10 +150,12 @@ struct RaceWeekScreen: View {
         } message: {
             Text(correctedClock.map(RaceWeekText.correctMessage) ?? RaceWeekText.correctStopped)
         }
-        // The finish ends the clock, and until IOS-144 no page takes it back: never on one wrong tap.
+        // The finish ends the clock: never on one wrong tap. The race page takes the answer back.
         .confirmationDialog(RaceWeekText.finishAsk, isPresented: $isFinishing, titleVisibility: .visible) {
-            Button(RaceWeekText.finish, action: actions.onFinish)
+            Button(RaceWeekText.finish) { actions.onOver(.finished) }
                 .accessibilityIdentifier(RaceWeekID.finishConfirm)
+            Button(RaceWeekText.stopped) { actions.onOver(.notFinished) }
+                .accessibilityIdentifier(RaceWeekID.stoppedConfirm)
             Button(RaceWeekText.cancel, role: .cancel) {}
         } message: {
             Text(RaceWeekText.finishMessage)

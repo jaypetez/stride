@@ -26,12 +26,13 @@ import Testing
         let engine = StrideEngine.shared
         let none = KeptCheckIns(stored: nil)
         let today = "2026-12-10"
-        #expect(
-            engine.day(fixture.request(today), plan: fixture.plan, kept: none, units: .metric).afterRace(entries) == nil)
-        #expect(engine.day(fixture.request(today), plan: nil, kept: none, units: .metric).afterRace(entries) == nil)
+        for plan in [fixture.plan, nil] {
+            let day = engine.day(fixture.request(today), plan: plan, kept: none, units: .metric)
+            #expect(day.afterRace(entries) == nil)
+        }
         var request = fixture.request("2027-02-02")
         request.stateJson = #"{"adaptation":"broken"}"#
-        let day = engine.day(request, plan: fixture.plan, kept: none, units: .metric)
-        #expect(day.afterRace(entries) == nil && day.racePage(entries).kind == .halted)
+        let broken = engine.day(request, plan: fixture.plan, kept: none, units: .metric)
+        #expect(broken.afterRace(entries) == nil && broken.racePage(entries).kind == .halted)
     }
 }

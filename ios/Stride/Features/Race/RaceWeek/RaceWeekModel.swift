@@ -80,14 +80,15 @@ enum RaceWeekEdit: Sendable, Equatable {
     case start
     /// Back to the planned start.
     case undoStart
-    case finish
+    /// The race is over: finished, or stopped on the way.
+    case over(RaceOutcome)
 
     func save(raceDate: String, context: PlanContext, engine: StrideEngine = .shared) throws {
         guard let store = context.store() else { throw TodayLoader.NoDatabase() }
         let now = context.clock.now.formatted(.iso8601)
         switch self {
         case .tick, .reword, .add, .remove: try saveItem(raceDate, in: store, now: now, engine: engine)
-        case .startTime, .start, .undoStart, .finish:
+        case .startTime, .start, .undoStart, .over:
             try store.updateRacePlan(raceDate: raceDate) { change(&$0, now: now) }
         }
         // Every page about the race reads it again, in every window.
@@ -109,7 +110,7 @@ enum RaceWeekEdit: Sendable, Equatable {
             try store.deleteRaceChecklistItem(raceDate: raceDate, itemId: item)
         case .remove(let item):
             try store.updateRaceChecklistItem(raceDate: raceDate, itemId: item) { $0.hidden = true }
-        case .startTime, .start, .undoStart, .finish: break
+        case .startTime, .start, .undoStart, .over: break
         }
     }
 
@@ -128,7 +129,7 @@ enum RaceWeekEdit: Sendable, Equatable {
             row.startedAt = nil
         case .start: row.startedAt = now
         case .undoStart: row.startedAt = nil
-        case .finish: row.outcome = RaceOutcome.finished.rawValue
+        case .over(let outcome): row.outcome = outcome.rawValue
         case .tick, .reword, .add, .remove: break
         }
     }
@@ -214,8 +215,11 @@ final class RaceWeekPageModel {
         saveFailed = !saved
         if !saved {
             failures += 1
-        } else if edit == .start || edit == .finish {
-            starts += 1
+        } else {
+            switch edit {
+            case .start, .over: starts += 1
+            default: break
+            }
         }
         await load()
         return saved

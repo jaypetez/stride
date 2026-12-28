@@ -113,22 +113,6 @@ struct RacePageTests {
         #expect(after.page.passed?.outcome == .notStarted && after.page.passed?.outcomeEntered == true)
     }
 
-    @Test("Once the race is over the page says what is known, and offers no target")
-    func over() throws {
-        let finished = try #require(try RaceFixture.page("after a finish").passed)
-        let hero = RaceOverContent(finished)
-        #expect(hero.title.hasPrefix("Congratulations") && hero.tag == RaceText.tagFinished)
-        let unknown = try #require(try RaceFixture.page("after the race, not asked yet").passed)
-        #expect(RaceOverContent(unknown).title == RaceText.overTitle)
-        #expect(RaceOverContent(unknown).supporting == PlanDates.dayWithYear(unknown.raceDate))
-        for name in ["after the race, not asked yet", "a race that was not finished", "a race that was not started"] {
-            #expect(RaceOverContent(try #require(try RaceFixture.page(name).passed)).tag == RaceText.tag, "\(name)")
-        }
-        let stopped = RaceContent(page: try RaceFixture.page("after a finish, with a cardiac sign"))
-        #expect(stopped.isStopped)
-        #expect(!RaceContent(page: try RaceFixture.page("after a finish")).isStopped)
-    }
-
     @Test("Without a race the page says how to get one")
     func none() throws {
         let page = try RaceFixture.page("no plan")

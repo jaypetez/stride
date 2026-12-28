@@ -388,6 +388,17 @@
         }
       }
     },
+    "I did not finish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I did not finish"
+          }
+        }
+      }
+    },
     "I have finished": {
       "extractionState": "manual",
       "localizations": {
@@ -993,13 +1004,13 @@
         }
       }
     },
-    "Your race clock ends here. You cannot undo this yet. If you stopped early, tap Cancel.": {
+    "Your race clock ends here. You can change your answer on your race page.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your race clock ends here. You cannot undo this yet. If you stopped early, tap Cancel."
+            "value": "Your race clock ends here. You can change your answer on your race page."
           }
         }
       }

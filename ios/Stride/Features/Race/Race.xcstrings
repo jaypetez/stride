@@ -67,17 +67,6 @@
         }
       }
     },
-    "Another day, then": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another day, then"
-          }
-        }
-      }
-    },
     "At marathon pace": {
       "extractionState": "manual",
       "localizations": {
@@ -85,39 +74,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "At marathon pace"
-          }
-        }
-      }
-    },
-    "Choose my next goal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose my next goal"
-          }
-        }
-      }
-    },
-    "Congratulations, you finished %@!": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Congratulations, you finished %@!"
-          }
-        }
-      }
-    },
-    "Congratulations, you finished!": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Congratulations, you finished!"
           }
         }
       }
@@ -151,28 +107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finish times are estimates from your own runs. They never change your training paces by themselves."
-          }
-        }
-      }
-    },
-    "Finished": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finished"
-          }
-        }
-      }
-    },
-    "From your own run. The official time may differ a little.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From your own run. The official time may differ a little."
           }
         }
       }
@@ -309,17 +243,6 @@
         }
       }
     },
-    "Not every race goes to plan": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not every race goes to plan"
-          }
-        }
-      }
-    },
     "Open my plan": {
       "extractionState": "manual",
       "localizations": {
@@ -349,17 +272,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open race week"
-          }
-        }
-      }
-    },
-    "Pick your next goal when it feels right.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick your next goal when it feels right."
           }
         }
       }
@@ -419,17 +331,6 @@
         }
       }
     },
-    "Stopping can be the right call. Take the time you need before you decide what is next.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stopping can be the right call. Take the time you need before you decide what is next."
-          }
-        }
-      }
-    },
     "Taper": {
       "extractionState": "manual",
       "localizations": {
@@ -437,17 +338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taper"
-          }
-        }
-      }
-    },
-    "The training you did still counts. Pick a new date when you are ready.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The training you did still counts. Pick a new date when you are ready."
           }
         }
       }
@@ -470,17 +360,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Week %lld"
-          }
-        }
-      }
-    },
-    "What is next?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What is next?"
           }
         }
       }
@@ -573,17 +452,6 @@
         }
       }
     },
-    "Your race is over": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your race is over"
-          }
-        }
-      }
-    },
     "Your recovery days run until the end of %@, and your race is inside them. Racing now can make things worse. Ask a professional before you race.": {
       "extractionState": "manual",
       "localizations": {
@@ -591,17 +459,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your recovery days run until the end of %@, and your race is inside them. Racing now can make things worse. Ask a professional before you race."
-          }
-        }
-      }
-    },
-    "Your time shows here once the run is on this phone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your time shows here once the run is on this phone."
           }
         }
       }

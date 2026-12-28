@@ -16,7 +16,6 @@ struct RaceSnapshotTests {
         case ahead, miles, noPrediction, tooFast
         case raceWeek, raceDay, holdBefore
         case held, stopped, unreadable
-        case over, finished, notFinished, stoppedAfter
         case noRace, noPlan, loading, error
 
         @MainActor
@@ -33,7 +32,7 @@ struct RaceSnapshotTests {
                         page: try JSONDecoder().decode(
                             RacePage.self, from: Data(#"{"kind": "none", "hasPlan": true, "messages": []}"#.utf8))))
             case .noPrediction: .loaded(RaceContent(page: try withoutPrediction()))
-            case .stopped, .unreadable, .stoppedAfter:
+            case .stopped, .unreadable:
                 .loaded(
                     RaceContent(
                         page: try RaceFixture.page(name),
@@ -53,10 +52,6 @@ struct RaceSnapshotTests {
             case .held: "a fever that reaches the race"
             case .stopped: "a cardiac sign"
             case .unreadable: "an answer that cannot be read"
-            case .over: "after the race, not asked yet"
-            case .finished: "after a finish"
-            case .notFinished: "a race that was not finished"
-            case .stoppedAfter: "after a finish, with a cardiac sign"
             case .noPlan: "no plan"
             default: "weeks before the race"
             }

@@ -12,7 +12,6 @@ enum RaceText {
     static var loading: String { text("Loading your race…") }
     static var tag: String { text("Race") }
     static var tagWeek: String { text("Race week") }
-    static var tagFinished: String { text("Finished") }
     static var raceDay: String { text("Race day") }
     static var noneYet: String { text("None yet") }
     static var kept: String { text("Everything you set up for your race is kept.") }
@@ -77,23 +76,4 @@ enum RaceText {
     static var estimateNote: String {
         text("Finish times are estimates from your own runs. They never change your training paces by themselves.")
     }
-
-    // MARK: After the race
-
-    static var overTitle: String { text("Your race is over") }
-    static func finished(_ race: String) -> String { text("Congratulations, you finished \(race)!") }
-    static var finishedUnnamed: String { text("Congratulations, you finished!") }
-    static var ownTime: String { text("From your own run. The official time may differ a little.") }
-    static var finishWaiting: String { text("Your time shows here once the run is on this phone.") }
-    static var notFinishedTitle: String { text("Not every race goes to plan") }
-    static var notFinishedMessage: String {
-        text("Stopping can be the right call. Take the time you need before you decide what is next.")
-    }
-    static var notStartedTitle: String { text("Another day, then") }
-    static var notStartedMessage: String {
-        text("The training you did still counts. Pick a new date when you are ready.")
-    }
-    static var nextTitle: String { text("What is next?") }
-    static var nextReady: String { text("Pick your next goal when it feels right.") }
-    static var nextAction: String { text("Choose my next goal") }
 }

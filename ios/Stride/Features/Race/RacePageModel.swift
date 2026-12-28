@@ -5,6 +5,8 @@ import StrideEngine
 /// The race page as the screen shows it, all of it from one reading of the engine's day.
 struct RaceContent: Equatable, Sendable {
     let page: RacePage
+    /// How the race went and the days after it; nil unless it is over.
+    let after: AfterRacePage?
     /// Today's own stop, so that both pages say the same; nil while Today does not stop training.
     private(set) var stop: TodayPage?
     /// The saved plan has a race, whatever `page` may show of it.
@@ -12,8 +14,9 @@ struct RaceContent: Equatable, Sendable {
 
     /// `today` is Today's page of the same day. It may be a normal day while the page is stopped, when only the race
     /// could not be worked out: its session never stands under a stop.
-    init(page: RacePage, today: TodayPage? = nil, hasRace: Bool = true) {
+    init(page: RacePage, after: AfterRacePage? = nil, today: TodayPage? = nil, hasRace: Bool = true) {
         self.page = page
+        self.after = after
         self.hasRace = hasRace
         if isStopped, let today, today.report.answer.kind == .halted {
             stop = today
@@ -71,9 +74,15 @@ struct RaceToday {
 /// Reads the race page from the day every screen shares, so that a check-in holds and stops it as it does Today.
 /// Blocking.
 enum RaceLoader {
+    private struct Unreadable: Error {}
+
     static func load(_ context: PlanContext, engine: StrideEngine = .shared) throws -> RaceContent {
         let today = try today(context, clock: context.clock.stopped, engine: engine)
-        return RaceContent(page: today.day.racePage(today.entries), today: today.page, hasRace: today.hasRace)
+        let page = today.day.racePage(today.entries)
+        let after = today.day.afterRace(today.entries)
+        // A race that is over without its page is not "no race".
+        guard after != nil || page.passed == nil || !page.messages.isEmpty else { throw Unreadable() }
+        return RaceContent(page: page, after: after, today: today.page, hasRace: today.hasRace)
     }
 
     /// At the stopped `clock`.
@@ -97,18 +106,27 @@ enum RaceLoader {
 @Observable
 final class RacePageModel {
     typealias Source = @Sendable () throws -> RaceContent
+    typealias Saving = @Sendable (_ edit: AfterRaceEdit, _ raceDate: String) throws -> Void
 
     private(set) var state: RacePageState = .loading
+    /// The last answer was not saved.
+    private(set) var saveFailed = false
+    private(set) var failures = 0
+    private(set) var saves = 0
+    private var isSaving = false
     private let source: Source
+    private let saving: Saving
     /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
     private var latest = 0
 
-    init(source: @escaping Source) {
+    init(source: @escaping Source, saving: @escaping Saving = { _, _ in }) {
         self.source = source
+        self.saving = saving
     }
 
     convenience init(context: PlanContext) {
-        self.init { try RaceLoader.load(context) }
+        self.init(
+            source: { try RaceLoader.load(context) }, saving: { try $0.save(raceDate: $1, context: context) })
     }
 
     func load() async {
@@ -125,6 +143,18 @@ final class RacePageModel {
         if ours == latest {
             state = result
         }
+    }
+
+    /// Saves `edit` for the race that is over; a second tap before the page has changed does nothing.
+    func save(_ edit: AfterRaceEdit) async {
+        guard !isSaving, case .loaded(let content) = state, let raceDate = content.after?.raceDate else { return }
+        isSaving = true
+        let saving = saving
+        let saved = await Task.detached { (try? saving(edit, raceDate)) != nil }.value
+        saveFailed = !saved
+        if saved { saves += 1 } else { failures += 1 }
+        await load()
+        isSaving = false
     }
 
     /// "Try again": back to loading, then load.

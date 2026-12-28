@@ -19,8 +19,15 @@ enum RaceID {
     static let openDay = "race.open.day"
     static let nextGoal = "race.nextGoal"
     static let over = "race.over"
+    static let record = "race.record"
+    static let recovery = "race.recovery"
+    static let recoveryOn = "race.recovery.on"
+    static let recoveryOff = "race.recovery.off"
+    static let changeOutcome = "race.outcome.change"
+    static let message = "race.message"
 
     static func todo(_ id: String) -> String { "race.todo.\(id)" }
+    static func outcome(_ outcome: RaceOutcome) -> String { "race.outcome.\(outcome.rawValue)" }
 }
 
 /// Everything the race page can do, beside its links.
@@ -28,6 +35,8 @@ struct RaceActions {
     var onRetry: () -> Void = {}
     /// Opens the Plan tab at its root: where a plan is made, read and changed.
     var onOpenPlan: () -> Void = {}
+    /// What the runner says about a race that is over.
+    var onSave: (AfterRaceEdit) -> Void = { _ in }
 }
 
 /// The goal race in the app (IOS-141): the model over the open database, and a reload whenever a sync finishes, a
@@ -39,13 +48,19 @@ struct RaceRoute: View {
 
     var body: some View {
         RaceScreen(
-            state: model?.state ?? .loading,
+            state: model?.state ?? .loading, saveFailed: model?.saveFailed == true,
             actions: RaceActions(
                 onRetry: { [model] in Task { await model?.retry() } },
                 onOpenPlan: { [navigation] in
                     navigation?.open(NavigationTarget(destination: .plan))
-                })
+                },
+                onSave: { [model] edit in Task { await model?.save(edit) } })
         )
+        .strideHaptic(.confirm, trigger: model?.saves ?? 0)
+        .strideHaptic(.reject, trigger: model?.failures ?? 0)
+        .onChange(of: model?.failures ?? 0) {
+            AccessibilityNotification.Announcement(RaceWeekText.notSaved).post()
+        }
         .task {
             let model = self.model ?? RacePageModel(context: context)
             self.model = model
@@ -57,20 +72,32 @@ struct RaceRoute: View {
 
 /// The race page (Android `RaceScreen`): how far off the race is, what the runner could finish in, their goal against
 /// it, what the build has done and what still needs doing. While training is stopped, only the stop; while a check-in
-/// holds race day, only until when. It lays out the engine's text and does no maths (ADR 0012).
+/// holds race day, only until when. After the race it is ``AfterRaceView``. It lays out the engine's text and does no
+/// maths (ADR 0012).
 struct RaceScreen: View {
     let state: RacePageState
+    var saveFailed = false
     var actions = RaceActions()
 
     var body: some View {
         FloodlitPage {
-            RacePageContent(state: state, actions: actions)
+            RacePageContent(state: state, saveFailed: saveFailed, actions: actions)
         }
         .navigationTitle(RaceText.title)
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: Self.warning(state)) { _, warning in
             if let warning { AccessibilityNotification.Announcement(warning).post() }
         }
+        // The answer that was tapped is gone from the page: say what took its place.
+        .onChange(of: Self.result(state)) { before, result in
+            if before != nil, let result { AccessibilityNotification.Announcement(result).post() }
+        }
+    }
+
+    /// The title of the page after the race; nil before it and under a stop.
+    static func result(_ state: RacePageState) -> String? {
+        guard case .loaded(let content) = state, !content.isStopped else { return nil }
+        return content.after.map { AfterRaceHeroContent($0).title }
     }
 
     /// What VoiceOver says when the page turns into a stop while it is open.
@@ -84,6 +111,7 @@ struct RaceScreen: View {
 /// What the page shows for its state, without the scroll view.
 struct RacePageContent: View {
     let state: RacePageState
+    var saveFailed = false
     var actions = RaceActions()
 
     var body: some View {
@@ -103,9 +131,13 @@ struct RacePageContent: View {
                 if content.isStopped {
                     SafetyStopHero(today: content.stop, messages: content.page.messages)
                         .accessibilityIdentifier(RaceID.stop)
-                    if content.hasRace { CheckInLine(RaceText.kept, isQuiet: true) }
+                    if let after = content.after {
+                        AfterRaceRecord(page: after)
+                    } else if content.hasRace {
+                        CheckInLine(RaceText.kept, isQuiet: true)
+                    }
                 } else {
-                    page(content.page)
+                    page(content)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -113,7 +145,8 @@ struct RacePageContent: View {
         }
     }
 
-    @ViewBuilder private func page(_ page: RacePage) -> some View {
+    @ViewBuilder private func page(_ content: RaceContent) -> some View {
+        let page = content.page
         switch page.kind {
         case .none, .halted:
             none(hasPlan: page.hasPlan)
@@ -127,8 +160,9 @@ struct RacePageContent: View {
                 none(hasPlan: page.hasPlan)
             }
         case .passed:
-            if let passed = page.passed {
-                RaceOverView(passed: passed, actions: actions)
+            if let after = content.after {
+                if saveFailed { RaceNotSaved() }
+                AfterRaceView(page: after, actions: actions)
             } else {
                 none(hasPlan: page.hasPlan)
             }
@@ -290,58 +324,5 @@ struct RaceHeroContent: Equatable {
         number = isToday ? RaceText.raceDay : "\(cockpit.daysToRace)"
         unit = isToday ? nil : RaceText.daysUnit(cockpit.daysToRace)
         spoken = isToday ? nil : cockpit.countdownText
-    }
-}
-
-/// The race is over: what is known of it. How it went and the gentle days after it come with IOS-144.
-struct RaceOverView: View {
-    let passed: RacePage.Passed
-    var actions = RaceActions()
-
-    var body: some View {
-        let words = RaceOverContent(passed)
-        StrideHero(
-            tone: .calm, tag: words.tag, title: words.title, supporting: words.supporting,
-            number: words.time.map { HeroNumber(value: $0, size: .display) }
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(RaceID.over)
-        if passed.nextGoal {
-            FloodlitCard(title: RaceText.nextTitle) {
-                CheckInLine(RaceText.nextReady)
-                StrideButton(RaceText.nextAction, kind: .tonal, action: actions.onOpenPlan)
-                    .accessibilityIdentifier(RaceID.nextGoal)
-            }
-        }
-    }
-}
-
-/// What the page says of a race that is over.
-struct RaceOverContent: Equatable {
-    let tag: String
-    let title: String
-    var supporting: String?
-    var time: String?
-
-    init(_ passed: RacePage.Passed) {
-        tag = passed.outcome == .finished ? RaceText.tagFinished : RaceText.tag
-        switch passed.outcome {
-        case .finished:
-            title = passed.raceName.map(RaceText.finished) ?? RaceText.finishedUnnamed
-            time = passed.finish?.timeText
-            supporting =
-                passed.finish.map { finish in
-                    [finish.goalText.map { "\($0)." }, RaceText.ownTime].compactMap { $0 }.joined(separator: " ")
-                } ?? RaceText.finishWaiting
-        case .notFinished:
-            title = RaceText.notFinishedTitle
-            supporting = RaceText.notFinishedMessage
-        case .notStarted:
-            title = RaceText.notStartedTitle
-            supporting = RaceText.notStartedMessage
-        case nil:
-            title = RaceText.overTitle
-            supporting = PlanDates.dayWithYear(passed.raceDate)
-        }
     }
 }

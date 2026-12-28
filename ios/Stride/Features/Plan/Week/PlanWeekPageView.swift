@@ -39,7 +39,7 @@ struct PlanWeekPageView: View {
     var body: some View {
         if let shown {
             VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
-                PlanHeroCard(hero: PlanHeroContent(page.hero))
+                PlanHeroCard(hero: PlanHeroContent(page.hero, hasRace: saved.view.raceDate != nil))
                 if shown.showsHold, let checkIn = saved.checkIn {
                     CheckInCards(checkIn: checkIn, canTakeBack: saved.canTakeBack, actions: actions.hold)
                 }

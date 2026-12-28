@@ -7,22 +7,36 @@ import Testing
 /// The race page's test data: the pages of race-hub.json, which come from the same shared rules as Android's race page,
 /// and pages the app's own loader reads from the demo season.
 enum RaceFixture {
-    private static let goldenURL = URL(fileURLWithPath: #filePath)
+    private static let goldens = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()  // Race
         .deletingLastPathComponent()  // Features
         .deletingLastPathComponent()  // StrideTests
         .deletingLastPathComponent()  // ios
         .deletingLastPathComponent()  // repo root
-        .appendingPathComponent("contracts/science-golden/race-hub.json")
+        .appendingPathComponent("contracts/science-golden")
+
+    private static func output(_ name: String, in file: String) throws -> [String: Any] {
+        let data = try Data(contentsOf: goldens.appendingPathComponent(file))
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let cases = try #require(root["cases"] as? [[String: Any]])
+        let golden = try #require(cases.first { $0["name"] as? String == name }, "no case \(name)")
+        return try #require(golden["output"] as? [String: Any])
+    }
+
+    /// The days after the race of case `name` of after-race.json; `change` edits them into some the file does not have.
+    static func after(
+        _ name: String, change: (inout [String: Any]) -> Void = { _ in }
+    ) throws -> AfterRacePage {
+        var page = try output(name, in: "after-race.json")
+        change(&page)
+        return try JSONDecoder().decode(AfterRacePage.self, from: JSONSerialization.data(withJSONObject: page))
+    }
 
     /// The page of case `name`; `change` edits its cockpit into one the file does not have.
     static func page(
         _ name: String, change: (inout [String: Any]) throws -> Void = { _ in }
     ) throws -> RacePage {
-        let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: goldenURL)) as? [String: Any])
-        let cases = try #require(root["cases"] as? [[String: Any]])
-        let golden = try #require(cases.first { $0["name"] as? String == name }, "no case \(name)")
-        var page = try #require(golden["output"] as? [String: Any])
+        var page = try output(name, in: "race-hub.json")
         if var ahead = page["ahead"] as? [String: Any], var cockpit = ahead["cockpit"] as? [String: Any] {
             try change(&cockpit)
             ahead["cockpit"] = cockpit

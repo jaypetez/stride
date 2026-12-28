@@ -132,7 +132,7 @@ struct RaceClockTests {
         defer { fixture.cleanUp() }
         let clock = try TurnableClock("\(race)T11:20:00Z")
         let model = try await loaded(fixture, clock, startTime: "09:30")
-        #expect(await model.save(.finish))
+        #expect(await model.save(.over(.finished)))
         #expect(try fixture.store.racePlan(raceDate: race)?.outcome == "finished")
         #expect(model.state.content?.page.state.kind == .passed && model.state.content?.isRaceDay == false)
     }

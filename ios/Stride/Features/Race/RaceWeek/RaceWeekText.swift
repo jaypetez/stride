@@ -149,8 +149,9 @@ enum RaceWeekText {
     static var finish: String { text("I have finished") }
     static var finishAsk: String { text("Have you finished your race?") }
     static var finishMessage: String {
-        text("Your race clock ends here. You cannot undo this yet. If you stopped early, tap Cancel.")
+        text("Your race clock ends here. You can change your answer on your race page.")
     }
+    static var stopped: String { text("I did not finish") }
     static var askTitle: String { text("How did your race go?") }
     static var clockStopped: String { text("Your race clock has stopped.") }
     static var correct: String { text("Correct the start time") }
