@@ -44,7 +44,9 @@ extension RunsLoader {
     static func detail(
         activityId: Int64, context: RunsContext, engine: StrideEngine = .shared
     ) throws -> RunDetailModel? {
-        guard let store = context.store(), let rows = try store.read({ try RunRows($0, activityId) }) else { return nil }
+        guard let store = context.store(), let rows = try store.read({ try RunRows($0, activityId) }) else {
+            return nil
+        }
         let units = context.units()
         // A plan that cannot be read only costs the session, not the run.
         let plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }

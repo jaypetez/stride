@@ -85,7 +85,9 @@ struct RunDetailTests {
 
     @Test("A run's session is linked and compared; a mark on the session changes the link, as on Android")
     func linkAndUnlink() throws {
-        let (store, plan, run) = try RunsFixture.planned("link")
+        let planned = try RunsFixture.planned("link")
+        let (store, plan) = (planned.store, planned.plan)
+        let run = planned.run
         let matched = try #require(try page(run, store, plan: plan)).page.detail
         let session = try #require(matched.session)
         #expect(matched.execution?.steps.isEmpty == false)
@@ -120,7 +122,8 @@ struct RunDetailTests {
 
     @Test("While training is stopped the run and its result stay, and nothing is said about the next runs")
     func aStopKeepsTheRecord() throws {
-        let (store, plan, _) = try RunsFixture.planned("stop")
+        let planned = try RunsFixture.planned("stop")
+        let (store, plan) = (planned.store, planned.plan)
         let runs = try store.read { db in try ActivityRecord.fetchAll(db) }.map(\.id)
         let before = try runs.map { try #require(try page($0, store, plan: plan)) }
         #expect(before.contains { ($0.page.detail.execution?.summary ?? "").localizedStandardContains("next") })
@@ -136,7 +139,8 @@ struct RunDetailTests {
             #expect(now.page.detail.session == was.page.detail.session)
             #expect(now.page.detail.execution?.status == was.page.detail.execution?.status)
             #expect(now.page.detail.execution?.steps == was.page.detail.execution?.steps)
-            let words = [now.page.detail.execution?.summary, now.page.detail.fade?.text].compactMap { $0 }
+            let words =
+                [now.page.detail.execution?.summary, now.page.detail.fade?.text].compactMap { $0 }
                 + (now.page.detail.execution?.notes ?? [])
             for word in ["next", "tomorrow", "carb", "fuel"] {
                 #expect(!words.contains { $0.localizedStandardContains(word) }, "\(words)")
@@ -146,7 +150,9 @@ struct RunDetailTests {
 
     @Test("Without the check-ins' answer nothing is said about the next runs either")
     func anUnreadablePlanCostsOnlyTheSession() throws {
-        let (store, plan, run) = try RunsFixture.planned("unreadable")
+        let planned = try RunsFixture.planned("unreadable")
+        let (store, plan) = (planned.store, planned.plan)
+        let run = planned.run
         let saved = try #require(try store.savedPlan())
         try store.savePlan(id: saved.planId, json: "{}", keepingPrevious: false)
         let shown = try #require(try page(run, store, plan: plan)).page

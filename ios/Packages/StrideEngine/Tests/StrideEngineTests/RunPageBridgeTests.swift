@@ -102,7 +102,8 @@ import Testing
             [
                 "executionReport": { c in
                     let report = try EngineFixtures.executionReport(
-                        session: try c.json("session"), activity: try c.json("activity"), options: try c.json("options"))
+                        session: try c.json("session"), activity: try c.json("activity"), options: try c.json("options")
+                    )
                     return try report.map(Golden.parse) ?? NSNull()
                 }
             ])

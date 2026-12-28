@@ -67,8 +67,8 @@ struct RunResultCard: View {
                 StrideButton(
                     showsAll ? RunsText.showLess : RunsText.showAll(result.steps.count), kind: .text
                 ) { showsAll.toggle() }
-                    .padding(.leading, -FloodlitSpacing.medium)
-                    .accessibilityIdentifier(RunDetailID.steps)
+                .padding(.leading, -FloodlitSpacing.medium)
+                .accessibilityIdentifier(RunDetailID.steps)
             }
             ForEach(result.notes, id: \.self) { note in
                 UnitText(note)

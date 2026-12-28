@@ -190,7 +190,7 @@ class RunPageGoldenTest {
         assertNull(trimmed.positions.last())
         val bounds = trimmed.layers.route.bounds
         assertTrue(trimmed.positions.filterNotNull().all { it.lat in bounds.south..bounds.north && it.lng in bounds.west..bounds.east })
-        assertEquals(trimmed.positions.count { it != null }, trimmed.spots(72f, 72f, 6f).points.size)
+        assertEquals(trimmed.positions.count { it != null }, trimmed.spots(72f, 72f, 6f).xs.size)
     }
 
     private companion object {

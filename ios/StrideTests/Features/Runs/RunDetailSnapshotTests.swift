@@ -26,8 +26,9 @@ struct RunDetailSnapshotTests {
 
         @MainActor
         func view() throws -> RunDetailContent {
-            let (store, plan, id) = try RunsFixture.planned("snapshot-\(rawValue)")
-            var run = id
+            let planned = try RunsFixture.planned("snapshot-\(rawValue)")
+            let (store, plan) = (planned.store, planned.plan)
+            var run = planned.run
             switch self {
             case .planned, .picked: break
             case .unplanned:
@@ -124,9 +125,9 @@ struct RunDetailSnapshotTests {
 
     @Test("A faster session's result, and the watch's laps")
     func resultAndLaps() throws {
-        let (store, plan, id) = try RunsFixture.planned("snapshot-laps")
-        let context = RunsFixture.context(store, plan: plan)
-        let model = try #require(try RunsLoader.detail(activityId: id, context: context))
+        let planned = try RunsFixture.planned("snapshot-laps")
+        let context = RunsFixture.context(planned.store, plan: planned.plan)
+        let model = try #require(try RunsLoader.detail(activityId: planned.run, context: context))
         let cards = VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
             RunResultCard(result: try Self.fasterSession())
             FloodlitCard(title: RunsText.splits, subtitle: RunsText.lapsFromWatch) {
