@@ -79,7 +79,7 @@ class RunOnAnotherDayTest {
     fun aRunADayOffCountsOnceOnTheDayItWasRun() {
         val plan = cases.first().plan()
         val s = planSessions(plan).first { (it.session.targetDistanceM ?: 0.0) > 0 }
-        val ran = mapOf(s.key to done(s, 12_000.0))
+        val ran = PlanProgress("p", s.date, listOf(done(s, 12_000.0)))
         for (shift in -1..1) {
             val day = DateKeys.addDays(s.date, shift)
             val r = metresRunByDay(plan, ran, listOf(RecentRun(day, 12_000.0)))

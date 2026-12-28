@@ -601,7 +601,7 @@ private fun replanState(plan: TrainingPlan, progress: PlanProgress?, opts: Repla
             trainingVdot = opts.trainingVdot
         )
     )
-    return ReplanState(asOf, c, ran, realRuns, inputs, JoinLoad(plan, asOf, ran, realRuns, opts.gap != null), progress)
+    return ReplanState(asOf, c, ran, realRuns, inputs, JoinLoad(plan, asOf, progress, realRuns, opts.gap != null), progress)
 }
 
 /**
@@ -1196,7 +1196,8 @@ private class DoneSession(val key: String, val date: String, val doneM: Double?,
  * session without its run in [runs] counts as its progress says; one marked done by hand, as planned.
  * Mirrors replan.ts#metresRunByDay.
  */
-internal fun metresRunByDay(plan: TrainingPlan, ran: Map<String, PlanProgressEntry>, runs: List<RecentRun>): MetresRun {
+internal fun metresRunByDay(plan: TrainingPlan, progress: PlanProgress?, runs: List<RecentRun>): MetresRun {
+    val ran = ranKeys(plan, progress)
     val sessions = sessionsByDate(plan).flatMap { (date, ss) ->
         ss.mapIndexedNotNull { i, s ->
             val key = sessionKey(date, i)
@@ -1244,8 +1245,8 @@ private class JoinLoad private constructor(
     /** No 7 days pass these either: the plan a re-plan was refused for. */
     private val most: Map<String, List<WorkoutSuggestion>>?
 ) {
-    constructor(plan: TrainingPlan, asOf: String, ran: Map<String, PlanProgressEntry>, runs: List<RecentRun>, gap: Boolean) :
-        this(asOf, metresRunByDay(plan, ran, runs), gap, null)
+    constructor(plan: TrainingPlan, asOf: String, progress: PlanProgress?, runs: List<RecentRun>, gap: Boolean) :
+        this(asOf, metresRunByDay(plan, progress, runs), gap, null)
 
     fun atMost(most: Map<String, List<WorkoutSuggestion>>) = JoinLoad(asOf, done, gap, most)
 

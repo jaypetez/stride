@@ -1356,8 +1356,7 @@ export function metresRunByDay(
     if (doneM === undefined) return false;
     const at = free.findIndex(
       (r) =>
-        Math.abs(daysBetween(date, r.date)) <= days &&
-        Math.abs(r.distanceM - doneM) <= SAME_RUN_M,
+        Math.abs(daysBetween(date, r.date)) <= days && Math.abs(r.distanceM - doneM) <= SAME_RUN_M,
     );
     if (at >= 0) free.splice(at, 1);
     return at >= 0;

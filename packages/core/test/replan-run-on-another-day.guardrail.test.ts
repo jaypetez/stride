@@ -82,9 +82,39 @@ describe('what was run on each day', () => {
 
 /** Marathon plans whose race moves days after a long run done a day late, all found over the limit by a simulation. */
 const CASES = [
-  { km: 65, weeks: 16, shift: 0, runDays: 5, longDay: 6, vdot: 48, share: 1, asOf: '2026-04-23', race: '2026-06-15' },
-  { km: 75, weeks: 20, shift: 6, runDays: 4, longDay: 6, vdot: 58, share: 0.95, asOf: '2026-06-16', race: '2026-07-15' },
-  { km: 75, weeks: 18, shift: 6, runDays: 4, longDay: 3, vdot: 48, share: 0.85, asOf: '2026-03-29', race: '2026-07-12' },
+  {
+    km: 65,
+    weeks: 16,
+    shift: 0,
+    runDays: 5,
+    longDay: 6,
+    vdot: 48,
+    share: 1,
+    asOf: '2026-04-23',
+    race: '2026-06-15',
+  },
+  {
+    km: 75,
+    weeks: 20,
+    shift: 6,
+    runDays: 4,
+    longDay: 6,
+    vdot: 58,
+    share: 0.95,
+    asOf: '2026-06-16',
+    race: '2026-07-15',
+  },
+  {
+    km: 75,
+    weeks: 18,
+    shift: 6,
+    runDays: 4,
+    longDay: 3,
+    vdot: 48,
+    share: 0.85,
+    asOf: '2026-03-29',
+    race: '2026-07-12',
+  },
 ];
 
 describe('a race moved after a long run done a day late', () => {
