@@ -126,12 +126,15 @@ private struct BarVoice: ViewModifier {
     @State private var index: Int?
 
     func body(content: Content) -> some View {
-        content.modifier(
-            ChartVoice(
-                label: label, value: index.flatMap { items.indices.contains($0) ? items[$0] : nil } ?? "",
-                graph: graph,
-                onStep: items.isEmpty
-                    ? nil : { index = min(max((index ?? -1) + $0, 0), items.count - 1) }))
+        content
+            // The whole chart, not only its bars: an easy session draws one bar 19 points high.
+            .contentShape([.interaction, .accessibility], Rectangle())
+            .modifier(
+                ChartVoice(
+                    label: label, value: index.flatMap { items.indices.contains($0) ? items[$0] : nil } ?? "",
+                    graph: graph,
+                    onStep: items.isEmpty
+                        ? nil : { index = min(max((index ?? -1) + $0, 0), items.count - 1) }))
     }
 }
 
