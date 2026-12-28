@@ -89,23 +89,30 @@ private fun statusText(signal: ReadinessSignalModel, showRange: Boolean): String
 
 /** The verdict in words, with its colour as the second cue. */
 @Composable
-internal fun VerdictRow(model: ReadinessScreenModel, modifier: Modifier = Modifier) {
+internal fun VerdictRow(model: ReadinessScreenModel, rest: Boolean, runBehind: Boolean, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth().padding(bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            val title = if (model.waitingForToday) R.string.readiness_waiting else model.verdict.title
+            val title = when {
+                rest -> R.string.readiness_rest
+                model.waitingForToday -> R.string.readiness_waiting
+                else -> model.verdict.title
+            }
+            // The engine's sentence for a normal day ends in "Train as planned", which is over once the runner ran.
+            val normal = runBehind && !rest && model.verdict == ReadinessVerdict.READY
             Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = model.headline,
+                text = if (normal) stringResource(R.string.readiness_normal) else model.headline,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         // While it waits, the title is the verdict: the pill would only repeat it.
-        if (!model.waitingForToday) StatusPill(text = model.word, color = model.verdict.tone.markColor())
+        val word = if (rest) stringResource(R.string.today_rest_word) else model.word.takeIf { !model.waitingForToday }
+        if (word != null) StatusPill(text = word, color = model.verdict.tone.markColor())
     }
 }
 

@@ -56,6 +56,15 @@ data class CheckInHoldState(
     /** What pain leaves of today, by the kept answer or the saved plan, the stricter one: the one place to read it. */
     val painPhase: CheckInPhase? get() = listOfNotNull(pain?.phase, painInPlan).minOrNull()
 
+    /** Pain leaves less of today than the illness does: its card comes first. */
+    val painHoldsMore: Boolean get() {
+        val illness = hold?.phase ?: return false
+        return painPhase?.let { it < illness } == true
+    }
+
+    /** An answer, about illness or pain, leaves no running today. */
+    val restsToday: Boolean get() = hold?.phase == CheckInPhase.REST || painPhase == CheckInPhase.REST
+
     /**
      * What deleting the answers would do, with anything saved that can be deleted: an answer, in force or not, the
      * days of earlier ones, or what the plan still says of one. Null without any.

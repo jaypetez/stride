@@ -115,8 +115,12 @@ internal fun PlanWeekPage(state: PlanUiState, weekNumber: Int, onWeek: (Int) -> 
         item(key = "hero") { CountdownHero(state, actions) }
         state.held?.until?.let { until ->
             if (state.today <= week.endDate && until >= week.startDate) {
-                if (state.hold.hold?.until?.let { it >= week.startDate } == true) item(key = "hold") { HoldCard(state, actions) }
-                if (state.hold.pain?.until?.let { it >= week.startDate } == true) painItem(state, actions)
+                holdItems(
+                    state,
+                    actions,
+                    illness = state.hold.hold?.until?.let { it >= week.startDate } == true,
+                    pain = state.hold.pain?.until?.let { it >= week.startDate } == true
+                )
             }
         }
         if (state.adaptation.hasNews()) {
