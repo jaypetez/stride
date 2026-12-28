@@ -133,7 +133,7 @@ class RaceHubGoldenTest {
     @Test
     fun anotherRacesEntriesDoNotCount() {
         val other = finished.copy(raceDate = around(-30))
-        val c = Case(race, racePlan = other)
+        val c = RacePageCases.Case(race, racePlan = other)
         assertEquals(RacePage.Kind.AHEAD, read(c).racePage(c.entries).kind)
     }
 

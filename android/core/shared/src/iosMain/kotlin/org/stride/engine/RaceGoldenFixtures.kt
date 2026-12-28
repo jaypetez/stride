@@ -61,10 +61,13 @@ object RaceGoldenFixtures {
         fun name(): String = c.of("name")
         return when (fn) {
             "raceCockpit" -> json(RaceGoldenScenarios.cockpits.first { it.name == name() }.build())
+
             "raceDay" -> json(RaceGoldenScenarios.raceDays().first { it.name == name() }.build())
+
             "racePrediction" -> RaceGoldenScenarios.evidence.first { it.name == name() }.build().let { shown ->
                 JsonObject(mapOf("confidence" to json(shown.confidence), "prediction" to json(shown.prediction)))
             }
+
             else -> null
         }
     }

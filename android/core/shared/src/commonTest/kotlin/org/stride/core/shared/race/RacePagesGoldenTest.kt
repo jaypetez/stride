@@ -234,10 +234,10 @@ class RacePagesGoldenTest {
             "no time" to entry.copy(durationMin = 0.0),
             "less than nothing" to entry.copy(takenG = -1.0)
         ).map { (name, e) ->
-                val made = RaceEdits.logEntry(e)
-                val input = buildJsonObject { put("entry", tree(FuelLogEntry.serializer(), e)) }
-                case(name, "logEntry", input, made?.let { tree(FuelLogEntry.serializer(), it) } ?: JsonNull)
-            }
+            val made = RaceEdits.logEntry(e)
+            val input = buildJsonObject { put("entry", tree(FuelLogEntry.serializer(), e)) }
+            case(name, "logEntry", input, made?.let { tree(FuelLogEntry.serializer(), it) } ?: JsonNull)
+        }
         return logged + entries
     }
 

@@ -139,7 +139,9 @@ data class RaceShown(val view: TodayAdaptation?, val plan: TrainingPlan?, val da
 }
 
 /** What the pages before the race are put together from. */
-class RaceAheadParts(
+class RaceAheadParts
+@Suppress("LongParameterList") // the race's parts, one argument each
+constructor(
     /** The saved plan. */
     val plan: TrainingPlan,
     /** YYYY-MM-DD of the race. */
