@@ -2,7 +2,7 @@ import Foundation
 
 /// You → Data and privacy → Delete all data (IOS-050, Android `DataEraser.wipeEverything`): holding the sync lock so no
 /// sync can write rows back, deletes both databases first, then cancels background sync and the morning report's
-/// notification, and removes the workouts sent to the Apple Watch, the Today widget's snapshot, the check-in answer,
+/// notification, and removes the workouts sent to the Apple Watch, the Today widget's snapshot, the check-in answers,
 /// what a first start has kept, every Keychain item, the temporary files and every preference. With the preferences
 /// gone the app is back on onboarding.
 ///
@@ -121,7 +121,7 @@ enum YouDataEraser {
         // The Today widget's copy of today's plan goes too (IOS-092).
         services.clearWidget()
         URLCache.shared.removeAllCachedResponses()
-        // The kept check-in answer is a file of its own (#1134).
+        // The kept check-ins are a file of their own (IOS-121); what they held in a plan went with its database.
         let isCheckInGone = (try? services.checkIns.removeAll()) != nil
         // So is what a first start that was cut off has kept, health answers among it (IOS-135).
         let isDraftGone = (try? services.drafts.remove()) != nil

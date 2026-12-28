@@ -85,7 +85,7 @@ struct YouGoalTests {
 
         // Neither can be deleted, nor answered away.
         let services = Self.services(harness, day: 1)
-        try services.checkIns.delete(.real, clock: services.clock)
+        try services.checkIns.deleteAnswers(in: store, clock: services.clock)
         #expect(Self.services(harness, day: 1).state().goal?.daysToGo == nil)
     }
 
@@ -103,6 +103,32 @@ struct YouGoalTests {
         let race = try #require(Self.services(harness, day: 86).state().goal)
         #expect(
             race.raceDate == "2027-03-07" && race.daysToGo == nil && race.goalTimeText == nil && race.weekNumber == nil)
+    }
+
+    @Test("Pain that stops training, or covers race day, leaves only the race and its date")
+    func pain() throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        try Self.addPlan(harness)
+        let store = harness.holder.current
+        let before = Self.services(harness).state()
+        func answer(_ severity: PainReport.Severity, note: String? = nil, day: Int = 0) throws {
+            let services = Self.services(harness, day: day)
+            let report = PainReport(area: .knee, severity: severity, changesStride: false, note: note)
+            try services.checkIns.answer(report, in: store, clock: services.clock)
+        }
+
+        try answer(.severe, note: "severe pain")
+        #expect(Self.services(harness).state() == Self.onlyTheDate(before))
+        #expect(Self.services(harness, day: 30).state().goal?.daysToGo == nil, "until the next answer")
+        try answer(.none, day: 30)
+        #expect(Self.services(harness, day: 30).state().goal?.daysToGo == 57)
+
+        try answer(.severe, day: 40)
+        #expect(Self.services(harness, day: 40).state().goal?.daysToGo == 47, "it does not reach race day")
+        try answer(.severe, day: 86)
+        let race = try #require(Self.services(harness, day: 86).state().goal)
+        #expect(race.raceDate == "2027-03-07" && race.daysToGo == nil && race.goalTimeText == nil)
     }
 
     @Test("Without a plan the runner's own race counts, but never in the demo")

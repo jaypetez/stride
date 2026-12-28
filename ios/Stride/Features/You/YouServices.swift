@@ -120,7 +120,7 @@ struct YouServices: @unchecked Sendable {
         let plan = saved.flatMap { try? TrainingPlan(json: $0.planJson) }
         return try? engine.goalRace(
             plan: plan, profile: demoPreferences.isOn ? nil : syncPreferences.profile,
-            checkIn: checkIns.text(store?.mode ?? .real), today: clock.today, units: units.units)
+            kept: checkIns.kept(store?.mode ?? .real), today: clock.today, units: units.units)
     }
 }
 

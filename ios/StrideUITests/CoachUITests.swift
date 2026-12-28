@@ -29,15 +29,20 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(screen.waitForExistence(timeout: Self.timeout))
     }
 
-    /// Turns `toggle` on and checks that it is on. It taps once, after the switch can take the tap, and fails here
-    /// if the switch stays off, rather than four steps later when "Turn on coach" only asks to accept the note.
+    /// Turns `toggle` on and checks that it is on. On CI the simulator sometimes never delivers a tap (#858: the
+    /// recording shows the touch on the switch and nothing happening), so a switch that is still off after ten seconds
+    /// gets one more. It fails here if the switch stays off, rather than four steps later when "Turn on coach" only
+    /// asks to accept the note.
     @MainActor
     private func switchOn(_ toggle: XCUIElement) {
         let hittable = NSPredicate(format: "isHittable == true")
         _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hittable, object: toggle)], timeout: Self.timeout)
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         let isOn = NSPredicate(format: "value == '1'")
-        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isOn, object: toggle)], timeout: Self.timeout)
+        for _ in 0..<2 {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            let turnedOn = XCTNSPredicateExpectation(predicate: isOn, object: toggle)
+            if XCTWaiter.wait(for: [turnedOn], timeout: 10) == .completed { break }
+        }
         XCTAssertEqual(toggle.value as? String, "1", "The switch did not turn on")
     }
 

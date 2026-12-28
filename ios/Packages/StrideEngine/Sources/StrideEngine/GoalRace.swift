@@ -2,12 +2,12 @@ import Foundation
 internal import StrideEngineKt
 
 /// The race You counts down to (IOS-134; core:shared's `RaceCountdowns`, as on Android): the saved plan's until it is
-/// over, then the profile's. While the kept check-in stops training, or a hold covers race day, there are no
-/// days to go, no goal time and no plan week; it never says why.
+/// over, then the profile's. While a kept check-in stops training, or a hold for illness or pain covers race day, there
+/// are no days to go, no goal time and no plan week; it never says why.
 public struct GoalRace: Sendable, Equatable {
     /// The race day (YYYY-MM-DD).
     public let raceDate: String
-    /// Whole days left, 0 on race day; nil while the check-in rules the race out.
+    /// Whole days left, 0 on race day; nil while a check-in rules the race out.
     public let daysToGo: Int?
     /// The race's own name, when it has one.
     public let name: String?
@@ -41,15 +41,15 @@ public struct GoalRace: Sendable, Equatable {
 
 extension StrideEngine {
     /// The goal race on `today` (YYYY-MM-DD), or nil without one. `profile` is nil when the runner's own race stays out
-    /// of it, as in the demo; `checkIn` is the kept check-in's text.
+    /// of it, as in the demo; `kept` is what is kept of the check-ins.
     public func goalRace(
-        plan: TrainingPlan?, profile: RunnerProfile?, checkIn: String?, today: String, units: Units
+        plan: TrainingPlan?, profile: RunnerProfile?, kept: KeptCheckIns, today: String, units: Units
     ) throws -> GoalRace? {
         let stored = try profile.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
         let race = try Bridge.call {
             try GoalRaceBridge.shared.goalRace(
-                plan: plan?.ref.value, profileJson: stored, checkIn: checkIn, today: today, imperial: units == .imperial
-            )
+                plan: plan?.ref.value, profileJson: stored, kept: kept.kotlin, today: today,
+                imperial: units == .imperial)
         }
         return race.map {
             GoalRace(

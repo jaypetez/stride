@@ -96,7 +96,7 @@ struct YouEraserTests {
         #expect(try harness.rowCounts()["activity"] == runs, "the open database stays open")
         #expect(secrets.secret(for: .garminAPIKey) != nil)
         #expect(harness.defaults.bool(forKey: PreferenceKey.onboardingComplete))
-        #expect(services.checkIns.text(.real) != nil)
+        #expect(services.checkIns.kept(.real).stored != nil)
         #expect(harness.scheduler.cancelCount == 0 && reports.said.isEmpty)
         #expect(YouDataEraser.finishAtLaunch(services: services) && secrets.secret(for: .garminAPIKey) != nil)
     }
@@ -129,14 +129,14 @@ struct YouEraserTests {
         try services.checkIns.answer(.cardiac, .real, clock: services.clock)
         // An ordinary launch deletes nothing.
         #expect(YouDataEraser.finishAtLaunch(services: services))
-        #expect(secrets.secret(for: .garminAPIKey) != nil && services.checkIns.text(.real) != nil)
+        #expect(secrets.secret(for: .garminAPIKey) != nil && services.checkIns.kept(.real).stored != nil)
 
         // Killed after the marker, with every file still there.
         try harness.holder.current.close()
         try WipeMarker(directory: harness.directory).set(.everything)
         #expect(YouDataEraser.finishAtLaunch(services: services))
         #expect(try harness.files().isEmpty)
-        #expect(secrets.secret(for: .garminAPIKey) == nil && services.checkIns.text(.real) == nil)
+        #expect(secrets.secret(for: .garminAPIKey) == nil && services.checkIns.kept(.real).stored == nil)
         #expect(!harness.defaults.bool(forKey: PreferenceKey.onboardingComplete))
         #expect(reports.said.isEmpty)
     }
@@ -152,7 +152,7 @@ struct YouEraserTests {
         try services.checkIns.answer(.cardiac, .real, clock: services.clock)
         try await YouDataEraser.wipeEverything(services: services)
         #expect(reports.said == [WipeLeftovers(restart: .unfinished)])
-        #expect(services.checkIns.text(.real) == nil, "the others go all the same")
+        #expect(services.checkIns.kept(.real).stored == nil, "the others go all the same")
 
         #expect(!YouDataEraser.finishAtLaunch(services: services), "no database and no sync while the key is there")
         secrets.isStuck.withLock { $0 = false }
@@ -275,5 +275,34 @@ struct YouEraserTests {
         #expect(!(await WatchWipe.run(SilentWatch(), wasSent: true, limit: .milliseconds(20), turns: turns)))
         #expect(await WatchWipe.run(SilentWatch(), wasSent: false, limit: .milliseconds(20), turns: turns))
         #expect(await WatchWipe.run(FakeWatchScheduler(.denied, supported: false), wasSent: true))
+    }
+}
+
+extension YouEraserTests {
+    @Test("Pain, illness, the days they held, how a morning felt and a plan deleted for one undo all go")
+    func everyAnswer() async throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        try harness.fillRealStore()
+        let services = Self.reporting(harness, Reports())
+        let store = harness.holder.current
+        _ = try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(store))
+        try services.checkIns.answer(.systemic, .real, clock: services.clock)
+        try services.checkIns.answer(
+            PainReport(area: .knee, severity: .severe, changesStride: true), in: store, clock: services.clock)
+        // An answer of the version before the pain check-in, which would count again without the new file.
+        let old = harness.directory.appending(component: CheckInStore.oldFileName)
+        try Data("an old answer".utf8).write(to: old)
+        try store.saveSelfReport(StoreSamples.selfReport)
+        try store.deletePlanForUndo()
+        #expect(try harness.files().contains(CheckInStore.fileName))
+
+        try await YouDataEraser.wipeEverything(services: services)
+        #expect(try harness.files().isDisjoint(with: [CheckInStore.fileName, CheckInStore.oldFileName]))
+        for checkIns in [services.checkIns, CheckInStore(directory: harness.directory)] {
+            #expect(checkIns.kept(.real).stored == nil && !checkIns.canTakeBack(.real, clock: services.clock))
+        }
+        #expect(try harness.rowCounts().values.allSatisfy { $0 == 0 })
+        #expect(try harness.holder.current.deletedPlan() == nil)
     }
 }
