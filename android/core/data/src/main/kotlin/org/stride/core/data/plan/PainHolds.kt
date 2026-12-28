@@ -19,6 +19,7 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.plan.PreparedPain
 import org.stride.core.shared.today.PainAnswers
+import org.stride.core.shared.today.easedBy
 import org.stride.core.shared.today.painStages as sharedPainStages
 
 /** The last pain check-in as it is kept (core:shared, shared with iOS since IOS-114). */
@@ -73,11 +74,12 @@ internal class PainHolds(
     /**
      * Keeps [report] in place of the last answer. "No pain" ends that one, and what the plan says of it: the eased days stay
      * without saying why, as after [delete]. The days it hurt are kept, as dates alone: "no pain" today does not undo them.
+     * The answer comes first: one that cannot be saved ends nothing, and then the plan still says why its days are easy.
      */
     suspend fun answer(report: PainReport) {
         val next = kept().answered(report, clock.today().toString()) ?: return
-        if (next.answer == null) plans.forgetPain()
         write(next)
+        if (next.answer == null) plans.forgetPain()
     }
 
     /**
@@ -99,9 +101,11 @@ internal class PainHolds(
     private suspend fun kept(): PainAnswers =
         holder.isDemo.let { demo -> store.keptPain(demo).first().with(store.painDays(demo).first()) }
 
+    /** Keeps [next]. What ends or eases the hold in force counts only once it is saved; anything else holds at once. */
     private suspend fun write(next: PainAnswers) {
+        val eases = kept().easedBy(next, clock.today().toString())
         val kept = if (next.unreadable) KeptPain.Unreadable else next.answer?.let { KeptPain.Answer(it) } ?: KeptPain.None
-        store.writePain(kept, holder.isDemo, next.days)
+        store.writePain(kept, holder.isDemo, next.days, onlyIfSaved = eases)
     }
 
     private fun KeptPain.with(days: List<PainDays> = emptyList()) =
