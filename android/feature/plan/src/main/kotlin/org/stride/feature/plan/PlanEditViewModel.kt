@@ -119,7 +119,10 @@ sealed interface PlanEditEffect {
     data object Undone : PlanEditEffect
 
     /** Undone, but not all longer long runs (#1219) came back; [why] says why. */
-    data class UndoneLess(val why: String) : PlanEditEffect
+    data class UndoneLess(val why: String, val daysHeld: Boolean = false) : PlanEditEffect
+
+    /** Undone, but the days a kept check-in holds stay easier than they were (#1277). */
+    data object UndoneHeld : PlanEditEffect
 
     /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
     data class UndoStays(val why: String) : PlanEditEffect
@@ -309,8 +312,13 @@ class PlanEditViewModel @Inject constructor(
             val r = runCatching { editing.undo(savedRevision) }.getOrNull()
             effectChannel.send(
                 when (r) {
-                    is UndoResult.Restored -> r.less?.let { PlanEditEffect.UndoneLess(it) } ?: PlanEditEffect.Undone
+                    is UndoResult.Restored -> {
+                        val whole = if (r.daysHeld) PlanEditEffect.UndoneHeld else PlanEditEffect.Undone
+                        r.less?.let { PlanEditEffect.UndoneLess(it, r.daysHeld) } ?: whole
+                    }
+
                     is UndoResult.Stays -> PlanEditEffect.UndoStays(r.why)
+
                     else -> PlanEditEffect.UndoRefused
                 }
             )

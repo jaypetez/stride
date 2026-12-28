@@ -7,11 +7,11 @@ import SwiftUI
 enum PlanChangeNotice: Equatable, Sendable {
     /// Saved, in the words of the preview; the card offers Undo.
     case saved(title: String)
-    /// Undone; the words also say when longer long runs did not come back.
+    /// Undone; the words also say when longer long runs did not come back, or held days stay easier.
     case undone(message: String)
-    /// Nothing was undone: the change keeps the runner within limits that still hold, and the words say which.
+    /// Nothing was undone: training is stopped, or the change keeps the runner within limits that still hold.
     case undoStays(message: String)
-    /// Nothing was undone: the plan changed again since, or training is stopped.
+    /// Nothing was undone: the plan changed again since.
     case undoRefused
     case failed
     case paused

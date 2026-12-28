@@ -707,6 +707,17 @@
         }
       }
     },
+    "Plan restored, with shorter long runs. %@ The days your check-in holds stay easy or off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan restored, with shorter long runs. %@ The days your check-in holds stay easy or off."
+          }
+        }
+      }
+    },
     "Plan type": {
       "extractionState": "manual",
       "localizations": {
@@ -1220,6 +1231,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
+          }
+        }
+      }
+    },
+    "Your earlier plan is back. The days your check-in holds stay easy or off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your earlier plan is back. The days your check-in holds stay easy or off."
           }
         }
       }

@@ -62,9 +62,10 @@ import Testing
                     switch undo {
                     case .stays(let reasons):
                         return ["plan": NSNull(), "reasons": reasons] as [String: Any]
-                    case .restored(let plan, let state, let reasons):
+                    case .restored(let plan, let state, let reasons, let daysHeld):
                         return [
                             "plan": try Golden.parse(plan.json), "state": try Golden.parse(state), "reasons": reasons,
+                            "daysHeld": daysHeld,
                         ] as [String: Any]
                     }
                 },

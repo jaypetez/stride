@@ -36,7 +36,7 @@ struct PlanUndoTests {
         let changed = try held.map(fixture.seconds)
         try fixture.context.checkIns.answer(.systemic, fixture.store.mode, clock: fixture.context.clock)
         await fixture.model.undo()
-        #expect(fixture.model.change.notice == .undone(message: PlanAdaptText.undone))
+        #expect(fixture.model.change.notice == .undone(message: PlanAdaptText.undoneHeld))
         #expect(try fixture.plan().json != before, "the plan before asks more of a held day")
         for (day, most) in zip(held, changed) { #expect(try fixture.seconds(on: day) <= most + 0.5, "\(day)") }
     }
@@ -63,6 +63,19 @@ struct PlanUndoTests {
             fixture.store, preferences: fixture.context.preferences, clock: fixture.context.clock, checkIns: checkIns)
         #expect(later == .restored(message: PlanAdaptText.undone))
         #expect(try fixture.plan().json == before)
+    }
+
+    @Test("While training is stopped the change stays, and the card says why")
+    func undoWhileStopped() async throws {
+        let fixture = try await PlanEditTests.fixture("undo-stopped")
+        await fixture.model.move(from: fixture.from, to: fixture.target)
+        await fixture.model.apply()
+        let moved = try fixture.plan().json
+        try fixture.context.checkIns.answer(.cardiac, fixture.store.mode, clock: fixture.context.clock)
+        #expect(await fixture.model.change.undo() == false)
+        #expect(try fixture.plan().json == moved)
+        #expect(
+            fixture.model.change.notice == .undoStays(message: "Nothing was undone. Training is paused."))
     }
 
     @Test("A change to the plan keeps how the past days went")

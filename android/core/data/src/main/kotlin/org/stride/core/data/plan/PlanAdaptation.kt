@@ -604,7 +604,8 @@ class PlanAdaptation @Inject constructor(
         if (holdNow().stopped) {
             UndoDecision(null, listOf(PAUSED_FOR_NOW))
         } else {
-            PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan), clock.today().toString(), heldNow())
+            val known = now.toAdapt().heldTo(lastHeldDay())
+            PlanAdapt.undo(known, previous, inputs(now.plan), clock.today().toString(), heldNow(), pains.now())
         }
 
     /** The last day an illness or pain answer held or hurt, as far as the kept answers and the day log know it; null without any. */

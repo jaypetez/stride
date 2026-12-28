@@ -101,8 +101,11 @@ class EngineManualReplan(
     val code: String?
 )
 
-/** What an undo decided: store [plan] with [stateJson], or keep the saved plan when it is null; [reasons] says why. */
-class EngineUndo(val plan: TrainingPlan?, val stateJson: String?, val reasons: List<String>)
+/**
+ * What an undo decided: store [plan] with [stateJson], or keep the saved plan when it is null; [reasons] says why. [daysHeld]:
+ * a day a kept check-in holds stays easier than it was in the plan brought back.
+ */
+class EngineUndo(val plan: TrainingPlan?, val stateJson: String?, val reasons: List<String>, val daysHeld: Boolean)
 
 /**
  * What the plan-changes banner shows: the change behind this revision (if any) and what waits for a later day; and the
@@ -193,13 +196,15 @@ object PlanAdaptBridge {
         val context = decodeState(previousStateJson).context
         val before = AdaptPlan(previous, context ?: PlanGuardrailContext())
         val known = stored.heldTo(r.answers.lastHeldDay(r.today))
-        val back = PlanAdapt.undo(known, before, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
+        val pain = r.answers.pain.on(r.today, stored.plan)
+        val back = PlanAdapt.undo(known, before, inputs, r.today, r.answers.heldDays(r.today, stored.plan), pain)
         // A revision saved without a context gets none, unless the undo had to change it. The safety list is the plan's own.
         val state = back.next?.let { next ->
             val changed = back.reasons.isNotEmpty() || next.context != before.context
             AdaptState(next.context.takeIf { context != null || changed }, next.log, stored.safety)
         }
-        return EngineUndo(back.next?.plan, state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }, back.reasons)
+        val stateJson = state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }
+        return EngineUndo(back.next?.plan, stateJson, back.reasons, back.daysHeld)
     }
 
     /**
@@ -211,8 +216,8 @@ object PlanAdaptBridge {
         val (r, stored, inputs) = read(plan, requestJson)
         val known = stored.heldTo(r.answers.lastHeldDay(r.today))
         val back = PlanAdapt.broughtBack(known, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
-        if (back.plan == stored.plan) return EngineUndo(null, null, emptyList())
-        return EngineUndo(back.plan, encodeState(back.copy(log = stored.log), stored), emptyList())
+        if (back.plan == stored.plan) return EngineUndo(null, null, emptyList(), daysHeld = false)
+        return EngineUndo(back.plan, encodeState(back.copy(log = stored.log), stored), emptyList(), daysHeld = false)
     }
 
     /** The banner's facts from a stored state. */

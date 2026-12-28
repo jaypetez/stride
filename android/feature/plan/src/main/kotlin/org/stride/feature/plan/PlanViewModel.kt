@@ -121,7 +121,10 @@ sealed interface PlanEffect {
     data object Undone : PlanEffect
 
     /** The previous version is back, but not all of its longer long runs (#1219); [why] says why. */
-    data class UndoneLess(val why: String) : PlanEffect
+    data class UndoneLess(val why: String, val daysHeld: Boolean = false) : PlanEffect
+
+    /** Undone, but the days a kept check-in holds stay easier than they were (#1277). */
+    data object UndoneHeld : PlanEffect
 
     /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
     data class UndoStays(val why: String) : PlanEffect
@@ -237,8 +240,13 @@ class PlanViewModel @Inject constructor(
             adaptUi.update { it.copy(replanning = false) }
             effectChannel.send(
                 when (r) {
-                    is UndoResult.Restored -> r.less?.let { PlanEffect.UndoneLess(it) } ?: PlanEffect.Undone
+                    is UndoResult.Restored -> {
+                        val whole = if (r.daysHeld) PlanEffect.UndoneHeld else PlanEffect.Undone
+                        r.less?.let { PlanEffect.UndoneLess(it, r.daysHeld) } ?: whole
+                    }
+
                     is UndoResult.Stays -> PlanEffect.UndoStays(r.why)
+
                     else -> PlanEffect.UndoRefused
                 }
             )

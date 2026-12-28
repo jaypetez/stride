@@ -180,6 +180,33 @@ class PlanViewModelTest {
         }
     }
 
+    /** #1277: the plan comes back, but not the hard run of a day the check-in holds, and the message says so. */
+    @Test
+    fun undoWhileACheckInHoldsDaysDoesNotSayAsItWas() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        val hard = plan.weeks.flatMap { it.days }.first { d -> d.sessions.any(::isPlannedQuality) }.date.orEmpty()
+        fx.clock.instant = java.time.Instant.parse("${hard}T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitWhere { it.plan != null }
+            vm.checkIn(CheckInSymptom.SYSTEMIC)
+            awaitWhere { it.held?.until != null }
+            vm.replanNow()
+            awaitWhere { it.adaptation?.canUndo == true && !it.replanning }
+            vm.undo()
+            val restored = awaitWhere { it.adaptation?.canUndo == false && !it.replanning }
+            assertTrue(restored.plan?.weeks.orEmpty().flatMap { it.days }.single { it.date == hard }.sessions.none(::isPlannedQuality))
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.effects.test {
+            assertIs<PlanEffect.Replanned>(awaitItem())
+            assertEquals(PlanEffect.UndoneHeld, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** PLAN-064: the illness check-in; a cardiac red flag shows only the safety message and saves nothing. */
     @Test
     fun checkInDrivesTheIllnessRulesAndCardiacHalts() = runTest {

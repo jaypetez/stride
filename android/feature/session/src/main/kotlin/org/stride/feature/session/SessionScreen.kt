@@ -154,7 +154,8 @@ private val SessionEffect.message: Int
         SessionEffect.Cleared -> R.string.session_marked_cleared
         is SessionEffect.Edited -> R.string.session_edited
         SessionEffect.Undone -> R.string.session_undone
-        is SessionEffect.UndoneLess -> R.string.session_undone_less
+        SessionEffect.UndoneHeld -> R.string.session_undone_held
+        is SessionEffect.UndoneLess -> if (daysHeld) R.string.session_undone_less_held else R.string.session_undone_less
         is SessionEffect.UndoStays -> R.string.session_undo_stays
         SessionEffect.PlanChanged -> R.string.session_plan_changed
         SessionEffect.Failed -> R.string.session_mark_failed

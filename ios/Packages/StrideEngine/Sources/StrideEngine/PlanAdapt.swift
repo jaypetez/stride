@@ -209,7 +209,8 @@ public enum ManualReplanOutcome: Sendable {
 /// What an undo decided.
 public enum PlanUndo: Sendable {
     /// Save `plan` with `stateJson` in place of the plan; `reasons` says why some longer long runs did not come back.
-    case restored(plan: TrainingPlan, stateJson: String, reasons: [String])
+    /// `daysHeld`: a day a kept check-in holds stays easier than it was.
+    case restored(plan: TrainingPlan, stateJson: String, reasons: [String], daysHeld: Bool)
     /// The change keeps the runner within limits that still hold: the plan stays as it is.
     case stays(reasons: [String])
 }
@@ -314,7 +315,7 @@ extension StrideEngine {
                 plan: plan.ref.value, requestJson: json, previous: previous.ref.value, previousStateJson: previousState)
         }
         guard let next = k.plan, let state = k.stateJson else { return .stays(reasons: k.reasons) }
-        return .restored(plan: TrainingPlan(next), stateJson: state, reasons: k.reasons)
+        return .restored(plan: TrainingPlan(next), stateJson: state, reasons: k.reasons, daysHeld: k.daysHeld)
     }
 
     /// The deleted `plan` and its state as they may come back: no longer long run comes back too soon after a break, an

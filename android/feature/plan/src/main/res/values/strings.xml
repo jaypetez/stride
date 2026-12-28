@@ -207,7 +207,9 @@
     <string name="plan_replanned">Plan rebuilt</string>
     <string name="plan_replanned_from">Plan rebuilt from %1$s</string>
     <string name="plan_undone">Your plan is back as it was</string>
+    <string name="plan_undone_held">Your earlier plan is back. The days your check-in holds stay easy or off.</string>
     <string name="plan_undone_less">Your plan is back, with shorter long runs. %1$s</string>
+    <string name="plan_undone_less_held">Your plan is back, with shorter long runs. %1$s The days your check-in holds stay easy or off.</string>
     <string name="plan_undo_stays">Nothing was undone. %1$s</string>
     <string name="plan_replan_legacy">This plan was made by an older version of Stride. Make a new plan to change it.</string>
     <string name="plan_replan_finished">The plan is over: there are no weeks left to rebuild.</string>

@@ -40,7 +40,19 @@ enum PlanAdaptText {
     static var replanned: String { text("Plan rebuilt") }
     static func replannedFrom(_ day: String) -> String { text("Plan rebuilt from \(day)") }
     static var undone: String { text("Your plan is back as it was") }
+    static var undoneHeld: String {
+        text("Your earlier plan is back. The days your check-in holds stay easy or off.")
+    }
     static func undoneLess(_ why: String) -> String { text("Plan restored, with shorter long runs. \(why)") }
+    static func undoneLessHeld(_ why: String) -> String {
+        text("Plan restored, with shorter long runs. \(why) The days your check-in holds stay easy or off.")
+    }
+
+    /// What an undo brought back: `why` some longer long runs did not come with it, and whether held days stay easier.
+    static func undone(less why: String?, daysHeld: Bool) -> String {
+        guard let why else { return daysHeld ? undoneHeld : undone }
+        return daysHeld ? undoneLessHeld(why) : undoneLess(why)
+    }
     static func undoStays(_ why: String) -> String { text("Nothing was undone. \(why)") }
     static var replanLegacy: String {
         text("This plan was made before Daniels plans; create a new plan to re-plan.")

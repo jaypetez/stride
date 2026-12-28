@@ -159,9 +159,15 @@ fun StoredPlan.hasUndone(change: PlanChangeRef): Boolean = plan.id == change.pla
 sealed interface UndoResult {
     /**
      * The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). [less] says why
-     * some longer long runs (#1219) did not come back with it; null when all did.
+     * some longer long runs (#1219) did not come back with it; null when all did. [daysHeld]: a day a kept check-in holds stays
+     * easier than it was (#1277).
      */
-    data class Restored(val plan: TrainingPlan, val undone: AppliedAdaptation?, val less: String? = null) : UndoResult
+    data class Restored(
+        val plan: TrainingPlan,
+        val undone: AppliedAdaptation?,
+        val less: String? = null,
+        val daysHeld: Boolean = false
+    ) : UndoResult
 
     /** Nothing was undone: the change keeps the longer long runs within their limits, which still hold; [why] says it plainly. */
     data class Stays(val why: String) : UndoResult
@@ -539,7 +545,7 @@ class PlanRepository @Inject constructor(
                 val back = limits(now, AdaptPlan(prev.plan, prev.context))
                 val next = back.next
                 when {
-                    next != null -> restore(now, next, back.reasons)
+                    next != null -> restore(now, next, back)
                     back.reasons.isEmpty() -> UndoResult.NothingToUndo
                     else -> UndoResult.Stays(back.reasons.joinToString(" "))
                 }
@@ -547,7 +553,7 @@ class PlanRepository @Inject constructor(
         }
     }
 
-    private suspend fun restore(now: StoredPlan, back: AdaptPlan, reasons: List<String>): UndoResult {
+    private suspend fun restore(now: StoredPlan, back: AdaptPlan, how: UndoDecision): UndoResult {
         write(
             StoredPlan(
                 back.plan,
@@ -559,7 +565,7 @@ class PlanRepository @Inject constructor(
             )
         )
         recordGoal(now.plan, back.plan)
-        return UndoResult.Restored(back.plan, now.adaptation?.lastChange, reasons.firstOrNull())
+        return UndoResult.Restored(back.plan, now.adaptation?.lastChange, how.reasons.firstOrNull(), how.daysHeld)
     }
 
     /**

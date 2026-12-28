@@ -3,6 +3,7 @@ package org.stride.core.data
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -336,7 +337,7 @@ class HeldDaysRebuildTest : PainAppCase() {
                 val back = app.saved()
                 when {
                     change.name == "new days" -> {
-                        assertIs<UndoResult.Restored>(undone, case)
+                        assertTrue(assertIs<UndoResult.Restored>(undone, case).daysHeld, "$case: a hard run tomorrow stays out")
                         generateSequence(today) { it.plusDays(1) }.takeWhile { it <= until }.forEach { d ->
                             val (was, now) = changed.minutes(d) to back.minutes(d)
                             assertTrue(now <= was + 0.01, "$case, $d: $now of $was")
@@ -346,7 +347,7 @@ class HeldDaysRebuildTest : PainAppCase() {
 
                     // Both allow easy running that day; moderate pain only rests the two days before it.
                     change.name == EASY_MOVE && answer.name in listOf("${PainSeverity.MILD} pain", "${PainSeverity.MODERATE} pain") -> {
-                        assertIs<UndoResult.Restored>(undone, case)
+                        assertFalse(assertIs<UndoResult.Restored>(undone, case).daysHeld, case)
                         assertEquals(plan, back, case)
                     }
 
@@ -357,6 +358,96 @@ class HeldDaysRebuildTest : PainAppCase() {
                 }
                 app.adaptation.deleteAnswers()
             }
+        }
+    }
+
+    /** Time off taken back while an answer holds some of its days: those stay easy, and every other day is as it was. */
+    @Test
+    fun undoingTimeOffGivesBackEveryDayThatIsNotHeld() = test(5.minutes) { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 30.0)
+        val today = DAY.plusDays(14)
+        app.at(today)
+        app.ran(plan, missed = today..today)
+        val off = DAY.plusDays(16) to DAY.plusDays(29)
+        for (answer in app.answers()) {
+            app.save(plan)
+            app.edit(PlanEditRequest.TimeOff(off.first.toString(), off.second.toString()))
+            assertTrue(app.saved().on(off.second).none { it.type != WorkoutType.REST }, "the days are off")
+            answer.run()
+            val until = app.heldUntil()
+            assertTrue(until in off.first..off.second, answer.name)
+            assertTrue(assertIs<UndoResult.Restored>(app.editing.undo(), answer.name).daysHeld, answer.name)
+            val back = app.saved()
+            val changed = generateSequence(DAY.plusDays(1)) { it.plusDays(1) }.takeWhile { it.toString() <= plan.endDate.orEmpty() }
+                .filter { d -> plan.minutes(d) != back.minutes(d) || plan.on(d).map { it.type } != back.on(d).map { it.type } }
+            assertEquals(emptyList(), changed.filterNot { it in today..until }.toList(), "${answer.name}: days outside the hold")
+            assertEquals(emptyList(), app.worseThan(plan, back, until), answer.name)
+            app.adaptation.deleteAnswers()
+        }
+    }
+
+    /**
+     * The rest days of severe pain are in the plan, and a milder answer two days later does not hold them: an undo would
+     * bring a hard run back into them. After "no pain" it is exact.
+     */
+    @Test
+    fun savedPainDaysStayWhileAnotherAnswerIsKept() = test { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 30.0)
+        val today = DAY.plusDays(10)
+        app.at(today)
+        app.ran(plan, missed = today..DAY.plusDays(12))
+        app.adaptation.checkInPain(pain(PainSeverity.SEVERE).copy(since = today.toString()))
+        assertIs<PlanSaveResult.Saved>(app.editing.applyKeptPain())
+        val eased = app.saved()
+        app.at(DAY.plusDays(12))
+        app.adaptation.checkInPain(pain(PainSeverity.MILD).copy(since = today.toString()))
+        assertEquals(UndoResult.Stays(HELD), app.editing.undo())
+        assertEquals(eased, app.saved())
+        app.adaptation.checkInPain(pain(PainSeverity.NONE))
+        assertFalse(assertIs<UndoResult.Restored>(app.editing.undo()).daysHeld)
+        assertEquals(plan, app.saved())
+    }
+
+    /** The answer that eased the plan still holds the same days, so the plan itself comes back and stays eased by it. */
+    @Test
+    fun theSameKeptPainAnswerLetsTheEasedPlanBeUndone() = test { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 30.0)
+        val today = DAY.plusDays(14)
+        app.at(today)
+        app.ran(plan, missed = today..today)
+        app.adaptation.checkInPain(pain(PainSeverity.SEVERE).copy(since = today.toString()))
+        assertIs<PlanSaveResult.Saved>(app.editing.applyKeptPain())
+        val until = LocalDate.parse(assertNotNull(app.hold().pain).stages.maxOf { it.to })
+        assertTrue(assertIs<UndoResult.Restored>(app.editing.undo()).daysHeld, "the held days are not as they were")
+        assertEquals(plan, app.saved())
+        assertEquals(emptyList(), app.worseThan(plan, app.shown().plan, until), "what is shown stays eased")
+    }
+
+    /** The run a tune-up race replaced comes back on a held day as easy running, no longer than the race. */
+    @Test
+    fun undoingATuneUpOnAHeldDayGivesNoMoreThanTheRace() = test(5.minutes) { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 45.0)
+        val today = DAY.plusDays(14)
+        app.at(today)
+        app.ran(plan, missed = today..today)
+        val race = DAY.plusDays(20)
+        val far = plan.on(race).sumOf { it.targetDistanceM ?: 0.0 }
+        assertTrue(far > RACE_M * 2, "the run it replaces is much longer")
+        for (severity in listOf(PainSeverity.MODERATE, PainSeverity.SEVERE)) {
+            app.save(plan)
+            app.edit(PlanEditRequest.AddTuneUp(race.toString(), RACE_M))
+            assertTrue(app.saved().on(race).any { it.type == WorkoutType.RACE }, "the race is in")
+            app.adaptation.checkInPain(pain(severity).copy(since = today.toString()))
+            assertTrue(app.heldUntil() >= race, "$severity holds the day")
+            assertIs<UndoResult.Restored>(app.editing.undo(), "$severity")
+            val back = app.saved().on(race)
+            assertTrue(back.none { it.type == WorkoutType.RACE || isPlannedQuality(it) }, "$severity")
+            assertTrue(back.sumOf { it.targetDistanceM ?: 0.0 } <= RACE_M * 1.02, "$severity: ${back.map { it.targetDistanceM }}")
+            app.adaptation.deleteAnswers()
         }
     }
 
@@ -472,6 +563,9 @@ class HeldDaysRebuildTest : PainAppCase() {
 
     private companion object {
         const val THRESHOLD_MPS = 3.8
+
+        /** A tune-up race of 3 km. */
+        const val RACE_M = 3000.0
         const val HELD = "The days it changed are held to easier running or rest for now."
         const val EASY_MOVE = "a move of an easy run"
     }

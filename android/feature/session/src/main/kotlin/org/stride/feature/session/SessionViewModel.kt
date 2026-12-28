@@ -71,7 +71,10 @@ sealed interface SessionEffect {
     data object Undone : SessionEffect
 
     /** Undone, but not all longer long runs (#1219) came back; [why] says why. */
-    data class UndoneLess(val why: String) : SessionEffect
+    data class UndoneLess(val why: String, val daysHeld: Boolean = false) : SessionEffect
+
+    /** Undone, but the days a kept check-in holds stay easier than they were (#1277). */
+    data object UndoneHeld : SessionEffect
 
     /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
     data class UndoStays(val why: String) : SessionEffect
@@ -206,7 +209,8 @@ class SessionViewModel @AssistedInject constructor(
             is UndoResult.Restored -> {
                 movedFrom?.let { shownDate.value = it }
                 movedFrom = null
-                effectChannel.send(r.less?.let { SessionEffect.UndoneLess(it) } ?: SessionEffect.Undone)
+                val whole = if (r.daysHeld) SessionEffect.UndoneHeld else SessionEffect.Undone
+                effectChannel.send(r.less?.let { SessionEffect.UndoneLess(it, r.daysHeld) } ?: whole)
             }
 
             is UndoResult.Stays -> effectChannel.send(SessionEffect.UndoStays(r.why))
