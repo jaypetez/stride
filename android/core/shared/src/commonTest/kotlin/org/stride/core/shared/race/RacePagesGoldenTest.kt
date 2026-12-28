@@ -98,7 +98,7 @@ class RacePagesGoldenTest {
         racePlan = planned { change(it.copy(startTime = "09:30")) },
         entries = fuelled,
         zone = zone,
-        now = now
+        at = now
     )
 
     private fun clock(c: RacePageCases.Case, at: Long): RaceClock = pages.read(c).raceWeek(c.entries).clockAt(at)
@@ -118,7 +118,7 @@ class RacePagesGoldenTest {
             epoch("${race}T09:42:00Z")
         ),
         Triple("without a start time", RacePageCases.Case(race, entries = fuelled), epoch("${race}T09:42:00Z")),
-        Triple("the day before", utc.copy(today = pages.around(-1), now = "${pages.around(-1)}T09:42:00Z"), epoch("${race}T09:42:00Z")),
+        Triple("the day before", utc.copy(today = pages.around(-1), at = "${pages.around(-1)}T09:42:00Z"), epoch("${race}T09:42:00Z")),
         Triple(
             "with a head cold on race morning",
             utc.copy(steps = listOf(pages.ill(IllnessKind.ABOVE_NECK, race))),

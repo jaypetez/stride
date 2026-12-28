@@ -42,10 +42,13 @@ internal class RacePageCases {
         val entries: RaceEntries = RaceEntries(hasHealthFlags = false),
         val imperial: Boolean = false,
         val plan: Boolean = true,
-        /** The phone's zone and the instant, for a day that is not UTC's. */
+        /** The phone's zone, for a day that is not UTC's. */
         val zone: String = "UTC",
-        val now: String = "${today}T07:00:00Z"
-    )
+        /** The instant; null: seven in the morning of [today], also in a copy for another day. */
+        val at: String? = null
+    ) {
+        val now: String get() = at ?: "${today}T07:00:00Z"
+    }
 
     val entered = RacePlanInputs(race)
     val finished = entered.copy(outcome = RaceOutcome.FINISHED)
