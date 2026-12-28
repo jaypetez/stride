@@ -1,9 +1,13 @@
 package org.stride.core.shared.race
 
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.fuel.FuelIntake
@@ -68,6 +72,24 @@ object RaceClocks {
             inputs.startTime?.let { LocalDateTime.parse("${inputs.raceDate}T$it").toInstant(zone).epochSeconds }
         }
     }.getOrNull()
+
+    /**
+     * [inputs] with the start put at [time] (HH:mm in [zone]), typed at [nowEpochSec]. A start that was tapped stays one, at the
+     * last time the phone's clock showed [time]: the runner is racing, also past midnight (#1325). Else, and when [time] is
+     * still to come on race day, it is the planned start.
+     */
+    fun startingAt(inputs: RacePlanInputs, time: String, nowEpochSec: Long, zone: TimeZone): RacePlanInputs {
+        val planned = inputs.copy(startTime = time, startedAt = null)
+        if (inputs.startedAt == null) return planned
+        return runCatching {
+            val typed = LocalTime.parse(time)
+            val today = Instant.fromEpochSeconds(nowEpochSec).toLocalDateTime(zone).date
+            listOf(LocalDate.parse(inputs.raceDate), today)
+                .map { it.atTime(typed).toInstant(zone) }
+                .filter { it.epochSeconds <= nowEpochSec }
+                .maxOrNull()
+        }.getOrNull()?.let { inputs.copy(startedAt = it.toString()) } ?: planned
+    }
 
     /** The state at [nowEpochSec] of a race that started, or starts, at [startEpochSec]. */
     fun at(startEpochSec: Long?, nowEpochSec: Long, pacing: RaceDayModel?, fuel: FuelSchedule?): RaceClock {

@@ -160,6 +160,27 @@ extension EngineDay {
     }
 }
 
+// MARK: - The start
+
+extension StrideEngine {
+    /// `inputs` with the start put at `time` (HH:mm in `zone`), typed at `epochSec`. A start that was tapped stays one,
+    /// also past midnight; else it is the planned start.
+    public func starting(
+        _ inputs: RacePlanInputs, at time: String, epochSec: Int64, zone: TimeZone
+    ) throws -> RacePlanInputs {
+        let stored = try Bridge.json(inputs)
+        let json = try Bridge.call {
+            try RaceWeekBridge.shared.startingAtJson(
+                inputsJson: stored, time: time, nowEpochSec: epochSec, zone: zone.identifier)
+        }
+        do {
+            return try JSONDecoder().decode(RacePlanInputs.self, from: Data(json.utf8))
+        } catch {
+            throw EngineError(message: "could not read the engine's race plan")
+        }
+    }
+}
+
 // MARK: - The checklist
 
 extension StrideEngine {

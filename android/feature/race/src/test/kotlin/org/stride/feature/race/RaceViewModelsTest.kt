@@ -211,7 +211,9 @@ class RaceViewModelsTest {
         vm.start()
         vm.state.until { it.clock.phase == RaceClockPhase.RUNNING }
         vm.setStartTime(LocalTime.of(6, 30))
-        assertEquals("30:00", vm.state.until { it.race.ahead?.inputs?.startTime == "06:30" }.clock.elapsedText, "typed beats tapped")
+        assertEquals("30:00", vm.state.until { it.clock.elapsedText != "0:00" }.clock.elapsedText, "typed beats tapped")
+        val inputs = assertNotNull(vm.state.value.race.ahead?.inputs)
+        assertEquals("09:30" to "${RACE_DATE}T06:30:00Z", inputs.startTime to inputs.startedAt, "it stays a start that was made")
         vm.setStartTime(LocalTime.of(9, 30))
         vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }
 

@@ -57,6 +57,23 @@ struct RaceClockTests {
         #expect(model.raceClock?.phase == .unset)
     }
 
+    @Test("A start put right after midnight keeps the clock, and the planned start ends it")
+    func correctedAfterMidnight() async throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        try fixture.store.updateRacePlan(raceDate: race) { $0.targetSec = 5_400 }
+        let clock = try TurnableClock("\(race)T22:30:00Z")
+        let model = try await loaded(fixture, clock, startTime: "22:00")
+        await model.save(.start)
+        try clock.turn(to: "2027-02-01T00:30:00Z")
+        await model.tick()
+        await model.save(.startTime("22:25"))
+        #expect(model.raceClock?.elapsedText == "2:05:00" && model.state.content?.ahead?.startTime == "22:00")
+        #expect(try fixture.store.racePlan(raceDate: race)?.startedAt == "\(race)T22:25:00Z")
+        await model.save(.undoStart)
+        #expect(model.state.content?.page.state.kind == .passed && model.raceClock?.phase == .unset)
+    }
+
     @Test(
         "A check-in after midnight takes the clock away at once",
         arguments: [CheckInSymptom.cardiac, .systemic, .aboveNeck])
@@ -163,7 +180,10 @@ struct RaceClockTests {
         #expect(model.raceClock?.elapsedText == "10:00" && model.state.content?.ahead?.started == false)
         await model.save(.start)
         await model.save(.startTime("09:35"))
-        #expect(model.raceClock?.elapsedText == "5:00" && model.state.content?.ahead?.started == false)
+        #expect(model.raceClock?.elapsedText == "5:00" && model.state.content?.ahead?.started == true)
+        // Not yet: a time still to come is a plan again.
+        await model.save(.startTime("10:00"))
+        #expect(model.raceClock?.phase == .before && model.state.content?.ahead?.started == false)
     }
 
     @Test("The finish is kept, and the page is then about a race that is over")

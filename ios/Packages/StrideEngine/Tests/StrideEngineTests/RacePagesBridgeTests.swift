@@ -57,6 +57,13 @@ import Testing
                     let minutes = try int(c, "minutes")
                     return try Golden.tree(try engine.stepped(inputs, minutes: minutes, shownSec: c.double("shownSec")))
                 },
+                "startingAt": { c in
+                    let inputs = try c.decode(RacePlanInputs.self, "inputs")
+                    let time = try #require(c.string("time"))
+                    let zone = try #require(TimeZone(identifier: try #require(c.string("zone"))))
+                    return try Golden.tree(
+                        try engine.starting(inputs, at: time, epochSec: Int64(try int(c, "at")), zone: zone))
+                },
                 "logged": { c in
                     let draft = try c.decode(FuelLogDraft.self, "draft")
                     let comfort = try c.decode(StomachComfort.self, "comfort")

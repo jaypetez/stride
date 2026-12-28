@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -237,8 +238,35 @@ class RacePagesGoldenTest {
         val rates = listOf(45.0, 200.0, null).map { rate ->
             case("$rate g/h", "rate", buildJsonObject { put("gPerHour", rate) }, JsonPrimitive(RaceEdits.rate(rate)))
         }
-        return reworded + own + products + rates + steps() + logs()
+        return reworded + own + products + rates + steps() + logs() + starts()
     }
+
+    private fun starts(): List<JsonObject> {
+        val planned = pages.entered.copy(startTime = "22:00")
+        val tapped = planned.copy(startedAt = "${race}T22:30:00Z")
+        val late = "${pages.around(1)}T00:30:00Z"
+        val abroad = "${pages.around(1)}T00:30:00+13:00"
+        return listOf(
+            StartCase("typed before the race", planned, "09:30", "${race}T07:00:00Z"),
+            StartCase("a tap put right on race day", tapped, "22:25", "${race}T22:40:00Z"),
+            StartCase("a tap put right after midnight", tapped, "22:25", late),
+            StartCase("a tap put right to a start after midnight", tapped, "00:05", late),
+            StartCase("a tap put right to a time still to come", tapped, "23:30", "${race}T22:40:00Z"),
+            StartCase("a tap put right in Auckland after midnight", tapped, "22:25", abroad, "Pacific/Auckland")
+        ).map { c ->
+            val at = epoch(c.now)
+            val input = buildJsonObject {
+                put("inputs", tree(RacePlanInputs.serializer(), c.inputs))
+                put("time", c.time)
+                put("at", at)
+                put("zone", c.zone)
+            }
+            val started = RaceClocks.startingAt(c.inputs, c.time, at, TimeZone.of(c.zone))
+            case(c.name, "startingAt", input, tree(RacePlanInputs.serializer(), started))
+        }
+    }
+
+    private class StartCase(val name: String, val inputs: RacePlanInputs, val time: String, val now: String, val zone: String = "UTC")
 
     private fun steps(): List<JsonObject> =
         listOf(Triple(null, 1, 3_000.0), Triple(3_300.0, -1, 3_000.0), Triple(90.0, -1, null), Triple(null, 1, null))

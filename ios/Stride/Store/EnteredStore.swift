@@ -87,11 +87,11 @@ extension StrideStore {
     }
 
     /// Changes one race's row in one step; a race without a row starts as an empty one.
-    func updateRacePlan(raceDate: String, _ change: (inout RacePlanRecord) -> Void) throws {
+    func updateRacePlan(raceDate: String, _ change: (inout RacePlanRecord) throws -> Void) throws {
         try write { db in
             let stored = try RacePlanRecord.fetchOne(db, key: raceDate)
             var plan = stored ?? RacePlanRecord(raceDate: raceDate, negativeSplit: false, splitsReady: false)
-            change(&plan)
+            try change(&plan)
             try plan.save(db)
         }
     }
