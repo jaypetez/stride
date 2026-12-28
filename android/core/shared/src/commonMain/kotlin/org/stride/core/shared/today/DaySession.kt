@@ -35,8 +35,10 @@ import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
+import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanCalendar
+import org.stride.core.shared.plan.PlanPage
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
@@ -240,6 +242,9 @@ class DaySession(
     /** The race in the runner's profile. An app leaves it out of its demo: it is not the demo's. */
     internal val profileGoal: RaceGoal? get() = rows.profile.raceGoal
 
+    /** What the adaptation loop has done to the plan. */
+    internal val log: AdaptationLog? get() = stored?.log
+
     /** The plan's resolved VDOT, for the coach's facts. */
     internal val vdot: VdotResolution? get() = inputs?.resolved
 
@@ -368,6 +373,9 @@ class DayReader(
 
     /** One week of [plan] with what was done, the week of today without a [number]; null without a plan or such a week and while training is stopped. */
     fun planWeek(number: Int?): PlanWeekModel? = of { it.planWeek(number) }
+
+    /** The Plan tab's This week view of [plan]; null without one and while training is stopped. */
+    fun planPage(): PlanPage? = of { it.planPage(session?.log) }
 
     /** The session with [key] (`<date>.<index>`) of [plan]; null when it has none and while training is stopped. */
     fun planSession(key: String): SessionModel? = of { it.planSession(key) }

@@ -65,6 +65,7 @@ import Testing
             #expect(reading is [String: Any])
         }
         request.rows.selfReports = try c.decode([SelfReport].self, "selfReports")
+        if let log = c.input["log"] { request.stateJson = try Golden.text(["adaptation": log]) }
         if c.input["damagedState"] as? Bool == true { request.stateJson = "{" }
         let stored = try kept(try c.decode([Step].self, "steps")).stored
         let imperial = c.input["imperial"] as? Bool == true
@@ -85,6 +86,22 @@ import Testing
         try value.map { try Golden.tree($0) } ?? NSNull()
     }
 
+    /// The page with the weeks the file keeps: the open one and those a check-in reaches, each by its number.
+    private func planPage(_ page: PlanPage?) throws -> Any {
+        guard let page else { return NSNull() }
+        let weeks = try page.weeks
+            .filter { $0.week.weekNumber == page.openWeek || $0.showsHold || !$0.held.isEmpty }
+            .map { week -> [String: Any] in
+                var out = try #require(try Golden.tree(week) as? [String: Any])
+                out["week"] = week.week.weekNumber
+                return out
+            }
+        return [
+            "weekCount": page.weeks.count, "openWeek": page.openWeek, "hero": try Golden.tree(page.hero),
+            "raceName": page.raceName ?? NSNull(), "changes": try Golden.tree(page.changes), "weeks": weeks,
+        ]
+    }
+
     @Test func todayDayGoldenMatches() throws {
         let fixture = try Fixture()
         let checked = try Golden.replay(
@@ -100,6 +117,7 @@ import Testing
                         "session": try Golden.tree(day.session(date: today, index: 0)),
                         "plan": changed(fixture.plan, day.plan),
                         "planWeek": try tree(day.planWeek()),
+                        "planPage": try planPage(day.planPage()),
                         "widget": try Golden.tree(try day.widget()),
                         "morningReport": try Golden.tree(try day.morningReport()),
                         "exportedPlan": changed(fixture.plan, day.exportedPlan),

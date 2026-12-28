@@ -84,6 +84,7 @@ extension StrideStore {
     static func replacePlan(_ db: Database, with next: SavedPlanRecord, keepingPrevious: Bool) throws {
         let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
         try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
+        try forgetDeletedPlan(db)
         if keepingPrevious, var replaced {
             replaced.slot = .previous
             try replaced.insert(db)
@@ -125,7 +126,7 @@ extension StrideStore {
         }
     }
 
-    /// Deletes the saved plan, its previous revision, and all plan progress.
+    /// Deletes the saved plan, its previous revision, a deleted plan's copies and all plan progress, for good.
     func deletePlan() throws {
         try write { db in
             _ = try SavedPlanRecord.deleteAll(db)

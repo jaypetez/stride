@@ -56,8 +56,8 @@ import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.changes
 import org.stride.core.shared.plan.heldDates
-import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.readiness.RecoveryReadiness
@@ -204,18 +204,18 @@ class PlanAdaptation @Inject constructor(
         stored?.let { s ->
             val revision = s.plan.revision ?: 1
             val last = s.adaptation?.lastChange
-            val news = last?.takeIf { it.isNews(s.plan.startDate, clock.today().toString()) }
+            val changes = s.adaptation.changes(s.plan.startDate, clock.today().toString())
             PlanAdaptationState(
                 planId = s.plan.id,
                 revision = revision,
                 lastChange = last,
-                pending = s.adaptation?.pending ?: emptyList(),
-                canUndo = s.previous != null && news == last,
+                pending = changes.pending,
+                canUndo = s.previous != null && changes.mayUndo,
                 // The plan itself, not its id and revision: an undo gives a number free again, and demo plans share both.
                 today = view?.takeIf { it.plan == s.plan && it.view.date == clock.today().toString() }?.view,
-                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty(),
-                news = news,
-                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty(),
+                movedDays = changes.movedDays,
+                news = changes.news,
+                history = changes.history,
                 plan = s.plan
             )
         }

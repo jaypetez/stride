@@ -74,12 +74,12 @@ final class AppStoreScreenshots: XCTestCase {
         let create = element("plan.create", in: app)
         scroll(to: create, in: app)
         create.tap()
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
         // The demo keeps the plan: a fresh launch shows it from the top, with no pull to refresh on the way.
         app.terminate()
         app = launch()
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
         try shoot("02-plan-season")
 
         let checkIn = element("plan.checkIn", in: app)
@@ -170,12 +170,13 @@ final class AppStoreScreenshots: XCTestCase {
     @MainActor
     private func showForm(in app: XCUIApplication) {
         let form = element("plan.kind", in: app)
-        let content = element("plan.summary", in: app)
+        let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
             _ = form.waitForExistence(timeout: 1)
         }
         if content.exists {
+            app.buttons["plan.export"].firstMatch.tap()
             let delete = app.buttons["plan.delete"].firstMatch
             XCTAssertTrue(delete.waitForExistence(timeout: Self.timeout))
             delete.tap()

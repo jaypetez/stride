@@ -6,16 +6,6 @@ import SwiftUI
 /// illness check-in (pain and energy are in `PlanModel+Pain.swift`). Each runs ``PlanAdaptLoader`` off the main actor,
 /// then reads the store again.
 extension PlanModel {
-    /// The banner's content for the saved plan, with this model's actions.
-    func bannerContent(_ saved: SavedPlan) -> PlanAdaptBannerContent {
-        PlanAdaptBannerContent(
-            snapshot: saved.adapt, checkIn: saved.checkIn, canTakeBack: saved.canTakeBack, holdActions: holdActions,
-            replanning: replanning, message: adaptMessage,
-            onReplan: { Task { await self.replanNow() } },
-            onUndo: { Task { await self.undo() } },
-            onCheckIn: { self.setCheckInOpen(true) })
-    }
-
     /// Marks session `key` done, skipped or unlinked; the mark beats the matcher at every later sync.
     func mark(_ key: String, action: PlanMarkAction) async {
         let context = context

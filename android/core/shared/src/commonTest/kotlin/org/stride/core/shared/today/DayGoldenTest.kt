@@ -27,6 +27,7 @@ import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.PAIN_STOP_DAYS
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
@@ -50,8 +51,16 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptWellnessRow
+import org.stride.core.shared.plan.AdaptationKind
+import org.stride.core.shared.plan.AdaptationLog
+import org.stride.core.shared.plan.AppliedAdaptation
 import org.stride.core.shared.plan.ManualReplan
+import org.stride.core.shared.plan.MovedRuns
 import org.stride.core.shared.plan.PlanAdapt
+import org.stride.core.shared.plan.PlanChanges
+import org.stride.core.shared.plan.PlanHero
+import org.stride.core.shared.plan.PlanPage
+import org.stride.core.shared.plan.PlanPageWeek
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
@@ -78,7 +87,9 @@ class DayGoldenTest {
         val selfReports: List<SelfReport> = emptyList(),
         /** The state stored with the plan is damaged. */
         val damagedState: Boolean = false,
-        val imperial: Boolean = false
+        val imperial: Boolean = false,
+        /** What was stored with the plan about its changes. */
+        val log: AdaptationLog? = null
     )
 
     private val json = Json {
@@ -119,6 +130,20 @@ class DayGoldenTest {
     private val great = listOf(SelfReport(DAY, energy = 5, soreness = 1, stress = 1))
     private val raceDay = assertNotNull(plan.goal.date)
 
+    private fun log(changedOn: String) = AdaptationLog(
+        lastChange = AppliedAdaptation(
+            key = "gap",
+            kind = AdaptationKind.GAP,
+            date = changedOn,
+            revision = 3,
+            reasons = listOf("You missed 6 days up to $changedOn, so VDOT stays at 45 (DRF4 ch. 9)."),
+            changes = listOf(DisruptionChange(changedOn, "Threshold run", "Easy run", "Easy days first."))
+        ),
+        pending = listOf("A raise waits (deferral 1 of 2)."),
+        moved = MovedRuns(listOf(day(-1), day(2))),
+        history = listOf(AppliedAdaptation("raise", AdaptationKind.CHECKPOINT_RAISE, day(-40), 2, listOf("A race proved VDOT 45.")))
+    )
+
     private val cases: Map<String, Case> = mapOf(
         "a normal day" to Case(DAY),
         "a normal day in miles" to Case(DAY, imperial = true),
@@ -141,6 +166,8 @@ class DayGoldenTest {
         "a plan state that cannot be read, after a fever" to Case(DAY, listOf(ill(IllnessKind.SYSTEMIC)), damagedState = true),
         "race day" to Case(raceDay),
         "race day with a head cold" to Case(raceDay, listOf(ill(IllnessKind.ABOVE_NECK).copy(today = raceDay))),
+        "a plan that was just changed" to Case(DAY, log = log(changedOn = day(-1))),
+        "a plan that was changed three weeks ago" to Case(DAY, log = log(changedOn = day(-21))),
         "no plan" to Case(DAY, plan = false),
         "no plan, with a fever" to Case(DAY, listOf(ill(IllnessKind.SYSTEMIC)), plan = false),
         "no plan, with mild pain" to Case(DAY, listOf(sore(PainSeverity.MILD)), plan = false),
@@ -193,7 +220,7 @@ class DayGoldenTest {
         val answers = CheckInAnswers.read(kept(c.steps).stored)
         return DayReader(c.today, saved, answers, c.imperial) {
             if (c.damagedState) error("knee pain")
-            val state = json.decodeFromString(AdaptState.serializer(), stateJson)
+            val state = json.decodeFromString(AdaptState.serializer(), stateJson).copy(adaptation = c.log)
             DaySession(DayRequest(stateJson, rowsOf(c), c.today, "${c.today}T07:00:00Z", "UTC"), state, saved, answers, c.imperial)
         }
     }
@@ -226,11 +253,31 @@ class DayGoldenTest {
         )
     }
 
+    /** The Plan tab's page with only the weeks that say more than plan-models.json does: the open one and the held ones. */
+    private fun digest(page: PlanPage): JsonElement = buildJsonObject {
+        put("weekCount", page.weeks.size)
+        put("openWeek", page.openWeek)
+        put("hero", tree(PlanHero.serializer(), page.hero))
+        put("raceName", page.raceName?.let(::JsonPrimitive) ?: JsonNull)
+        put("changes", tree(PlanChanges.serializer(), page.changes))
+        val weeks = page.weeks.filter { it.week.weekNumber == page.openWeek || it.showsHold || it.held.isNotEmpty() }
+        put(
+            "weeks",
+            JsonArray(
+                weeks.map {
+                    val week = tree(PlanPageWeek.serializer(), it) as JsonObject
+                    JsonObject(week + ("week" to JsonPrimitive(it.week.weekNumber)))
+                }
+            )
+        )
+    }
+
     private fun output(day: DayReader, c: Case): JsonObject = buildJsonObject {
         put("report", tree(DayReport.serializer(), day.report()).withoutSource())
         put("session", tree(SessionPage.serializer(), day.session(c.today, 0)).withoutSource())
         put("plan", changed(day.plan))
         put("planWeek", tree(PlanWeekModel.serializer(), day.planWeek(null)))
+        put("planPage", day.planPage()?.let(::digest) ?: JsonNull)
         put("widget", tree(TodayWidget.serializer(), day.widget()))
         put("morningReport", tree(MorningReport.serializer(), day.morningReport()))
         put("exportedPlan", changed(day.exportedPlan()))

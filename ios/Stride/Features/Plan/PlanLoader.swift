@@ -38,6 +38,15 @@ struct PlanSnapshot: Sendable, Equatable {
     let defaults: PlanFormDefaults
     let seed: PlanSeed?
     let saved: SavedPlan?
+    /// What the kept check-ins mean today, with a plan or without.
+    var checkIn: CheckInSummary?
+    /// The last illness answer can still be taken back.
+    var canTakeBack = false
+    /// The plan deleted last can still be brought back.
+    var canRestore = false
+
+    /// A check-in stopped training: nothing of a plan is shown, sent or changed.
+    var isStopped: Bool { checkIn?.stopped == true }
 }
 
 /// The saved plan and its view as of today, with each session's status from the stored progress, and the adaptive
@@ -47,6 +56,8 @@ struct SavedPlan: Sendable, Equatable {
     /// The plan's revision (1 for a plan never re-planned): a re-plan or an undo keeps the id and changes it.
     let revision: Int
     let view: PlanView
+    /// The This week view; nil while a check-in stops training.
+    let page: PlanPage?
     let adapt: PlanAdaptSnapshot
     /// What the kept check-ins mean today; ``view`` already shows the plan as they leave it.
     var checkIn: CheckInSummary?
@@ -78,21 +89,30 @@ enum PlanLoader {
         let rows = try activityRows(store)
         let seed = try engine.fitnessSeed(rows, today: today)
         var saved: SavedPlan?
-        if let record = try store.savedPlan() {
+        let record = try store.savedPlan()
+        let loader = TodayLoader(store, context: context, engine: engine)
+        // A plan is only shown as today leaves it. The form needs no more of the day than the kept answers.
+        let day = record == nil ? try? loader.day() : try loader.day()
+        let checkIn = day?.report.checkIn ?? context.checkIns.summary(store.mode, clock: context.clock)
+        let canTakeBack = context.checkIns.canTakeBack(store.mode, clock: context.clock)
+        if let record, let day {
             let plan = try TrainingPlan(json: record.planJson)
             let progress = try engine.planProgress(planId: record.planId, rows: try store.planProgress(planId: plan.id))
             // The saved plan stays as it is; the days a check-in holds are only shown rested or eased.
-            let day = try TodayLoader(store, context: context, engine: engine).day()
-            guard let shown = day.plan else { throw PlanNotShown() }
+            let page = day.planPage()
+            guard let shown = day.plan, page != nil || checkIn.stopped else { throw PlanNotShown() }
             saved = SavedPlan(
                 planId: record.planId,
                 revision: plan.revision ?? 1,
                 view: try engine.planView(shown, today: today, units: units, progress: progress),
+                page: page,
                 adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine),
-                checkIn: day.report.checkIn,
-                canTakeBack: context.checkIns.canTakeBack(store.mode, clock: context.clock))
+                checkIn: checkIn,
+                canTakeBack: canTakeBack)
         }
-        return PlanSnapshot(today: today, units: units, defaults: defaults, seed: seed, saved: saved)
+        return PlanSnapshot(
+            today: today, units: units, defaults: defaults, seed: seed, saved: saved, checkIn: checkIn,
+            canTakeBack: canTakeBack, canRestore: try store.deletedPlan() != nil)
     }
 
     /// The plan could not be worked out for today, so nothing of it is shown.
@@ -114,7 +134,8 @@ enum PlanLoader {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
             kept = context.checkIns.kept(store.mode)
-            before = try store.savedPlan().map { try TrainingPlan(json: $0.planJson) }
+            // A plan deleted a moment ago still says how much its held days had on them.
+            before = try (store.savedPlan() ?? store.deletedPlan()).map { try TrainingPlan(json: $0.planJson) }
         }
         switch try engine.buildFormPlan(request, context: build, kept: kept, replacing: before) {
         case .built(let plan, _, let repairs, let state):
@@ -130,9 +151,16 @@ enum PlanLoader {
         }
     }
 
-    /// Deletes the plan, its previous revision and its progress.
+    /// Deletes the plan; it can be brought back until another one is made.
     static func delete(context: PlanContext) throws {
-        try context.store()?.deletePlan()
+        try context.store()?.deletePlanForUndo()
+    }
+
+    /// Brings the deleted plan back and matches the runs since. False when there is none to bring back.
+    static func restore(context: PlanContext) throws -> Bool {
+        guard let store = context.store(), try store.restoreDeletedPlan() else { return false }
+        try PlanAdaptLoader.refreshProgress(store, preferences: context.preferences, clock: context.clock)
+        return true
     }
 
     /// Every stored activity as the builder reads it: its local day, sport, distance and times.

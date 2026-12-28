@@ -47,8 +47,10 @@ struct WideLayoutTests {
     @Test("The Plan split opens on today in the plan")
     func opensOnToday() throws {
         let context = PlanFixture.context(try PlanFixture.storeWithPlan(), at: PlanFixture.midPlan)
-        let plan = try #require(try PlanLoader.load(context: context).saved).view
-        let key = try #require(PlanDayKey.opening(in: plan))
+        let saved = try #require(try PlanLoader.load(context: context).saved)
+        let plan = saved.view
+        let page = try #require(saved.page)
+        let key = try #require(PlanDayKey.opening(in: plan, week: page.openWeek))
         let week = try #require(plan.weeks.first { $0.weekNumber == key.week })
         #expect(week.isCurrent)
         #expect(week.days.first { $0.day == key.day }?.isToday == true)
@@ -57,10 +59,12 @@ struct WideLayoutTests {
     @Test("Before the plan starts, the Plan split opens on its first day")
     func opensOnTheFirstDay() throws {
         let context = PlanFixture.context(try PlanFixture.storeWithPlan())
-        let plan = try #require(try PlanLoader.load(context: context).saved).view
+        let saved = try #require(try PlanLoader.load(context: context).saved)
+        let plan = saved.view
+        let page = try #require(saved.page)
         let first = try #require(plan.weeks.first)
         let firstDay = try #require(first.days.first)
-        let key = try #require(PlanDayKey.opening(in: plan))
+        let key = try #require(PlanDayKey.opening(in: plan, week: page.openWeek))
         #expect(key == PlanDayKey(week: first.weekNumber, day: firstDay.day))
     }
 }

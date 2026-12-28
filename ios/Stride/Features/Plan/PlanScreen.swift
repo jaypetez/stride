@@ -5,7 +5,6 @@ import SwiftUI
 enum PlanID {
     static let create = "plan.create"
     static let delete = "plan.delete"
-    static let deleteBottom = "plan.deleteBottom"
     /// The detail pane beside the week agenda on regular width (IOS-060).
     static let detail = "plan.detail"
     static let summary = "plan.summary"
@@ -21,13 +20,30 @@ enum PlanID {
     static let deleteConfirm = "plan.deleteConfirm"
 
     static func distance(_ distance: RaceDistance) -> String { "plan.distance.\(distance.rawValue)" }
-    static func sessionActions(_ key: String) -> String { "plan.session.\(key)" }
+    static let hero = "plan.hero"
+    static let previousWeek = "plan.week.previous"
+    static let nextWeek = "plan.week.next"
+    static let message = "plan.message"
+    static let notice = "plan.notice"
+    static let noticeUndo = "plan.notice.undo"
+    static let noticeDays = "plan.notice.days"
+    static let limits = "plan.caps"
+    static let coach = "plan.coach"
+    static let paused = "plan.paused"
+    static let restore = "plan.restore"
+    static let rebuildConfirm = "plan.replan.confirm"
+
+    static func segment(_ segment: PlanSegment) -> String { "plan.segment.\(segment.rawValue)" }
+    static func week(_ number: Int) -> String { "plan.week.\(number)" }
+    /// A session's row, which opens its page.
+    static func session(_ key: String) -> String { "plan.session.\(key)" }
+    static func sessionActions(_ key: String) -> String { "plan.actions.\(key)" }
     static func mark(_ action: PlanMarkAction) -> String { "plan.mark.\(action.rawValue)" }
     static func runDays(_ days: Int) -> String { "plan.runDays.\(days)" }
     static func longRunDay(_ day: Int) -> String { "plan.longRunDay.\(day)" }
 }
 
-/// Plan (IOS-046, Android `PlanScreen`): the plan builder form, or the saved plan as lanes and splits.
+/// Plan (IOS-046, IOS-124; Android `PlanScreen`): the plan builder form, or the saved plan's three pages.
 struct PlanScreen: View {
     @Environment(\.planContext) private var context
     @State private var model: PlanModel?
@@ -57,100 +73,81 @@ struct PlanScreen: View {
     }
 }
 
-/// The plan screen for a model: loading, an error with "Try again", the form, or the plan.
+/// The plan screen for a model: loading, an error with "Try again", the stop, the form, or the plan.
 struct PlanScreenContent: View {
     @Bindable var model: PlanModel
     @State private var confirmDelete = false
+    @State private var confirmRebuild = false
     @Environment(\.planContext) private var context
 
     var body: some View {
         ZStack { content }
-            .background(BrandColors.background.color.ignoresSafeArea())
-            .navigationTitle(PlanText.title)
+            .background(FloodlitColors.background.color.ignoresSafeArea())
+            .navigationTitle(model.snapshot?.saved?.name ?? PlanText.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let snapshot = model.snapshot, let saved = snapshot.saved {
-                    // Nothing to send or export while a check-in stops training.
-                    if saved.checkIn?.stopped != true {
-                        ToolbarItem(placement: .primaryAction) {
-                            PlanExportMenu(
-                                planId: saved.planId, revision: saved.revision, today: snapshot.today,
-                                checkIn: saved.checkIn, context: context)
-                        }
-                    }
                     ToolbarItem(placement: .primaryAction) {
-                        Button(PlanText.delete, systemImage: "trash") { confirmDelete = true }
-                            .accessibilityIdentifier(PlanID.delete)
+                        PlanMenu(
+                            saved: saved, today: snapshot.today, isStopped: snapshot.isStopped,
+                            isBusy: model.replanning, context: context, onRebuild: { rebuild(saved) },
+                            onUndo: { Task { await model.undo() } }, onDelete: { confirmDelete = true })
                     }
                 }
             }
             .checkInSheet(model)
-            .confirmationDialog(PlanText.deleteTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button(PlanText.deleteConfirm, role: .destructive) {
+            .confirmationDialog(PlanPageText.deleteTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(PlanPageText.deleteConfirm, role: .destructive) {
                     Task { await model.delete() }
                 }
                 .accessibilityIdentifier(PlanID.deleteConfirm)
                 Button(PlanText.cancel, role: .cancel) {}
             } message: {
-                Text(PlanText.deleteText)
+                Text(PlanPageText.deleteText)
+            }
+            .confirmationDialog(PlanPageText.rebuildTitle, isPresented: $confirmRebuild, titleVisibility: .visible) {
+                Button(PlanPageText.rebuildConfirm) { Task { await model.replanNow() } }
+                    .accessibilityIdentifier(PlanID.rebuildConfirm)
+                Button(PlanText.cancel, role: .cancel) {}
+            } message: {
+                Text(PlanPageText.rebuildText)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.plan.screenID)
     }
 
+    /// Asks first when a rebuild puts moved runs back.
+    private func rebuild(_ saved: SavedPlan) {
+        if saved.page?.changes.movedDays.isEmpty == false {
+            confirmRebuild = true
+        } else {
+            Task { await model.replanNow() }
+        }
+    }
+
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            FloodlitPage { SkeletonScreen(label: PlanPageText.loading) }
         case .failed:
-            PlanMessage(title: PlanText.loadErrorTitle, message: PlanText.loadErrorMessage) {
-                Task { await model.load() }
+            FloodlitPage {
+                ErrorState(
+                    message: PlanText.loadErrorMessage, title: PlanText.loadErrorTitle, retryLabel: PlanText.tryAgain,
+                    onRetry: { Task { await model.load() } }
+                )
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(PlanID.retry)
             }
         case .loaded(let snapshot):
-            if let saved = snapshot.saved {
-                PlanContentView(
-                    view: saved.view, today: snapshot.today, repairs: model.repairs,
-                    adapt: model.bannerContent(saved),
-                    onMark: { key, action in Task { await model.mark(key, action: action) } },
-                    onDelete: { confirmDelete = true })
+            if snapshot.isStopped, let checkIn = snapshot.checkIn {
+                PlanPausedView(
+                    checkIn: checkIn, canTakeBack: snapshot.canTakeBack, hasPlan: snapshot.saved != nil,
+                    actions: model.holdActions)
+            } else if let saved = snapshot.saved, let page = saved.page {
+                PlanPagesView(model: model, saved: saved, page: page)
             } else {
                 PlanFormView(model: model, snapshot: snapshot)
             }
-        }
-    }
-}
-
-/// A full-screen error with "Try again".
-struct PlanMessage: View {
-    let title: String
-    let message: String
-    let onRetry: () -> Void
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: Spacing.step4) {
-                StrideIcon.calendar.image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Spacing.step10, height: Spacing.step10)
-                    .foregroundStyle(BrandColors.accentText.color)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(StrideFont.display(TypeScale.xxLarge))
-                    .foregroundStyle(BrandColors.text.color)
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                Text(message)
-                    .font(StrideFont.body(TypeScale.medium))
-                    .foregroundStyle(BrandColors.textMuted.color)
-                    .multilineTextAlignment(.center)
-                Button(PlanText.tryAgain, action: onRetry)
-                    .buttonStyle(.stridePrimary)
-                    .accessibilityIdentifier(PlanID.retry)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(Spacing.step6)
         }
     }
 }

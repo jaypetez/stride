@@ -1,63 +1,6 @@
 import StrideEngine
 import SwiftUI
 
-/// One week of the agenda (Android `WeekHeader` and `DayLane`): its number, phase and distance, the plan-changes
-/// banner when it is this week (IOS-047), then each day.
-struct PlanWeekSection: View {
-    let week: PlanWeekView
-    let view: PlanView
-    var adapt: PlanAdaptBannerContent?
-    var onMark: ((String, PlanMarkAction) -> Void)?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step2) {
-            header
-            if let adapt {
-                PlanAdaptBannerCard(content: adapt)
-                    .padding(.bottom, Spacing.step3)
-            }
-            ForEach(week.days, id: \.day) { day in
-                PlanDayLane(day: day, paceUnit: view.paceUnit, onMark: onMark)
-            }
-        }
-    }
-
-    private var phase: String {
-        week.danielsPhase.map(PlanText.phaseDaniels) ?? PlanText.phase(week.phase)
-    }
-
-    private var details: String {
-        var parts: [String] = []
-        if let distance = week.distanceText { parts.append(distance) }
-        if let tss = week.tssText { parts.append(PlanText.weekTss(tss)) }
-        if week.isRaceWeek { parts.append(PlanText.raceWeek) }
-        return parts.joined(separator: " · ")
-    }
-
-    private var header: some View {
-        HStack(alignment: .center, spacing: Spacing.step3) {
-            VStack(alignment: .leading, spacing: Spacing.step1) {
-                Text(week.isCurrent ? PlanText.currentWeek(week.weekNumber) : PlanText.week(week.weekNumber))
-                    .font(StrideFont.body(TypeScale.large, weight: .bold))
-                    .foregroundStyle(BrandColors.text.color)
-                if !details.isEmpty {
-                    PlanBodyText(details, muted: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(phase)
-                .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                .foregroundStyle(BrandColors.text.color)
-                .padding(.horizontal, Spacing.step3)
-                .padding(.vertical, Spacing.step1)
-                .background(BrandColors.surfaceRaised.color, in: Capsule())
-        }
-        .padding(.top, Spacing.step4)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-}
-
 /// One day: the weekday and date (with the today marker), then each session's lane, or "Rest". The date reads as one
 /// element and each session as another, so a session's marks stay their own button.
 struct PlanDayLane: View {

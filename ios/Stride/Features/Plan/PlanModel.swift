@@ -40,6 +40,12 @@ final class PlanModel {
     /// The fixes the guardrails made to the plan just created.
     private(set) var repairs: [String] = []
 
+    // The pages (IOS-124); what they do is in PlanModel+Pages.swift.
+
+    var segment: PlanSegment = .week
+    /// The week picked by hand, for one plan and one open week: a new plan and a new day go back to the week that matters.
+    var pickedWeek: PlanWeekPick?
+
     // The adaptive plan (IOS-047); its actions are in PlanModel+Adapt.swift.
 
     /// A "Re-plan now" or an undo is running.
@@ -196,11 +202,13 @@ final class PlanModel {
         let deleted = await Task.detached { (try? PlanLoader.delete(context: context)) != nil }.value
         if deleted {
             clearMessages()
+            adaptMessage = nil
         }
         await load()
+        if deleted { announce(PlanPageText.deleted) }
     }
 
-    private func clearMessages() {
+    func clearMessages() {
         error = nil
         notSaved = nil
         repairs = []

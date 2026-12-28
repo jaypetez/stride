@@ -138,45 +138,7 @@ struct StripLetters: View {
     }
 }
 
-// MARK: - Caps bars
-
-/// One caps row: the zone (or "Long"), the bar of its binding session with the cap's tick, and the value in words.
-struct CapsBarRow: View {
-    let row: CapsRowView
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step2) {
-            HStack(spacing: Spacing.step3) {
-                if let letter = row.letter {
-                    ZoneBadge(letter: letter, zoneIndex: row.zoneIndex)
-                } else {
-                    Text(PlanText.capsLong)
-                        .font(StrideFont.body(TypeScale.small, weight: .bold))
-                        .foregroundStyle(BrandColors.text.color)
-                }
-                PlanTrack(fraction: row.fraction, mark: row.capFraction, color: barColor)
-            }
-            Text(valueText)
-                .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.textMuted.color)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.letter.map(PlanText.zone) ?? PlanText.capsLong): \(valueText)")
-    }
-
-    private var barColor: Color {
-        row.letter == nil ? BrandColors.textMuted.color : planZoneColor(row.zoneIndex)
-    }
-
-    /// "34.8 km easy, 80% of the week", or "4.7 km of 4.7 km · near cap".
-    var valueText: String {
-        if row.easy {
-            return PlanText.capsEasy(row.kmText, share: row.shareText ?? "")
-        }
-        let value = PlanText.capsValue(row.kmText, cap: row.capKmText ?? "")
-        return row.status.map { "\(value) · \(PlanText.capStatus($0))" } ?? value
-    }
-}
+// MARK: - Track
 
 /// A horizontal track filled to `fraction` (0-1), with an optional tick at `mark`.
 struct PlanTrack: View {

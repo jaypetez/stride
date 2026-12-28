@@ -7,6 +7,7 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
@@ -242,7 +243,7 @@ object PlanViews {
             distanceUnit = if (imperial) "mi" else "km",
             paceUnit = if (imperial) "/mi" else "/km",
             strip = stripView(plan, strip, imperial),
-            caps = focus?.let { capsView(weekIntensityVsCaps(it), imperial) },
+            caps = focus?.let { caps(it, imperial) },
             ladder = vdot?.let { ladderView(it, units) },
             weeks = plan.weeks.mapIndexed { index, week ->
                 PlanWeekView(
@@ -347,6 +348,9 @@ object PlanViews {
             checkpoints = checkpoints
         )
     }
+
+    /** [week] against the training limits. */
+    fun caps(week: PlanWeek, imperial: Boolean): PlanCapsView = capsView(weekIntensityVsCaps(week), imperial)
 
     private fun capsView(caps: WeekIntensityVsCaps, imperial: Boolean): PlanCapsView {
         val positions = capPositions(caps)

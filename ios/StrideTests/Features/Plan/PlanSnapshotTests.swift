@@ -6,8 +6,8 @@ import UIKit
 
 @testable import Stride
 
-/// Snapshots of Plan (IOS-046): the builder form and the saved plan (header, season strip, caps, ladder and the
-/// lanes), on iPhone and iPad, light and dark, and at the largest accessibility Dynamic Type size. The plan is the
+/// Snapshots of Plan (IOS-046, IOS-124): the builder form, the saved plan's three pages, the days a check-in holds and
+/// the stop, on iPhone and iPad, light and dark, and at the largest accessibility Dynamic Type size. The plan is the
 /// engine's 10K plan from the shared demo season on a pinned day.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
@@ -93,33 +93,31 @@ struct PlanSnapshotTests {
         return PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
     }
 
-    /// The lanes and splits in week 6: strip, caps, ladder and this week's days, at the device's width.
-    private static func assertLanes(
-        on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large, testName: String = #function
+    /// The plan in week 6, on `segment`.
+    private static func assertPage(
+        _ segment: PlanSegment, on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large,
+        testName: String = #function
     ) throws {
         guard runsHere(device) else { return }
         let context = PlanFixture.context(try PlanFixture.storeWithPlan(), at: PlanFixture.midPlan)
-        let plan = try #require(try PlanLoader.load(context: context).saved).view
-        let week = try #require(plan.currentWeekIndex.map { plan.weeks[$0] })
-        let lanes = VStack(alignment: .leading, spacing: Spacing.step4) {
-            SeasonStripCard(view: plan)
-            if let caps = plan.caps {
-                CapsCard(caps: caps)
-            }
-            if let ladder = plan.ladder {
-                PaceLadderCard(ladder: ladder)
-            }
-            PlanWeekSection(week: week, view: plan)
-        }
-        .padding(Spacing.step5)
-        .frame(width: device.config.size?.width ?? 0)
-        .background(BrandColors.background.color)
-        assertSnapshot(
-            of: styled(lanes, device, style: style, size: size),
-            as: .image(
-                precision: 0.99, perceptualPrecision: 0.98, layout: .sizeThatFits,
-                traits: traits(device, style: style, size: size)),
-            testName: testName)
+        let model = PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
+        model.segment = segment
+        assertScreen(model, on: device, style: style, size: size, testName: testName)
+    }
+
+    /// The demo season's plan after `symptom`.
+    private static func assertHeld(
+        _ symptom: CheckInSymptom, on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large,
+        testName: String = #function
+    ) throws {
+        guard runsHere(device) else { return }
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let checkIns = CheckInStore()
+        try checkIns.answer(symptom, fixture.store.mode, clock: fixture.clock)
+        let context = SessionFixture.context(fixture, checkIns)
+        let model = PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
+        assertScreen(model, on: device, style: style, size: size, testName: testName)
     }
 
     // MARK: - Form
@@ -206,39 +204,119 @@ struct PlanSnapshotTests {
         Self.assertScreen(try Self.planModel(), on: .iPad, style: .light, size: .accessibility5)
     }
 
-    // MARK: - Lanes and splits
+    // MARK: - Pages
 
-    @Test("Lanes in week 6, iPhone, light")
-    func lanesIPhoneLight() throws {
-        try Self.assertLanes(on: .iPhone, style: .light)
+    @Test("This week in week 6, iPhone, light")
+    func weekIPhoneLight() throws {
+        try Self.assertPage(.week, on: .iPhone, style: .light)
     }
 
-    @Test("Lanes in week 6, iPhone, dark")
-    func lanesIPhoneDark() throws {
-        try Self.assertLanes(on: .iPhone, style: .dark)
+    @Test("This week in week 6, iPhone, dark")
+    func weekIPhoneDark() throws {
+        try Self.assertPage(.week, on: .iPhone, style: .dark)
     }
 
-    @Test("Lanes in week 6, iPad, light")
-    func lanesIPadLight() throws {
-        try Self.assertLanes(on: .iPad, style: .light)
+    @Test("This week in week 6, iPad, light")
+    func weekIPadLight() throws {
+        try Self.assertPage(.week, on: .iPad, style: .light)
     }
 
-    @Test("Lanes in week 6, iPad, dark")
-    func lanesIPadDark() throws {
-        try Self.assertLanes(on: .iPad, style: .dark)
+    @Test("This week in week 6, iPad, dark")
+    func weekIPadDark() throws {
+        try Self.assertPage(.week, on: .iPad, style: .dark)
+    }
+
+    @Test("Season in week 6, iPhone, light")
+    func seasonIPhoneLight() throws {
+        try Self.assertPage(.season, on: .iPhone, style: .light)
+    }
+
+    @Test("Season in week 6, iPhone, dark")
+    func seasonIPhoneDark() throws {
+        try Self.assertPage(.season, on: .iPhone, style: .dark)
+    }
+
+    @Test("Season in week 6, iPad, light")
+    func seasonIPadLight() throws {
+        try Self.assertPage(.season, on: .iPad, style: .light)
+    }
+
+    @Test("Season in week 6, iPad, dark")
+    func seasonIPadDark() throws {
+        try Self.assertPage(.season, on: .iPad, style: .dark)
+    }
+
+    @Test("Paces in week 6, iPhone, light")
+    func pacesIPhoneLight() throws {
+        try Self.assertPage(.paces, on: .iPhone, style: .light)
+    }
+
+    @Test("Paces in week 6, iPhone, dark")
+    func pacesIPhoneDark() throws {
+        try Self.assertPage(.paces, on: .iPhone, style: .dark)
+    }
+
+    @Test("Paces in week 6, iPad, light")
+    func pacesIPadLight() throws {
+        try Self.assertPage(.paces, on: .iPad, style: .light)
+    }
+
+    @Test("Paces in week 6, iPad, dark")
+    func pacesIPadDark() throws {
+        try Self.assertPage(.paces, on: .iPad, style: .dark)
+    }
+
+    @Test("This week in week 6, iPhone, largest accessibility text size")
+    func weekIPhoneAccessibility5() throws {
+        try Self.assertPage(.week, on: .iPhone, style: .light, size: .accessibility5)
+    }
+
+    // MARK: - Check-ins
+
+    @Test("Days a fever holds, iPhone, light")
+    func feverIPhoneLight() throws {
+        try Self.assertHeld(.systemic, on: .iPhone, style: .light)
+    }
+
+    @Test("Days a fever holds, iPad, dark")
+    func feverIPadDark() throws {
+        try Self.assertHeld(.systemic, on: .iPad, style: .dark)
+    }
+
+    @Test("A stop, iPhone, light")
+    func stopIPhoneLight() throws {
+        try Self.assertHeld(.cardiac, on: .iPhone, style: .light)
+    }
+
+    @Test("A stop, iPhone, largest accessibility text size")
+    func stopIPhoneAccessibility5() throws {
+        try Self.assertHeld(.cardiac, on: .iPhone, style: .dark, size: .accessibility5)
+    }
+
+    @Test("A stop, iPad, dark")
+    func stopIPadDark() throws {
+        try Self.assertHeld(.cardiac, on: .iPad, style: .dark)
+    }
+
+    @Test("The form after a delete offers the plan back")
+    func formAfterDelete() throws {
+        guard Self.runsHere(.iPhone) else { return }
+        let store = try PlanFixture.storeWithPlan()
+        try store.deletePlanForUndo()
+        let context = PlanFixture.context(store)
+        let model = PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
+        Self.assertScreen(model, on: .iPhone, style: .light)
     }
 
     // MARK: - States
 
     @Test("A screen that could not be read shows its message")
-    func failed() throws {
+    func failed() async throws {
         guard Self.runsHere(.iPhone) else { return }
-        let view = PlanMessage(title: PlanText.loadErrorTitle, message: PlanText.loadErrorMessage) {}
-        assertSnapshot(
-            of: NavigationStack { view },
-            as: .image(
-                precision: 0.99, perceptualPrecision: 0.98, layout: .device(config: .iPhone13Pro),
-                traits: Self.traits(.iPhone, style: .light, size: .large)),
-            named: "failed")
+        let store = try PlanFixture.store()
+        try store.savePlan(id: "broken", json: "{}", keepingPrevious: false)
+        let model = PlanModel(context: PlanFixture.context(store))
+        await model.load()
+        Self.assertScreen(model, on: .iPhone, style: .light)
     }
 }

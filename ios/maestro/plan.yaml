@@ -12,7 +12,7 @@ tags:
 - runFlow: common/launch-demo.yaml
 - runFlow: common/create-plan.yaml
 - assertVisible:
-    id: "plan.summary"
+    id: "plan.hero"
 - takeScreenshot: plan
 
 # The plan survives leaving the screen.
@@ -28,12 +28,34 @@ tags:
       SCREEN: screen.plan
 - extendedWaitUntil:
     visible:
-      id: "plan.delete"
+      id: "plan.export"
     timeout: 15000
 - assertNotVisible:
     id: "plan.create"
 
-# Delete it from the toolbar: the form is back.
+# The season, the paces, and back to this week.
+- tapOn:
+    id: "plan.segment.season"
+- extendedWaitUntil:
+    visible:
+      id: "plan.summary"
+    timeout: 10000
+- tapOn:
+    id: "plan.segment.paces"
+- extendedWaitUntil:
+    notVisible:
+      id: "plan.summary"
+    timeout: 10000
+- tapOn:
+    id: "plan.segment.week"
+- extendedWaitUntil:
+    visible:
+      id: "plan.hero"
+    timeout: 10000
+
+# Delete it from the menu: the form is back, and offers the plan again.
 - runFlow: common/delete-plan.yaml
 - assertVisible:
     id: "plan.kind"
+- assertVisible:
+    id: "plan.restore"

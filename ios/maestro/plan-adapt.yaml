@@ -1,5 +1,5 @@
 # Adaptive plan (IOS-070, the iOS twin of android/maestro/plan-adapt.yaml): demo →
-# Plan → create the default plan → "Re-plan now" and Undo → the illness check-in,
+# Plan → create the default plan → "Rebuild from today" and Undo → the illness check-in,
 # where a cardiac red flag shows only the safety message → mark a session done →
 # delete the plan. Nightly on an iPhone (ios-e2e.yml).
 # Run: maestro test ios/maestro/plan-adapt.yaml   (simulator build installed, offline)
@@ -11,24 +11,26 @@ tags:
 - runFlow: common/launch-demo.yaml
 - runFlow: common/create-plan.yaml
 
-# Re-plan now saves a new revision, which Undo (one level) restores; then there is
-# nothing left to undo.
+# "Rebuild from today" in the menu saves a new revision, which the card about it
+# undoes (one level); then there is nothing left to undo.
+- tapOn:
+    id: "plan.export"
+- extendedWaitUntil:
+    visible:
+      id: "plan.replanNow"
+    timeout: 10000
+- tapOn:
+    id: "plan.replanNow"
 - scrollUntilVisible:
     element:
-      id: "plan.replanNow"
+      id: "plan.notice.undo"
     centerElement: true
     timeout: 120000
 - tapOn:
-    id: "plan.replanNow"
-- extendedWaitUntil:
-    visible:
-      id: "plan.undo"
-    timeout: 30000
-- tapOn:
-    id: "plan.undo"
+    id: "plan.notice.undo"
 - extendedWaitUntil:
     notVisible:
-      id: "plan.undo"
+      id: "plan.notice.undo"
     timeout: 30000
 
 # The illness check-in: a cardiac red flag replaces the questions (and Check in)
@@ -77,18 +79,18 @@ tags:
     id: "checkin.hold.confirm"
 - extendedWaitUntil:
     visible:
-      id: "plan.delete"
+      id: "plan.hero"
     timeout: 15000
 
 # Mark the first session done from its actions menu. "Unlink the run" is offered
 # only for a session that is no longer pending, so it proves the mark was saved.
 - scrollUntilVisible:
     element:
-      id: "plan\\.session\\..*"
+      id: "plan\\.actions\\..*"
     centerElement: true
     timeout: 120000
 - tapOn:
-    id: "plan\\.session\\..*"
+    id: "plan\\.actions\\..*"
     index: 0
 - extendedWaitUntil:
     visible:
@@ -101,7 +103,7 @@ tags:
       id: "plan.mark.done"
     timeout: 10000
 - tapOn:
-    id: "plan\\.session\\..*"
+    id: "plan\\.actions\\..*"
     index: 0
 - extendedWaitUntil:
     visible:
@@ -116,5 +118,5 @@ tags:
       id: "plan.mark.done"
     timeout: 10000
 
-# Clean up: delete the plan from the toolbar.
+# Clean up: delete the plan from the menu.
 - runFlow: common/delete-plan.yaml

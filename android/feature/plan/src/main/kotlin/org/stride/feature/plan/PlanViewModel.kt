@@ -49,6 +49,7 @@ import org.stride.core.shared.plan.PlanSafety
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SafetyLine
 import org.stride.core.shared.plan.SeasonSize
+import org.stride.core.shared.plan.openWeek
 import org.stride.core.shared.plan.seasonSize
 import org.stride.core.shared.plan.under
 import org.stride.core.shared.today.holdsRace
@@ -99,8 +100,7 @@ data class PlanUiState(
     val building: Boolean get() = plan == null && !paused && !isLoading && !loadFailed
 
     /** The week to open first: today's, else the first one still to come, else the last. */
-    val openWeek: Int
-        get() = (weeks.firstOrNull { it.isCurrent } ?: weeks.firstOrNull { it.endDate >= today } ?: weeks.lastOrNull())?.weekNumber ?: 1
+    val openWeek: Int get() = openWeek(weeks, today)
 }
 
 /** One-shot effects for the screen. */

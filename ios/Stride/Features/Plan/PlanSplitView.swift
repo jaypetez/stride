@@ -6,95 +6,12 @@ struct PlanDayKey: Hashable, Sendable {
     let week: Int
     let day: Int
 
-    /// The day the split opens on: today, else the first day of this week, else the plan's first day.
-    static func opening(in view: PlanView) -> PlanDayKey? {
-        for week in view.weeks {
-            if let day = week.days.first(where: \.isToday) {
-                return PlanDayKey(week: week.weekNumber, day: day.day)
-            }
-        }
-        let current = view.currentWeekIndex.flatMap { view.weeks.indices.contains($0) ? view.weeks[$0] : nil }
-        guard let week = current ?? view.weeks.first, let day = week.days.first else { return nil }
-        return PlanDayKey(week: week.weekNumber, day: day.day)
-    }
-}
-
-/// The saved plan on regular width (IOS-060): the week agenda on the left, a selectable list whose selection the
-/// arrow keys move, and on the right the selected day's sessions with their steps, paces and marks, under the plan's
-/// header and above the season strip, the caps and the pace ladder, which take the pane's width.
-struct PlanSplitView: View {
-    let view: PlanView
-    var repairs: [String] = []
-    var adapt: PlanAdaptBannerContent?
-    var onMark: ((String, PlanMarkAction) -> Void)?
-    var onDelete: () -> Void = {}
-    /// The detail pane is wide enough for the caps and the pace ladder side by side.
-    var sideBySide = false
-    @State private var selection: PlanDayKey?
-
-    private var selected: PlanDayKey? { selection ?? PlanDayKey.opening(in: view) }
-
-    private var selectionBinding: Binding<PlanDayKey?> {
-        Binding(get: { selected }, set: { selection = $0 })
-    }
-
-    /// The selected day and its week, when the plan has it.
-    private var selectedDay: (week: PlanWeekView, day: PlanDayView)? {
-        guard let key = selected, let week = view.weeks.first(where: { $0.weekNumber == key.week }),
-            let day = week.days.first(where: { $0.day == key.day })
+    /// The day the agenda opens `week` on: today, else its first day; nil for a week the plan does not have.
+    static func opening(in view: PlanView, week number: Int) -> PlanDayKey? {
+        guard let week = view.weeks.first(where: { $0.weekNumber == number }),
+            let day = week.days.first(where: \.isToday) ?? week.days.first
         else { return nil }
-        return (week, day)
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            PlanAgendaList(view: view, selection: selectionBinding)
-                .frame(width: WideLayout.listWidth)
-            Divider()
-            detail
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private var detail: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.step4) {
-                PlanHeaderCard(view: view, repairs: repairs)
-                if let adapt {
-                    PlanAdaptBannerCard(content: adapt)
-                }
-                if let shown = selectedDay {
-                    PlanSelectedDay(week: shown.week, day: shown.day, paceUnit: view.paceUnit, onMark: onMark)
-                }
-                SeasonStripCard(view: view)
-                // The caps and the ladder side by side when the pane has room for both, else one above the other.
-                if sideBySide {
-                    HStack(alignment: .top, spacing: Spacing.step4) { capsAndLadder }
-                } else {
-                    capsAndLadder
-                }
-                Button(action: onDelete) {
-                    Text(PlanText.delete)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.strideOutlined)
-                .accessibilityIdentifier(PlanID.deleteBottom)
-            }
-            .padding(Spacing.step5)
-            .frame(maxWidth: WideLayout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(PlanID.detail)
-    }
-
-    @ViewBuilder private var capsAndLadder: some View {
-        if let caps = view.caps {
-            CapsCard(caps: caps)
-        }
-        if let ladder = view.ladder {
-            PaceLadderCard(ladder: ladder)
-        }
+        return PlanDayKey(week: number, day: day.day)
     }
 }
 
@@ -103,6 +20,8 @@ struct PlanSelectedDay: View {
     let week: PlanWeekView
     let day: PlanDayView
     let paceUnit: String
+    /// What a check-in changed on it, in words.
+    var held: [String] = []
     var onMark: ((String, PlanMarkAction) -> Void)?
 
     var body: some View {
@@ -112,6 +31,7 @@ struct PlanSelectedDay: View {
                 .foregroundStyle(BrandColors.text.color)
                 .accessibilityAddTraits(.isHeader)
             PlanDayLane(day: day, paceUnit: paceUnit, onMark: onMark)
+            ForEach(held, id: \.self) { CheckInLine($0) }
         }
     }
 }

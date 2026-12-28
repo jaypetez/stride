@@ -30,13 +30,16 @@ final class SessionUITests: XCTestCase {
     @MainActor
     private func makePlan(in app: XCUIApplication) {
         let form = element("plan.kind", in: app)
-        let content = element("plan.summary", in: app)
+        let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
             _ = form.waitForExistence(timeout: 1)
         }
         if content.exists {
-            app.buttons["plan.delete"].firstMatch.tap()
+            app.buttons["plan.export"].firstMatch.tap()
+            let delete = app.buttons["plan.delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: Self.timeout))
+            delete.tap()
             let confirm = app.buttons["Delete"].firstMatch
             XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
             confirm.tap()

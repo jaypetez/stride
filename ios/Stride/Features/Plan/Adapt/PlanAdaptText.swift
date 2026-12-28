@@ -28,35 +28,15 @@ enum PlanAdaptText {
     static var markUnlink: String { text("Unlink the run") }
     static var markFailed: String { text("The session could not be updated.") }
 
-    // MARK: Plan changes banner
+    // MARK: Check-in
 
-    static var bannerTitle: String { text("Plan changes") }
-    static var bannerNone: String {
-        text("No changes. Re-plan after a break or an illness, or check in when you feel unwell.")
-    }
-
-    /// The headline of the change behind the current revision.
-    static func headline(_ kind: PlanChange.Kind, revision: Int, day: String) -> String {
-        switch kind {
-        case .checkpointRaise: text("VDOT raised · revision \(revision), \(day)")
-        case .gap: text("Adapted after a break · revision \(revision), \(day)")
-        case .eased: text("Made easier for now · revision \(revision), \(day)")
-        case .manual: text("You re-planned · revision \(revision), \(day)")
-        }
-    }
-
-    static func reason(_ reason: String) -> String { text("• \(reason)") }
-    static func change(before: String, after: String) -> String { text("Was \(before), now \(after)") }
-    static var pending: String { text("Waiting") }
-    static var replanNow: String { text("Re-plan now") }
-    static var undo: String { text("Undo") }
     static var checkInOpen: String { text("How do you feel?") }
 
     // MARK: Re-plan and undo outcomes
 
-    static var replanned: String { text("Plan re-planned") }
-    static func replannedFrom(_ day: String) -> String { text("Plan re-planned from \(day)") }
-    static var undone: String { text("Previous plan restored") }
+    static var replanned: String { text("Plan rebuilt") }
+    static func replannedFrom(_ day: String) -> String { text("Plan rebuilt from \(day)") }
+    static var undone: String { text("Your plan is back as it was") }
     static var replanLegacy: String {
         text("This plan was made before Daniels plans; create a new plan to re-plan.")
     }
