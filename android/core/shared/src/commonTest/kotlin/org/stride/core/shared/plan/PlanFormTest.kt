@@ -94,9 +94,16 @@ class PlanFormTest {
     /** The days that stay light are told before the plan is made, and each is one the shown plan really has. */
     @Test
     fun theDaysAnAnswerKeepsLightAreTold() {
-        for (kept in listOf(ill(IllnessKind.SYSTEMIC), sore(PainSeverity.MODERATE), sore(PainSeverity.SEVERE))) {
-            val preview = assertNotNull(form(kept = kept).preview(imperial = false, predictions = null))
-            assertTrue(preview.lightDays.isNotEmpty(), "$kept")
+        // The rest after a fever is only days long, so it is answered on the day before the plan starts.
+        val eve = "2026-12-13"
+        val forms = listOf(
+            PlanForm(race, PlanFixtures.context().copy(today = eve), none.ill(IllnessKind.SYSTEMIC, eve, at = 0)),
+            form(kept = sore(PainSeverity.MODERATE)),
+            form(kept = sore(PainSeverity.SEVERE))
+        )
+        forms.forEachIndexed { i, form ->
+            val preview = assertNotNull(form.preview(imperial = false, predictions = null))
+            assertTrue(preview.lightDays.isNotEmpty(), "form $i")
             assertEquals(preview.lightDays.sortedBy { it.date }, preview.lightDays)
             assertTrue(preview.lightDays.all { it.before != it.after }, "${preview.lightDays}")
             assertTrue(preview.lightDays.none { "fever" in "$it" || "pain" in "$it" || "knee" in "$it" })

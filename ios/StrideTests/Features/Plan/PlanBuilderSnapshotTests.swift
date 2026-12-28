@@ -75,7 +75,7 @@ struct PlanBuilderSnapshotTests: PlanSnapshotting {
         context.asksForDoctor = { true }
         let store = try #require(context.store())
         try context.checkIns.answer(
-            PainReport(area: .knee, severity: .moderate, changesStride: false), in: store, clock: context.clock)
+            PainReport(area: .knee, severity: .moderate, changesStride: true), in: store, clock: context.clock)
         try Self.assertForm(on: .iPhone, style: .dark, height: 3_200, context: context, Self.race)
     }
 }

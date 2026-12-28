@@ -53,6 +53,8 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.mergePlanDays
+import org.stride.core.science.plan.planDayRecords
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan

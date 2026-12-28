@@ -146,10 +146,10 @@ class PlanBuilderGoldenTest {
             ),
             previewCase("the form: days kept light", race, demo, none.sore(knee, PlanFixtures.TODAY, emptyList()).answers),
             previewCase(
-                "the form: a race close by after a fever",
+                "the form: a race on a day that is kept light",
                 race.copy(raceDate = "2026-12-20"),
                 demo,
-                ill(IllnessKind.SYSTEMIC)
+                none.sore(knee, PlanFixtures.TODAY, emptyList()).answers
             ),
             previewCase("the form: nothing while training is stopped", race, demo, ill(IllnessKind.CARDIAC)),
             previewCase("the form: a race too soon", race.copy(raceDate = "2026-12-13"), demo, none)
