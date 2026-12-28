@@ -107,6 +107,12 @@ private fun withAccepted(violations: List<GuardrailViolation>, accepted: List<Ac
 /** Bound the Daniels repair passes (caps, load, then the legacy repairs) so they always terminate. */
 private const val MAX_DANIELS_REPAIR_PASSES = 5
 
+/**
+ * A plan that is not valid by then gets passes up to this many, and keeps them only when they make it valid: a cut that helps
+ * nothing is no reason to run less. Mirrors guardrail.ts.
+ */
+private const val MAX_DANIELS_LAST_PASSES = 12
+
 /** PLAN-013: Daniels plans get the evidence-based load guardrail. */
 private fun isDaniels(plan: TrainingPlan) = plan.methodology == PlanMethodology.DANIELS
 
@@ -441,7 +447,7 @@ private fun repairStructure(week: PlanWeek, daniels: Boolean, fixed: MutableList
  * Repairs error-level violations without mutating [plan]. No repair changes a race: its distance and time stay, and a
  * hard day next to it gives way. Daniels' per-session caps ([repairDanielsCaps], PLAN-012) run
  * first. A Daniels plan (PLAN-013) then gets [repairDanielsLoad] in place of the back-to-back repairs and the legacy
- * repairs (2)-(4), in up to 5 passes until it validates. Otherwise: (1) the later of two consecutive hard days becomes an
+ * repairs (2)-(4), in up to 5 passes (or 12, when those make it valid) until it validates. Otherwise: (1) the later of two consecutive hard days becomes an
  * easy run of the same length; (2) the lowest-TSS non-hard day becomes rest when below the minimum; (3) the
  * longest session is capped at 45%; (4) each loading week's long + quality sessions are scaled (x0.85 per step
  * with a seeded ctx, x0.9 otherwise; up to 40 steps) until its ramp is within cap. Week totals are recomputed.
@@ -455,17 +461,18 @@ fun repairPlan(plan: TrainingPlan, ctx: PlanGuardrailContext = PlanGuardrailCont
     }
     val fixed = mutableListOf<GuardrailViolation>()
     var current = plan
-    var pass = 0
-    while (pass++ < MAX_DANIELS_REPAIR_PASSES) {
+    var kept: RepairResult? = null
+    for (pass in 1..MAX_DANIELS_LAST_PASSES) {
         val caps = repairDanielsCaps(current)
         val load = repairDanielsLoad(caps.plan, ctx.load)
         val legacy = repairLegacy(load.plan, ctx, daniels = true)
         fixed += caps.fixed + load.fixed + legacy.fixed
         current = legacy.plan
-        val stuck = caps.fixed.isEmpty() && load.fixed.isEmpty() && legacy.fixed.isEmpty()
-        if (stuck || validatePlan(current, ctx).valid) break
+        if (validatePlan(current, ctx).valid) return RepairResult(current, fixed)
+        if (caps.fixed.isEmpty() && load.fixed.isEmpty() && legacy.fixed.isEmpty()) break
+        if (pass == MAX_DANIELS_REPAIR_PASSES) kept = RepairResult(current, fixed.toList())
     }
-    return RepairResult(current, fixed)
+    return kept ?: RepairResult(current, fixed)
 }
 
 /** Repairs (0)-(4); with [daniels], (0)/(1) are skipped and the ramp repair may scale easy runs. Mirrors guardrail.ts#repairLegacy. */

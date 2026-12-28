@@ -440,6 +440,7 @@ import {
   type ShoeRun,
   shoesReport,
 } from '../packages/core/src/shoes/index.ts';
+import { tooFastPlan, tooFastRuns } from '../packages/core/test/disruptions.fixtures.ts';
 import {
   RULED_OUT_NOTES,
   STILL_ILL_NOTES,
@@ -6933,6 +6934,8 @@ function danielsGuardrailFile(): GoldenFile {
       ),
       [{ date: '2026-07-10', distanceM: 8000 }],
     ],
+    // #1223: the shared cut also takes km off the week, so the long run's share needs more passes.
+    ['two weeks far too fast: more than 5 passes', tooFastPlan(), tooFastRuns()],
   ];
   for (const [name, plan, recentRuns] of repairCases) {
     run(cases, name, 'repairPlan', { plan, ctx: { recentRuns } }, (i) => {
@@ -6969,7 +6972,7 @@ function danielsGuardrailFile(): GoldenFile {
       'sessionHardZone: with steps, any I/R amount -> z3, else any M/T -> z2; without steps, interval/repetition/race -> z3, tempo/threshold -> z2; then a long run longer than 5400 s -> z2. Quality = hard and not type long.',
       'Spacing over hard sessions in order: same day -> load.z2_spacing (load.z3_spacing when both z3); 1 day apart and both z3 -> load.z3_spacing; 1 day apart otherwise -> load.back_to_back_q unless I (z3 quality) then T (z2 quality) in one week with allowBackToBackQ that holds a race session. Any long run the day after a quality session -> load.long_after_quality (not also reported as back_to_back_q).',
       'Warnings: two-week volume (km of weeks n-1..n > 1.30 x weeks n-3..n-2); deload cadence (4th consecutive loading-phase week without a week <= 85% of the streak peak, which resets the streak); Z1 share (E+jog+walk step time, or easy/long/recovery duration, < 70% of running time).',
-      'Daniels plans skip the legacy back_to_back_hard rule. repairPlan (daniels): up to 5 passes of [Daniels cap repairs (PLAN-012), then spacing downgrades to easy (the later session; the quality session before a long run), then spike caps in calendar order via rescaleSession, then legacy repairs (2)-(4), where the ramp may also scale easy runs], stopping once validatePlan is valid.',
+      'Daniels plans skip the legacy back_to_back_hard rule. repairPlan (daniels): up to 5 passes (up to 12 when those make the plan valid) of [Daniels cap repairs (PLAN-012), then spacing downgrades to easy (the later session; the quality session before a long run), then spike caps in calendar order via rescaleSession, then legacy repairs (2)-(4), where the ramp may also scale easy runs], stopping once validatePlan is valid.',
       'PLAN-012 caps (DRF4 ch. 4): weekly W = sum of run distances (targetDistanceM, else step totals). Long run (methodology daniels, type long): distance <= W * (0.30 if W < 64 km else 0.25) + 1 m -> daniels.long_cap; duration <= 9000 s -> daniels.long_time. Structured sessions (any plan): M <= min(29 km, W * 0.30 if W < 64 km else 0.20) -> m_cap, M time <= 6600 s -> m_time; T <= min(24 km, max(0.10 W, T metres * floor / T seconds)) with floor 1200 s for one T bout else 1800 s -> t_cap; I <= min(10 km, 0.08 W) -> i_cap, R <= min(8 km, 0.05 W) -> r_cap, each halved when a session has both I and R -> ir_combined; every cap +1 m.',
       'Volume per leaf (repeat x leaf): stepAmount distance, except an I leaf with only durationSec (H) = durationSec / 300 * 1609.344 m. An R leaf with only durationSec <= 30 s is a stride and counts nowhere; recovery-kind leaves count nowhere. Bouts: an I/R work leaf and the recovery leaf right after it in the same list: bout seconds > limit * 1.1 (I 300 s, R 120 s) -> i_bout / r_bout; I recovery seconds > 1.1 x bout seconds -> i_recovery; R recovery ok when recovery seconds * 1.1 >= 2 x bout seconds or recovery metres * 1.1 >= bout metres, else r_recovery. More than 2 sessions with I volume in a week -> i_sessions. easy/recovery sessions with steps under 1800 s -> daniels.e_min (warning). One finding per rule per session.',
       'trimSessionToCaps(s, W): other = max(0, W - distance(s)); up to 10 passes with W = other + step-total distance: fix bouts (time rep -> limit; distance rep -> floor(limit metres / 100) * 100, min 100) and recoveries (I -> bout seconds, R -> 2 x bout seconds, as durationSec only), then for each of M, T, I, R over its cap: decrement the last repeat block holding that work (while repeat > 1), then scale that work and the recovery right after it by cap / volume (floor to whole m or s, min 1). Same object back when nothing was over.',

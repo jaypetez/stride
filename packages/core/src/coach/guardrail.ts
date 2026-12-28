@@ -42,6 +42,11 @@ const SHARED_CUT = 0.95;
 const PROJECTION_EPOCH = '2000-01-01';
 /** Bound the Daniels repair passes (load repair, then the legacy repairs) so they always terminate. */
 const MAX_DANIELS_REPAIR_PASSES = 5;
+/**
+ * A plan that is not valid by then gets passes up to this many, and keeps them only when they make it valid: a cut
+ * that helps nothing is no reason to run less. The most any of 54,000 random plans needed was 8 (#1223).
+ */
+const MAX_DANIELS_LAST_PASSES = 12;
 
 /**
  * Optional athlete context that upgrades the ramp check from a coarse
@@ -548,16 +553,18 @@ export function repairPlan(
   }
   const fixed: GuardrailViolation[] = [];
   let current = plan;
-  for (let pass = 0; pass < MAX_DANIELS_REPAIR_PASSES; pass++) {
+  let kept: { plan: TrainingPlan; fixed: GuardrailViolation[] } | undefined;
+  for (let pass = 1; pass <= MAX_DANIELS_LAST_PASSES; pass++) {
     const caps = repairDanielsCaps(current);
     const load = repairDanielsLoad(caps.plan, ctx);
     const legacy = repairLegacy(load.plan, ctx, true);
     fixed.push(...caps.fixed, ...load.fixed, ...legacy.fixed);
     current = legacy.plan;
-    if (validatePlan(current, ctx).valid) break;
+    if (validatePlan(current, ctx).valid) return { plan: current, fixed };
     if (caps.fixed.length === 0 && load.fixed.length === 0 && legacy.fixed.length === 0) break;
+    if (pass === MAX_DANIELS_REPAIR_PASSES) kept = { plan: current, fixed: [...fixed] };
   }
-  return { plan: current, fixed };
+  return kept ?? { plan: current, fixed };
 }
 
 /**

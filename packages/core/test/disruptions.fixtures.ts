@@ -85,6 +85,39 @@ export function buildPlan(
   }
 }
 
+/** What {@link tooFastPlan}'s runner ran before it. */
+export const tooFastRuns = (): PlanHistoryRun[] => history(60);
+
+/**
+ * An 8-week 10k plan whose weeks 4 and 5 grew far too fast: easy runs by 60%, the other runs without steps by
+ * half. Its repair takes 6 passes (#1223).
+ */
+export function tooFastPlan(): TrainingPlan {
+  const goal = { ...GOALS[1], preferences: { runDaysPerWeek: 5, longRunDay: 7, units: 'km' } };
+  const plan = buildPlan(goal as RaceGoal, 8, 60, 48);
+  if (!plan) throw new Error('the 10k plan could not be built');
+  const longer = (s: WorkoutSuggestion): WorkoutSuggestion => {
+    if (s.type !== 'easy' && (s.steps || ['rest', 'race', 'cross_training'].includes(s.type)))
+      return s;
+    const by = s.type === 'easy' ? 1.6 : 1.5;
+    return {
+      ...s,
+      targetDistanceM: Math.round((s.targetDistanceM ?? 0) * by),
+      targetDurationSec: Math.round((s.targetDurationSec ?? 0) * by),
+      targetTss: Math.round((s.targetTss ?? 0) * by),
+      steps: undefined,
+    };
+  };
+  return {
+    ...plan,
+    weeks: plan.weeks.map((w) =>
+      w.weekNumber === 4 || w.weekNumber === 5
+        ? { ...w, days: w.days.map((d) => ({ ...d, sessions: d.sessions.map(longer) })) }
+        : w,
+    ),
+  };
+}
+
 export interface Lived {
   progress: PlanProgress;
   runs: PlanHistoryRun[];

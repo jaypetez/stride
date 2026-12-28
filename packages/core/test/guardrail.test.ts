@@ -17,6 +17,7 @@ import {
   validatePlan,
 } from '../src/coach/index';
 import { DEMO_PROFILE } from '../src/fixtures';
+import { tooFastPlan, tooFastRuns } from './disruptions.fixtures';
 
 const THRESHOLD = 3.33;
 
@@ -142,6 +143,38 @@ describe('guardrail — the ramp cut keeps the long run the longest (#1223)', ()
     expect(typeOn(cut, 7)).toBe('easy');
     expect(cut.days.at(-1)?.sessions[0].rationale).toContain('too light for a long run');
     expect(minutes(cut).at(-1)).toBeLessThan(60);
+  });
+
+  it('goes on until the long run keeps to its share of a week the cut made smaller', () => {
+    const ctx = { recentRuns: tooFastRuns() };
+    const before = tooFastPlan();
+    expect(validatePlan(before, ctx).valid).toBe(false);
+    const { plan: after } = repairPlan(before, ctx);
+    expect(validatePlan(after, ctx).violations.filter((v) => v.severity === 'error')).toEqual([]);
+    const metres = (w: PlanWeek) =>
+      w.days.flatMap((d) => d.sessions).reduce((sum, s) => sum + (s.targetDistanceM ?? 0), 0);
+    after.weeks.forEach((w, i) => {
+      expect(metres(w)).toBeLessThanOrEqual(metres(before.weeks[i]) + 1);
+    });
+  });
+
+  it('cuts no further when more passes do not help', () => {
+    // The race is the longest run, which nothing may cut: the easy runs shrink for 5 passes and no more.
+    const race = week(2, 'taper', [
+      rest(1),
+      easy(2, 40),
+      rest(3),
+      easy(4, 40),
+      rest(5),
+      rest(6),
+      [7, makeSession('race', 100, THRESHOLD)],
+    ]);
+    const before = { ...plan([light, race]), methodology: 'daniels' as const };
+    const { plan: after, fixed } = repairPlan(before);
+    expect(validatePlan(after).valid).toBe(false);
+    expect(fixed.filter((f) => f.rule === 'long_run_cap')).toHaveLength(5);
+    expect(after.weeks[1].days[6]).toEqual(before.weeks[1].days[6]);
+    expect(Math.min(...minutes(after.weeks[1]).filter((m) => m > 0))).toBeGreaterThan(10);
   });
 });
 
