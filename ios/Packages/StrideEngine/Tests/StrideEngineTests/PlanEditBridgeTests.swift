@@ -51,7 +51,8 @@ import Testing
     @Test func planEditGoldenMatches() throws {
         let fixture = fixtureOutput
         let checked = try Golden.replay(
-            "plan-edit.json", [
+            "plan-edit.json",
+            [
                 "editPlan": fixture, "painCheckIn": fixture, "holdOn": fixture, "shortenInMiles": fixture,
             ])
         #expect(checked > 60)

@@ -62,7 +62,8 @@ enum PlanBuilderText {
         return first == last ? text("\(name): week \(first)") : text("\(name): weeks \(first) to \(last)")
     }
     static func safety(_ count: Int) -> String {
-        count == 1 ? text("1 part was too much, so it is changed") : text("\(count) parts were too much, so they are changed")
+        count == 1
+            ? text("1 part was too much, so it is changed") : text("\(count) parts were too much, so they are changed")
     }
     static var noPlanTitle: String { text("No plan fits this yet") }
 
