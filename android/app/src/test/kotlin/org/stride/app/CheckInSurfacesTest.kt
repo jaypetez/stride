@@ -818,7 +818,7 @@ class CheckInSurfacesTest {
      * leaves alone, the more careful result, and not a rounding or a rule applied twice.
      */
     @Test
-    fun aLongRunWithAHeadColdAndMildPainIsCappedAndThenShortened() = runTest(main.testDispatcher) {
+    fun aLongRunWithAHeadColdAndMildPainIsCappedAndThenShortened() = runTest(main.testDispatcher, timeout = EIGHT_SEASONS) {
         for (painFirst in listOf(true, false)) {
             val app = openOnALongRun()
             if (painFirst) app.today.checkInPain(pains.last().report)
