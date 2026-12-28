@@ -303,7 +303,7 @@ import Testing
         var request = try c.decode(PlanAdaptRequest.self, "request")
         let edit = "edit:2026-12-20:2"
         request.stateJson = """
-            {"adaptation":{"lastChange":{"key":"\(edit)","kind":"manual","date":"2026-12-20","revision":2}}}
+            {"adaptation":{"lastChange":{"key":"\(edit)","kind":"manual","date":"2026-12-20","revision":2,"reasons":[]}}}
             """
         let decision = try engine.adaptPlan(plan, request: request)
         #expect(decision.plan != nil && decision.applied?.key != edit)

@@ -184,6 +184,17 @@ public struct PredictionInput: Codable, Sendable, Equatable {
         self.dailyLoads = dailyLoads
         self.timeTrials = timeTrials
     }
+
+    /// Without `raceResults` there are none, as the engine reads it too.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            profile: try values.decode(AthleteProfile.self, forKey: .profile),
+            raceResults: try values.decodeIfPresent([PredictionRace].self, forKey: .raceResults) ?? [],
+            asOfDate: try values.decode(String.self, forKey: .asOfDate),
+            dailyLoads: try values.decodeIfPresent([DailyLoad].self, forKey: .dailyLoads),
+            timeTrials: try values.decodeIfPresent([TimeTrial].self, forKey: .timeTrials))
+    }
 }
 
 extension StrideEngine {
