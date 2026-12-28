@@ -18,7 +18,7 @@ struct FloodlitPage<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
                 if let subtitle {
-                    Text(subtitle)
+                    UnitText(subtitle)
                         .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                         .foregroundStyle(FloodlitColors.textMuted.color)
                 }
@@ -75,12 +75,12 @@ struct FloodlitCard<Content: View, Trailing: View>: View {
     private var heading: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
             if let title {
-                Text(title)
+                UnitText(title)
                     .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                     .accessibilityAddTraits(.isHeader)
             }
             if let subtitle {
-                Text(subtitle)
+                UnitText(subtitle)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(FloodlitColors.textMuted.color)
             }
@@ -114,11 +114,13 @@ struct SectionHeader<Action: View>: View {
 
 /// One number on a tile: a label with an optional icon, the value with its unit, and an optional caption. The texts
 /// come from the engine. The tile picks the grey that shows: one tone away from the page or the card it sits on.
-/// VoiceOver reads it as one.
+/// VoiceOver reads it as one, with `spoken` instead of value and unit, e.g. "5 minutes 19 per kilometre".
 struct FloodlitStatTile: View {
     let label: String
     let value: String
     var unit: String?
+    /// What VoiceOver reads instead of "value unit".
+    var spoken: String?
     var caption: String?
     var icon: StrideGlyph?
     /// Colours the value; put its word in `caption`.
@@ -143,9 +145,11 @@ struct FloodlitStatTile: View {
                     .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
                     .foregroundStyle(FloodlitColors.textMuted.color)
             }
-            StatFigure(value: value, unit: unit, tone: tone)
+            StatFigure(
+                value: value, unit: unit, spoken: spoken, ink: tone?.textColor ?? FloodlitColors.text,
+                quietInk: FloodlitColors.textMuted)
             if let caption {
-                Text(caption)
+                UnitText(caption)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(FloodlitColors.textMuted.color)
             }
@@ -153,6 +157,7 @@ struct FloodlitStatTile: View {
         .padding(FloodlitSpacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
         .ownHeight()
+        .rowHeight()
         .background(
             Self.fill(isInsideCard: isInsideCard, colorScheme: colorScheme).color,
             in: RoundedRectangle(cornerRadius: FloodlitRadius.large)
@@ -161,36 +166,54 @@ struct FloodlitStatTile: View {
     }
 }
 
-/// One figure of a `StatRow`. `tone` colours the value; put its word in `caption`.
+/// One figure of a `StatRow`. `tone` colours the value; put its word in `caption`. VoiceOver reads `spoken` instead of
+/// value and unit, e.g. "5 minutes 36 per kilometre".
 struct StatItem: Hashable, Sendable {
     let label: String
     let value: String
     var unit: String?
+    var spoken: String?
     var caption: String?
     var tone: StrideTone?
 }
 
 /// Two to four figures next to each other, with space between them instead of boxes; under each other at the
-/// accessibility text sizes. VoiceOver reads each figure as one.
+/// accessibility text sizes. VoiceOver reads each figure as one. On a `StrideHero` it is white, whatever the tone.
 struct StatRow: View {
     let stats: [StatItem]
+
+    @Environment(\.heroTone) private var heroTone
 
     init(_ stats: [StatItem]) {
         self.stats = stats
     }
 
+    /// The value's colour. A tone's colour is made for a card and cannot be read on a hero's gradient.
+    static func ink(tone: StrideTone?, isOnHero: Bool) -> ColorToken {
+        isOnHero ? FloodlitColors.onHero : tone?.textColor ?? FloodlitColors.text
+    }
+
+    /// The colour of the label, the unit and the caption.
+    static func quietInk(isOnHero: Bool) -> ColorToken {
+        isOnHero ? FloodlitColors.onHeroMuted : FloodlitColors.textMuted
+    }
+
     var body: some View {
+        let isOnHero = heroTone != nil
+        let quietInk = Self.quietInk(isOnHero: isOnHero)
         SideBySide {
             ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
                 VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
                     Text(stat.label)
                         .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
-                        .foregroundStyle(FloodlitColors.textMuted.color)
-                    StatFigure(value: stat.value, unit: stat.unit, tone: stat.tone)
+                        .foregroundStyle(quietInk.color)
+                    StatFigure(
+                        value: stat.value, unit: stat.unit, spoken: stat.spoken,
+                        ink: Self.ink(tone: stat.tone, isOnHero: isOnHero), quietInk: quietInk)
                     if let caption = stat.caption {
-                        Text(caption)
+                        UnitText(caption)
                             .font(StrideFont.body(TypeScale.small))
-                            .foregroundStyle(FloodlitColors.textMuted.color)
+                            .foregroundStyle(quietInk.color)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -205,21 +228,26 @@ struct StatRow: View {
 private struct StatFigure: View {
     let value: String
     let unit: String?
-    let tone: StrideTone?
+    let spoken: String?
+    let ink: ColorToken
+    let quietInk: ColorToken
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: FloodlitSpacing.xSmall) {
             Text(value)
                 .font(StrideFont.display(NumeralScale.stat, weight: .semiBold))
-                .foregroundStyle((tone?.textColor ?? FloodlitColors.text).color)
+                .foregroundStyle(ink.color)
                 .layoutPriority(1)
             if let unit {
                 Text(unit)
                     .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(FloodlitColors.textMuted.color)
+                    .foregroundStyle(quietInk.color)
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken ?? [value, unit].compactMap { $0 }.joined(separator: " "))
+        .accessibilityAddTraits(.isStaticText)
     }
 }

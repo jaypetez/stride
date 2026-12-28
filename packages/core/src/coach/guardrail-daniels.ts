@@ -266,6 +266,12 @@ function isQuality(s: WorkoutSuggestion, policy: GuardrailPolicy): boolean {
   return s.type !== 'long' && sessionHardZone(s, policy) !== undefined;
 }
 
+/** The days a repair may change. The others are over and count as they are (#1306). */
+export type FreeDays = (week: PlanWeek, day: PlanDay) => boolean;
+
+/** Whether a repair may change a day of `week`. */
+export const hasFreeDay = (week: PlanWeek, free: FreeDays) => week.days.some((d) => free(week, d));
+
 // --- Plan timeline ---
 
 interface Slot {
@@ -700,12 +706,13 @@ function replaceSession(
  * later of two hard sessions too close together; the quality session before a
  * long run), until spacing is clean; then (2) walk runs in calendar order and
  * cap each spike at its limit. Warnings are never repaired. Week totals are not
- * recomputed here (`repairPlan` does that).
+ * recomputed here (`repairPlan` does that). Only the `free` days change.
  */
 export function repairDanielsLoad(
   plan: TrainingPlan,
   ctx: LoadGuardrailContext = {},
   policy: GuardrailPolicy = LOAD_GUARDRAIL_POLICY,
+  free: FreeDays = () => true,
 ): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
   const fixed: GuardrailViolation[] = [];
   const weeks = sortedWeeks(plan);
@@ -713,7 +720,9 @@ export function repairDanielsLoad(
   if (policy.hardDaySpacing.severity === 'error') {
     const maxIters = timeline(weeks).length + 1;
     for (let iter = 0; iter < maxIters; iter++) {
-      const issue = spacingIssues(weeks, policy).find((x) => x.fix.session.type !== 'race');
+      const issue = spacingIssues(weeks, policy).find(
+        (x) => x.fix.session.type !== 'race' && free(x.fix.week, x.fix.day),
+      );
       if (!issue) break;
       replaceSession(weeks, issue.fix, downgradeToEasy(issue.fix.session));
       fixed.push(
@@ -730,6 +739,7 @@ export function repairDanielsLoad(
   if (policy.singleRunSpike.severity === 'error') {
     const caps: Array<{ slot: Slot; session: WorkoutSuggestion; check: SpikeCheck }> = [];
     walkSpikes(weeks, plan, ctx, policy, (slot, check) => {
+      if (!free(slot.week, slot.day)) return check.distanceM;
       const capped = capSessionDistance(slot.session, check.limitM);
       caps.push({ slot, session: capped, check });
       return sessionDistanceM(capped);
@@ -1651,15 +1661,15 @@ const LONG_CAP_ITERS = 12;
  * session to its caps ({@link trimSessionToCaps}: reps first, then rep length,
  * never pace); (3) for `methodology: 'daniels'` plans, cap the long run at 150
  * min and its share of the week, and spread the excess over the week's easy
- * and recovery runs (each up to +25%), so the week keeps its distance when
- * they have room; whatever they cannot take is dropped and the cap re-derived.
+ * and recovery runs (each up to +25% and 150 min), so the week keeps its distance
+ * when they have room; whatever they cannot take is dropped and the cap re-derived.
  * Returns the input plan (same object) when nothing is over a cap. Week totals
- * are not recomputed here (`repairPlan` does that). `free`: the days that (4),
- * the easier week after a longer long run, may change.
+ * are not recomputed here (`repairPlan` does that). `free`: the days that
+ * may change (default: all).
  */
 export function repairDanielsCaps(
   plan: TrainingPlan,
-  free?: (week: PlanWeek, day: PlanDay) => boolean,
+  free?: FreeDays,
 ): {
   plan: TrainingPlan;
   fixed: GuardrailViolation[];
@@ -1671,6 +1681,7 @@ export function repairDanielsCaps(
   const weeks = sortedWeeks(plan);
   const fix = (rule: string, weekNumber: number, message: string) =>
     fixed.push({ rule, severity: 'error', weekNumber, message: `Repaired: ${message}` });
+  const open = (s: Slot) => free === undefined || free(s.week, s.day);
   // The race of a week is never trimmed.
   const slotsOf = (wi: number) =>
     timeline([weeks[wi]])
@@ -1683,7 +1694,7 @@ export function repairDanielsCaps(
     // (1) Too many I sessions: the later ones become easy runs.
     let iCount = 0;
     for (const slot of slotsOf(wi)) {
-      if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK) continue;
+      if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK || !open(slot)) continue;
       const easy = downgradeToEasy(
         slot.session,
         `Downgraded to easy: at most ${I_MAX_SESSIONS_PER_WEEK} I sessions a week (DRF4 ch. 4).`,
@@ -1696,6 +1707,7 @@ export function repairDanielsCaps(
     for (let pass = 0; pass < 5; pass++) {
       let changed = false;
       for (const slot of slotsOf(wi)) {
+        if (!open(slot)) continue;
         const t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]), units);
         if (t.fixed.length === 0) continue;
         replaceSession(weeks, slot, t.session);
@@ -1713,7 +1725,7 @@ export function repairDanielsCaps(
     const key = (s: { di: number; si: number }) => `${s.di}:${s.si}`;
     const original = new Map(
       slotsOf(wi)
-        .filter((s) => s.session.type === 'easy' || s.session.type === 'recovery')
+        .filter((s) => (s.session.type === 'easy' || s.session.type === 'recovery') && open(s))
         .map((s) => [key(s), sessionDistanceM(s.session)]),
     );
     const reported = new Set<string>();
@@ -1725,7 +1737,7 @@ export function repairDanielsCaps(
     for (let iter = 0; iter < LONG_CAP_ITERS; iter++) {
       let changed = false;
       for (const slot of slotsOf(wi)) {
-        if (slot.session.type !== 'long') continue;
+        if (slot.session.type !== 'long' || !open(slot)) continue;
         const weeklyM = weekVolumeM(weeks[wi]);
         const before = sessionDistanceM(slot.session);
         const extra = isExtraLongRunDay(plan, weeks[wi], slot.day);
@@ -1762,21 +1774,23 @@ export function repairDanielsCaps(
         replaceSession(weeks, slot, session);
         let left = before - sessionDistanceM(session);
         // Spread the excess over the easy and recovery runs, each growing at
-        // most LONG_EXCESS_MAX_GROWTH over its original distance.
+        // most LONG_EXCESS_MAX_GROWTH over its original distance, and never past
+        // the time limit of a long run (#1319).
+        const roomOf = (s: Slot & { wi: number }) => {
+          const d = sessionDistanceM(s.session);
+          const grown = (original.get(key(s)) ?? d) * (1 + LONG_EXCESS_MAX_GROWTH);
+          const inTime = (d * LONG_RUN_MAX_SEC) / Math.max(1, sessionDurationSec(s.session));
+          return Math.min(grown, inTime - LONG_CAP_MARGIN_M) - d;
+        };
         for (let round = 0; round < 3 && left > CAP_TOLERANCE_M; round++) {
-          const open = slotsOf(wi).filter((s) => {
-            const orig = original.get(key(s));
-            return (
-              orig !== undefined &&
-              orig * (1 + LONG_EXCESS_MAX_GROWTH) - sessionDistanceM(s.session) > CAP_TOLERANCE_M
-            );
-          });
-          if (open.length === 0) break;
-          const share = left / open.length;
-          for (const e of open) {
+          const takers = slotsOf(wi).filter(
+            (s) => original.has(key(s)) && roomOf(s) > CAP_TOLERANCE_M,
+          );
+          if (takers.length === 0) break;
+          const share = left / takers.length;
+          for (const e of takers) {
             const d = sessionDistanceM(e.session);
-            const room = (original.get(key(e)) ?? d) * (1 + LONG_EXCESS_MAX_GROWTH) - d;
-            const add = Math.min(share, room);
+            const add = Math.min(share, roomOf(e));
             replaceSession(weeks, e, {
               ...resizeToDistance(e.session, d + add),
               rationale: e.session.rationale.includes('from the capped long run')

@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import Synchronization
 
 /// The on-device database (IOS-024): GRDB on SQLite with the tables of
 /// Android's Room schema (``StoreSchema``), migrated on open.
@@ -13,6 +14,7 @@ final class StrideStore: Sendable {
     /// The database file, or nil for an in-memory store (tests, previews).
     let url: URL?
     private let writer: any DatabaseWriter
+    private let written = Mutex(0)
 
     private init(mode: StoreMode, url: URL?, writer: any DatabaseWriter) throws {
         self.mode = mode
@@ -43,7 +45,13 @@ final class StrideStore: Sendable {
 
     /// Writes in one transaction.
     func write<T>(_ body: (Database) throws -> T) throws -> T {
-        try writer.write(body)
+        defer { written.withLock { $0 += 1 } }
+        return try writer.write(body)
+    }
+
+    /// Goes up after every write: two equal counts mean that no row changed between them.
+    var writes: Int {
+        written.withLock { $0 }
     }
 
     /// Closes the connection; later reads and writes fail.

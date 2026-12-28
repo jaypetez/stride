@@ -2,7 +2,7 @@ import Foundation
 import StrideEngine
 import Testing
 
-/// replan.json, every case, through the facade (IOS-014). The scenario cases build their lived plan with the engine's
+/// replan.json, every case of the functions the app uses, through the facade (IOS-014). The scenario cases build their lived plan with the engine's
 /// own golden fixtures (see EngineFixtures.swift); the re-plan itself is the facade's.
 @Suite struct ReplanBridgeTests {
     let engine = StrideEngine.shared
@@ -33,7 +33,8 @@ import Testing
                     return try engine.planDayDate(
                         plan: TrainingPlan(json: c.json("plan")), week: week, day: PlanDay(json: c.json("day")))
                 },
-            ])
+                // `metresRunByDay` is the engine's own step inside `replan`; the facade does not offer it.
+            ], only: ["replan", "replanWeekStart", "replanEntryOptions", "replanProgress", "planDayDate"])
     }
 
     /// Runs a scenario and projects the result as scripts/science-golden.mts (replanPlanView / violationRow) does.

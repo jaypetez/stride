@@ -7,6 +7,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.danielsWeekTotals
 import org.stride.core.science.plan.hasHardWork
 import org.stride.core.science.plan.holdOn
@@ -33,7 +34,9 @@ data class HeldDay(
     val planned: List<WorkoutSuggestion>,
     val now: List<WorkoutSuggestion>,
     /** The longest easy run an illness allows, in minutes; null when only pain holds the day, whose runs are a share of the plan's. */
-    val maxMin: Int? = null
+    val maxMin: Int? = null,
+    /** [planned] by the names the plan's screens show ([asShown]): for words only. */
+    val names: List<WorkoutSuggestion> = planned
 ) {
     /** The plan had a run on it, and now it rests. */
     val rests: Boolean get() = now.all { it.type == WorkoutType.REST } && !planned.all { it.type == WorkoutType.REST }
@@ -42,7 +45,7 @@ data class HeldDay(
     val race: Boolean get() = now.any { it.type == WorkoutType.RACE }
 
     /** The planned minutes of session [index] when it is the same easy run, cut to [maxMin]; null for any other change. */
-    fun cutFrom(index: Int): Int? = cutFrom(planned[index], now[index], maxMin)
+    fun cutFrom(index: Int): Int? = cutFrom(names[index], now[index], maxMin)
 }
 
 /**
@@ -83,15 +86,16 @@ fun heldPlan(
 ): HeldPlan {
     val until = hold?.until
     if (stopped || hold?.phase == CheckInPhase.STOPPED) return HeldPlan(saved, stopped = true)
-    if (hold == null || until == null) return HeldPlan(saved).withEasedToday(saved, today, view)
+    if (hold == null || until == null) return HeldPlan(saved).withEasedToday(saved, progress, today, view)
     val safe = planInHold(saved, hold, today, ranKeys(saved, progress)).byDate()
     val other = view?.takeIf { it.id == saved.id }?.byDate().orEmpty()
+    val names = saved.asShown(progress).byDate()
     val held = saved.byDate().filterKeys { it in today..until }.mapValues { (date, planned) ->
         val rule = safe[date] ?: planned
         val now = other[date]?.takeIf { it.easesOn(rule) } ?: rule
         // A pain check-in saved in the plan lowers the illness's minutes: they no longer say how long the run is.
         val maxMin = hold.symptom.easyMaxMin.takeIf { saved.painShare(date) == 1.0 }
-        HeldDay(date, planned, planned.zip(now) { was, s -> words(was, s, maxMin) }, maxMin)
+        heldDay(date, planned, now, maxMin, names.getValue(date))
     }
     return HeldPlan(saved.withDays(held), until = until, days = held, hold = hold)
 }
@@ -100,10 +104,10 @@ fun heldPlan(
  * No check-in holds [today], and [view] still made its run easier (low readiness, a return after a break): that is the run
  * to show, so the Plan tab, the watch and the coach give the one Today does. The saved plan stays as it is.
  */
-private fun HeldPlan.withEasedToday(saved: TrainingPlan, today: String, view: TrainingPlan?): HeldPlan {
+private fun HeldPlan.withEasedToday(saved: TrainingPlan, progress: PlanProgress?, today: String, view: TrainingPlan?): HeldPlan {
     val planned = saved.byDate()[today] ?: return this
     val now = view?.takeIf { it.id == saved.id }?.byDate()?.get(today)?.takeIf { it != planned && it.easesOn(planned) } ?: return this
-    val day = HeldDay(today, planned, planned.zip(now) { was, s -> words(was, s, maxMin = null) })
+    val day = heldDay(today, planned, now, maxMin = null, saved.asShown(progress).byDate().getValue(today))
     return copy(plan = saved.withDays(mapOf(today to day)), days = mapOf(today to day))
 }
 
@@ -127,6 +131,7 @@ fun HeldPlan.withPain(
     val run = planSessions(saved).filter { it.key in ran }.map { it.date }.toSet()
     val proposed = eased?.takeIf { it.id == saved.id }?.byDate().orEmpty()
     val seen = view?.takeIf { it.id == saved.id }?.byDate().orEmpty()
+    val names = saved.asShown(progress).byDate()
     val more = saved.byDate().filterKeys { it >= today }.mapNotNull { (date, planned) ->
         val stage = holdOn(stages, date)
         val now = when {
@@ -148,7 +153,7 @@ fun HeldPlan.withPain(
         }
         // Pain shortened the run further: the illness's minutes no longer say how long it is.
         val maxMin = days[date]?.takeIf { it.now == now }?.maxMin
-        now?.let { date to HeldDay(date, planned, planned.zip(it) { was, s -> words(was, s, maxMin) }, maxMin) }
+        now?.let { date to heldDay(date, planned, it, maxMin, names.getValue(date)) }
     }
     val all = days + more
     return copy(plan = saved.withDays(all), until = maxOf(until ?: last, last), days = all)
@@ -162,7 +167,8 @@ fun HeldPlan.withRacesHeld(saved: TrainingPlan, progress: PlanProgress?, today: 
     val held = now.byDate().filter { (date, sessions) -> sessions != before[date] }
     if (held.isEmpty()) return this
     val planned = saved.byDate()
-    val more = held.mapValues { (date, left) -> HeldDay(date, planned.getValue(date), left, days[date]?.maxMin) }
+    val names = saved.asShown(progress).byDate()
+    val more = held.mapValues { (date, left) -> HeldDay(date, planned.getValue(date), left, days[date]?.maxMin, names.getValue(date)) }
     return copy(plan = now, days = days + more)
 }
 
@@ -227,11 +233,19 @@ private fun cutFrom(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int?
     was.targetDurationSec?.let { (it / SECONDS_PER_MINUTE).roundToInt() }
         ?.takeIf { maxMin != null && it > maxMin && now.type != WorkoutType.REST && PlanModels.titleOf(was) == PlanModels.titleOf(now) }
 
+private fun heldDay(
+    date: String,
+    planned: List<WorkoutSuggestion>,
+    now: List<WorkoutSuggestion>,
+    maxMin: Int?,
+    names: List<WorkoutSuggestion>
+) = HeldDay(date, planned, planned.indices.map { words(planned[it], now[it], maxMin, names[it]) }, maxMin, names)
+
 /** What was planned and why it changed. The calendar shows it to other apps, so it names no illness. */
-private fun words(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int?): WorkoutSuggestion {
+private fun words(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int?, name: WorkoutSuggestion): WorkoutSuggestion {
     if (now == was || now.type == WorkoutType.RACE) return now
-    val title = PlanModels.titleOf(was)
-    val minutes = cutFrom(was, now, maxMin)
+    val title = PlanModels.titleOf(name)
+    val minutes = cutFrom(name, now, maxMin)
     val why = when {
         now.type == WorkoutType.REST -> "$title. $NO_RUNNING_FOR_NOW"
 

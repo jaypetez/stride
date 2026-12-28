@@ -4,16 +4,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.stride.core.model.UnitSystem
 import org.stride.core.shared.golden.TS_TOLERANCE
 import org.stride.core.shared.golden.goldenDiff
 import org.stride.core.shared.golden.readGoldenText
@@ -28,7 +32,7 @@ class MetricTilesGoldenTest {
     @Test
     fun everyCaseMatchesTheTypeScript() {
         val cases = MetricTilesGolden.tsCases()
-        assertEquals(setOf("METRIC_CATALOGUE", "metricTiles", "metricDetail"), cases.map { it.fn }.toSet())
+        assertEquals(setOf("METRIC_CATALOGUE", "metricTiles", "metricDetail", "metricExplanation"), cases.map { it.fn }.toSet())
         val failures = cases.mapNotNull { c ->
             val actual = MetricTilesGolden.run(c)
             goldenDiff(c.output, actual, tolerance = TS_TOLERANCE)
@@ -110,6 +114,7 @@ object MetricTilesGolden {
 
     fun run(c: MetricGoldenCase): JsonElement {
         if (c.fn == "METRIC_CATALOGUE") return catalogue()
+        if (c.fn == "metricExplanation") return explanations(c.input)
         val input = json.decodeFromJsonElement(MetricInput.serializer(), c.input.getValue("input"))
         val asOf = c.input.getValue("asOf").jsonPrimitive.content
         return when (c.fn) {
@@ -125,6 +130,17 @@ object MetricTilesGolden {
 
             else -> error("no Kotlin handler for ${c.fn}")
         }
+    }
+
+    private fun explanations(input: JsonObject): JsonArray {
+        val units = if (input.getValue("units").jsonPrimitive.content == "imperial") UnitSystem.IMPERIAL else UnitSystem.METRIC
+        return JsonArray(
+            input.getValue("details").jsonArray.map { d ->
+                val values = d.jsonObject.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.double }
+                val text = metricExplanation(d.jsonObject["key"]?.jsonPrimitive?.contentOrNull, values, units)
+                json.encodeToJsonElement(String.serializer().nullable, text)
+            }
+        )
     }
 
     private fun strings(values: List<String>) = JsonArray(values.map { json.encodeToJsonElement(String.serializer(), it) })

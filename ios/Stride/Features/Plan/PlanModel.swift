@@ -54,6 +54,11 @@ final class PlanModel {
     let context: PlanContext
     let engine: StrideEngine
     private var formStarted = false
+    /// The newest ``load()``: an older one that ends later must not bring back the plan of an older check-in answer.
+    private var latestLoad = 0
+    @ObservationIgnored private var running: RunningLoad?
+    /// How often the store was read.
+    @ObservationIgnored private(set) var reads = 0
 
     init(context: PlanContext, engine: StrideEngine = .shared) {
         self.context = context
@@ -80,7 +85,23 @@ final class PlanModel {
 
     /// Reads the store again. The first open of a new day runs the adaptation loop first (as Android's app start
     /// does), so the plan shown is today's.
+    /// While a load runs and nothing has changed since it began, a second call waits for that one.
     func load() async {
+        let revision = context.revision()
+        if let running, running.revision == revision {
+            await running.task.value
+            return
+        }
+        latestLoad += 1
+        let ours = latestLoad
+        let task = Task { await read(ours) }
+        running = RunningLoad(revision: revision, task: task)
+        await task.value
+    }
+
+    private func read(_ ours: Int) async {
+        guard ours == latestLoad else { return }
+        reads += 1
         let context = context
         let engine = engine
         let result = await Task.detached {
@@ -91,6 +112,8 @@ final class PlanModel {
             }
             return try? PlanLoader.load(context: context, engine: engine)
         }.value
+        guard ours == latestLoad else { return }
+        running = nil
         guard let result else {
             phase = .failed
             return
