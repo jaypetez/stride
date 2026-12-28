@@ -92,6 +92,13 @@ class RacePagesGoldenTest {
         "without a plan" to RacePageCases.Case(DayGoldenCases.DAY, entries = fuelled, plan = false)
     )
 
+    /** A long run with nothing logged yet. */
+    private val toLog = mapOf(
+        "a long run to log" to RacePageCases.Case(DayGoldenCases.DAY),
+        "a long run to log, with a warning sign" to
+            RacePageCases.Case(DayGoldenCases.DAY, listOf(pages.ill(IllnessKind.CARDIAC, DayGoldenCases.DAY)))
+    )
+
     /** Race day in [zone] at the local instant [now]. */
     private fun morning(zone: String, now: String, change: (RacePlanInputs) -> RacePlanInputs = { it }) = RacePageCases.Case(
         pages.race,
@@ -146,10 +153,13 @@ class RacePagesGoldenTest {
             case(name, "raceClock", JsonObject(pages.input(c) + ("at" to JsonPrimitive(at))), tree(RaceClock.serializer(), clock(c, at)))
         } + fuelCases.map { (name, c) ->
             case(name, "fuelPage", pages.input(c), tree(FuelPage.serializer(), pages.read(c).fuelPage(c.entries)))
-        } + fuelCases.map { (name, c) ->
-            val fuel = pages.read(c).runFuel(c.entries, 7)
-            case(name, "runFuel", JsonObject(pages.input(c) + ("activityId" to JsonPrimitive(7))), tree(RunFuelPage.serializer(), fuel))
-        }
+        } + fuelCases.map { (name, c) -> runFuel(name, c, 7) } +
+            toLog.map { (name, c) -> runFuel(name, c, LONG_RUN) }
+
+    private fun runFuel(name: String, c: RacePageCases.Case, run: Long): JsonObject {
+        val input = JsonObject(pages.input(c) + ("activityId" to JsonPrimitive(run)))
+        return case(name, "runFuel", input, tree(RunFuelPage.serializer(), pages.read(c).runFuel(c.entries, run)))
+    }
 
     private fun gpx(metres: Int) = List(11) { i ->
         "<trkpt lat=\"${37.0 + metres / 111_195.0 * i / 10}\" lon=\"-122.0\"><ele>${10 + i}</ele></trkpt>"
@@ -293,6 +303,9 @@ class RacePagesGoldenTest {
         assertEquals(0.0, RunFuelPage.of(RunFuel(null, draft), held = true).draft?.plannedG)
         assertEquals(50.0, RunFuelPage.of(RunFuel(null, draft), held = false).draft?.plannedG)
         for ((name, c) in fuelCases) assertEquals(fuelled.fuelLog.first(), pages.read(c).runFuel(c.entries, 7).logged, name)
+        val (open, stop) = toLog.values.map { pages.read(it).runFuel(it.entries, LONG_RUN) }
+        assertEquals(115.0, open.draft?.run?.durationMin)
+        assertTrue((stop.draft?.plannedG ?: 0.0) == 0.0, "no amount while training is stopped")
     }
 
     @Test
@@ -345,6 +358,8 @@ class RacePagesGoldenTest {
     }
 
     private companion object {
+        /** The demo season's last long run, 115 minutes. */
+        const val LONG_RUN = 9_000_000_113L
         val none = RaceEntries(hasHealthFlags = false)
     }
 }
