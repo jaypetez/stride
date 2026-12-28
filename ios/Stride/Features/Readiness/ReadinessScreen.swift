@@ -22,6 +22,8 @@ struct ReadinessActions {
     /// The three answers about energy, soreness and stress.
     var onFeel: (_ energy: Int, _ soreness: Int, _ stress: Int) -> Void = { _, _, _ in }
     var onRemoveFeel: () -> Void = {}
+    /// Opens the check-in at a topic.
+    var onCheckIn: (CheckInTopic) -> Void = { _ in }
 }
 
 /// Readiness in the app (IOS-123): the same day as Today, read again whenever a sync finishes, an answer changes or the
@@ -38,8 +40,10 @@ struct ReadinessRoute: View {
                 onFeel: { [plan] energy, soreness, stress in
                     Task { await plan.saveFeel(energy: energy, soreness: soreness, stress: stress) }
                 },
-                onRemoveFeel: { [plan] in Task { await plan.removeFeel() } })
+                onRemoveFeel: { [plan] in Task { await plan.removeFeel() } },
+                onCheckIn: plan.holdActions.onCheckIn)
         )
+        .checkInSheet(plan)
         .task { await model.load() }
         .reloadsOnDataChange { [model] in await model.load() }
     }
@@ -80,7 +84,7 @@ enum ReadinessShown {
     case loading
     case error
     case stop(TodayPage)
-    case readiness(ReadinessScreenModel, feel: SelfReport?)
+    case readiness(ReadinessScreenModel, page: TodayPage)
 
     init(_ state: TodayState) {
         switch state {
@@ -90,7 +94,7 @@ enum ReadinessShown {
             if page.report.answer.kind == .halted {
                 self = .stop(page)
             } else if let model = page.report.readiness {
-                self = .readiness(model, feel: page.feel)
+                self = .readiness(model, page: page)
             } else {
                 self = .error
             }
@@ -114,11 +118,11 @@ struct ReadinessContent: View {
             error
         case .stop(let page):
             content {
-                SafetyStopHero(today: page, messages: [])
+                SafetyStopHero(today: page, messages: [], onCheckIn: actions.onCheckIn)
                     .accessibilityIdentifier(ReadinessID.stop)
             }
-        case .readiness(let model, let feel):
-            content { readiness(model, feel: feel) }
+        case .readiness(let model, let page):
+            content { readiness(model, on: page) }
         }
     }
 
@@ -137,14 +141,17 @@ struct ReadinessContent: View {
         .accessibilityIdentifier(ReadinessID.error)
     }
 
-    /// On a day a check-in holds, the engine's headline says so first, whatever the signals say.
-    @ViewBuilder private func readiness(_ model: ReadinessScreenModel, feel: SelfReport?) -> some View {
+    /// On a day a check-in holds, the engine's headline says so first, whatever the signals say. The word and the sentence
+    /// are those of Today's card, so the two never disagree.
+    @ViewBuilder private func readiness(_ model: ReadinessScreenModel, on page: TodayPage) -> some View {
+        let heading = ReadinessHeading(model, on: page.report)
+        let isWaiting = model.waitingForToday
         StrideHero(
             tone: Self.tone(model.verdict), tag: TodayText.title,
             // Waiting is no verdict, so it is said in words and not set as a figure.
-            title: model.waitingForToday ? TodayText.readinessWaiting : model.headline,
-            supporting: model.waitingForToday ? model.headline : nil,
-            number: model.waitingForToday ? nil : HeroNumber(value: model.word, size: .metric)
+            title: isWaiting ? heading.title : heading.headline,
+            supporting: isWaiting ? heading.headline : nil,
+            number: isWaiting ? nil : heading.word.map { HeroNumber(value: $0, size: .metric) }
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(ReadinessID.hero)
@@ -153,7 +160,7 @@ struct ReadinessContent: View {
             CheckInProblem(problem)
                 .accessibilityIdentifier(ReadinessID.problem)
         }
-        FeelCard(feel: feel, failed: feelFailed, onSave: actions.onFeel, onRemove: actions.onRemoveFeel)
+        FeelCard(feel: page.feel, failed: feelFailed, onSave: actions.onFeel, onRemove: actions.onRemoveFeel)
         SectionHeader(ReadinessText.signals)
         ForEach(model.signals, id: \.id) { ReadinessSignalCard(signal: $0) }
         how
