@@ -227,8 +227,7 @@ object PlanEditor {
             profile = inputs.profile,
             runs = inputs.runs,
             currentVdot = current,
-            athleteContext = PlanAdapt.athleteContext(stored.plan, inputs, today),
-            easedUntil = stored.log?.easedUntil
+            athleteContext = PlanAdapt.athleteContext(stored.plan, inputs, today)
         )
     }
 

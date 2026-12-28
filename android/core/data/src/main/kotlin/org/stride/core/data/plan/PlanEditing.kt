@@ -37,7 +37,6 @@ import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.appliedOn
 import org.stride.core.shared.plan.asShown
 import org.stride.core.shared.plan.noLongerToday
-import org.stride.core.shared.today.heldTo
 
 /** An edit shown to the athlete and not saved yet: hand it back to [PlanEditing.apply] on confirmation. */
 class PlanEditDraft internal constructor(
@@ -119,14 +118,7 @@ class PlanEditing @Inject constructor(
         val held = adaptation.holdToday().over(stored.plan, progress.done.first().ran, today())
         if (held.stopped) return@withContext null
         val days = adaptation.heldDays()
-        val r = PlanEditor.edit(
-            stored.toAdapt().heldTo(adaptation.lastHeldDay()),
-            adaptation.inputs(stored.plan),
-            request,
-            today(),
-            imperial(),
-            days
-        )
+        val r = PlanEditor.edit(stored.toAdapt(), adaptation.inputs(stored.plan), request, today(), imperial(), days)
         if (request.targets(stored.plan).any(held::holds)) {
             return@withContext PlanEditDraft(r.preview.refusedWhileHeld(), stored, next = null, held = days)
         }
@@ -184,7 +176,7 @@ class PlanEditing @Inject constructor(
 
     /** Brings the deleted plan back with its progress and matches the runs since; null when there is nothing to restore. */
     suspend fun restoreDeleted(): TrainingPlan? = withContext(dispatcher) {
-        adaptation.restoreDeleted()?.also { progress.refresh() }
+        plans.restoreDeleted()?.also { progress.refresh() }
     }
 
     private suspend fun save(from: StoredPlan, next: StoredPlan?): PlanSaveResult = withContext(dispatcher) {

@@ -22,7 +22,6 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
 import org.stride.core.data.plan.PainDraft
 import org.stride.core.data.plan.PlanSaveResult
-import org.stride.core.data.plan.SignQuestion
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.strength.StrengthToday
@@ -31,12 +30,8 @@ import org.stride.core.data.sync.orLastFailure
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.plan.PainReport
-import org.stride.core.shared.today.SignSource
-import org.stride.core.shared.today.signQuestion
-import org.stride.core.shared.today.withoutSign
 import org.stride.core.ui.checkin.CheckInState
 import org.stride.core.ui.checkin.PainDuration
-import org.stride.core.ui.checkin.PainNote
 import org.stride.core.ui.checkin.PainState
 
 /** Today (RVP-021): the shared engine's one answer for the day, the sync, the check-in and the self-report. */
@@ -54,12 +49,6 @@ class TodayViewModel @Inject constructor(
     private val painFirst = MutableStateFlow(false)
     private var painDraft: PainDraft? = null
     private var painReport: PainReport? = null
-
-    /** Counts up when the check-in sheet is opened or closed: what an earlier one asked for is then not shown any more. */
-    private var sheet = 0
-
-    /** The open question about a warning sign in the note. With the sheet closed or this screen gone it is not answered: the stop stays. */
-    private var openQuestion: SignQuestion? = null
     private val selfReportFailed = MutableStateFlow(false)
     private val holdNotChanged = Channel<Unit>(Channel.BUFFERED)
 
@@ -97,20 +86,13 @@ class TodayViewModel @Inject constructor(
     /** Pull-to-refresh. */
     fun refresh() = sync.syncNow()
 
-    /** The note being typed in the pain check-in, as long as its sheet is open. */
-    val painNote = PainNote()
-
     /** The error state's "Try again": subscribe to the data again. */
     fun retry() = retryable.retry()
 
     /** Opens or closes the check-in sheet; closing forgets the last answer. */
     fun setCheckInOpen(open: Boolean) {
-        sheet++
         painDraft = null
-        painReport = null
-        openQuestion = null
         pain.value = PainState()
-        painNote.text = ""
         painFirst.value = false
         checkIn.value = CheckInState(open = open)
     }
@@ -159,7 +141,7 @@ class TodayViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                StrideLog.w(TAG, "the check-in was not changed: ${e::class.simpleName}")
+                StrideLog.w(TAG, "the check-in was not changed", e)
                 holdNotChanged.send(Unit)
             }
         }
@@ -170,72 +152,17 @@ class TodayViewModel @Inject constructor(
     fun checkInPain(report: PainReport, since: PainDuration) {
         viewModelScope.launch {
             pain.value = PainState(running = true)
-            openQuestion = null
-            val asked = sheet
-            val result = try {
+            pain.value = try {
                 val dated = report.copy(since = clock.today().minusDays(since.days).toString())
-                var question: SignQuestion? = null
-                val draft = today.checkInPain(dated) { question = it }
-                // The sheet was closed meanwhile: the answer is kept, but nothing of the note outlives the sheet.
-                if (asked != sheet) return@launch
+                val draft = today.checkInPain(dated)
                 painDraft = draft
                 painReport = dated
-                val words = question?.let { signQuestion(dated.note.orEmpty(), SignSource.NOTE) }
-                openQuestion = question.takeIf { words != null }
-                PainState(advice = draft.checkIn, asking = words)
+                PainState(advice = draft.checkIn)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                StrideLog.w(TAG, "the pain check-in failed: ${e::class.simpleName}")
+                StrideLog.w(TAG, "the pain check-in failed", e)
                 PainState(failed = true)
-            }
-            if (asked == sheet) pain.value = result
-        }
-    }
-
-    /**
-     * The answer to the question about a warning sign in the note. Training is stopped already, and stays so unless the runner
-     * has not [had] it; then the rest of the check-in holds as answered. A "no" that is not saved ends nothing: the question stays.
-     */
-    @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
-    fun answerSign(had: Boolean) {
-        val question = openQuestion ?: return
-        val report = painReport?.withoutSign() ?: return
-        // A "no" is being saved.
-        if (pain.value.running) return
-        if (had) {
-            openQuestion = null
-            pain.update { it.copy(asking = null, signFailed = false) }
-            return
-        }
-        pain.update { it.copy(running = true, signFailed = false) }
-        val asked = sheet
-        viewModelScope.launch {
-            var ended = false
-            try {
-                val draft = today.denySign(question, report) { ended = true }
-                if (asked != sheet) return@launch
-                openQuestion = null
-                if (draft == null) {
-                    pain.update { it.copy(running = false, asking = null) }
-                } else {
-                    painDraft = draft
-                    painReport = report
-                    // "Answer again" must not start with the words just denied. First, as the form reads them when it is back.
-                    painNote.text = ""
-                    pain.value = PainState(advice = draft.checkIn)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                StrideLog.w(TAG, "the answer about a warning sign was not kept: ${e::class.simpleName}")
-                if (asked != sheet) return@launch
-                if (ended) {
-                    openQuestion = null
-                    pain.value = PainState(failed = true)
-                } else {
-                    pain.update { it.copy(running = false, signFailed = true) }
-                }
             }
         }
     }
@@ -263,7 +190,7 @@ class TodayViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                StrideLog.w(TAG, "the plan was not eased: ${e::class.simpleName}")
+                StrideLog.w(TAG, "the plan was not eased", e)
                 PainState(failed = true)
             }
         }

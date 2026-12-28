@@ -1,8 +1,7 @@
 /** Editing a plan: the outcomes, the words and the rules one by one. */
-import { type PlanDay, PlanPreferences, type TrainingPlan } from '@stride/schemas';
+import type { PlanDay, TrainingPlan } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
-  describeSteps,
   editPlan,
   evaluateCheckpoint,
   isQualitySession,
@@ -105,27 +104,6 @@ describe('shorten and skip', () => {
         expect(hard(short)).toBeLessThanOrEqual(hard(s));
       }
     }
-  });
-
-  it('describes what is left in the units of the plan (#1209)', () => {
-    const plan = daniels();
-    const dates = plan.weeks
-      .flatMap((w) => w.days.map((d) => ({ d, date: planDayDate(plan, w, d) })))
-      .filter(({ d }) => d.sessions.some((s) => isQualitySession(s) && s.steps))
-      .map(({ date }) => date);
-    let differ = 0;
-    for (const units of ['mi', 'km'] as const) {
-      const goal = { ...plan.goal, preferences: PlanPreferences.parse({ units }) };
-      for (const date of dates) {
-        const r = edit({ ...plan, goal }, { kind: 'shorten', date, minutes: 45 }, date);
-        const s = r.plan ? on(r.plan, date).sessions[0] : undefined;
-        if (!s?.title.endsWith('(short version)')) continue;
-        const own = describeSteps(s.steps ?? [], units === 'mi' ? 'imperial' : 'metric');
-        expect(s.description).toBe(own);
-        if (units === 'mi' && own !== describeSteps(s.steps ?? [])) differ++;
-      }
-    }
-    expect(differ).toBeGreaterThan(0);
   });
 
   it('turns under ten minutes into a skip', () => {

@@ -77,32 +77,12 @@ import {
   vickersModel1,
 } from '../science/marathon';
 import { thresholdSpeedFromVdot, vdotFromEffort } from '../science/vdot';
-import {
-  EXTRA_LONG_RUN_APART_DAYS,
-  EXTRA_LONG_RUN_FRACTION,
-  EXTRA_LONG_RUN_KEEP_MIN_M,
-  EXTRA_LONG_RUN_MAX_SEC,
-  EXTRA_LONG_RUN_MIN_M,
-  EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
-  EXTRA_LONG_RUN_STOP,
-  EXTRA_LONG_RUN_WEEKS_OUT,
-  type ExtraLongRunCheck,
-  type ExtraLongRunRefusal,
-  type ExtraLongRuns,
-  type ExtraLongRunsHistory,
-  extraLongRunEvidence,
-  extraLongRunMaxM,
-  extraLongRunReason,
-  extraLongRunRefusal,
-  withoutExtraLongRuns,
-} from './extra-long-runs';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import {
   danielsVolumeCaps,
   HARD_LONG_RUN_MIN_SEC,
   LONG_RUN_MAX_SEC,
   type RecentRun,
-  SINGLE_RUN_SPIKE_WINDOW_DAYS,
   STRIDE_MAX_SEC,
   singleRunLimitM,
   trimSessionToCaps,
@@ -225,51 +205,12 @@ const SIZE_PASSES = 10;
 /** Engineering default: a week this close to its target (metres) needs no padding. */
 const PAD_MIN_M = 200;
 
-/** Why a marked long run is this long (#1219). */
-const EXTRA_LONG_RUN_RATIONALE = `You asked for longer long runs. This one goes past the normal limits: up to 40% of the week and 3 hours. ${EXTRA_LONG_RUN_STOP} It costs more recovery, so the week after it is easier.`;
-
 /** A quality-session family the builder fills a Q slot with. H = I by time (DRF4 Table 4.3). */
 export type DanielsQFamily = 'M' | 'T' | 'I' | 'H' | 'R';
 
 // ---------------------------------------------------------------------------
 // Params and result
 // ---------------------------------------------------------------------------
-
-/** Longer long runs (#1219) already done, or still ahead in a week that stays, in a plan whose rest is rebuilt. */
-export interface ExtraLongRunsDone {
-  /** What the normal limits would have given on those days: the other runs are measured by it. */
-  normalM: readonly RecentRun[];
-  /** The week after the last of them stays easier. `index` counts the rebuilt weeks from 0. */
-  easierWeek?: { index: number; maxKm: number };
-  /** For a new plan instead of {@link easierWeek}: the ones of the plan it replaces, oldest first. */
-  replaced?: readonly ReplacedLongRun[];
-}
-
-/** A longer long run (#1219) of a plan that a new one replaces. */
-export interface ReplacedLongRun {
-  /** The day it was run, or its planned day while it is still ahead. */
-  date: string;
-  done: boolean;
-  /** The most the week after it may hold. */
-  nextWeekMaxKm: number;
-}
-
-/**
- * What a new plan from `startDate` keeps of the last longer long run (#1219) before it, run or still
- * to come: the easier week, and the last day without another one.
- */
-export function afterReplacedLongRun(
-  done: ExtraLongRunsDone | undefined,
-  startDate: string,
-): { easierWeek?: ExtraLongRunsDone['easierWeek']; notUntil?: string } {
-  const last = done?.replaced?.filter((r) => r.done || r.date < startDate).at(-1);
-  if (!last) return {};
-  const index = Math.floor(daysBetween(startDate, addDays(last.date, 7)) / 7);
-  return {
-    notUntil: addDays(last.date, EXTRA_LONG_RUN_APART_DAYS),
-    ...(index >= 0 ? { easierWeek: { index, maxKm: last.nextWeekMaxKm } } : {}),
-  };
-}
 
 export interface DanielsPlanParams {
   /** The goal race: distance (5k, 10k, half or a custom distance up to 30 km), date, goal time. */
@@ -316,23 +257,6 @@ export interface DanielsPlanParams {
    * marathon time (PLAN-005): under 80 km/week M pace is never faster than it.
    */
   recentRace?: MaximalEffort;
-  /**
-   * Marathon (#1219): this is the rest of a plan under way, so the option for
-   * longer long runs does not ask for a new plan's longest recent run.
-   */
-  underWay?: boolean;
-  /** #1219: the real runs the option is judged by; without them the numbers given above are taken as they are. */
-  extraLongRunsHistory?: ExtraLongRunsHistory;
-  /** #1219: a plan that has the option: whether the runner really runs enough of it. */
-  extraLongRunsEnough?: boolean;
-  /** #1219: no longer long run up to this day (YYYY-MM-DD), so soon after a break, an illness or pain. */
-  extraLongRunsNotUntil?: string;
-  /** #1219: the plan has longer long runs already; it keeps them from {@link EXTRA_LONG_RUN_KEEP_MIN_M} on. */
-  extraLongRunsKept?: boolean;
-  /** #1219: the runner is coming back from a break, an illness or pain, so no longer long runs now. */
-  extraLongRunsPaused?: boolean;
-  /** #1219: the longer long runs of this plan, or of the one it replaces, the runner has done already. */
-  extraLongRunsDone?: ExtraLongRunsDone;
   /**
    * PLAN-026: the athlete side of the guardrail context (seed CTL/ATL and
    * experience), so the GOAL §7 CTL ramp cap is validated and repaired with
@@ -385,8 +309,6 @@ export interface DanielsPlanResult {
   validation: PlanValidation;
   /** Marathon race plans only (PLAN-024). */
   marathon?: MarathonPlanInfo;
-  /** #1219: what became of the runner's wish for longer long runs; absent without one. */
-  extraLongRuns?: ExtraLongRuns;
 }
 
 // ---------------------------------------------------------------------------
@@ -783,14 +705,6 @@ interface WeekContext {
   mPaceSecPerKm?: number;
   /** Marathon: the longest the long-run slot may be this week, metres (35 km, or under 30 km). */
   marathonLongMaxM?: number;
-  /** #1219: the most this week's long run may be with the option for longer ones, metres. */
-  extraLongMaxM?: number;
-  /** #1219: `limitM` for that run, from the runs that count for the option. */
-  extraLimitM?: number;
-  /** #1219: the share of the runner's recent running that counts for the option, 0-1. */
-  extraShare?: number;
-  /** #1219: `limitM` as it would be without the option; it holds for every other run. */
-  otherLimitM?: number;
 }
 
 /** Day 7 sees days -23..6: runs from this many days before a week on are in every day's window. */
@@ -932,7 +846,6 @@ export function danielsWeekFocus(
  */
 function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   const { anchors, fills, limitM } = ctx;
-  const otherLimitM = ctx.otherLimitM ?? limitM;
   const threshold = anchors.thresholdSpeedMps;
   const targetM = plannedKm * 1000;
   const dateOf = (day: number) => addDays(ctx.startDate, (ctx.weekNumber - 1) * 7 + day - 1);
@@ -956,20 +869,6 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   if (lFill && isHardFill(nextOf(lFill.day))) {
     longBudget = Math.min(longBudget, HARD_LONG_RUN_MIN_SEC * longSpeed);
   }
-  // #1219: the option loosens only the long run's own budget. The other runs
-  // keep `baseBudget`, the budget without it.
-  const baseBudget = Math.min(longBudget, otherLimitM);
-  let extra = false;
-  if (ctx.extraLongMaxM !== undefined && !(lFill && isHardFill(nextOf(lFill.day)))) {
-    const loosened = Math.min(
-      targetM * (ctx.extraShare ?? 1) * EXTRA_LONG_RUN_FRACTION - BUILDER_MARGIN_M,
-      Math.min(limitM, ctx.extraLimitM ?? limitM),
-      EXTRA_LONG_RUN_MAX_SEC * longSpeed - BUILDER_MARGIN_M,
-      ctx.extraLongMaxM,
-    );
-    extra = loosened > longBudget;
-    if (extra) longBudget = loosened;
-  }
   for (const f of fills) {
     const isLQ = f.kind === 'L' && (f.longRole === 'M' || f.longRole === 'TLT');
     if (f.kind !== 'Q' && !isLQ) continue;
@@ -980,7 +879,7 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
       ...(f.useKey ? { useKey: f.useKey } : {}),
     };
     // The half's M run stands in for the long run, so it gets the long run's budget.
-    let maxM = isLQ ? Math.min(otherLimitM, baseBudget) : otherLimitM;
+    let maxM = isLQ ? Math.min(limitM, longBudget) : limitM;
     if (isLQ && f.longRole === 'TLT') {
       // Marathon T-L-T (a long run with T, DRF4 ch. 16): the long run's budget.
       spec = { family: 'T', ids: [MARATHON_2Q_SESSIONS.tlt], rotate: false, fallback: false };
@@ -996,7 +895,7 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
         ids: [combo, ...workoutsFor('M', plannedKm, { vdot: anchors.vdot })],
         useKey: 'marathon-M',
       };
-      maxM = Math.min(otherLimitM, marathonMax, LONG_RUN_MAX_SEC * longSpeed);
+      maxM = Math.min(limitM, marathonMax, LONG_RUN_MAX_SEC * longSpeed);
     } else if (isLQ) {
       spec = { family: 'M' };
     }
@@ -1043,7 +942,7 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   // Engineering default: an E day is never longer than the long run's budget
   // nor Daniels' 150 min long-run ceiling.
   const eMaxM = Math.min(
-    Math.max(baseBudget, minEm),
+    Math.max(longBudget, minEm),
     LONG_RUN_MAX_SEC * easySpeed - BUILDER_MARGIN_M,
   );
   let kept = eDays.length;
@@ -1062,13 +961,12 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
           free > 0
             ? (timeRatio * (qSec + l / longSpeed) * easySpeed) / free - BUILDER_MARGIN_M
             : Number.POSITIVE_INFINITY;
-        return Math.max(0, Math.min((targetM - qM - l) / k, otherLimitM, eTime, eMaxM));
+        return Math.max(0, Math.min((targetM - qM - l) / k, limitM, eTime, eMaxM));
       };
       const fits = (l: number) => {
         const e = eOf(l);
         const w = qM + l + k * e;
-        const share = extra ? w * EXTRA_LONG_RUN_FRACTION : danielsVolumeCaps(w).longM;
-        const capL = share - BUILDER_MARGIN_M;
+        const capL = danielsVolumeCaps(w).longM - BUILDER_MARGIN_M;
         const capT = timeRatio * (qSec + (k * e) / easySpeed) * longSpeed - BUILDER_MARGIN_M;
         return l <= capL && l <= capT;
       };
@@ -1130,8 +1028,7 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
     let padded = false;
     for (const [day, q] of sessions) {
       // Never longer than the week's longest E or long run.
-      const longest = Math.max(eM, extra ? Math.min(longM, baseBudget) : longM);
-      const room = Math.min(otherLimitM, longest) - dist(q);
+      const room = Math.min(limitM, Math.max(eM, longM)) - dist(q);
       if (room <= PAD_MIN_M) continue;
       const out = padCooldown(q, Math.min(room, deficit / sessions.size), ctx.units, anchors);
       sessions.set(day, { ...out, targetTss: tssOf(out, threshold) });
@@ -1141,21 +1038,13 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   }
   layout();
 
-  // Marked only when the long run needs the longer limits.
-  const weekM = [...sessions.values()].reduce((a, x) => a + dist(x), 0) + longM + kept * eM;
-  const marked =
-    extra &&
-    longFill !== undefined &&
-    (longM > danielsVolumeCaps(weekM).longM - BUILDER_MARGIN_M ||
-      longM > LONG_RUN_MAX_SEC * longSpeed);
   if (longFill) {
     sessions.set(
       longFill.day,
       runOfDistance('long', longM, anchors, {
         date: dateOf(longFill.day),
-        rationale: marked
-          ? EXTRA_LONG_RUN_RATIONALE
-          : ctx.cls === 'half'
+        rationale:
+          ctx.cls === 'half'
             ? 'The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).'
             : ctx.marathonLongMaxM !== undefined
               ? "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16)."
@@ -1204,7 +1093,6 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
     weekNumber: ctx.weekNumber,
     phase: danielsToPlanPhase(ctx.phase),
     danielsPhase: ctx.phase,
-    ...(marked ? { extraLongRun: true } : {}),
     focus: '',
     days,
   });
@@ -1276,15 +1164,10 @@ function checkParams(p: DanielsPlanParams): void {
 export const MARATHON_PEAK_WEEKS = MARATHON_VDOT_THIRD_WEEKS;
 
 /** The deterministic focus line of a 2Q week, from what the week holds. */
-export function marathonWeekFocus(
-  weeksToRace: number,
-  week: PlanWeek,
-  vdot: number,
-  extraLongRuns = false,
-): string {
+export function marathonWeekFocus(weeksToRace: number, week: PlanWeek, vdot: number): string {
   const all = week.days.flatMap((d) => d.sessions);
   const ids = new Set(all.map((s) => s.libraryId).filter((id) => id !== undefined));
-  const plan2q = marathon2QWeek(weeksToRace, extraLongRuns);
+  const plan2q = marathon2QWeek(weeksToRace);
   const hasM = all.some(
     (s) =>
       s.libraryId !== undefined &&
@@ -1330,7 +1213,6 @@ function marathonSummary(
   name: string,
   anchorsOf: (i: number) => Anchors,
   distanceM: number,
-  extraLongRuns = false,
 ): string {
   const vdots: number[] = [];
   for (let i = baseWeeks; i < weeks; i++) {
@@ -1341,7 +1223,6 @@ function marathonSummary(
   return (
     `${aWeeks(weeks)} Daniels 2Q ${name} plan (DRF4 ch. 16): ${base}the last ${weeks - baseWeeks} weeks of the 2Q programme ` +
     `(Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT ${vdots.join(' → ')}, then a progressive taper to race day. ` +
-    (extraLongRuns ? 'It has the longer long runs you asked for. ' : '') +
     `After the race: ${easyDaysAfterRace(distanceM)} days of easy running.`
   );
 }
@@ -1444,93 +1325,7 @@ function marathonInfo(plan: TrainingPlan, o: MarathonInfoInput): MarathonPlanInf
  * plan cannot be made to validate.
  */
 export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
-  const { goal } = params;
-  const prefs = params.preferences ?? goal.preferences;
-  if (prefs?.extraLongRuns !== true) return buildPlan(params);
-  // #1219: today's plan first. The option only counts when its plan really
-  // reaches 28 km; else this is the plan, as if the runner had not asked.
-  const today = buildPlan({
-    ...params,
-    ...(params.preferences ? { preferences: withoutExtraLongRuns(params.preferences) } : {}),
-    goal: goal.preferences
-      ? { ...goal, preferences: withoutExtraLongRuns(goal.preferences) }
-      : goal,
-  });
-  const check = extraLongRunCheck(params, today);
-  const refuse = (refusal: ExtraLongRunRefusal): DanielsPlanResult => ({
-    ...today,
-    extraLongRuns: { on: false, refusal, reason: extraLongRunReason(refusal, check) },
-  });
-  const refusal = params.extraLongRunsPaused ? 'paused' : extraLongRunRefusal(check);
-  if (refusal) return refuse(refusal);
-  let longer: DanielsPlanResult;
-  try {
-    longer = buildPlan(params, today);
-  } catch {
-    return refuse('cannot_reach');
-  }
-  const marked = longer.plan.weeks.filter((w) => w.extraLongRun);
-  if (marked.length === 0) {
-    const already = today.plan.weeks.some((w) => longestRunM(w) >= EXTRA_LONG_RUN_MIN_M);
-    return refuse(already ? 'not_needed' : 'cannot_reach');
-  }
-  const leastM = params.extraLongRunsKept ? EXTRA_LONG_RUN_KEEP_MIN_M : EXTRA_LONG_RUN_MIN_M;
-  if (!marked.some((w) => longestRunM(w) >= leastM)) return refuse('cannot_reach');
-  return { ...longer, extraLongRuns: { on: true } };
-}
-
-/** The week's longest long run, metres. */
-function longestRunM(w: PlanWeek): number {
-  return Math.max(
-    0,
-    ...w.days.flatMap((d) => d.sessions.filter((s) => s.type === 'long').map(dist)),
-  );
-}
-
-/** What {@link extraLongRunRefusal} needs, from the params and the plan without the option. */
-function extraLongRunCheck(params: DanielsPlanParams, today: DanielsPlanResult): ExtraLongRunCheck {
-  const { plan, marathon } = today;
-  const weeks = plan.weeks.length;
-  const prefs = PlanPreferences.parse(params.preferences ?? params.goal.preferences ?? {});
-  // The long runs' fastest planned pace: the last of them, 4 weeks before the race.
-  const vdot = marathon?.trainingVdot.at(-Math.min(...EXTRA_LONG_RUN_WEEKS_OUT)) ?? params.vdot;
-  const longSpeed = speedOf('long', { vdot, thresholdSpeedMps: thresholdSpeedFromVdot(vdot) });
-  const h = params.extraLongRunsHistory;
-  const seen = h && extraLongRunEvidence(h);
-  const recent = (seen?.counted ?? params.recentRuns ?? [])
-    .filter((r) => {
-      const d = daysBetween(plan.startDate, toDateKey(r.date));
-      return d < 0 && d >= -SINGLE_RUN_SPIKE_WINDOW_DAYS;
-    })
-    .map((r) => r.distanceM);
-  return {
-    marathon: marathon !== undefined,
-    weeks,
-    runDays: Math.min(prefs.runDaysPerWeek, 7 - new Set(prefs.unavailableDays ?? []).size),
-    recentWeeklyKm: seen ? Math.min(seen.weeklyKm, params.recentWeeklyKm) : params.recentWeeklyKm,
-    ...(seen ? { fullWeeks: seen.fullWeeks } : {}),
-    ...(params.extraLongRunsEnough !== undefined ? { enough: params.extraLongRunsEnough } : {}),
-    peakKm: seasonPeakKm(params) * (seen?.share ?? 1),
-    minRunSec: EXTRA_LONG_RUN_MIN_M / longSpeed,
-    longestRecentM: Math.max(0, ...(seen ? recent : [params.longestRecentRunM ?? 0, ...recent])),
-    underWay: params.underWay === true,
-    imperial: prefs.units === 'mi',
-  };
-}
-
-/** The season's biggest week, km: the chosen peak or the default above the current level. */
-function seasonPeakKm(params: DanielsPlanParams): number {
-  const startKm = params.recentWeeklyKm;
-  return Math.max(startKm, params.peakKm ?? round1(startKm * DANIELS_DEFAULT_PEAK_FACTOR));
-}
-
-/**
- * One plan. With `today`, the plan without the option, the marathon's long
- * runs may be longer (#1219) and its taper is that plan's own.
- */
-function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): DanielsPlanResult {
   checkParams(params);
-  const extraLongRuns = today !== undefined;
   const { goal } = params;
   const kind: PlanKind = params.kind ?? 'race';
   const build = kind === 'build';
@@ -1593,7 +1388,7 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
     );
     emphases.push(emphasis);
     if (twoQ(i)) {
-      const w = marathon2QWeek(weeks - i, extraLongRuns);
+      const w = marathon2QWeek(weeks - i);
       // Taper weeks (PLAN-022) hold the long run and a T session: the taper
       // shortens runs and cuts quality work, but not the fixed E of an M run,
       // T-L-T or I+R, which would keep a low-volume taper from stepping down.
@@ -1630,25 +1425,7 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
     distanceM: r.distanceM,
   }));
 
-  // #1219: the same with each longer long run counted as the normal limits
-  // would have it, so the other runs never grow because of one.
-  const asNormal = new Map(params.extraLongRunsDone?.normalM.map((r) => [r.date, r.distanceM]));
-  const otherHistory: HistoryRun[] = ctxRuns.map((r, i) => ({
-    ...(history[i] as HistoryRun),
-    distanceM: Math.min(r.distanceM, asNormal.get(toDateKey(r.date)) ?? Number.POSITIVE_INFINITY),
-  }));
-
-  // #1219: the runs a longer long run may grow from, and how much of the week counts.
-  const seen =
-    extraLongRuns && params.extraLongRunsHistory
-      ? extraLongRunEvidence(params.extraLongRunsHistory)
-      : undefined;
-  const extraHistory: HistoryRun[] | undefined = seen?.counted.map((r) => ({
-    abs: daysBetween(startDate, toDateKey(r.date)),
-    distanceM: r.distanceM,
-  }));
-
-  const peakKm = seasonPeakKm(params);
+  const peakKm = Math.max(startKm, params.peakKm ?? round1(startKm * DANIELS_DEFAULT_PEAK_FACTOR));
 
   // Marathon: training VDOT by thirds, the Vickers-aware M pace, the long-run caps.
   const goalVdot =
@@ -1690,10 +1467,6 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
   const weekLongMaxM = (i: number): number | undefined =>
     marathon ? (weeks30k.has(weeks - i) ? longTargetM : MARATHON_LONG_RUN_MIN_M) : undefined;
 
-  const replaced = afterReplacedLongRun(params.extraLongRunsDone, startDate);
-  const easierWeek = params.extraLongRunsDone?.easierWeek ?? replaced.easierWeek;
-  const noneUntil = [params.extraLongRunsNotUntil ?? '', replaced.notUntil ?? ''].sort()[1] ?? '';
-
   const kmHistory: number[] = [];
   /** Marathon: the hold-then-step level (the 2Q fraction of the peak only lowers a week). */
   const levelHistory: number[] = [];
@@ -1721,30 +1494,14 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
           : progressWeeklyKm(levelHistory, Math.min(runsPerWeek, 14), peakKm, {
               holdWeeks: MILEAGE_HOLD_WEEKS,
             });
-      km = twoQ(i)
-        ? Math.min(level, round1(peakKm * marathon2QWeek(weeks - i, extraLongRuns).fraction))
-        : level;
+      km = twoQ(i) ? Math.min(level, round1(peakKm * marathon2QWeek(weeks - i).fraction)) : level;
     }
     // A runner coming back: a week held under its level does not lower the level itself.
     const fullKm = km;
     km = Math.min(km, params.weekMaxKm?.[i] ?? Number.POSITIVE_INFINITY);
-    const before = built.at(-1);
-    if (before?.extraLongRun) {
-      const easier = (before.targetDistanceKm ?? 0) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION;
-      km = Math.min(km, round1(easier));
-    }
-    if (easierWeek?.index === i) km = Math.min(km, easierWeek.maxKm);
     const plannedKm = km;
     const mPace = weekMPace(i);
     const longMax = weekLongMaxM(i);
-    // Not in a week held under its level after missed training.
-    const heldBack = (params.weekMaxKm?.[i] ?? Number.POSITIVE_INFINITY) < fullKm;
-    const longDay = (fills[i] as DayFill[]).find((f) => f.kind === 'L')?.day ?? 7;
-    const tooSoon = addDays(startDate, i * 7 + longDay - 1) <= noneUntil;
-    // Not beside a longer long run that is done or stays, when the race moved or the plan is new: its week and the easier one after it get no other.
-    const beside = easierWeek !== undefined && i <= easierWeek.index;
-    const extraMax =
-      extraLongRuns && !heldBack && !tooSoon && !beside ? extraLongRunMaxM(weeks - i) : undefined;
     const ctx: WeekContext = {
       weekNumber: i + 1,
       phase,
@@ -1759,13 +1516,6 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
       uses,
       ...(mPace !== undefined ? { mPaceSecPerKm: mPace } : {}),
       ...(longMax !== undefined ? { marathonLongMaxM: longMax } : {}),
-      ...(extraMax !== undefined ? { extraLongMaxM: extraMax } : {}),
-      ...(extraHistory && seen
-        ? { extraLimitM: weekLimitM(extraHistory, i * 7), extraShare: seen.share }
-        : {}),
-      ...(extraLongRuns || asNormal.size > 0
-        ? { otherLimitM: weekLimitM(otherHistory, i * 7) }
-        : {}),
     };
     const usesBefore = new Map(uses);
     let week = buildLoadingWeek(km, ctx);
@@ -1792,7 +1542,7 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
       week = {
         ...rest,
         phase: weeks - i > MARATHON_PEAK_WEEKS ? 'build' : 'peak',
-        focus: marathonWeekFocus(weeks - i, week, ctx.anchors.vdot, extraLongRuns),
+        focus: marathonWeekFocus(weeks - i, week, ctx.anchors.vdot),
       };
     } else {
       week = {
@@ -1814,26 +1564,10 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
     levelHistory.push(shrunk ? km : level);
     kmHistory.push(shrunk ? km : fullKm);
     if (phase === 'I') phaseIKm.push(shrunk ? km : fullKm);
-    const normal = danielsVolumeCaps(weekDistanceM(week.days));
     for (const d of week.days) {
       for (const s of d.sessions) {
         if (s.type !== 'rest' && dist(s) > 0) {
-          const run = { abs: i * 7 + d.day - 1, distanceM: dist(s) };
-          history.push(run);
-          if (s.type !== 'race') extraHistory?.push(run);
-          otherHistory.push(
-            week.extraLongRun && s.type === 'long'
-              ? {
-                  ...run,
-                  distanceM: Math.min(
-                    run.distanceM,
-                    normal.longM,
-                    (LONG_RUN_MAX_SEC * dist(s)) / dur(s),
-                    ctx.otherLimitM ?? ctx.limitM,
-                  ),
-                }
-              : run,
-          );
+          history.push({ abs: i * 7 + d.day - 1, distanceM: dist(s) });
         }
       }
     }
@@ -1841,36 +1575,26 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
   }
 
   // Taper and race week (PLAN-022).
-  // With longer long runs the taper is the plan's without them, week for week.
   const planWeeks = build
     ? built
-    : today
-      ? [...built.slice(0, weeks - taperWeeks), ...today.plan.weeks.slice(weeks - taperWeeks)]
-      : applyTaper(built, {
-          distance: goal.distance === 'custom' ? distanceM : goal.distance,
-          blockWeeks: weeks,
-          distanceM,
-          importance: params.importance ?? 'goal',
-          vdot: weekAnchors(weeks - 1).vdot,
-          ...(goal.goalTimeSec !== undefined ? { goalTimeSec: goal.goalTimeSec } : {}),
-          ...(goal.name !== undefined ? { raceName: goal.name } : {}),
-          unavailableDays: (prefs.unavailableDays ?? []).map((d) =>
-            planDayOfWeekday(d, firstWeekday),
-          ),
-        }).weeks;
+    : applyTaper(built, {
+        distance: goal.distance === 'custom' ? distanceM : goal.distance,
+        blockWeeks: weeks,
+        distanceM,
+        importance: params.importance ?? 'goal',
+        vdot: weekAnchors(weeks - 1).vdot,
+        ...(goal.goalTimeSec !== undefined ? { goalTimeSec: goal.goalTimeSec } : {}),
+        ...(goal.name !== undefined ? { raceName: goal.name } : {}),
+        unavailableDays: (prefs.unavailableDays ?? []).map((d) =>
+          planDayOfWeekday(d, firstWeekday),
+        ),
+      }).weeks;
 
   const phaseList = (['I', 'II', 'III', 'IV'] as const).filter((p) => phases.includes(p));
   const summary = build
     ? `${aWeeks(weeks)} Daniels fitness build: phases ${phaseList.join(' → ')}${phases.includes('III') ? ' (III-lite)' : ''}. No race.`
     : marathon
-      ? marathonSummary(
-          weeks,
-          baseWeeks,
-          goal.name ?? goal.distance,
-          weekAnchors,
-          distanceM,
-          extraLongRuns,
-        )
+      ? marathonSummary(weeks, baseWeeks, goal.name ?? goal.distance, weekAnchors, distanceM)
       : `${aWeeks(weeks)} Daniels ${goal.name ?? goal.distance} plan: phases ${phaseList.join(' → ')}, then a progressive taper to race day.`;
   // Sessions the taper and repairs add are stamped with the race-week anchors.
   const stamp = weekAnchors(weeks - 1);

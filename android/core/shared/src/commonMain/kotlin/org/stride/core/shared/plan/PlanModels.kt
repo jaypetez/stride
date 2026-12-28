@@ -22,7 +22,6 @@ import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.plan.EXTRA_LONG_RUN_STOP
 import org.stride.core.science.plan.GlyphOptions
 import org.stride.core.science.plan.canEditDay
 import org.stride.core.science.plan.formatStepPace
@@ -147,9 +146,7 @@ data class PlanWeekSession(
     val lengthFraction: Double,
     val isHard: Boolean,
     /** The run that fulfilled it. */
-    val matchedRunId: String?,
-    /** When to stop a longer long run (#1219) that is still to come; null for every other session. */
-    val stopText: String? = null
+    val matchedRunId: String?
 )
 
 /** What the athlete can do with a session. The screen shows only these. */
@@ -266,19 +263,16 @@ object PlanModels {
                 note = holdOn(plan.holds, date)?.let(::holdWords),
                 sessions = day.sessions.mapIndexed { i, s ->
                     val entry = entries[sessionKey(date, i)]
-                    val state = stateOf(s, entry, date, today)
-                    val toCome = date >= today && (state == SessionState.TODAY || state == SessionState.PLANNED)
                     PlanWeekSession(
                         key = sessionKey(date, i),
                         type = wire(s.type),
                         title = titleOf(s),
                         totalsText = totalsText(s, imperial),
-                        state = state,
+                        state = stateOf(s, entry, date, today),
                         bars = barsOf(s),
                         lengthFraction = if (longest > 0) (s.targetDurationSec ?: 0.0) / longest else 0.0,
                         isHard = isPlannedQuality(s),
-                        matchedRunId = entry?.activityId,
-                        stopText = EXTRA_LONG_RUN_STOP.takeIf { toCome && isLongerLongRun(s) }
+                        matchedRunId = entry?.activityId
                     )
                 }
             )
@@ -351,11 +345,7 @@ object PlanModels {
     // ---- Words ---------------------------------------------------------------------------------------------------
 
     /** "Threshold run": the session in plain words. */
-    fun titleOf(s: WorkoutSuggestion): String =
-        if (isLongerLongRun(s)) "Longer long run" else sessionWords(s).replaceFirstChar { it.uppercaseChar() }
-
-    /** Whether [s] is a longer long run (#1219). Every one says when to stop, and one that was eased back does not. */
-    fun isLongerLongRun(s: WorkoutSuggestion): Boolean = s.type == WorkoutType.LONG && EXTRA_LONG_RUN_STOP in s.rationale
+    fun titleOf(s: WorkoutSuggestion): String = sessionWords(s).replaceFirstChar { it.uppercaseChar() }
 
     /** "52m · 9.6 km"; null on a rest day. */
     fun totalsText(s: WorkoutSuggestion, imperial: Boolean): String? = if (s.type == WorkoutType.REST) {

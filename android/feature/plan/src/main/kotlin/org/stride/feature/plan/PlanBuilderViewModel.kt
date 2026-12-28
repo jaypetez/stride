@@ -8,22 +8,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
@@ -48,7 +41,6 @@ import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.limitWords
-import org.stride.core.shared.plan.LongRunSwitch
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.ui.UiText
 
@@ -71,18 +63,10 @@ data class PlanForm(
     val runDays: Int = PlanPreferences().runDaysPerWeek,
     val longRunDay: Int = PlanPreferences().longRunDay,
     /** A [RaceDistance.CUSTOM] race's distance as typed, in the display unit. */
-    val customDistance: String = "",
-    /** The runner asked for the longer long runs (#1219); only a marathon plan can have them. */
-    val extraLongRuns: Boolean = false
+    val customDistance: String = ""
 ) {
     /** The builder preferences for this form. */
-    val preferences: PlanPreferences get() = PlanPreferences(
-        runDaysPerWeek = runDays,
-        longRunDay = longRunDay,
-        extraLongRuns = true.takeIf { extraLongRuns && isMarathon }
-    )
-
-    val isMarathon: Boolean get() = kind == PlanKind.RACE && distance == RaceDistance.MARATHON
+    val preferences: PlanPreferences get() = PlanPreferences(runDaysPerWeek = runDays, longRunDay = longRunDay)
 }
 
 @Immutable
@@ -97,8 +81,6 @@ data class PlanBuilderUiState(
     val units: UnitSystem = UnitSystem.METRIC,
     /** The last 4 weeks of running a new plan starts from (MVP-025); null with fewer than 3 recent runs. */
     val seed: FitnessSeed? = null,
-    /** The switch for longer long runs (#1219); null when the race is no marathon, or while it is not known yet. */
-    val longRuns: LongRunSwitch? = null,
     val creating: Boolean = false,
     /** Why the plan was not saved, in plain words; empty when nothing was refused. */
     val refusals: List<String> = emptyList(),
@@ -110,18 +92,14 @@ data class PlanBuilderUiState(
 )
 
 sealed interface PlanBuilderEffect {
-    /**
-     * The plan is saved; with [changed], some of it was changed to stay inside the training limits, and a list says what.
-     * [withoutLongRuns]: the runner asked for longer long runs (#1219), and the plan does not have them.
-     */
-    data class Created(val changed: Boolean, val withoutLongRuns: Boolean = false) : PlanBuilderEffect
+    /** The plan is saved; with [changed], some of it was changed to stay inside the training limits, and a list says what. */
+    data class Created(val changed: Boolean) : PlanBuilderEffect
 
     /** The unreadable plan's text was written to the picked file, or could not be. */
     data class UnreadableCopySaved(val ok: Boolean) : PlanBuilderEffect
 }
 
 /** Makes a new plan (MVP-018): the form, its defaults and what came of it. */
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlanBuilderViewModel @Inject constructor(
     private val plans: PlanRepository,
@@ -149,29 +127,6 @@ class PlanBuilderViewModel @Inject constructor(
     private val effectChannel = Channel<PlanBuilderEffect>(Channel.BUFFERED)
     val effects: Flow<PlanBuilderEffect> = effectChannel.receiveAsFlow()
 
-    /** The form the switch was last asked for, and the answer. */
-    private class Asked(val form: PlanForm, val switch: LongRunSwitch?)
-
-    /** What the switch last showed: "Build my plan" never adds longer long runs while it is off for the form as it is. */
-    private val shownSwitch = MutableStateFlow<Asked?>(null)
-
-    /**
-     * Whether the longer long runs fit the plan on the form (#1219), asked again a moment after it changed, whenever
-     * the form is opened, and when the runs, the day log or a check-in change while it is open.
-     */
-    private fun longRuns(): Flow<LongRunSwitch?> =
-        combine(form, prefs.settings, clock.dates(), adaptation.longRunFacts) { f, settings, day, facts ->
-            Triple(f.withoutWish(), settings.unitSystem == UnitSystem.IMPERIAL, day to facts)
-        }.distinctUntilChanged().transformLatest { (f, imperial) ->
-            if (!f.isMarathon) return@transformLatest emit(null)
-            delay(SWITCH_DELAY_MS)
-            // Best effort: without the switch the form still makes a plan with normal long runs.
-            emit(Asked(f, runCatching { adaptation.longRunSwitch(raceRequest(f, imperial), imperial) }.getOrNull()))
-        }.onStart { emit(null) }.onEach { shownSwitch.value = it }.map { it?.switch }
-
-    /** This form as the switch asks about it: it knows whether they fit before the runner asks for them. */
-    private fun PlanForm.withoutWish() = copy(extraLongRuns = false)
-
     init {
         // The seed line on the form is best effort: without it the form says it starts from a gentle default.
         viewModelScope.launch { seed.value = runCatching { plans.fitnessSeed() }.getOrNull() }
@@ -180,19 +135,12 @@ class PlanBuilderViewModel @Inject constructor(
 
     // A settings read error is shown by the plan screen; here it only means the metric defaults.
     val uiState: StateFlow<PlanBuilderUiState> = retryable.flow(onError = { initial }) {
-        combine(combine(form, outcome, seed, ::Triple), prefs.settings, plans.saved, clock.dates(), longRuns()) {
-                (f, o, s),
-                settings,
-                saved,
-                day,
-                switch
-            ->
+        combine(combine(form, outcome, seed, ::Triple), prefs.settings, plans.saved, clock.dates()) { (f, o, s), settings, saved, day ->
             PlanBuilderUiState(
                 form = f,
                 earliestRaceDate = earliestRaceDate(day),
                 units = settings.unitSystem,
                 seed = s,
-                longRuns = switch?.takeIf { f.isMarathon }?.let { it.copy(on = it.available && f.extraLongRuns) },
                 creating = o.creating,
                 refusals = o.refusals,
                 error = o.error,
@@ -230,10 +178,7 @@ class PlanBuilderViewModel @Inject constructor(
         outcome.update { if (it.creating) it else Outcome() }
     }
 
-    /** Another race starts without longer long runs. */
-    fun setDistance(distance: RaceDistance) = change {
-        it.copy(distance = distance, kind = PlanKind.RACE, extraLongRuns = it.extraLongRuns && it.isMarathon && distance == it.distance)
-    }
+    fun setDistance(distance: RaceDistance) = change { it.copy(distance = distance, kind = PlanKind.RACE) }
 
     fun setCustomDistance(text: String) = change { it.copy(customDistance = text) }
 
@@ -242,7 +187,7 @@ class PlanBuilderViewModel @Inject constructor(
     fun setGoalTime(text: String) = change { it.copy(goalTime = text) }
 
     /** Race plan or no-race fitness build (MVP-026). */
-    fun setKind(kind: PlanKind) = change { it.copy(kind = kind, extraLongRuns = it.extraLongRuns && kind == PlanKind.RACE) }
+    fun setKind(kind: PlanKind) = change { it.copy(kind = kind) }
 
     /** Build-plan length, kept within 4..16 weeks. */
     fun setBuildWeeks(weeks: Int) = change { it.copy(buildWeeks = weeks.coerceIn(BUILD_MIN_WEEKS, BUILD_MAX_WEEKS)) }
@@ -252,9 +197,6 @@ class PlanBuilderViewModel @Inject constructor(
 
     /** The long-run day, 1 (Monday) .. 7 (Sunday) (PLAN-050). */
     fun setLongRunDay(day: Int) = change { it.copy(longRunDay = day.coerceIn(1, DAYS_PER_WEEK)) }
-
-    /** Longer long runs in a marathon plan (#1219). */
-    fun setExtraLongRuns(on: Boolean) = change { it.copy(extraLongRuns = on) }
 
     /** Builds the plan; over one that cannot be read only after [confirmReplace]. */
     fun create() = create(replaceUnreadable = false)
@@ -268,10 +210,8 @@ class PlanBuilderViewModel @Inject constructor(
         if (outcome.value.creating) return
         viewModelScope.launch {
             val f = form.value
-            // A refusal of an earlier form says nothing of this one: then the plan itself decides.
-            val refused = shownSwitch.value?.let { it.form == f.withoutWish() && it.switch?.available == false } == true
             val imperial = runCatching { prefs.current().unitSystem }.getOrNull() == UnitSystem.IMPERIAL
-            val request = request(if (refused) f.copy(extraLongRuns = false) else f, imperial) ?: return@launch
+            val request = request(f, imperial) ?: return@launch
             // The store, not the screen's state, which may be a moment behind.
             if (!replaceUnreadable && plans.saved.first() is SavedPlan.Unreadable) {
                 outcome.value = Outcome(confirmReplace = true)
@@ -281,8 +221,7 @@ class PlanBuilderViewModel @Inject constructor(
             when (val result = adaptation.create(request)) {
                 is PlanResult.Created -> {
                     outcome.value = Outcome()
-                    val without = f.isMarathon && f.extraLongRuns && result.extraLongRuns?.on != true
-                    effectChannel.send(PlanBuilderEffect.Created(result.safety.isNotEmpty(), withoutLongRuns = without))
+                    effectChannel.send(PlanBuilderEffect.Created(result.safety.isNotEmpty()))
                 }
 
                 is PlanResult.Rejected -> outcome.value = Outcome(refusals = result.violations.map { limitWords(it.rule) }.distinct())
@@ -309,16 +248,14 @@ class PlanBuilderViewModel @Inject constructor(
             outcome.value = Outcome(error = error)
             return null
         }
-        return raceRequest(f, imperial)
+        return PlanRequest(
+            distance = f.distance,
+            raceDate = f.raceDate,
+            goalTimeSec = goal,
+            preferences = f.preferences,
+            customDistanceM = custom.takeIf { f.distance == RaceDistance.CUSTOM }
+        )
     }
-
-    private fun raceRequest(f: PlanForm, imperial: Boolean) = PlanRequest(
-        distance = f.distance,
-        raceDate = f.raceDate,
-        goalTimeSec = parseGoalTime(f.goalTime),
-        preferences = f.preferences,
-        customDistanceM = PlanBuilder.parseCustomDistance(f.customDistance, imperial).takeIf { f.distance == RaceDistance.CUSTOM }
-    )
 
     /** Writes the text of a plan that could not be read to the document the user picked. */
     fun saveUnreadableCopy(uri: Uri) {
@@ -330,9 +267,6 @@ class PlanBuilderViewModel @Inject constructor(
 
     private companion object {
         const val DAYS_PER_WEEK = 7
-
-        /** The form is left alone this long before the switch is asked again: that builds a whole plan. */
-        const val SWITCH_DELAY_MS = 300L
     }
 }
 

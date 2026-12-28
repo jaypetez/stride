@@ -11,17 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasTestTag
@@ -73,7 +67,6 @@ import org.stride.core.science.plan.PlanSkeletonParams
 import org.stride.core.science.plan.buildPlanSkeleton
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.plan.HeldPlan
-import org.stride.core.shared.plan.LongRunSwitch
 import org.stride.core.testing.ScreenshotDefaults
 
 /** PLAN-067: "Add to calendar" shares the plan's `.ics` through a FileProvider, with no new permission. */
@@ -347,43 +340,6 @@ class PlanScreenTest {
         compose.onNodeWithText(context.getString(R.string.plan_created_see)).performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
-    }
-
-    private fun longRuns(available: Boolean, on: Boolean = false) =
-        LongRunSwitch(available, on, LongRunSwitch.TITLE, if (available) "What it costs." else LongRunSwitch.WAITS, "Who it is for.")
-
-    /** #1219: one switch, off until the runner turns it on, and off with the reason when the longer runs do not fit. */
-    @Test
-    fun theSwitchForLongerLongRuns() {
-        val asked = mutableListOf<Boolean>()
-        val marathon = PlanForm(distance = RaceDistance.MARATHON, raceDate = LocalDate.parse("2027-03-07"))
-        var state by mutableStateOf(PlanBuilderUiState(form = marathon, earliestRaceDate = LocalDate.parse("2026-12-13")))
-        compose.setContent { StrideTheme { PlanBuilderScreen(state, PlanBuilderActions(onExtraLongRuns = { asked += it })) } }
-        val row = compose.onNodeWithTag(PLAN_LONG_RUNS_TAG)
-        row.assertDoesNotExist()
-        state = state.copy(longRuns = longRuns(available = true))
-        row.performScrollTo().assertIsOff().assertIsEnabled().performClick()
-        assertEquals(listOf(true), asked)
-        state = state.copy(longRuns = longRuns(available = true, on = true), form = marathon.copy(extraLongRuns = true))
-        row.assertIsOn()
-        state = state.copy(longRuns = longRuns(available = false))
-        row.assertIsOff().assertIsNotEnabled().assertTextContains(LongRunSwitch.WAITS)
-        row.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
-    }
-
-    /** They asked for longer long runs and did not get them: the message after building says so. */
-    @Test
-    fun theMessageSaysThatThePlanHasNormalLongRuns() {
-        val host = SnackbarHostState()
-        compose.setContent {
-            StrideTheme {
-                SnackbarHost(host)
-                LaunchedEffect(host) {
-                    host.show(PlanBuilderEffect.Created(changed = false, withoutLongRuns = true), context, onSafety = {})
-                }
-            }
-        }
-        compose.onNodeWithText(context.getString(R.string.plan_created_normal_long_runs)).assertExists()
     }
 
     @Test

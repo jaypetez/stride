@@ -418,7 +418,7 @@ describe('replan surfaces (core)', () => {
       }),
     );
     await store.saveActivities(acts);
-    expect(await undoStoredReplan(store, asOf)).toBeNull();
+    expect(await undoStoredReplan(store)).toBeNull();
 
     const view = await replanStoredPlan(store, asOf, 'missed a week');
     if ('error' in view) throw new Error(view.error);
@@ -427,11 +427,11 @@ describe('replan surfaces (core)', () => {
     expect(saved?.replanReason).toBe('missed a week');
     expect((await store.loadPrevPlan())?.plan).toEqual(plan);
 
-    const restored = await undoStoredReplan(store, asOf);
-    expect(restored).toEqual({ plan, reasons: [] });
+    const restored = await undoStoredReplan(store);
+    expect(restored).toEqual(plan);
     expect(await store.loadPlan()).toEqual(plan);
     expect(await store.loadPrevPlan()).toBeNull();
-    expect(await undoStoredReplan(store, asOf)).toBeNull();
+    expect(await undoStoredReplan(store)).toBeNull();
   });
 
   it('refuses without a saved plan, and undo refuses after a new plan replaced the re-plan', async () => {
@@ -442,6 +442,6 @@ describe('replan surfaces (core)', () => {
     const view = await replanStoredPlan(store, `${addDays(START, 10)}T00:00:00Z`);
     if ('error' in view) throw new Error(view.error);
     await store.savePlan({ ...plan, id: 'fresh' });
-    expect(await undoStoredReplan(store, `${addDays(START, 10)}T00:00:00Z`)).toBeNull();
+    expect(await undoStoredReplan(store)).toBeNull();
   });
 });

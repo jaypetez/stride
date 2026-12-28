@@ -126,7 +126,7 @@ export function materializeSlotChoice(
   } catch {
     return undefined;
   }
-  out = trimSessionToCaps(out, weekKm * 1000, units).session;
+  out = trimSessionToCaps(out, weekKm * 1000).session;
   const fit = fitQualityToDistance(out, slotM, units);
   if (!fit) return undefined;
   out = padCooldown(fit, slotM - sessionDistanceM(fit), units, { vdot });

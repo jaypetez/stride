@@ -13,7 +13,6 @@
 import type {
   SimpleStep,
   StepIntensity,
-  TrainingPlan,
   Units,
   WorkoutStep,
   WorkoutSuggestion,
@@ -192,11 +191,6 @@ function joinParts(parts: Array<{ text: string; recovery: boolean }>): string {
   return parts
     .map((p, i) => (i === 0 ? p.text : p.recovery ? ` w/${p.text}` : ` + ${p.text}`))
     .join('');
-}
-
-/** The plan's display units: miles when the goal's preferences say so (the same rule as `planUnits`, kept here so light modules can use it). */
-export function planDisplayUnits(plan: TrainingPlan): Units {
-  return plan.goal.preferences?.units === 'mi' ? 'imperial' : 'metric';
 }
 
 /**

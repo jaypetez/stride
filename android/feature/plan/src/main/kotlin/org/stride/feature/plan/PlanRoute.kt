@@ -118,7 +118,6 @@ private fun PlanBuilderViewModel.actions(onSaveUnreadableCopy: () -> Unit) = Pla
     onBuildWeeks = ::setBuildWeeks,
     onRunDays = ::setRunDays,
     onLongRunDay = ::setLongRunDay,
-    onExtraLongRuns = ::setExtraLongRuns,
     onCreate = ::create,
     onReplaceConfirmed = ::confirmReplace,
     onReplaceDismissed = ::dismissReplace,
@@ -164,10 +163,6 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
 
         PlanEffect.Undone -> showSnackbar(context.getString(R.string.plan_undone))
 
-        is PlanEffect.UndoneLess -> showSnackbar(context.getString(R.string.plan_undone_less, effect.why))
-
-        is PlanEffect.UndoStays -> showSnackbar(context.getString(R.string.plan_undo_stays, effect.why))
-
         PlanEffect.UndoRefused -> showSnackbar(context.getString(R.string.plan_undo_refused))
 
         PlanEffect.HoldNotChanged -> showSnackbar(context.getString(CoreUiR.string.check_in_change_failed))
@@ -182,17 +177,10 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
 
 internal suspend fun SnackbarHostState.show(effect: PlanBuilderEffect, context: Context, onSafety: () -> Unit) {
     when (effect) {
-        is PlanBuilderEffect.Created -> {
-            val message = when {
-                effect.withoutLongRuns -> R.string.plan_created_normal_long_runs
-                effect.changed -> R.string.plan_created_changed
-                else -> R.string.plan_created
-            }
-            if (effect.changed) {
-                offer(context.getString(message), context.getString(R.string.plan_created_see), onSafety)
-            } else {
-                showSnackbar(context.getString(message))
-            }
+        is PlanBuilderEffect.Created -> if (effect.changed) {
+            offer(context.getString(R.string.plan_created_changed), context.getString(R.string.plan_created_see), onSafety)
+        } else {
+            showSnackbar(context.getString(R.string.plan_created))
         }
 
         is PlanBuilderEffect.UnreadableCopySaved -> showSnackbar(

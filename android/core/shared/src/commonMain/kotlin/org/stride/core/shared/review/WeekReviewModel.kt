@@ -20,7 +20,6 @@ import org.stride.core.shared.plan.AdaptationKind
 import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.withoutIllnessWords
-import org.stride.core.shared.plan.withoutLongRunCause
 import org.stride.core.shared.plan.withoutPainWords
 import org.stride.core.shared.runs.RunsFormat
 import org.stride.core.shared.today.NO_RUNNING_FOR_NOW
@@ -173,7 +172,7 @@ object WeekReviews {
             // A raise is already listed as its checkpoint.
             .filter { it.kind != AdaptationKind.CHECKPOINT_RAISE || checkpoints.none { c -> c.date == it.date } }
         return checkpoints + changes.mapNotNull { change -> change.reasons.firstOrNull()?.let { ReviewPlanChange(change.date, it) } }
-            .map { it.copy(text = it.text.withoutPainWords().withoutIllnessWords().withoutLongRunCause()) }
+            .map { it.copy(text = it.text.withoutPainWords().withoutIllnessWords()) }
     }
 
     /**

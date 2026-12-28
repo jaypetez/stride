@@ -4,9 +4,6 @@ import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanHoldCause
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.plan.EXTRA_LONG_RUNS_PAUSED
-import org.stride.core.science.plan.EXTRA_LONG_RUN_LOW_WEEKS
-import org.stride.core.science.plan.EXTRA_LONG_RUN_MISSED
 import org.stride.core.science.plan.PainArea
 import org.stride.core.shared.today.EASY_FOR_NOW
 import org.stride.core.shared.today.NO_RUNNING_FOR_NOW
@@ -30,33 +27,8 @@ fun String.withoutPainWords(): String =
 
 private val HOLD_CAUSE = Regex(""",?\s*"cause"\s*:\s*"(?:pain|time_off)"|,?\s*"unnamed"\s*:\s*true""")
 
-/** The two dates that outlive a deleted answer (#1219), `TrainingPlan.longRunsNotUntil` and `AdaptationLog.easedUntil`. */
-private const val WAIT_DATE = """"(?:longRunsNotUntil|easedUntil)"\s*:\s*"[^"]*"?"""
-private val LONG_RUN_WAIT = Regex("""$WAIT_DATE\s*,\s*|,?\s*$WAIT_DATE""")
-
-/** The raw text of a stored plan for a file the runner saves: no pain or illness wording or date, and holds without their cause. */
-fun String.withoutPain(): String =
-    withoutPainWords().withoutIllnessWords().withoutLongRunCause().replace(HOLD_CAUSE, "").replace(LONG_RUN_WAIT, "")
-
-/** Said wherever a plan leaves the app, whatever took the longer long runs (#1219) out: the reason may be a health answer. */
-const val LONG_RUNS_FOR_NOW = "Your long runs keep to the normal limits for now."
-
-/** This text with one and the same reason for every long run that went back to the normal limits. Safe on stored JSON too. */
-fun String.withoutLongRunCause(): String =
-    listOf(EXTRA_LONG_RUNS_PAUSED, EXTRA_LONG_RUN_LOW_WEEKS, EXTRA_LONG_RUN_MISSED).fold(this) { t, why ->
-        t.replace(why, LONG_RUNS_FOR_NOW)
-    }
-
-/** [String.withoutLongRunCause] for a plan's days and its last note. */
-fun TrainingPlan.withoutLongRunCause(): TrainingPlan = copy(
-    weeks = weeks.map { w ->
-        w.copy(days = w.days.map { d -> d.copy(sessions = d.sessions.map { it.copy(rationale = it.rationale.withoutLongRunCause()) }) })
-    },
-    replanReason = replanReason?.withoutLongRunCause()
-)
-
-/** This log without why the longer long runs went, and without the last day an illness or pain held. */
-fun AdaptationLog.withoutLongRunCause(): AdaptationLog = reworded { it.withoutLongRunCause() }.copy(easedUntil = null)
+/** The raw text of a stored plan for a file the runner saves: no pain or illness wording, and holds without their cause. */
+fun String.withoutPain(): String = withoutPainWords().withoutIllnessWords().replace(HOLD_CAUSE, "")
 
 /** Why a raise waits while an illness is reported. The log goes into the export and outlives the answer, so not the reason. */
 internal const val WAITS_FOR_NOW = "VDOT waits for now."
@@ -93,10 +65,13 @@ fun TrainingPlan.withPainForgotten(): TrainingPlan = withoutPainWords().copy(
 )
 
 /** This log without what a pain check-in was about. */
-fun AdaptationLog.withoutPainWords(): AdaptationLog = reworded { it.withoutPainWords() }
+fun AdaptationLog.withoutPainWords(): AdaptationLog = copy(
+    lastChange = lastChange?.withoutPainWords(),
+    pending = pending.map { it.withoutPainWords() },
+    history = history.map { it.withoutPainWords() }
+)
 
-private fun AdaptationLog.reworded(text: (String) -> String): AdaptationLog {
-    fun AppliedAdaptation.reworded() =
-        copy(reasons = reasons.map(text), changes = changes.map { it.copy(reason = text(it.reason)) })
-    return copy(lastChange = lastChange?.reworded(), pending = pending.map(text), history = history.map { it.reworded() })
-}
+private fun AppliedAdaptation.withoutPainWords(): AppliedAdaptation = copy(
+    reasons = reasons.map { it.withoutPainWords() },
+    changes = changes.map { it.copy(reason = it.reason.withoutPainWords()) }
+)

@@ -78,7 +78,6 @@
     <string name="plan_creating">Building…</string>
     <string name="plan_created">Your plan is ready</string>
     <string name="plan_created_changed">Your plan is ready. Some of it was changed to keep you safe.</string>
-    <string name="plan_created_normal_long_runs">Your plan is ready, with normal long runs. Longer ones do not fit now.</string>
     <string name="plan_created_see">See what</string>
     <string name="plan_safety_title">Changed to keep you safe</string>
     <plurals name="plan_safety_count">
@@ -207,8 +206,6 @@
     <string name="plan_replanned">Plan rebuilt</string>
     <string name="plan_replanned_from">Plan rebuilt from %1$s</string>
     <string name="plan_undone">Your plan is back as it was</string>
-    <string name="plan_undone_less">Your plan is back, with shorter long runs. %1$s</string>
-    <string name="plan_undo_stays">Nothing was undone. %1$s</string>
     <string name="plan_replan_legacy">This plan was made by an older version of Stride. Make a new plan to change it.</string>
     <string name="plan_replan_finished">The plan is over: there are no weeks left to rebuild.</string>
     <string name="plan_replan_guardrails">The rebuilt weeks would be too much, so nothing changed.</string>

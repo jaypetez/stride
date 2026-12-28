@@ -15,7 +15,6 @@ import type {
 } from '@stride/schemas';
 import { LlmPlanProposal } from '@stride/schemas';
 import { DEFAULT_MODELS, localOffsetIso, type ModelConfig } from '../config';
-import type { KeptCheckIn } from '../kept-check-in';
 import { createLogger } from '../log';
 import { addDays, computeActivityMetrics, formatPace, toDateKey } from '../science/index';
 import type { GoalAssessment } from '../science/predictions';
@@ -30,19 +29,9 @@ import {
   nextCheckFacts,
   planCheckFacts,
 } from './check-facts';
-import {
-  type CheckInHold,
-  noteSetsTheDay,
-  PAUSED_FOR_NOW,
-  suggestionOnHeldDay,
-  suggestionWhenIll,
-} from './check-in-hold';
+import { suggestionWhenIll } from './check-in-hold';
 import { checkClaudeText } from './checked-text';
-import {
-  type DanielsPlanResult,
-  type ExtraLongRunsDone,
-  validateDanielsPlan,
-} from './daniels-plan';
+import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
 import {
   applyProposalToDanielsPlan,
   danielsSlotOffers,
@@ -50,7 +39,6 @@ import {
   rationaleOnly,
 } from './daniels-proposal';
 import { HEAD_COLD_REASON, NECK_CHECK_NOTE } from './disruptions';
-import { EXTRA_LONG_RUNS_PAUSED } from './extra-long-runs';
 import {
   enforceNextWorkoutReadiness,
   type PlanGuardrailContext,
@@ -76,7 +64,6 @@ import {
   buildPlanSummaryPrompt,
   SYSTEM_PROMPT,
 } from './prompts';
-import { newPlanOnHeldDays } from './replan';
 import {
   classifierWarnings,
   classifyIllness,
@@ -298,11 +285,9 @@ export async function suggestNextWorkout(params: {
   context: CoachContext;
   profile: AthleteProfile;
   note?: string;
-  /** #1279: the hold of the illness the runner told earlier. It applies on top of what `note` says. */
-  hold?: CheckInHold | null;
   deps?: CoachDeps;
 }): Promise<NextWorkoutResult> {
-  const { context, profile, note, hold, deps } = params;
+  const { context, profile, note, deps } = params;
   const llm = deps?.llm;
   const redFlags = detectRedFlags({
     text: note,
@@ -316,11 +301,6 @@ export async function suggestNextWorkout(params: {
       rationale:
         redFlags.find((f) => f.severity === 'stop')?.message ?? 'Rest and seek medical advice.',
     });
-    return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
-  }
-
-  if (hold?.phase === 'stopped') {
-    const suggestion = makeSession('rest', 0, 3.0, { rationale: PAUSED_FOR_NOW });
     return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
   }
 
@@ -341,15 +321,8 @@ export async function suggestNextWorkout(params: {
   // #1194: an illness in the note limits this run as it limits the plan's day (PLAN-033).
   const illness = classifyIllness(note);
   const ill = illness === 'systemic' || illness === 'above_neck';
-  const today = context.today ?? context.generatedAt;
-  // #1279: the stricter of the note and a kept answer, whichever way round. For the kept one Stride's own words,
-  // and nothing for Claude to argue with.
-  if (hold && !noteSetsTheDay(illness, hold, today)) {
-    const suggestion = suggestionOnHeldDay(ready, hold, context.heat);
-    return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
-  }
   const suggestion = ill
-    ? suggestionWhenIll(ready, illness, today, context.heat)
+    ? suggestionWhenIll(ready, illness, context.today ?? context.generatedAt, context.heat)
     : applyHeatToWorkout(ready, context.heat);
   // As for an injury: a day of rest needs no model to argue for it.
   if (ill && suggestion.type === 'rest') {
@@ -440,29 +413,12 @@ export async function generatePlan(params: {
   /** PLAN-026: the resolved current VDOT (`resolveCurrentVdot`, PLAN-003). */
   currentVdot?: Pick<VdotResolution, 'vdot' | 'source'> | null;
   /**
-   * #1219: reads the day up to which no longer long run may come, from the plan
-   * this one replaces (`loadLongRunsWait`). Only asked for a race plan that wants
-   * them, and after the note was screened: a STOP never waits for the old plan.
-   */
-  longRunsWait?: () => Promise<string | undefined>;
-  /** #1219: the longer long runs of the plan this one replaces (`loadLongRunsReplaced`), for every kind of plan. */
-  longRunsReplaced?: () => Promise<ExtraLongRunsDone | undefined>;
-  /**
-   * #1279: the illness the runner told in a note, as it holds today. While it stops
-   * training no plan is made; else no day it holds gets more running than in the plan
-   * this one replaces (`replaces`), or anything hard. Claude is not asked then.
-   */
-  kept?: Pick<KeptCheckIn, 'hold' | 'stopped' | 'held' | 'easedUntil'>;
-  /** The saved plan this one replaces, read only while `kept` holds days. */
-  replaces?: () => Promise<TrainingPlan | null>;
-  /**
    * PLAN-027: the goal time rated against current fitness (`planGoalAssessment`).
    * Only narrated: the LLM sees it among the Daniels facts. Never changes the plan.
    */
   goalAssessment?: GoalAssessment | null;
 }): Promise<PlanResult> {
-  const { profile, goal, startDate, context, note, kept } = params;
-  const deps = kept?.hold ? { ...params.deps, llm: null } : params.deps;
+  const { profile, goal, startDate, context, note, deps } = params;
   const kind: PlanKind = params.kind ?? 'race';
   const weeks = kind === 'build' ? clampBuildWeeks(params.weeks) : params.weeks;
   const createdAt = nowIso(deps);
@@ -483,9 +439,11 @@ export async function generatePlan(params: {
   // Return a safe, all-rest single week whose summary carries the referral
   // message — consistent with `analyzeWorkout`/`suggestNextWorkout`. The model
   // is never consulted on a halt. `halted` tells callers not to store it.
-  if (shouldHalt(flags) || kept?.stopped) {
+  if (shouldHalt(flags)) {
     const start = toDateKey(startDate);
-    const stopMessage = flags.find((f) => f.severity === 'stop')?.message ?? PAUSED_FOR_NOW;
+    const stopMessage =
+      flags.find((f) => f.severity === 'stop')?.message ??
+      'Stop exercising and consult a medical professional before continuing.';
     const days: PlanDay[] = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(start, i);
       return { day: i + 1, date, sessions: [makeSession('rest', 0, 3.0, { date })] };
@@ -501,9 +459,7 @@ export async function generatePlan(params: {
         {
           weekNumber: 1,
           phase: 'recovery',
-          focus: shouldHalt(flags)
-            ? 'Rest and seek medical guidance before resuming training.'
-            : PAUSED_FOR_NOW,
+          focus: 'Rest and seek medical guidance before resuming training.',
           targetTss: 0,
           targetDistanceKm: 0,
           days,
@@ -541,9 +497,6 @@ export async function generatePlan(params: {
     ...(context?.fitness ? { seedCtl: context.fitness.ctl, seedAtl: context.fitness.atl } : {}),
     experienceLevel: profile.experienceLevel,
   };
-  const longRunsNotUntil =
-    kind === 'race' && goal.preferences?.extraLongRuns ? await params.longRunsWait?.() : undefined;
-  const longRunsReplaced = await params.longRunsReplaced?.();
   let daniels: DanielsPlanResult | undefined;
   try {
     const built = buildAthletePlan(inputs, {
@@ -554,8 +507,6 @@ export async function generatePlan(params: {
       planId,
       athleteContext,
       ...(kind === 'build' ? { kind } : {}),
-      ...(longRunsNotUntil ? { extraLongRunsNotUntil: longRunsNotUntil } : {}),
-      ...(longRunsReplaced ? { extraLongRunsDone: longRunsReplaced } : {}),
     });
     daniels = built.result;
     if (built.baseline !== 'recent-runs') {
@@ -628,33 +579,6 @@ export async function generatePlan(params: {
 
   if (!result) result = skeleton();
 
-  // #1279: the days an illness told in a note still holds.
-  let extraLongRuns = daniels?.extraLongRuns;
-  if (kept?.held.length) {
-    const eased = newPlanOnHeldDays(
-      result.plan,
-      (await params.replaces?.()) ?? null,
-      {
-        asOf,
-        runs: params.activities ? planHistoryRuns(params.activities) : [],
-        held: kept.held,
-        ...(kept.easedUntil ? { easedUntil: kept.easedUntil } : {}),
-      },
-      daniels?.guardrailContext ?? athleteContext,
-    );
-    if (eased.validation) {
-      const { repaired } = result.validation;
-      result = { plan: eased.plan, validation: { ...eased.validation, repaired } };
-    }
-    if (extraLongRuns?.on && !result.plan.weeks.some((w) => w.extraLongRun)) {
-      extraLongRuns = {
-        on: false,
-        refusal: 'paused',
-        reason: eased.reasons[0] ?? EXTRA_LONG_RUNS_PAUSED,
-      };
-    }
-  }
-
   // Prose summary enrichment (skip on halt). Additive; never changes numbers.
   if (!shouldHalt(flags) && llm && context) {
     try {
@@ -693,6 +617,5 @@ export async function generatePlan(params: {
     disclaimer: DISCLAIMER,
     flags: flags.map((f) => f.message),
     ...(seed ? { seed } : {}),
-    ...(extraLongRuns ? { extraLongRuns } : {}),
   };
 }

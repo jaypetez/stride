@@ -88,13 +88,6 @@ data class AdaptationLog(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val moved: MovedRuns? = null,
-    /**
-     * The last day an illness or pain stopped or eased, for the option for longer long runs (#1219): a re-plan gives none too
-     * soon after it. Only kept for a plan that asks for them.
-     */
-    @OptIn(ExperimentalSerializationApi::class)
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val easedUntil: String? = null,
     /** The changes before [lastChange], newest first: the plan's history. Left out while there are none. */
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)

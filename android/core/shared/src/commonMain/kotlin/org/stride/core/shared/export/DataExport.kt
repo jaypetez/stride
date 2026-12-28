@@ -25,7 +25,6 @@ import org.stride.core.science.strength.StrengthPreferences
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.withoutIllnessWords
-import org.stride.core.shared.plan.withoutLongRunCause
 import org.stride.core.shared.plan.withoutPainWords
 import org.stride.core.shared.race.RaceConditions
 import org.stride.core.shared.race.RacePlanInputs
@@ -91,21 +90,18 @@ data class ExportedPlan(
     val progress: PlanProgress? = null,
     val adaptation: AdaptationLog? = null
 ) {
-    /** The same plan and log without what a pain or illness check-in was about, or when it was: a health answer is not exported. */
-    fun withoutHealthWords(): ExportedPlan = copy(
-        plan = plan.withoutPainWords().withoutLongRunCause(),
-        adaptation = adaptation?.withoutPainWords()?.withoutIllnessWords()?.withoutLongRunCause()
-    )
+    /** The same plan and log without what a pain or illness check-in was about: a health answer is not exported. */
+    fun withoutHealthWords(): ExportedPlan =
+        copy(plan = plan.withoutPainWords(), adaptation = adaptation?.withoutPainWords()?.withoutIllnessWords())
 }
 
 /**
  * A plan whose holds say when and how much, not why: "pain" would be the answer again. The date a corrected race was
- * first planned for is bookkeeping and stays out too, and so does the day longer long runs wait for (#1219): without a
- * break in the runs it tells of an illness or pain.
+ * first planned for is bookkeeping and stays out too.
  */
 internal object PlanWithoutCauses : JsonTransformingSerializer<TrainingPlan>(TrainingPlan.serializer()) {
     override fun transformSerialize(element: JsonElement): JsonElement =
-        JsonObject(element.holds { JsonObject(it - CAUSE - UNNAMED) }.jsonObject - RACE_BUILT_FOR - LONG_RUNS_NOT_UNTIL)
+        JsonObject(element.holds { JsonObject(it - CAUSE - UNNAMED) }.jsonObject - RACE_BUILT_FOR)
 
     /** An export names no cause, and a plan needs one to be read. */
     override fun transformDeserialize(element: JsonElement): JsonElement =
@@ -119,7 +115,6 @@ internal object PlanWithoutCauses : JsonTransformingSerializer<TrainingPlan>(Tra
     private const val HOLDS = "holds"
     private const val CAUSE = "cause"
     private const val RACE_BUILT_FOR = "raceBuiltFor"
-    private const val LONG_RUNS_NOT_UNTIL = "longRunsNotUntil"
 
     /** Only a pain hold is ever marked. */
     private const val UNNAMED = "unnamed"

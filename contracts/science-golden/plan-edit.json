@@ -2229,20 +2229,6 @@
       }
     },
     {
-      "fn": "shortenInMiles",
-      "input": {
-        "asOf": "2026-04-14",
-        "date": "2026-04-28",
-        "first": [],
-        "kind": "daniels",
-        "minutes": 45
-      },
-      "name": "shorten a hard day of a plan in miles",
-      "output": [
-        ["5 × 1000 m I w/3 min jg (short version)", "10 min E + 4 × 20 s R w/40 s jg + 3 × 1000 m I w/3 min jg + 5 min E"]
-      ]
-    },
-    {
       "fn": "editPlan",
       "input": {
         "asOf": "2026-03-24",
@@ -13251,14 +13237,13 @@
     }
   ],
   "meta": {
-    "caseCount": 65,
+    "caseCount": 64,
     "description": "Editing a plan by hand (move, swap, shorten, skip, days off, running days, goal, tune-up races) and the pain check-in. Each case builds its plan (hand: RQEQERL x 3 + REEEERX; daniels: the 12-week 10k of disruptions.json), lives it to asOf, saves the `first` edits, then previews the request; `earlier` is a pain report saved the day before.",
     "formatVersion": 1,
     "functions": {
       "editPlan": "packages/core/src/coach/plan-edit.ts",
       "holdOn": "packages/core/src/coach/plan-keep.ts",
-      "painCheckIn": "packages/core/src/coach/pain.ts",
-      "shortenInMiles": "packages/core/src/coach/plan-edit.ts (title and description of the shortened day)"
+      "painCheckIn": "packages/core/src/coach/pain.ts"
     },
     "generator": "scripts/science-golden.mts",
     "notes": ["plan is replanPlanView plus goal, tuneUps and holds; the words of changed days are in changes", "edits never add load to a week except a rebuild, which replan guards"],

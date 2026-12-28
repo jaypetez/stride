@@ -66,27 +66,21 @@ extension PlanModel {
         replanning = true
         let context = context
         let engine = engine
-        let undone = await Task.detached { () -> PlanUndoResult in
-            guard let store = context.store() else { return .nothing }
+        let undone = await Task.detached { () -> Bool in
+            guard let store = context.store() else { return false }
             do {
                 return try PlanAdaptLoader.undo(
                     store, preferences: context.preferences, clock: context.clock, engine: engine,
                     checkIns: context.checkIns)
             } catch {
-                return .nothing
+                return false
             }
         }.value
         replanning = false
-        switch undone {
-        case .restored(let message):
-            adaptMessage = message
+        if undone {
+            adaptMessage = PlanAdaptText.undone
             await load()
-            announce(message)
-        case .stays(let message):
-            adaptMessage = message
-            announce(message)
-        case .nothing:
-            break
+            announce(PlanAdaptText.undone)
         }
     }
 

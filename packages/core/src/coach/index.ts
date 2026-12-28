@@ -9,7 +9,6 @@ export * from './daniels-plan';
 export * from './daniels-proposal';
 export * from './disruptions';
 export * from './execution';
-export * from './extra-long-runs';
 export * from './fit-workout';
 export * from './fuel-plan';
 export * from './guardrail';

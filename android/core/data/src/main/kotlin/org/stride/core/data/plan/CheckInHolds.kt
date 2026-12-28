@@ -17,14 +17,11 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.plan.HeldPlan
-import org.stride.core.shared.today.AskedSign
 import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.IllnessAnswers
 import org.stride.core.shared.today.SickDays
-import org.stride.core.shared.today.easedBy
 import org.stride.core.shared.today.over as sharedOver
 import org.stride.core.shared.today.planInHold as sharedPlanInHold
-import org.stride.core.shared.today.withIllnessLeft
 
 /** What the kept check-ins mean today (core:shared, shared with iOS since IOS-114). */
 typealias CheckInHoldState = org.stride.core.shared.today.CheckInHoldState
@@ -41,17 +38,6 @@ fun TodayAdaptation?.planInHold(
     ran: PlanProgress? = null
 ): TrainingPlan = sharedPlanInHold(saved, state, today, ran)
 
-/** The open question about a warning sign the runner wrote; only whoever got it can answer it, with [PlanAdaptation.denySign]. */
-interface SignQuestion
-
-/** What a warning sign the runner wrote led to: training is stopped. */
-class WordsStop(
-    /** Why today changed; empty without a plan. */
-    val reasons: List<String>,
-    /** To ask; null when training was already stopped. */
-    val question: SignQuestion?
-)
-
 /**
  * The kept answer and what may end it. The rules are core:shared's [IllnessAnswers]; callers take turns
  * ([PlanAdaptation] holds its lock around every change).
@@ -62,11 +48,6 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     private class LastAnswer(val demo: Boolean, val answer: GivenAnswer)
 
     private val last = MutableStateFlow<LastAnswer?>(null)
-
-    private class Asked(val demo: Boolean, val sign: AskedSign) : SignQuestion
-
-    /** The question still open, in memory only: an app closed before the answer keeps the stop. */
-    private var asked: Asked? = null
 
     private suspend fun kept(demo: Boolean): IllnessAnswers = store.kept(demo).first().with(store.sickDays(demo).first())
 
@@ -92,16 +73,12 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         stateOf(store.kept(demo).first(), store.sickDays(demo).first(), demo)
     }
 
-    /** Keeps [next]. What ends or eases the hold in force counts only once it is saved; anything else holds at once. */
-    private suspend fun write(next: IllnessAnswers, demo: Boolean, cleared: Boolean = false) {
-        val eases = kept(demo).easedBy(next, clock.today().toString())
-        store.write(next.kept(), demo, cleared, next.sick, onlyIfSaved = eases)
-    }
+    private suspend fun write(next: IllnessAnswers, demo: Boolean, cleared: Boolean = false) =
+        store.write(next.kept(), demo, cleared, next.sick)
 
     /** Keeps [symptom] as the rule allows: a milder answer changes nothing while a cardiac or a fever hold is on. */
     suspend fun answer(symptom: IllnessKind) {
         val demo = holder.isDemo
-        asked = null
         val before = kept(demo)
         val next = before.answered(symptom, clock.today().toString()) ?: return
         last.value = GivenAnswer.of(before, next, clock.now().toEpochMilli())?.let { LastAnswer(demo, it) }
@@ -109,35 +86,13 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     }
 
     /**
-     * The stop for a warning sign the runner wrote: it was not tapped by mistake, so nothing can be taken back after it, also
-     * when a stop was already kept. The question about it is returned, still open; null when there is none to ask. Only a "no"
-     * to it ([denied]) ends the stop without a clinician. Core:shared's CheckInAnswers has the same rule for iOS.
+     * The stop for a warning sign in a pain note: it was written, not tapped by mistake, so nothing can be taken back after
+     * it, also when the same stop was already kept. Core:shared's CheckInAnswers has the same rule for iOS.
      */
-    suspend fun stopForWords(): SignQuestion? {
+    suspend fun stopFromPainNote() {
         val demo = holder.isDemo
         last.value = null
-        asked = null
-        val before = kept(demo)
-        val stop = before.answered(IllnessKind.CARDIAC, clock.today().toString()) ?: return null
-        write(stop, demo)
-        asked = AskedSign.of(before, stop)?.let { Asked(demo, it) }
-        return asked
-    }
-
-    /**
-     * "No, I have not had it": what the stop replaced is back, with the illness [left] in the message kept as an answer in the
-     * same write. False, changing nothing, once [question] is no longer open. If that cannot be saved the failure is thrown,
-     * the stop stays and [question] stays open: this is the one answer that ends a stop.
-     */
-    suspend fun denied(question: SignQuestion, left: IllnessKind): Boolean {
-        val open = asked?.takeIf { it === question && it.demo == holder.isDemo } ?: return false
-        val back = open.sign.denied(kept(open.demo)) ?: return false
-        val next = back.withIllnessLeft(left, clock.today().toString())
-        store.write(next.kept(), open.demo, sick = next.sick, onlyIfSaved = true)
-        asked = null
-        val given = if (next == back) null else GivenAnswer.of(back, next, clock.now().toEpochMilli())
-        last.value = given?.let { LastAnswer(open.demo, it) }
-        return true
+        write(kept(demo).answered(IllnessKind.CARDIAC, clock.today().toString()) ?: return, demo)
     }
 
     /** "I tapped this by mistake": puts back what the last answer replaced, only right after it. */
@@ -155,7 +110,6 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         val demo = holder.isDemo
         val next = kept(demo).cleared(clock.today().toString()) ?: return false
         last.value = null
-        asked = null
         write(next, demo, cleared = true)
         return true
     }
@@ -171,7 +125,6 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         val demo = holder.isDemo
         val next = kept(demo).deleted(clock.today().toString()) ?: return false
         last.value = null
-        asked = null
         write(next, demo)
         return true
     }

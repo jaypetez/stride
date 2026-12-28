@@ -90,19 +90,6 @@ class RaceScreenshotTest {
     @Config(qualifiers = TALL_LARGE_TEXT)
     fun pageFont200() = race("page", midway(), ScreenshotVariant.FONT_200)
 
-    /** #1219: longer long runs still to come. */
-    @Test
-    fun pageLongerLongRuns() = race("page_longer", withLongerLongRuns())
-
-    @Test
-    @Config(qualifiers = TALL_LARGE_TEXT)
-    fun pageLongerLongRunsFont200() = race("page_longer", withLongerLongRuns(), ScreenshotVariant.FONT_200)
-
-    private fun withLongerLongRuns(): RaceHub {
-        val hub = assertIs<RaceHub.Ahead>(midway())
-        return hub.copy(cockpit = hub.cockpit.copy(longRuns = hub.cockpit.longRuns.copy(longerText = "2 still to come")))
-    }
-
     @Test
     fun pageRtl() = race("page", midway(), ScreenshotVariant.RTL)
 

@@ -14,13 +14,10 @@ import {
   matchPlan,
   mondayOnOrBefore,
   planSessions,
-  sessionKey,
   summarizeProgress,
 } from './coach/matching';
 import { buildPlanSkeleton } from './coach/planner';
-import { planDayDate } from './coach/replan';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
-import { loadKeptCheckIn, planAsHeld } from './kept-check-in';
 import { addDays, toDateKey } from './science/dates';
 import type { LocalStore } from './store/index';
 
@@ -53,39 +50,29 @@ export interface PlanProgressView {
   overrides: PlanProgressOverride[];
 }
 
-/**
- * Join a plan's sessions with their progress entries. `held` is the plan as a kept
- * illness leaves it (#1279): a session still to come reads as it is there.
- */
+/** Join a plan's sessions with their progress entries. */
 export function planProgressView(
   plan: TrainingPlan,
   progress: PlanProgress,
   asOf: string,
-  held: TrainingPlan = plan,
 ): PlanProgressView {
-  const now = new Map(
-    held.weeks.flatMap((w) =>
-      w.days.flatMap((d) =>
-        d.sessions.map((s, i) => [sessionKey(planDayDate(held, w, d), i), s] as const),
-      ),
-    ),
-  );
   const byKey = new Map(
     (progress.planId === plan.id ? progress.entries : []).map((e) => [e.key, e]),
   );
   const sessions = planSessions(plan).map((s): PlanProgressSession => {
     const e = byKey.get(s.key);
-    const session = e ? s.session : (now.get(s.key) ?? s.session);
     const row: PlanProgressSession = {
       key: s.key,
       date: s.date,
       index: s.index,
-      type: session.type,
-      title: session.title,
+      type: s.session.type,
+      title: s.session.title,
       status: e?.status ?? 'pending',
     };
-    if (session.targetDistanceM !== undefined) row.targetDistanceM = session.targetDistanceM;
-    if (session.targetDurationSec !== undefined) row.targetDurationSec = session.targetDurationSec;
+    if (s.session.targetDistanceM !== undefined) row.targetDistanceM = s.session.targetDistanceM;
+    if (s.session.targetDurationSec !== undefined) {
+      row.targetDurationSec = s.session.targetDurationSec;
+    }
     if (e) {
       for (const k of ENTRY_FIELDS) if (e[k] !== undefined) Object.assign(row, { [k]: e[k] });
     }
@@ -188,8 +175,7 @@ export async function loadPlanProgressView(
   const plan = await store.loadPlan();
   if (!plan) return null;
   const progress = await computeLive(store, plan, nowIso, {}, await store.loadPlanProgress());
-  const kept = await loadKeptCheckIn(store, nowIso);
-  return planProgressView(plan, progress, nowIso, planAsHeld(plan, kept, nowIso, progress));
+  return planProgressView(plan, progress, nowIso);
 }
 
 /** The saved plan's progress recomputed in memory as of `nowIso` (never written). */
@@ -297,10 +283,7 @@ export async function markPlanSession(
       prior: current,
     });
   });
-  const kept = await loadKeptCheckIn(store, nowIso);
-  return {
-    view: planProgressView(plan, stored, nowIso, planAsHeld(plan, kept, nowIso, stored)),
-  };
+  return { view: planProgressView(plan, stored, nowIso) };
 }
 
 /**

@@ -11,7 +11,6 @@ import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.plan.ExtraLongRuns
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.MarathonPlanInfo
@@ -25,7 +24,6 @@ import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFormRequest
 import org.stride.core.shared.plan.PlanSafety
-import org.stride.core.shared.plan.ReplacedPlan
 import org.stride.core.shared.plan.SafetyChange
 
 // The form rules and the Daniels generation are shared with iOS (core:shared PlanBuilder, IOS-046); this file keeps
@@ -86,9 +84,7 @@ sealed interface PlanResult {
         /** What the marathon builder found (advisories, 30 km runs, volume tier); null for other plans. */
         val marathon: MarathonPlanInfo? = null,
         /** What [repairs] came down to for the runner: the runs and weeks that changed, and why. */
-        val safety: List<SafetyChange> = emptyList(),
-        /** What became of the longer long runs (#1219); null when the runner did not ask for them. */
-        val extraLongRuns: ExtraLongRuns? = null
+        val safety: List<SafetyChange> = emptyList()
     ) : PlanResult
 
     /** Still violates the guardrails after repair; nothing is saved. */
@@ -143,34 +139,13 @@ fun generatePlan(
     createdAt: String,
     seed: FitnessSeed? = null,
     runs: List<PlanHistoryRun> = emptyList(),
-    currentVdot: GivenVdot? = null,
-    replaces: ReplacedPlan? = null
+    currentVdot: GivenVdot? = null
 ): PlanResult = when (
-    val outcome = PlanBuilder.buildDaniels(
-        request.toForm(),
-        profile,
-        today.toKotlinLocalDate(),
-        ctx,
-        planId,
-        createdAt,
-        seed,
-        runs,
-        currentVdot,
-        replaces
-    )
+    val outcome =
+        PlanBuilder.buildDaniels(request.toForm(), profile, today.toKotlinLocalDate(), ctx, planId, createdAt, seed, runs, currentVdot)
 ) {
     is PlanBuildOutcome.Invalid -> PlanResult.Invalid(outcome.message)
-
-    is PlanBuildOutcome.Built -> PlanResult.Created(
-        plan = outcome.plan,
-        repairs = outcome.repairs,
-        seed = seed,
-        context = outcome.context,
-        marathon = outcome.marathon,
-        safety = outcome.safety,
-        extraLongRuns = outcome.extraLongRuns
-    )
-
+    is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context, outcome.marathon, outcome.safety)
     is PlanBuildOutcome.Failed -> generateLegacyPlan(request, profile, today, ctx, planId, createdAt, seed)
 }
 

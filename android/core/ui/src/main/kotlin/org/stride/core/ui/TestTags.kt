@@ -49,9 +49,6 @@ object TestTags {
     const val CHECK_IN_SUBMIT = "checkin.submit"
     const val CHECK_IN_STOP = "checkin.stop"
     const val CHECK_IN_CLOSE = "checkin.close"
-    const val CHECK_IN_SIGN = "checkin.sign"
-    const val CHECK_IN_SIGN_YES = "checkin.sign.yes"
-    const val CHECK_IN_SIGN_NO = "checkin.sign.no"
 
     // The card for a check-in that still holds.
     const val CHECK_IN_HOLD = "checkin.hold"

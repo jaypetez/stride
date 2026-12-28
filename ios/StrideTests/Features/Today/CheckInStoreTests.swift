@@ -221,8 +221,8 @@ struct CheckInStoreTests {
             store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns)
         #expect(result == .refused(message: PlanAdaptText.replanPaused))
         #expect(
-            try PlanAdaptLoader.undo(
-                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns) == .nothing)
+            try !PlanAdaptLoader.undo(
+                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns))
         #expect(try store.savedPlan() == saved)
     }
 

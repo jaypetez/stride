@@ -6,9 +6,7 @@ import {
   demoHistory,
   demoPlanToday,
   demoWellness,
-  detectRedFlags,
   heatConditionsError,
-  keptFlags,
   loadPlanToday,
   localTodayKey,
   type PlanTodayView,
@@ -23,14 +21,13 @@ import type {
   RaceGoal as RaceGoalType,
   WellnessDay,
 } from '@stride/schemas';
-import { coachDeps, getProfile, keptFor, loadApp, refNowIso } from '../app';
+import { coachDeps, getProfile, loadApp, refNowIso } from '../app';
 import {
   dim,
   errorMsg,
   heading,
   printDisclaimer,
   printFlags,
-  printKept,
   printReadiness,
   printWorkout,
 } from '../ui';
@@ -86,8 +83,6 @@ export async function nextCommand(opts: {
   const { conditions } = parsedConditions;
   const today = asOfDate.slice(0, 10);
 
-  // #1279: kept first, so a stop is remembered also when there is nothing to suggest from.
-  const kept = await keptFor(app, opts);
   let profile: AthleteProfile = DEMO_PROFILE;
   let activities: Activity[];
   let goal: RaceGoalType | undefined;
@@ -109,11 +104,6 @@ export async function nextCommand(opts: {
     // The durable daily-load series can still drive a suggestion after the raw
     // 7-day cache has expired, so only bail when we have neither.
     if (activities.length === 0 && dailyLoads.length === 0) {
-      if (kept) {
-        const stops = detectRedFlags({ text: opts.note }).filter((f) => f.severity === 'stop');
-        printFlags([...stops.map((f) => f.message), ...keptFlags(kept, opts.note)]);
-        printKept(kept, opts.note);
-      }
       errorMsg('No activities stored. Run `stride sync` first, or try `stride next --demo`.');
       return;
     }
@@ -134,27 +124,18 @@ export async function nextCommand(opts: {
     wellness,
     conditions,
   });
-  const suggested = await suggestNextWorkout({
+  const workout = await suggestNextWorkout({
     context,
     profile,
     note: opts.note,
-    hold: kept?.hold,
     deps: coachDeps(app),
   });
-  const workout = kept
-    ? { ...suggested, flags: [...suggested.flags, ...keptFlags(kept, opts.note)] }
-    : suggested;
 
   // PLAN-033: today's planned session after breaks, illness and readiness (read-only).
   const planOpts = { note: opts.note, readiness: context.readiness ?? null, wellness };
   const planToday = opts.demo
     ? demoPlanToday(asOfDate, planOpts)
-    : await loadPlanToday(
-        app.store,
-        asOfDate,
-        { ...planOpts, ...(kept ? { kept } : {}) },
-        app.config,
-      );
+    : await loadPlanToday(app.store, asOfDate, planOpts, app.config);
 
   if (opts.json) {
     console.log(
@@ -205,7 +186,6 @@ export async function nextCommand(opts: {
   }
 
   printWorkout(workout);
-  if (kept) printKept(kept, opts.note);
   if (planToday) printPlanToday(planToday);
   printDisclaimer(workout.disclaimer);
   if (!app.llm) dim('\n  (Set ANTHROPIC_API_KEY for an LLM-written rationale.)');
@@ -225,11 +205,8 @@ function sessionWords(s: PlanTodayView['today']): string {
 /** PLAN-033: today's planned session, and what a break, illness or readiness changed and why. */
 export function printPlanToday(v: PlanTodayView): void {
   heading("Today's plan");
-  if (v.halted && v.illness === 'cardiac') {
+  if (v.halted) {
     console.log('  Halted: no training plan until a clinician has cleared you.');
-  } else if (v.halted) {
-    // A kept answer (#1279): the reasons below say how it ends.
-    console.log('  Rest');
   } else if (v.planned === null) {
     console.log('  Today is outside your plan.');
   } else if (v.changes.length === 0 && v.reasons.length === 0) {

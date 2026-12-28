@@ -422,17 +422,11 @@ private fun repairStructure(week: PlanWeek, daniels: Boolean, fixed: MutableList
  * easy run of the same length; (2) the lowest-TSS non-hard day becomes rest when below the minimum; (3) the
  * longest session is capped at 45%; (4) each loading week's long + quality sessions are scaled (x0.85 per step
  * with a seeded ctx, x0.9 otherwise; up to 40 steps) until its ramp is within cap. Week totals are recomputed.
- * Re-validate afterwards: some violations may remain. [free]: the days the easier week after a longer long run (#1219) may
- * take running from; a week that is over, made shorter here, would pull the ramp of the weeks after it down too. Mirrors
- * packages/core/src/coach/guardrail.ts#repairPlan.
+ * Re-validate afterwards: some violations may remain. Mirrors packages/core/src/coach/guardrail.ts#repairPlan.
  */
-fun repairPlan(
-    plan: TrainingPlan,
-    ctx: PlanGuardrailContext = PlanGuardrailContext(),
-    free: (PlanWeek, PlanDay) -> Boolean = { _, _ -> true }
-): RepairResult {
+fun repairPlan(plan: TrainingPlan, ctx: PlanGuardrailContext = PlanGuardrailContext()): RepairResult {
     if (!isDaniels(plan)) {
-        val caps = repairDanielsCaps(plan, free)
+        val caps = repairDanielsCaps(plan)
         val legacy = repairLegacy(caps.plan, ctx, daniels = false)
         return RepairResult(legacy.plan, caps.fixed + legacy.fixed)
     }
@@ -440,7 +434,7 @@ fun repairPlan(
     var current = plan
     var pass = 0
     while (pass++ < MAX_DANIELS_REPAIR_PASSES) {
-        val caps = repairDanielsCaps(current, free)
+        val caps = repairDanielsCaps(current)
         val load = repairDanielsLoad(caps.plan, ctx.load)
         val legacy = repairLegacy(load.plan, ctx, daniels = true)
         fixed += caps.fixed + load.fixed + legacy.fixed

@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanHold
-import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -97,28 +96,11 @@ class PlanEditGoldenTest {
         )
     }
 
-    /** The words of a day shortened in a plan in miles (#1209). */
-    private val shortenInMiles: (GoldenCase) -> JsonElement = { c ->
-        val s = scene(c)
-        val date: String = c.arg("date")
-        val plan = s.plan.copy(goal = s.plan.goal.copy(preferences = PlanPreferences(units = "mi")))
-        val next = assertNotNull(editPlan(plan, s.progress, PlanEditRequest.Shorten(date, c.arg("minutes")), s.opts).plan)
-        encode(next.weeks.flatMap { it.days }.first { it.date == date }.sessions.map { listOf(it.title, it.description) })
-    }
-
     private val replanNow: (GoldenCase) -> JsonElement = { c ->
         val asOf: String = c.arg("asOf")
         val s = scene(disruptionDanielsPlan(), asOf, c.arg("first"))
         val opts = ReplanOptions(asOf, AthleteProfile(), s.opts.runs, currentVdot = s.opts.currentVdot)
         planView(replan(s.plan, s.progress, opts).plan)
-    }
-
-    private fun longerLongRuns(c: GoldenCase): PlanPreferences {
-        val usual = PlanPreferences(extraLongRuns = true)
-        return usual.copy(
-            runDaysPerWeek = c.arg<Int?>("runDaysPerWeek") ?: usual.runDaysPerWeek,
-            longRunDay = c.arg<Int?>("longRunDay") ?: usual.longRunDay
-        )
     }
 
     /** Edits and re-plans (a null step) on a plan of another distance. */
@@ -134,19 +116,14 @@ class PlanEditGoldenTest {
                 DanielsPlanInputsParams(AthleteProfile(), start, asOf = DateKeys.addDays(D_START, -1), currentVdot = vdot)
             ),
             AthletePlanParams(
-                goal = RaceGoal(
-                    distance,
-                    name = c.arg("distance"),
-                    date = DateKeys.addDays(D_START, weeks * 7 - 1),
-                    preferences = if (c.arg<Boolean?>("longer") == true) longerLongRuns(c) else null
-                ),
+                goal = RaceGoal(distance, name = c.arg("distance"), date = DateKeys.addDays(D_START, weeks * 7 - 1)),
                 startDate = D_START,
                 weeks = weeks,
                 asOf = D_START,
                 planId = "p"
             )
         ).result.plan
-        val lived = disruptionLived(plan, km, asOf, c.arg<Int?>("missed") ?: 0)
+        val lived = disruptionLived(plan, km, asOf, 0)
         val edits = PlanEditOptions(asOf, AthleteProfile(), lived.runs, vdot, held = c.arg<List<HeldDays>?>("held").orEmpty())
         for (q in c.arg<List<PlanEditRequest?>>("steps")) {
             plan = if (q == null) {
@@ -179,7 +156,6 @@ class PlanEditGoldenTest {
             "plan-edit.json",
             mapOf(
                 "editPlan" to edit,
-                "shortenInMiles" to shortenInMiles,
                 "painCheckIn" runs { c ->
                     val s = scene(c)
                     // A report given and saved the day before.

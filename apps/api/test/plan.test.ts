@@ -1,7 +1,7 @@
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { addDays, confirmCleared, LocalStore, loadConfig } from '@stride/core';
+import { LocalStore, loadConfig } from '@stride/core';
 import { PlanProgress, RaceGoal } from '@stride/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
@@ -30,7 +30,7 @@ function setup() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-  return { dir, store, post };
+  return { store, post };
 }
 
 describe('POST /plan goal time and custom distance (PLAN-025)', () => {
@@ -183,78 +183,6 @@ describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
     const again = (await (await post({ weeks: 8 })).json()) as any;
     expect(again.plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
   });
-
-  it('demo: says why there are no longer long runs, and only when asked (#1219)', async () => {
-    const { post } = setup();
-    const body = { demo: true, race: 'marathon', weeks: 18 };
-    expect((await (await post(body)).json()) as any).not.toHaveProperty('extraLongRuns');
-    const asked = (await (
-      await post({ ...body, preferences: { extraLongRuns: true } })
-    ).json()) as any;
-    expect(asked.extraLongRuns).toMatchObject({ on: false, reason: expect.any(String) });
-  });
-
-  it('live: a new plan keeps the wait for longer long runs of the one it replaces (#1219)', async () => {
-    const { store, post } = setup();
-    const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns: true } };
-    const { plan } = (await (await post(body)).json()) as any;
-    await store.savePlan({ ...plan, longRunsNotUntil: plan.endDate });
-    const next = (await (await post(body)).json()) as any;
-    expect(next.plan.longRunsNotUntil).toBe(plan.endDate);
-  });
-
-  it('live: a new plan has no longer long run beside one of the plan it replaces (#1219)', async () => {
-    const { store, post } = setup();
-    const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns: true } };
-    const { plan } = (await (await post(body)).json()) as any;
-    plan.weeks[3].extraLongRun = true;
-    await store.savePlan(plan);
-    const { date } = plan.weeks[3].days.find((d: any) => d.sessions[0]?.type === 'long');
-    const next = (await (await post({ ...body, start: addDays(date, 1) })).json()) as any;
-    expect(next.plan.longRunsNotUntil).toBe(addDays(date, 8));
-  });
-
-  it('live: a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {
-    const { dir, store, post } = setup();
-    const file = path.join(dir, 'plan.json');
-    const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns: true } };
-    await post(body);
-    await writeFile(file, '{');
-    // The stop comes first, with the option on (saved with the goal), and saves nothing.
-    const stop = await post({ ...body, note: 'chest pain on the hills' });
-    expect(stop.status).toBe(200);
-    expect((await stop.json()) as any).toMatchObject({ halted: true, saved: false });
-    expect(await readFile(file, 'utf8')).toBe('{');
-    // The stop is kept (#1279), and so is the next plan's halt, until a clinician cleared the runner.
-    expect((await (await post(body)).json()) as any).toMatchObject({ halted: true, saved: false });
-    expect(await confirmCleared(store, '2026-07-09T00:00:00Z')).toBe('removed');
-    // Nobody knows what the old plan stopped for, so the new one waits 14 days.
-    const asked = await post(body);
-    expect(asked.status).toBe(200);
-    expect(((await asked.json()) as any).plan.longRunsNotUntil).toBe('2026-07-23');
-    expect((await store.loadPlan())?.longRunsNotUntil).toBe('2026-07-23');
-    await writeFile(file, '{');
-    const normal = await post({ ...body, preferences: { extraLongRuns: false } });
-    expect(normal.status).toBe(200);
-    expect(((await normal.json()) as any).saved).toBe(true);
-    expect((await store.loadPlan())?.longRunsNotUntil).toBeUndefined();
-  });
-
-  it.each([true, false])(
-    'live: a broken progress file does not block a new plan (longer long runs: %s)',
-    async (extraLongRuns) => {
-      const { dir, store, post } = setup();
-      const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns } };
-      await post(body);
-      await writeFile(path.join(dir, 'plan-progress.json'), '{');
-      const res = await post(body);
-      expect(res.status).toBe(200);
-      expect(((await res.json()) as any).saved).toBe(true);
-      // The file could have held a break.
-      const wait = (await store.loadPlan())?.longRunsNotUntil;
-      expect(wait).toBe(extraLongRuns ? '2026-07-23' : undefined);
-    },
-  );
 
   it.each([
     [{ preferences: { runDaysPerWeek: 2 } }, /runDaysPerWeek/],

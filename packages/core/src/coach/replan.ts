@@ -43,44 +43,21 @@ import {
 import { addDays, daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import type { VdotResolution } from '../science/vdot-resolver';
 import { planTrainingVdot } from './checkpoints';
-import {
-  DANIELS_BUILDER_RAMP,
-  danielsWeekTotals,
-  type ExtraLongRunsDone,
-  validateDanielsPlan,
-} from './daniels-plan';
+import { DANIELS_BUILDER_RAMP, danielsWeekTotals, validateDanielsPlan } from './daniels-plan';
 import {
   acceptedFindings,
   type DayLimit,
   DISRUPTION_RECOVERY_WEEK_CUT,
   type HeldDays,
-  heldAfterGap,
   isQualitySession,
   planEditKit as kit,
   OWN_DAY,
   plannedWeekLoads,
 } from './disruptions';
-import {
-  EXTRA_LONG_RUN_MISSED_SHARE,
-  EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
-  EXTRA_LONG_RUN_WAIT_DAYS,
-  EXTRA_LONG_RUNS_PAUSED,
-  type ExtraLongRuns,
-  waitAfterDaysOff,
-} from './extra-long-runs';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
-import {
-  CAP_RULES,
-  easeWeeksAfterLongRuns,
-  isExtraLongRunWeek,
-  LOAD_RULES,
-  longRunLimits,
-  type RecentRun,
-  recoveryWeekOver,
-  repairDanielsLoad,
-} from './guardrail-daniels';
+import { LOAD_RULES, type RecentRun, repairDanielsLoad } from './guardrail-daniels';
 import { TAPER_GUARDRAIL_MIN_MEAN_CUT } from './guardrail-taper';
-import { MATCH_WINDOW_DAYS, sessionKey } from './matching';
+import { sessionKey } from './matching';
 import {
   buildAthletePlan,
   type DanielsPlanInputs,
@@ -217,8 +194,6 @@ export interface ReplanOptions {
    * date: only its days say how much a held day had. Default: `plan`.
    */
   before?: TrainingPlan;
-  /** #1219: the last day an illness, an injury or pain stopped or eased, when the plan does not hold it (YYYY-MM-DD). */
-  easedUntil?: string;
 }
 
 /** A training break a re-plan starts from (PLAN-033). */
@@ -278,12 +253,6 @@ export interface ReplanResult {
    * for what the athlete has been running: its days are eased, at their old paces.
    */
   savedPlanEased?: boolean;
-  /**
-   * #1219: whether the rebuilt weeks have the longer long runs the runner asked
-   * for, and why not. Absent without that wish, and when the race is so close
-   * that the last of them is over.
-   */
-  extraLongRuns?: ExtraLongRuns;
 }
 
 /** A plan day's date: its own, else the plan start plus its offset. */
@@ -393,8 +362,6 @@ interface Attempt {
   join: (p: TrainingPlan) => TrainingPlan;
   /** The jump left in the first days of a plan. */
   jump: (p: TrainingPlan) => GuardrailViolation[];
-  /** What a plan asks too much of after the days as really run: a single-run spike, or the ramp. */
-  overHistory: (p: TrainingPlan) => GuardrailViolation[];
   /** True when `join` made the rebuilt plan lighter. */
   eased: boolean;
   /** 1-based number of the first rebuilt week. */
@@ -403,8 +370,6 @@ interface Attempt {
   historyFindings: number;
   /** True when the repairs took all the running before the race out of the rebuilt days. */
   emptied: boolean;
-  /** See {@link ReplanResult.extraLongRuns}. */
-  extraLongRuns?: ExtraLongRuns;
 }
 
 /**
@@ -426,17 +391,6 @@ export function replan(
   opts: ReplanOptions,
 ): ReplanResult {
   const asOf = toDateKey(opts.asOf);
-  // #1219: the longer long runs that cannot stay go first, also from the days that stay.
-  const { plan: normal } = extraLongRunsPaused(plan, opts, asOf)
-    ? kit.dropExtraLongRuns(plan, progress, asOf)
-    : kit.dropLongRunsNearRace(plan, progress, asOf);
-  if (normal !== plan) {
-    const { before } = opts;
-    return replan(normal, progress, {
-      ...opts,
-      ...(before === undefined ? {} : { before: before === plan ? normal : before }),
-    });
-  }
   const weeks = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
   const c = Math.max(0, weekIndexOf(plan, asOf));
   if (c >= weeks.length) {
@@ -548,221 +502,6 @@ export function replan(
   }
 }
 
-/** Whether the runner is coming back from a break, an illness or pain, so no long run goes past the normal limits (#1219). */
-function extraLongRunsPaused(
-  plan: TrainingPlan,
-  opts: Pick<ReplanOptions, 'gap' | 'held'>,
-  asOf: string,
-): boolean {
-  const coming = plan.holds?.some((h) => h.to >= asOf && (h.cause === 'pain' || h.kind !== 'rest'));
-  return isReturn(opts.gap) || (opts.held?.length ?? 0) > 0 || coming === true;
-}
-
-/**
- * The last day without a longer long run (#1219): {@link EXTRA_LONG_RUN_WAIT_DAYS}
- * days after the last day that a break, an illness, an injury or pain stopped or
- * eased. Undefined when there was none lately. A new plan waits as long after
- * what `plan`, the one it replaces, knows of.
- */
-export function extraLongRunsNotUntil(
-  plan: TrainingPlan,
-  progress: PlanProgress | null,
-  opts: RestoreOptions,
-  asOf: string,
-): string | undefined {
-  // The return from a long break is long, so the whole plan counts.
-  const breaks = kit
-    .breaksOf(plan, progress, opts.runs, asOf, '')
-    .map((g) => heldAfterGap(g)?.to ?? g.lastDay ?? '');
-  const holds = (plan.holds ?? [])
-    .filter((h) => h.cause === 'pain' || h.kind !== 'rest')
-    .map((h) => h.to);
-  const held = (opts.held ?? []).map((h) => h.to);
-  const last = [...breaks, ...holds, ...held, opts.easedUntil ?? ''].sort().at(-1);
-  const until = last ? addDays(last, EXTRA_LONG_RUN_WAIT_DAYS) : '';
-  const history = { runs: kit.realRuns(opts.runs, asOf), to: addDays(asOf, -1) };
-  const daysOff = waitAfterDaysOff(history) ?? '';
-  return [until, daysOff, toDateKey(plan.longRunsNotUntil ?? '')].sort().at(-1) || undefined;
-}
-
-/**
- * The day of {@link extraLongRunsNotUntil} to keep in the plan while it is still
- * ahead: for a plan that asks for them, and one that was refused them while it
- * waited, for the plan after it.
- */
-const waitOf = (plan: TrainingPlan, until: string | undefined, asOf: string) =>
-  until !== undefined &&
-  until >= asOf &&
-  (plan.goal.preferences?.extraLongRuns || plan.longRunsNotUntil)
-    ? { longRunsNotUntil: until }
-    : {};
-
-/** What {@link restoreLongRuns} needs to know of the runner. */
-export type RestoreOptions = Pick<ReplanOptions, 'asOf' | 'runs' | 'held' | 'easedUntil'>;
-
-/**
- * An undo puts `restored` back in place of `replaced`. That never brings a
- * longer long run (#1219) back too soon or too long: none stays up to
- * {@link EXTRA_LONG_RUN_WAIT_DAYS} days after a break, an illness, an injury or
- * pain that either plan, the history or `opts` knows of, and the others keep
- * their limits. Only shortens; `restored` itself for a plan without the option.
- * `reasons` says why some do not come back.
- */
-export function restoreLongRuns(
-  restored: TrainingPlan,
-  replaced: TrainingPlan,
-  progress: PlanProgress | null,
-  opts: RestoreOptions,
-): { plan: TrainingPlan; reasons: string[] } {
-  if (!restored.weeks.some((w) => w.extraLongRun) && !restored.goal.preferences?.extraLongRuns) {
-    return { plan: restored, reasons: [] };
-  }
-  const asOf = toDateKey(opts.asOf);
-  // Time off the undo takes back was planned, not run: a break shows in the runs.
-  const pain = replaced.holds?.filter((h) => h.cause !== 'time_off');
-  const until = [restored, { ...replaced, holds: pain }]
-    .map((p) => extraLongRunsNotUntil(p, progress, opts, asOf) ?? '')
-    .sort()
-    .at(-1);
-  const waits: TrainingPlan = { ...restored, ...waitOf(restored, until || undefined, asOf) };
-  const less = extraLongRunsPaused(restored, opts, asOf)
-    ? { ...kit.dropExtraLongRuns(waits, progress, asOf), why: EXTRA_LONG_RUNS_PAUSED }
-    : kit.fitExtraLongRuns(waits, progress, asOf, opts.runs);
-  if (less.plan === waits) return { plan: waits, reasons: [] };
-  const ctx = kit.guardCtx({ asOf, runs: opts.runs }, asOf);
-  const { plan } = kit.finalize(restored, less.plan, progress, asOf, ctx);
-  return { plan, reasons: less.reasons.size > 0 ? [less.why] : [] };
-}
-
-/**
- * A new plan with the `held` days of a check-in no harder and no longer than `before`,
- * the plan it replaces, had them, and without a longer long run that comes too soon
- * after them (#1279). The twin of `PlanBuilder.kt#easedOn`. `plan` itself when nothing
- * changes; the caller must not use a plan whose `validation` fails.
- */
-export function newPlanOnHeldDays(
-  plan: TrainingPlan,
-  before: TrainingPlan | null,
-  opts: RestoreOptions,
-  ctx: PlanGuardrailContext,
-): { plan: TrainingPlan; validation: PlanValidation | null; reasons: string[] } {
-  const asOf = toDateKey(opts.asOf);
-  // Its time off belongs to the old plan; the pain days saved in it stay as easy.
-  const old = before && { ...before, holds: before.holds?.filter((h) => h.cause === 'pain') };
-  const rested = opts.held?.length
-    ? (kit.easeHeldDays(plan, old, opts.held, null, asOf, ctx)?.plan ?? plan)
-    : plan;
-  const back = restoreLongRuns(rested, old ?? rested, null, opts);
-  if (back.plan === plan || JSON.stringify(back.plan) === JSON.stringify(plan)) {
-    return { plan, validation: null, reasons: [] };
-  }
-  return { plan: back.plan, validation: validatePlan(back.plan, ctx), reasons: back.reasons };
-}
-
-/**
- * The longer long run (#1219) of `week` against the real runs: its planned day, what
- * the normal limits would have given, the most the week after it may hold, and the
- * run that did it. That is any run of its day, else the longest of its week, or of
- * the day before or after it, when that is long enough to be it: runners move
- * their long run by a day. While its day is still ahead only the day before
- * counts: a long quality run earlier in the week is not it. Undefined for a week
- * without one.
- */
-function markedLongRun(
-  plan: TrainingPlan,
-  week: PlanWeek,
-  realRuns: readonly RecentRun[],
-  asOf: string,
-): { date: string; normalM: number; nextWeekMaxKm: number; ran?: RecentRun } | undefined {
-  if (!isExtraLongRunWeek(plan, week)) return undefined;
-  const long = week.days.find((d) => d.sessions.some((s) => s.type === 'long'));
-  if (!long) return undefined;
-  const planned = kit.runMetres(week.days);
-  const { maxM } = longRunLimits(planned);
-  const date = planDayDate(plan, week, long);
-  const ownWeek = new Set(week.days.map((d) => planDayDate(plan, week, d)));
-  const enoughM = Math.min(maxM, kit.runMetres([long]) * EXTRA_LONG_RUN_MISSED_SHARE);
-  const longest = (runs: RecentRun[]) =>
-    runs.reduce<RecentRun | undefined>(
-      (a, r) => (a && a.distanceM >= r.distanceM ? a : r),
-      undefined,
-    );
-  const near = longest(
-    realRuns.filter(
-      (r) =>
-        r.distanceM >= enoughM &&
-        ((date < asOf && ownWeek.has(r.date)) ||
-          Math.abs(daysBetween(date, r.date)) <= MATCH_WINDOW_DAYS),
-    ),
-  );
-  const onDay = longest(realRuns.filter((r) => r.date === date));
-  const ran = onDay && (!near || onDay.distanceM >= enoughM) ? onDay : near;
-  return {
-    date,
-    normalM: Math.round(maxM),
-    nextWeekMaxKm: Number(((planned / 1000) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION).toFixed(1)),
-    ...(ran ? { ran } : {}),
-  };
-}
-
-/** The runs of {@link markedLongRun} that went over the normal limits, as those would have had them. */
-const asNormalRun = (long: { normalM: number; ran?: RecentRun } | undefined): RecentRun[] =>
-  long?.ran && long.ran.distanceM > long.normalM
-    ? [{ date: long.ran.date, distanceM: long.normalM }]
-    : [];
-
-/**
- * The longer long runs (#1219) of `plan` for the new plan that replaces it: those
- * the runner has done, and those still ahead, which count when they come before
- * the new plan starts. The easier week after the last of them stays, and no
- * other one comes beside it. Undefined when the plan has none.
- */
-export function extraLongRunsReplaced(
-  plan: TrainingPlan,
-  runs: readonly PlanHistoryRun[],
-  asOf: string,
-): ExtraLongRunsDone | undefined {
-  const real = kit.realRuns(runs, asOf);
-  const longs = plan.weeks.flatMap((w) => markedLongRun(plan, w, real, asOf) ?? []);
-  const replaced = longs
-    .filter((l) => l.ran || l.date >= asOf)
-    .map((l) => ({
-      date: l.ran?.date ?? l.date,
-      done: l.ran !== undefined,
-      nextWeekMaxKm: l.nextWeekMaxKm,
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-  return replaced.length > 0 ? { normalM: longs.flatMap(asNormalRun), replaced } : undefined;
-}
-
-/**
- * The longer long runs (#1219) of `weeks` the runner has done, for the builder
- * that rebuilds the weeks from index `from`: their size within the normal
- * limits, and the easier week after the last of them. That week also follows one
- * that was no big share of its week, or that is still ahead in a week that stays.
- */
-function extraLongRunsDone(
-  plan: TrainingPlan,
-  weeks: readonly PlanWeek[],
-  from: number,
-  realRuns: readonly RecentRun[],
-  asOf: string,
-): ExtraLongRunsDone | undefined {
-  const normalM: RecentRun[] = [];
-  let easierWeek: ExtraLongRunsDone['easierWeek'];
-  for (const [i, week] of weeks.entries()) {
-    const long = markedLongRun(plan, week, realRuns, asOf);
-    if (!long) continue;
-    normalM.push(...asNormalRun(long));
-    const stays = i < from && long.date >= asOf;
-    if (i + 1 >= from && (long.ran || stays)) {
-      easierWeek = { index: i + 1 - from, maxKm: long.nextWeekMaxKm };
-    }
-  }
-  if (normalM.length === 0 && !easierWeek) return undefined;
-  return { normalM, ...(easierWeek ? { easierWeek } : {}) };
-}
-
 /** Engineering default: a healthy athlete whose race moves gets fewer days in a row without a run than this, when their own days allow it. */
 const REPLAN_LONG_REST_DAYS = 7;
 
@@ -845,7 +584,7 @@ function stateOf(
     ran,
     realRuns,
     inputs,
-    load: joinLoad(plan, asOf, progress, realRuns, opts.gap !== undefined),
+    load: joinLoad(plan, asOf, ran, realRuns, opts.gap !== undefined),
   };
 }
 
@@ -1000,7 +739,7 @@ function checked(
   const close = onlyEases(before, plan, opts, asOf);
   const limit = close ?? { before, held: opts.held, most: 'length' };
   // A run the athlete loses to the limit of its day goes to another of their days.
-  const puts = close ? refillOf(plan, opts.before ?? plan, opts, asOf) : 'none';
+  const puts = close ? refillOf(plan, before, opts, asOf) : 'none';
   const refill = puts === 'all';
   const easedTo = (most: DayLimit, fill: boolean) =>
     kit.easeHeldDays(
@@ -1040,38 +779,6 @@ function checked(
     );
     if (back && chosen.jump(back.plan).length === 0) kept = back;
   }
-  const passes = (kept?.validation.valid ?? true) && jump.length === 0;
-  const now = kept?.plan ?? joined?.plan ?? chosen.plan;
-  const ctx = kit.guardCtx(limits, asOf);
-  // The last steps can rest a day, and so change what the week's findings are.
-  const finish = (p: TrainingPlan) => {
-    const free = restNewDaysOff(p, before, progress, asOf, chosen.fromWeek, ctx);
-    return restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf);
-  };
-  if (
-    puts === 'all' &&
-    passes &&
-    !asksForLess(before.goal, now.goal) &&
-    !kit.onReturnFromBreak(before, progress, opts.runs, asOf)
-  ) {
-    const off = now.goal.preferences?.unavailableDays ?? [];
-    const running = (p: TrainingPlan) => metresAhead(p, asOf, off);
-    const back =
-      running(now) < LIGHT_REPLAN_SHARE * running(before)
-        ? kit.keepSavedDays(now, before, progress, asOf, ctx, chosen.join)
-        : null;
-    if (
-      back !== null &&
-      running(back.plan) > running(now) &&
-      chosen.jump(back.plan).length === 0 &&
-      chosen.overHistory(back.plan).length === 0 &&
-      !kit.asksMore(before, back.plan, asOf) &&
-      !mixesPaces(before, chosen.plan, back.plan) &&
-      !kit.addsFindings(finish(now), finish(back.plan), ctx)
-    ) {
-      kept = back;
-    }
-  }
   if (kept && (!kept.validation.valid || jump.length > 0)) {
     const errors = [...kept.validation.violations.filter((v) => v.severity === 'error'), ...jump];
     throw new ReplanError(
@@ -1082,8 +789,11 @@ function checked(
   }
   const stayed = limit.most === 'planned' && kept ? stayedDays(before, chosen.plan, kept.plan) : [];
   const regenerated = new Set([...chosen.regenerated].filter((d) => !stayed.includes(d)));
+  const ctx = kit.guardCtx(limits, asOf);
+  const open = kept?.plan ?? chosen.plan;
+  const free = restNewDaysOff(open, before, progress, asOf, chosen.fromWeek, ctx);
   return {
-    plan: finish(kept?.plan ?? chosen.plan),
+    plan: restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf),
     progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
       ...(kept?.validation ?? chosen.validation),
@@ -1095,7 +805,6 @@ function checked(
     keptDays: [...chosen.keptDays, ...stayed].sort(),
     regeneratedDays: [...regenerated].sort(),
     repairs: chosen.repairs,
-    ...(chosen.extraLongRuns ? { extraLongRuns: chosen.extraLongRuns } : {}),
   };
 }
 
@@ -1139,43 +848,15 @@ function restNewDaysOff(
   const was = before.goal.preferences?.unavailableDays ?? [];
   const off = (plan.goal.preferences?.unavailableDays ?? []).filter((d) => !was.includes(d));
   const why = 'Rest: you no longer run on this day of the week.';
-  const rested = restRuns(
+  const next = restRuns(
     plan,
     progress,
     asOf,
     why,
     (_, date, w) => w.weekNumber < fromWeek && date > asOf && off.includes(isoWeekday(date)),
   );
-  if (rested === plan) return plan;
-  const next = kit.easeAfterLongRuns(rested, asOf, ranKeys(rested, progress));
+  if (next === plan) return plan;
   return acceptedFindings(next, progress, asOf, ctx, undefined, before) ? next : plan;
-}
-
-/**
- * Engineering default: a healthy runner's plan rebuilt close to the race with less than this share of the
- * running it had on the days the runner can still run, gets that back as easy running (#1214).
- */
-export const LIGHT_REPLAN_SHARE = 0.75;
-
-/** The running of `plan` from `asOf` on (m), the race and the weekdays in `off` not counted. */
-function metresAhead(plan: TrainingPlan, asOf: string, off: readonly number[]): number {
-  return [...sessionsByDate(plan)]
-    .filter(([date]) => date >= asOf && !off.includes(isoWeekday(date)))
-    .flatMap(([, ss]) => ss.filter(kit.isRun))
-    .reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
-}
-
-/** True when `next` asks for less running than `goal`: an earlier or shorter race, a slower time or fewer running days. */
-function asksForLess(goal: RaceGoal, next: RaceGoal): boolean {
-  const days = (g: RaceGoal) => PlanPreferences.parse(g.preferences ?? {}).runDaysPerWeek;
-  const date = (g: RaceGoal) => (g.date ? toDateKey(g.date) : '');
-  const time = (g: RaceGoal) => g.goalTimeSec ?? 0;
-  return (
-    days(next) < days(goal) ||
-    date(next) < date(goal) ||
-    resolveRaceDistanceM(next) < resolveRaceDistanceM(goal) ||
-    time(next) > time(goal)
-  );
 }
 
 /**
@@ -1324,56 +1005,6 @@ const JOIN_TAPER = 'Reduced: the taper follows a lighter week.';
 const JOIN_LONG = 'Eased: you ran long only days before.';
 const JOIN_LOAD = 'Reduced: these 7 days stay close to what you have been running.';
 
-/** Rounding between the distance of a run and the one saved with the session it did. */
-const SAME_RUN_M = 1;
-
-/**
- * What was run on each day (m), for {@link joinLoad}. Every run counts once, on the
- * day it was run. The progress of a session is saved under its planned day, so one
- * done a day early or late is not counted there as well (`doneElsewhere`, its key).
- * A session without its run in `runs` counts as its progress says; one marked done
- * by hand, as planned.
- */
-export function metresRunByDay(
-  plan: TrainingPlan,
-  progress: PlanProgress | null,
-  runs: readonly RecentRun[],
-): { byDay: Map<string, number>; doneElsewhere: Set<string> } {
-  const ran = ranKeys(plan, progress);
-  const sessions = [...sessionsByDate(plan)].flatMap(([date, ss]) =>
-    ss.flatMap((s, i) => {
-      const key = sessionKey(date, i);
-      const e = ran.get(key);
-      return e && kit.isRun(s) ? [{ key, date, doneM: e.actualDistanceM, session: s }] : [];
-    }),
-  );
-  const byDay = new Map<string, number>();
-  for (const r of runs) byDay.set(r.date, (byDay.get(r.date) ?? 0) + r.distanceM);
-  const daysWithRun = new Set(byDay.keys());
-  const free = [...runs];
-  /** Takes the run that did a session, at most `days` from its day, so no other session has it too. */
-  const take = ({ date, doneM }: (typeof sessions)[number], days: number): boolean => {
-    if (doneM === undefined) return false;
-    const at = free.findIndex(
-      (r) =>
-        Math.abs(daysBetween(date, r.date)) <= days && Math.abs(r.distanceM - doneM) <= SAME_RUN_M,
-    );
-    if (at >= 0) free.splice(at, 1);
-    return at >= 0;
-  };
-  for (const s of sessions) take(s, 0);
-  const doneElsewhere = new Set<string>();
-  for (const s of sessions) {
-    if (daysWithRun.has(s.date)) continue;
-    if (take(s, MATCH_WINDOW_DAYS)) doneElsewhere.add(s.key);
-    else {
-      const m = s.doneM ?? s.session.targetDistanceM ?? 0;
-      byDay.set(s.date, (byDay.get(s.date) ?? 0) + m);
-    }
-  }
-  return { byDay, doneElsewhere };
-}
-
 /**
  * The running of any 7 days of `plan` (m), past days as run, and the most the 7
  * days across the join may hold: {@link DANIELS_BUILDER_RAMP} times the most run
@@ -1387,18 +1018,24 @@ export function metresRunByDay(
 function joinLoad(
   plan: TrainingPlan,
   asOf: string,
-  progress: PlanProgress | null,
+  ran: ReturnType<typeof ranKeys>,
   runs: readonly RecentRun[],
   gap: boolean,
 ) {
   const metres = (ss: readonly WorkoutSuggestion[]) =>
     ss.reduce((a, s) => a + (kit.isRun(s) ? (s.targetDistanceM ?? 0) : 0), 0);
-  const { byDay, doneElsewhere } = metresRunByDay(plan, progress, runs);
-  // A session of today or tomorrow that was run yesterday is not still ahead.
-  const left = (days: ReadonlyMap<string, WorkoutSuggestion[]>, date: string) =>
-    (days.get(date) ?? []).filter((_, i) => !doneElsewhere.has(sessionKey(date, i)));
+  // A session without its run counts as its progress says; one marked done by hand, as planned.
+  const runM = new Map<string, number>();
+  for (const [date, ss] of sessionsByDate(plan)) {
+    const marked = ss.reduce((a, s, i) => {
+      const e = ran.get(sessionKey(date, i));
+      return a + (e && kit.isRun(s) ? (e.actualDistanceM ?? s.targetDistanceM ?? 0) : 0);
+    }, 0);
+    if (marked > 0 && !runs.some((r) => r.date === date)) runM.set(date, marked);
+  }
+  for (const r of runs) runM.set(r.date, (runM.get(r.date) ?? 0) + r.distanceM);
   const dayM = (days: ReadonlyMap<string, WorkoutSuggestion[]>, date: string) =>
-    date < asOf ? (byDay.get(date) ?? 0) : metres(left(days, date));
+    date < asOf ? (runM.get(date) ?? 0) : metres(days.get(date) ?? []);
   const sevenM = (days: ReadonlyMap<string, WorkoutSuggestion[]>, end: string) =>
     [0, 1, 2, 3, 4, 5, 6].reduce((a, k) => a + dayM(days, addDays(end, -k)), 0);
   const most = (lastEnd: number) => {
@@ -1502,10 +1139,9 @@ function easeJoin(
 
   // Seven-day load. A pass more than once, because the runs held at the shortest size cut less than asked.
   const ends = joinEnds(open, rebuilt, asOf);
-  /** Eases the 7 days to `end`; false when they are within the limit. */
-  const easeWeek = (end: string): boolean => {
+  for (const end of Array.from({ length: JOIN_PASSES }, () => ends).flat()) {
     const over = sevenM(days, end) - limit(end);
-    if (over <= 0) return false;
+    if (over <= 0) continue;
     const mine = [6, 5, 4, 3, 2, 1, 0].map((b) => addDays(end, -b)).filter((d) => open.has(d));
     const sum = (only: (s: WorkoutSuggestion) => boolean) =>
       mine.reduce((a, d) => a + metres((days.get(d) ?? []).filter(only)), 0);
@@ -1530,11 +1166,6 @@ function easeJoin(
         }),
       );
     }
-    return true;
-  };
-  for (let pass = 0; pass < JOIN_PASSES; pass++) {
-    // A pass that finds nothing over the limit changes nothing, and nor would the next.
-    if (ends.filter(easeWeek).length === 0) break;
   }
 
   return {
@@ -1660,11 +1291,8 @@ function attemptReplan(
     return Number((load.limit(first < asOf ? asOf : first) / 1000).toFixed(1));
   });
   const slow = weekMaxKm.some((km) => km < inputs.recentWeeklyKm);
-  const notUntil = extraLongRunsNotUntil(plan, progress, opts, asOf);
-  const longDone = extraLongRunsDone(plan, weeks, from, realRuns, asOf);
-  let extraLongRuns: ExtraLongRuns | undefined;
-  const buildFrom = (climb: boolean) => {
-    const { result } = buildAthletePlan(inputs, {
+  const buildFrom = (climb: boolean) =>
+    buildAthletePlan(inputs, {
       goal,
       startDate: fromStart,
       weeks: buildWeeks,
@@ -1674,18 +1302,7 @@ function attemptReplan(
       ...(build ? { kind: 'build' as const } : {}),
       ...(climb ? { weekMaxKm } : {}),
       ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
-      underWay: true,
-      ...(weeks.slice(c).some((w) => isExtraLongRunWeek(plan, w))
-        ? { extraLongRunsKept: true, extraLongRunsEnough: kit.runsEnoughNow(opts.runs, asOf) }
-        : {}),
-      extraLongRunsHistory: { runs: kit.realRuns(opts.runs, asOf), to: addDays(asOf, -1) },
-      ...(notUntil ? { extraLongRunsNotUntil: notUntil } : {}),
-      ...(extraLongRunsPaused(plan, opts, asOf) ? { extraLongRunsPaused: true } : {}),
-      ...(longDone ? { extraLongRunsDone: longDone } : {}),
-    });
-    extraLongRuns = result.extraLongRuns;
-    return result.plan;
-  };
+    }).result.plan;
   let rebuilt: TrainingPlan = { ...plan, startDate: fromStart, weeks: [] };
   try {
     if (remaining > 0) {
@@ -1747,28 +1364,11 @@ function attemptReplan(
     }
     if (!anyNew) return old;
     const days = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, d]) => d);
-    const { extraLongRun: _fresh, ...freshWeek } = fresh;
-    // #1219: a longer long run already done keeps its week's mark.
-    const longDays = (d: PlanDay) => d.sessions.some((s) => s.type === 'long');
-    const longKept = old.days.some(
-      (d) => longDays(d) && keptDays.includes(planDayDate(plan, old, d)),
-    );
-    const marked = longKept ? old.extraLongRun : fresh.extraLongRun;
-    const week = {
-      ...freshWeek,
-      weekNumber: old.weekNumber,
-      ...(marked ? { extraLongRun: true } : {}),
-      days,
-    };
+    const week = { ...fresh, weekNumber: old.weekNumber, days };
     return anyKept ? danielsWeekTotals(week) : week;
   });
 
-  const {
-    replanReason: _previousReason,
-    raceBuiltFor: _builtFor,
-    longRunsNotUntil: _previousWait,
-    ...rest
-  } = plan;
+  const { replanReason: _previousReason, raceBuiltFor: _builtFor, ...rest } = plan;
   const builtFor = stillBuiltFor(plan, asOf);
   const reason = opts.reason?.trim();
   let joined: TrainingPlan = {
@@ -1780,7 +1380,6 @@ function attemptReplan(
     replannedFrom: asOf < start ? start : asOf,
     ...(reason ? { replanReason: reason.slice(0, REPLAN_REASON_MAX) } : {}),
     ...(builtFor ? { raceBuiltFor: builtFor } : {}),
-    ...waitOf(plan, notUntil, asOf),
     weeks: joinedWeeks,
   };
 
@@ -1788,11 +1387,7 @@ function attemptReplan(
   // With every day ahead kept as planned, those are the ones to hold to the limit. Not when nothing changed.
   const rebuiltDays = new Set(built.length > 0 || unchanged ? built : regenerated);
   const ends = joinEnds(regenerated, rebuiltDays, asOf);
-  // A week whose days already over are too much alone gets no more running than it had, from no step (#1219).
-  joined = kit.noMoreInFullWeeks(joined, opts.before ?? plan, asOf, ran);
-  const first = joined;
-  const join = (p: TrainingPlan) =>
-    easeJoin(kit.noMoreInFullWeeks(p, first, asOf, ran), rebuiltDays, regenerated, asOf, ran, load);
+  const join = (p: TrainingPlan) => easeJoin(p, rebuiltDays, regenerated, asOf, ran, load);
   const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, opts.before ?? plan, load);
   const runsAhead = (p: TrainingPlan) =>
     p.weeks.some((w) =>
@@ -1809,10 +1404,6 @@ function attemptReplan(
     joined = join(joined);
     eased ||= joined.weeks.some((w, i) => w !== before[i]);
     if (taper) joined = takeRegenerated(easeTaper(slice(joined, from, 'season')));
-    // The week after a longer long run stays the easier one (#1219).
-    joined = takeRegenerated(
-      easeWeeksAfterLongRuns(joined, (w, d) => regenerated.has(planDayDate(joined, w, d))).plan,
-    );
   };
   // (1) The joined plan as stored, against the real runs: validatePlan's rules.
   const joinedCtx: PlanGuardrailContext = {
@@ -1858,20 +1449,12 @@ function attemptReplan(
   /** Copy the regenerated days of `src` (the joined plan or a slice of it) into `joined`. */
   const takeRegenerated = (src: TrainingPlan): TrainingPlan => {
     const byDate = new Map<string, PlanDay>();
-    const marked = new Set<string>();
     for (const wk of src.weeks) {
       for (const d of wk.days) {
         const date = planDayDate(src, wk, d);
-        if (wk.extraLongRun) marked.add(date);
         if (regenerated.has(date)) byDate.set(date, d);
       }
     }
-    // A repair can take a longer long run back to the normal limits (#1219): its mark goes with it.
-    const unmarked = (wk: PlanWeek) =>
-      wk.days.some((d) => byDate.has(planDayDate(joined, wk, d))) &&
-      !wk.days.some((d) => marked.has(planDayDate(joined, wk, d)))
-        ? kit.withoutLongRunMark(wk)
-        : wk;
     return {
       ...joined,
       weeks: joined.weeks.map((wk) => {
@@ -1885,14 +1468,13 @@ function attemptReplan(
           changed = true;
           return withDate;
         });
-        return unmarked(changed ? danielsWeekTotals({ ...wk, days }) : wk);
+        return changed ? danielsWeekTotals({ ...wk, days }) : wk;
       }),
     };
   };
   /**
    * True when a finding is about kept history only, which no re-plan can
-   * change: anything in a past week, a week after a longer long run whose days
-   * already over are too much alone, a session finding ("Week n day d: ...")
+   * change: anything in a past week, a session finding ("Week n day d: ...")
    * on a kept day, or a long-run share whose longest run is on a kept day.
    * `offset` maps a slice's week numbers back to the joined plan's.
    */
@@ -1903,10 +1485,6 @@ function attemptReplan(
     const week = joined.weeks[wi];
     if (!week) return false;
     const isKept = (d: PlanDay) => !regenerated.has(planDayDate(joined, week, d));
-    if (v.rule === CAP_RULES.longRecovery) {
-      const done = (d: PlanDay) => !kit.editable(planDayDate(joined, week, d), d, asOf, ran);
-      return recoveryWeekOver(joined, week, done);
-    }
     const at = /^Week \d+ day (\d)\b/.exec(v.message);
     if (at) {
       const day = week.days.find((d) => d.day === Number(at[1]));
@@ -1929,26 +1507,22 @@ function attemptReplan(
   };
   const actionable = (vs: readonly GuardrailViolation[], offset: number) =>
     vs.filter((v) => v.severity === 'error' && !onHistory(v, offset));
-  const overHistory = (p: TrainingPlan) =>
-    actionable(realHistoryErrors(validatePlan(slice(p, c, 'real'), viewCtx), seeded), c);
   const check = () => {
     const whole = validatePlan(joined, joinedCtx).violations;
     const tail = validateDanielsPlan(slice(joined, from, 'season'), tailCtx).violations;
+    const real = realHistoryErrors(validatePlan(slice(joined, c, 'real'), viewCtx), seeded);
     return {
       whole,
       tail,
       errors: {
         whole: actionable(whole, 0),
         tail: actionable(tail, from),
-        real: overHistory(joined),
+        real: actionable(real, c),
       },
     };
   };
 
   const repairs: GuardrailViolation[] = [];
-  /** The days of `p` that are rebuilt. */
-  const freeIn = (p: TrainingPlan) => (w: PlanWeek, d: PlanDay) =>
-    regenerated.has(planDayDate(p, w, d));
   ease();
   let state = check();
   for (let pass = 0; pass < REPLAN_REPAIR_PASSES; pass++) {
@@ -1956,13 +1530,13 @@ function attemptReplan(
     if (e.whole.length + e.tail.length + e.real.length === 0) break;
     const was = JSON.stringify(joined.weeks);
     if (e.whole.length > 0) {
-      const r = repairPlan(joined, joinedCtx, freeIn(joined));
+      const r = repairPlan(joined, joinedCtx);
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }
     const tail = slice(joined, from, 'season');
     if (actionable(validateDanielsPlan(tail, tailCtx).violations, from).length > 0) {
-      const r = repairPlan(tail, tailCtx, freeIn(tail));
+      const r = repairPlan(tail, tailCtx);
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }
@@ -1976,7 +1550,7 @@ function attemptReplan(
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     } else if (real.length > 0) {
-      const r = repairPlan(view, viewCtx, freeIn(view));
+      const r = repairPlan(view, viewCtx);
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }
@@ -2038,9 +1612,7 @@ function attemptReplan(
     inputs,
     join,
     jump,
-    overHistory,
     eased,
-    ...(extraLongRuns && extraLongRuns.refusal !== 'race_too_close' ? { extraLongRuns } : {}),
     emptied: hadRuns && !runsAhead(joined),
     fromWeek: from + 1,
     historyFindings: state.whole.filter(

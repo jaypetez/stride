@@ -492,14 +492,13 @@ fun weekIntensityVsCaps(week: PlanWeek): WeekIntensityVsCaps {
         }
     }
     val long = longM?.let { m ->
-        val limits = longRunLimits(weeklyM, week.extraLongRun == true)
-        val distance = capStatus(m, limits.maxM, CAP_TOLERANCE_M)
-        val time = capStatus(longSec, limits.maxSec, 0.0)
+        val distance = capStatus(m, base.longM, CAP_TOLERANCE_M)
+        val time = capStatus(longSec, LONG_RUN_MAX_SEC, 0.0)
         LongVsCap(
             km = round(m / 1000, 1),
-            capKm = round(limits.maxM / 1000, 1),
+            capKm = round(base.longM / 1000, 1),
             durationSec = jsRound(longSec),
-            capSec = limits.maxSec,
+            capSec = LONG_RUN_MAX_SEC,
             status = if (time.rank > distance.rank) time else distance
         )
     }

@@ -12,9 +12,7 @@
  * seek advice from a medical professional…". Same test as the CLI (`apps/cli/src/ui.ts`).
  */
 export function isStopFlag(flag: string): boolean {
-  return /training is paused|a clinician has cleared you|stop exercising|seek advice from a medical professional|seek medical advice/i.test(
-    flag,
-  );
+  return /stop exercising|seek advice from a medical professional|seek medical advice/i.test(flag);
 }
 
 /** Flags banner: STOP flags first (danger styling), then warnings. Renders nothing when clear. */

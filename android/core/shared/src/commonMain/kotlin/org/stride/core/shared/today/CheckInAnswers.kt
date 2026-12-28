@@ -214,9 +214,7 @@ data class CheckInAnswers(
     val illness: IllnessAnswers = IllnessAnswers(),
     val pain: PainAnswers = PainAnswers(),
     /** The illness answer just given, which [takenBack] can undo. Never [stored]. */
-    val given: GivenAnswer? = null,
-    /** The stop for a warning sign in a note while its question is open, which [denied] can end. Never [stored]. */
-    val asked: AskedSign? = null
+    val given: GivenAnswer? = null
 ) {
     /** The one text the app stores and never reads; null: nothing to keep. */
     val stored: String? get() = texts.takeIf { it != KeptTexts() }?.let { STORED.encodeToString(KeptTexts.serializer(), it) }
@@ -230,8 +228,8 @@ data class CheckInAnswers(
 
     /** The illness check-in, given at [at] (epoch ms); itself when that changes nothing. */
     fun ill(symptom: IllnessKind, today: String, at: Long): CheckInAnswers {
-        val next = illness.answered(symptom, today) ?: return copy(asked = null)
-        return copy(illness = next, given = GivenAnswer.of(illness, next, at), asked = null)
+        val next = illness.answered(symptom, today) ?: return this
+        return copy(illness = next, given = GivenAnswer.of(illness, next, at))
     }
 
     /** How much longer, in ms, the last illness answer can be taken back at [now]; null when it cannot. */
@@ -239,31 +237,21 @@ data class CheckInAnswers(
 
     /** "I tapped this by mistake": what the last illness answer replaced is back; itself when it cannot be taken back at [now]. */
     fun takenBack(now: Long): CheckInAnswers =
-        if (given == null || takeBackLeft(now) == null) this else copy(illness = given.before, given = null, asked = null)
+        if (given == null || takeBackLeft(now) == null) this else copy(illness = given.before, given = null)
 
     /**
      * The pain check-in; itself when that changes nothing. A warning sign of the heart, breathing or fainting in the note is a
      * cardiac illness answer too, which only a clinician's clearance ends: it was written, not tapped by mistake, so nothing
-     * can be taken back after it. With [asked] the runner is asked about it ([signQuestion]), and only "no" ends it ([denied]).
+     * can be taken back after it.
      */
     internal fun sore(report: PainReport, today: String): CheckInAnswers {
         val flagged = if (report.redFlag() == PainRedFlag.CARDIAC) {
-            stoppedBy(report.note.orEmpty(), SignSource.NOTE, today)
+            copy(illness = illness.answered(IllnessKind.CARDIAC, today) ?: illness, given = null)
         } else {
-            copy(asked = null)
+            this
         }
         return flagged.copy(pain = pain.answered(report, today) ?: pain)
     }
-
-    /** The stop for a warning sign in [text]; [asked] is open when there is a question for it. */
-    private fun stoppedBy(text: String, source: SignSource, today: String): CheckInAnswers {
-        val stop = illness.answered(IllnessKind.CARDIAC, today)
-        val asks = signQuestion(text, source) != null
-        return copy(illness = stop ?: illness, given = null, asked = stop?.takeIf { asks }?.let { AskedSign.of(illness, it) })
-    }
-
-    /** The stop for a warning sign in a [message] to the coach, which only a "no" to its question ends ([denied]) or clearance. */
-    fun stopped(message: String, today: String): CheckInAnswers = stoppedBy(message, SignSource.MESSAGE, today)
 
     /** The pain check-in with every copy of a plan the phone keeps: "no pain" ends the last answer, and then none names it. */
     fun sore(report: PainReport, today: String, plans: List<PlanCopy>): CheckInChange {
@@ -272,33 +260,11 @@ data class CheckInAnswers(
         return CheckInChange(sore(report, today), if (ended) plans.map { it.withPainForgotten() } else plans)
     }
 
-    /**
-     * "No, I have not had it", said to the question about the note of [report], the answer just given: the stop it caused ends
-     * and the rest of the report holds as answered. Itself, stop and all, when no question is open any more. This holds only once
-     * it is saved: until then, and when saving fails, the stop and its question stay.
-     */
-    fun denied(report: PainReport, today: String, plans: List<PlanCopy>): CheckInChange {
-        val back = asked?.denied(illness) ?: return CheckInChange(this, plans)
-        return copy(illness = back, asked = null).sore(report.withoutSign(), today, plans)
-    }
-
-    /**
-     * "No, I have not had it", said at [at] (epoch ms) to the question about a [message] to the coach: the stop ends, and an
-     * illness in the rest of the message is kept as if the sign had not been in it, so it can be taken back too. Itself, stop
-     * and all, when no question is open any more. As above, only once it is saved.
-     */
-    fun denied(message: String, today: String, at: Long): CheckInAnswers {
-        val back = asked?.denied(illness) ?: return this
-        val next = back.withIllnessLeft(illnessWithoutSign(message), today)
-        return copy(illness = next, given = if (next == back) null else GivenAnswer.of(back, next, at), asked = null)
-    }
-
     /** This once a clinician has cleared the runner, by their own word; itself without a cardiac answer. */
-    fun cleared(today: String): CheckInAnswers = illness.cleared(today)?.let { copy(illness = it, given = null, asked = null) } ?: this
+    fun cleared(today: String): CheckInAnswers = illness.cleared(today)?.let { copy(illness = it, given = null) } ?: this
 
     /** This without the illness answer and the days before it, as far as those can be deleted ([IllnessAnswers.deleted]). */
-    internal fun withoutIllness(today: String): CheckInAnswers =
-        illness.deleted(today)?.let { copy(illness = it, given = null, asked = null) } ?: this
+    internal fun withoutIllness(today: String): CheckInAnswers = illness.deleted(today)?.let { copy(illness = it, given = null) } ?: this
 
     /** The same with every copy of a plan the phone keeps, which then says nothing of the answer either. */
     fun withoutIllness(today: String, plans: List<PlanCopy>): CheckInChange =

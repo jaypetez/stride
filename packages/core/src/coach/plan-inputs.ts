@@ -19,13 +19,7 @@ import { addDays, toDateKey } from '../science/dates';
 import { SEED_WINDOW_DAYS } from '../science/seed';
 import { vdotFromThresholdSpeed } from '../science/vdot';
 import { resolveCurrentVdot, type VdotResolution, type VdotSource } from '../science/vdot-resolver';
-import {
-  afterReplacedLongRun,
-  buildDanielsPlan,
-  type DanielsPlanParams,
-  type DanielsPlanResult,
-} from './daniels-plan';
-import { waitAfterDaysOff } from './extra-long-runs';
+import { buildDanielsPlan, type DanielsPlanParams, type DanielsPlanResult } from './daniels-plan';
 import { type RecentRun, SINGLE_RUN_SPIKE_WINDOW_DAYS } from './guardrail-daniels';
 import { planThresholdSpeed } from './planner';
 
@@ -62,8 +56,6 @@ export interface PlanHistoryRun {
   date: string;
   distanceM: number;
   sportType: string;
-  /** The source marked it as a race. */
-  race?: boolean;
 }
 
 /** Activities as {@link PlanHistoryRun}s (local day, metres). */
@@ -72,7 +64,6 @@ export function planHistoryRuns(activities: readonly Activity[]): PlanHistoryRun
     date: toDateKey(a.startDateLocal ?? a.startDate),
     distanceM: a.distance,
     sportType: a.sportType,
-    ...(a.isRaceFlagged ? { race: true } : {}),
   }));
 }
 
@@ -124,10 +115,7 @@ export function danielsPlanInputs(params: {
     const day = toDateKey(r.date);
     if (day > asOf) continue;
     if (day >= volumeStart) totalM += r.distanceM;
-    if (day >= spikeStart) {
-      const race = r.race ? { race: true } : {};
-      recentRuns.push({ date: day, distanceM: Math.round(r.distanceM), ...race });
-    }
+    if (day >= spikeStart) recentRuns.push({ date: day, distanceM: Math.round(r.distanceM) });
   }
   recentRuns.sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
   const measuredWeeklyKm = round1(totalM / 1000 / (SEED_WINDOW_DAYS / 7));
@@ -155,29 +143,15 @@ export type PlanSpikeBaseline = 'recent-runs' | 'longest-run' | 'default';
  * The builder is validated (and repaired) every time; only when all three
  * throw does this throw too (`generatePlan` then falls back to the legacy
  * skeleton). Deterministic: the same inputs always take the same step.
- *
- * #1219: a break in the runs keeps longer long runs away for 14 days, as
- * `extraLongRunsNotUntil` does for what only the caller knows. The plan keeps
- * the day while it is ahead, also when it gets none, for the plan after it. So
- * it does for a longer long run of the plan it replaces (`extraLongRunsDone`).
  */
 export function buildAthletePlan(
   inputs: DanielsPlanInputs,
   params: Omit<DanielsPlanParams, 'vdot' | 'recentWeeklyKm' | 'recentRuns' | 'longestRecentRunM'>,
 ): { result: DanielsPlanResult; baseline: PlanSpikeBaseline } {
-  const history = params.extraLongRunsHistory ?? {
-    runs: inputs.recentRuns,
-    to: [toDateKey(params.asOf), addDays(params.startDate, -1)].sort()[0] as string,
-  };
-  const notUntil = [waitAfterDaysOff(history) ?? '', params.extraLongRunsNotUntil ?? '']
-    .sort()
-    .at(-1);
   const base: DanielsPlanParams = {
     ...params,
     vdot: inputs.vdot,
     recentWeeklyKm: inputs.recentWeeklyKm,
-    extraLongRunsHistory: history,
-    ...(notUntil ? { extraLongRunsNotUntil: notUntil } : {}),
   };
   const longest = Math.max(0, ...inputs.recentRuns.map((r) => r.distanceM));
   const steps: Array<[PlanSpikeBaseline, Partial<DanielsPlanParams>]> = [
@@ -192,18 +166,7 @@ export function buildAthletePlan(
   let last: unknown;
   for (const [baseline, extra] of steps) {
     try {
-      const result = buildDanielsPlan({ ...base, ...extra });
-      const { notUntil: beside } = afterReplacedLongRun(
-        params.extraLongRunsDone,
-        result.plan.startDate,
-      );
-      const until = [notUntil ?? '', beside ?? ''].sort()[1] ?? '';
-      const waits =
-        (params.preferences ?? params.goal.preferences)?.extraLongRuns && until > history.to;
-      return {
-        result: waits ? { ...result, plan: { ...result.plan, longRunsNotUntil: until } } : result,
-        baseline,
-      };
+      return { result: buildDanielsPlan({ ...base, ...extra }), baseline };
     } catch (err) {
       last = err;
     }

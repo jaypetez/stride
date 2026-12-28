@@ -112,26 +112,13 @@ enum PlanLoader {
         let store = context.store()
         var kept = KeptCheckIns(stored: nil)
         var before: TrainingPlan?
-        var state: String?
-        var progress: PlanProgress?
-        var deleted: TrainingPlan?
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
             kept = KeptCheckIns(checkIn: context.checkIns.text(store.mode))
-            if let saved = try store.savedPlan() {
-                before = try TrainingPlan(json: saved.planJson)
-                state = saved.stateJson
-                progress = try engine.planProgress(
-                    planId: saved.planId, rows: try store.planProgress(planId: saved.planId))
-            } else if let left = try store.deletedPlan() {
-                deleted = try? TrainingPlan(json: left.planJson)
-            }
+            before = try store.savedPlan().map { try TrainingPlan(json: $0.planJson) }
         }
-        switch try engine.buildFormPlan(
-            request, context: build, kept: kept, replacing: before, state: state, progress: progress,
-            deleted: deleted)
-        {
+        switch try engine.buildFormPlan(request, context: build, kept: kept, replacing: before) {
         case .built(let plan, _, let repairs, let state):
             guard let store else {
                 return .notSaved(message: PlanText.nowhereToSave)
@@ -145,12 +132,9 @@ enum PlanLoader {
         }
     }
 
-    /// Deletes the plan, its previous revision and its progress. Only its longer long runs are kept (#1219): the next
-    /// plan has none beside the last of them. A plan that cannot be read is deleted all the same.
-    static func delete(context: PlanContext, engine: StrideEngine = .shared) throws {
-        guard let store = context.store() else { return }
-        let plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
-        try store.deletePlan(keeping: plan.flatMap { engine.longerLongRunsOnly($0)?.json })
+    /// Deletes the plan, its previous revision and its progress.
+    static func delete(context: PlanContext) throws {
+        try context.store()?.deletePlan()
     }
 
     /// Every stored activity as the builder reads it: its local day, sport, distance and times.
@@ -160,7 +144,7 @@ enum PlanLoader {
                 PlanActivityRow(
                     id: String(record.id), localDate: record.localDate, sport: record.sport,
                     distanceM: record.distanceM, durationSec: record.durationSec,
-                    movingTimeSec: record.movingTimeSec, race: record.isRaceFlagged ? true : nil)
+                    movingTimeSec: record.movingTimeSec)
             }
         }
     }

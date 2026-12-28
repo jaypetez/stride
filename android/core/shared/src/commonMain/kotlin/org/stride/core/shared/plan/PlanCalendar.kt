@@ -41,7 +41,7 @@ object PlanCalendar {
      * `X-WR-TIMEZONE`, `DTSTAMP` from [now] (an ISO-8601 instant) and the event text in miles when [imperial].
      */
     fun ics(plan: TrainingPlan, timeZone: String?, now: String, imperial: Boolean): String = planToIcs(
-        plan.withoutLongRunCause(),
+        plan,
         PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial))
     )
 
@@ -52,14 +52,13 @@ object PlanCalendar {
     fun heldIcs(held: HeldPlan, timeZone: String?, now: String, imperial: Boolean): String? {
         if (held.stopped) return null
         val rests = held.days.values.filter { it.rests }.map { it.date }.toSet()
-        val plan = held.plan.withoutPainWords().withoutLongRunCause()
-        return planToIcs(plan, PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial), restOn = rests))
+        return planToIcs(held.plan.withoutPainWords(), PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial), restOn = rests))
     }
 
     /** Every session [ics] writes a VEVENT for (rest days skipped), in the same order, with the same text. */
     fun events(plan: TrainingPlan, imperial: Boolean): List<PlanCalendarEvent> {
         val units = units(imperial)
-        return plan.withoutLongRunCause().weeks.flatMap { week ->
+        return plan.weeks.flatMap { week ->
             week.days.flatMap { day ->
                 day.sessions.mapIndexedNotNull { index, session ->
                     if (session.type == WorkoutType.REST) return@mapIndexedNotNull null

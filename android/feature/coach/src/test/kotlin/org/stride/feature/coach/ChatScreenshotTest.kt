@@ -14,8 +14,6 @@ import org.stride.core.shared.coach.ChatScreening
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
-import org.stride.core.shared.today.SignSource
-import org.stride.core.shared.today.signQuestion
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -90,14 +88,6 @@ class ChatScreenshotTest {
     @Test fun haltedToday() = chat("halted", halted)
 
     @Test fun haltedJustNow() = chat("halted_now", halted.copy(canTakeBack = true))
-
-    private val asking = halted.copy(signQuestion = signQuestion("My father had chest pain", SignSource.MESSAGE))
-
-    @Test fun signAsked() = chat("sign", asking)
-
-    @Test fun signAskedLargeText() = chat("sign", asking, variant = ScreenshotVariant.FONT_200)
-
-    @Test fun signNotSaved() = chat("sign_not_saved", asking.copy(signFailed = true))
 
     @Test fun unreadable() = chat("unreadable", on.copy(hold = ChatHold.UNREADABLE))
 

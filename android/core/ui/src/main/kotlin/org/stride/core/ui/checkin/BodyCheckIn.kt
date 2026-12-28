@@ -44,7 +44,6 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.plan.PainCheckIn
-import org.stride.core.shared.today.SignQuestionWords
 import org.stride.core.ui.Format
 import org.stride.core.ui.R
 import org.stride.core.ui.feel.SelfReportForm
@@ -62,10 +61,6 @@ enum class CheckInTopic(@StringRes internal val label: Int) {
 @Immutable
 data class PainState(
     val running: Boolean = false,
-    /** The question about a warning sign in the note (core:shared's `signQuestion`): training is stopped until it is answered. */
-    val asking: SignQuestionWords? = null,
-    /** The "no" to it could not be saved: training is still stopped and it is asked again. */
-    val signFailed: Boolean = false,
     val advice: PainCheckIn? = null,
     val failed: Boolean = false,
     val applying: Boolean = false,
@@ -83,12 +78,6 @@ enum class PainDuration(@StringRes internal val label: Int, val days: Long) {
     LONGER(R.string.checkin_since_longer, 14)
 }
 
-/**
- * The words typed in the pain form's note. Whoever shows the sheet keeps this in memory, over a rotation too: they never go into
- * the saved instance state, which the system writes to disk. They are lost with the process.
- */
-class PainNote(var text: String = "")
-
 /** The parts of the sheet beyond illness; Today has them, the plan screen's illness check-in does not. */
 class BodyCheckIn(
     val pain: PainState = PainState(),
@@ -97,11 +86,8 @@ class BodyCheckIn(
     val start: CheckInTopic = CheckInTopic.ILLNESS,
     /** An answer already picked in the pain form. */
     val startPain: PainSeverity? = null,
-    val note: PainNote = PainNote(),
     /** `since` is left out of the report: the screen turns [PainDuration] into a date with its clock. */
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
-    /** The answer to [PainState.asking]: whether the runner has or had the sign. */
-    val onSign: (had: Boolean) -> Unit = {},
     val onApplyPain: () -> Unit = {},
     val onSelfReport: (energy: Int, soreness: Int, stress: Int) -> Unit = { _, _, _ -> }
 ) {
@@ -115,8 +101,7 @@ internal fun PainCheckInForm(body: BodyCheckIn) {
     var severity by rememberSaveable { mutableStateOf(body.startPain) }
     var changesStride by rememberSaveable { mutableStateOf(false) }
     var duration by rememberSaveable { mutableStateOf(PainDuration.TODAY) }
-    val kept = remember { body.note }
-    var note by remember { mutableStateOf(kept.text) }
+    var note by rememberSaveable { mutableStateOf("") }
     val state = body.pain
     val hurts = severity != PainSeverity.NONE
     // Once answered, the advice takes the form's place until the athlete wants to answer again.
@@ -152,10 +137,7 @@ internal fun PainCheckInForm(body: BodyCheckIn) {
             }
             OutlinedTextField(
                 value = note,
-                onValueChange = {
-                    note = it.take(MAX_NOTE)
-                    kept.text = note
-                },
+                onValueChange = { note = it.take(MAX_NOTE) },
                 label = { Text(stringResource(R.string.checkin_pain_note)) },
                 supportingText = { Text(stringResource(R.string.checkin_pain_note_hint)) },
                 modifier = Modifier.fillMaxWidth().testTag("checkin.pain.note")
@@ -257,7 +239,7 @@ internal fun EnergyCheckIn(body: BodyCheckIn) {
 }
 
 @Composable
-internal fun Failed(@StringRes message: Int) = Text(
+private fun Failed(@StringRes message: Int) = Text(
     text = stringResource(message),
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.error,

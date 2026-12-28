@@ -60,8 +60,7 @@ describe('stride plan --replan', () => {
     expect(lastJson()).toMatchObject({ saved: false, error: 'safety-stop' });
     expect(errors()).toMatch(/STOP — .*Stop exercising.*The plan was not changed\./);
     expect(process.exitCode).toBe(1);
-    // The stop is kept (#1279).
-    expect(fs.readdirSync(dir).sort()).toEqual(['check-in.json', 'plan.json']);
+    expect(fs.readdirSync(dir)).toEqual(['plan.json']);
     expect(await store.loadPlan()).toEqual(demoReplanPlan(NOW));
   });
 

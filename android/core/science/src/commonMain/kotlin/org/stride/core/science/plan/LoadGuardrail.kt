@@ -167,12 +167,7 @@ object LoadRules {
 
 /** A completed run before (or during) the plan, e.g. a daily-load day. Mirrors guardrail-daniels.ts#RecentRun. */
 @Serializable
-data class RecentRun(
-    val date: String,
-    val distanceM: Double,
-    /** #1219: a race; it does not count for the option for longer long runs. */
-    val race: Boolean? = null
-)
+data class RecentRun(val date: String, val distanceM: Double)
 
 /** Athlete context for the load guardrail. Mirrors guardrail-daniels.ts#LoadGuardrailContext. */
 @Serializable
@@ -224,7 +219,7 @@ fun sessionHardZone(s: WorkoutSuggestion, policy: GuardrailPolicy = LOAD_GUARDRA
 }
 
 /** A quality (Q) session: hard, and not a long run. */
-internal fun isQuality(s: WorkoutSuggestion, policy: GuardrailPolicy) = s.type != WorkoutType.LONG && sessionHardZone(s, policy) != null
+private fun isQuality(s: WorkoutSuggestion, policy: GuardrailPolicy) = s.type != WorkoutType.LONG && sessionHardZone(s, policy) != null
 
 // --- Plan timeline ---
 

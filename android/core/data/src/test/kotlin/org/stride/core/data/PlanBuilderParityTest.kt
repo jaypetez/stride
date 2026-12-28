@@ -50,8 +50,7 @@ class PlanBuilderParityTest {
             sport = a.sport.name,
             distanceM = a.distanceM,
             durationSec = a.durationSec,
-            movingTimeSec = a.movingTimeSec,
-            race = a.isRaceFlagged
+            movingTimeSec = a.movingTimeSec
         )
     }
 

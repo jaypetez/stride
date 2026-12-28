@@ -1,10 +1,6 @@
 package org.stride.core.science.plan
 
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.PlanProgressEntry
-import org.stride.core.science.model.PlanProgressSource
-import org.stride.core.science.model.PlanSessionStatus
-import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotAdjustmentKind
@@ -87,29 +83,6 @@ fun detectRunningGap(
         breaks.any { it.ongoing && breaksOverlap(it, any) } -> any.copy(ongoing = true)
         else -> any
     }
-}
-
-/** The sports that end a break from running. */
-private val RUNNING = setOf("run", "trail_run", "treadmill_run")
-
-/**
- * True while the return days of a break from running still cover [asOf], or the break is still going on. A re-plan close to the
- * race asks this itself, so that no caller has to say so. Read as [detectGap] reads a break, from the runs alone, and a planned
- * run that [progress] says nothing about counts as missed. Up to [GAP_CARRY_ON_MAX_DAYS] days off carry on with the plan.
- * Without runs, or without the progress of [plan], nobody knows, and that counts as a break. Mirrors disruptions.ts#onReturnFromBreak.
- */
-internal fun onReturnFromBreak(plan: TrainingPlan, progress: PlanProgress?, runs: List<PlanHistoryRun>, asOf: String): Boolean {
-    val today = DateKeys.toDateKey(asOf)
-    val loads = runs.filter { it.distanceM > 0 && it.sportType in RUNNING && DateKeys.toDateKey(it.date) <= today }
-        .map { TrainingDay(it.date, 1.0) }
-    if (progress == null || progress.planId != plan.id || loads.isEmpty()) return true
-    val told = progress.entries.mapTo(HashSet()) { it.key }
-    val untold = planSessions(plan).filter { it.date < today && isAdaptableRun(it.session) && it.key !in told }.map {
-        PlanProgressEntry(it.key, it.date, it.index, PlanSessionStatus.MISSED, source = PlanProgressSource.MATCHER)
-    }
-    // The whole plan: the return from a very long break is longer than the lookback.
-    return relevantGaps(progress.copy(entries = progress.entries + untold), loads, today, since = "")
-        .any { it.days > GAP_CARRY_ON_MAX_DAYS }
 }
 
 /**

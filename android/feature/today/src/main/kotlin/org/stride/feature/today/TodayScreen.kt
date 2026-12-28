@@ -83,7 +83,6 @@ import org.stride.core.ui.checkin.DeleteSavedAnswers
 import org.stride.core.ui.checkin.PainDuration
 import org.stride.core.ui.checkin.PainHoldActions
 import org.stride.core.ui.checkin.PainHoldCard
-import org.stride.core.ui.checkin.PainNote
 import org.stride.core.ui.checkin.SavedAnswers
 import org.stride.core.ui.listContentPadding
 
@@ -108,9 +107,6 @@ class TodayActions(
     val onCleared: () -> Unit = {},
     val onDeleteCheckIn: () -> Unit = {},
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
-    /** The note being typed there; the view model keeps it. */
-    val painNote: PainNote = PainNote(),
-    val onSign: (had: Boolean) -> Unit = {},
     val onApplyPain: () -> Unit = {},
     val onApplyKeptPain: () -> Unit = {},
     val onDeletePain: () -> Unit = {},
@@ -149,8 +145,6 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onCleared = viewModel::confirmCleared,
             onDeleteCheckIn = viewModel::deleteCheckIn,
             onPain = viewModel::checkInPain,
-            painNote = viewModel.painNote,
-            onSign = viewModel::answerSign,
             onApplyPain = viewModel::applyPain,
             onApplyKeptPain = viewModel::applyKeptPain,
             onDeletePain = viewModel::deletePain,
@@ -256,9 +250,7 @@ fun TodayScreen(
                     report = content?.selfReport,
                     reportFailed = state.selfReportFailed,
                     start = if (state.painFirst) CheckInTopic.PAIN else CheckInTopic.ILLNESS,
-                    note = actions.painNote,
                     onPain = actions.onPain,
-                    onSign = actions.onSign,
                     onApplyPain = actions.onApplyPain,
                     onSelfReport = actions.onSelfReport
                 ),

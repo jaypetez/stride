@@ -3,9 +3,6 @@ package org.stride.core.shared.plan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.stride.core.science.plan.DisruptionChange
-import org.stride.core.science.plan.EXTRA_LONG_RUNS_PAUSED
-import org.stride.core.science.plan.EXTRA_LONG_RUN_LOW_WEEKS
-import org.stride.core.science.plan.EXTRA_LONG_RUN_MISSED
 import org.stride.core.science.plan.PainArea
 
 /** What the engine writes about a pain check-in, made neutral. That these are all its wordings is tested on a real plan. */
@@ -50,20 +47,6 @@ class PainWordsTest {
                     """"cause":"pain","unnamed":true}"""
                 ).withoutPain()
         )
-    }
-
-    /** #1219: neither the dates that outlive a deleted answer nor the reason of a shorter long run tell of an illness. */
-    @Test
-    fun theRawTextOfAPlanSaysNothingOfTheWaitForLongerLongRuns() {
-        for (key in listOf("longRunsNotUntil", "easedUntil")) {
-            assertEquals("""{"a":1,"b":2}""", """{"a":1,"$key":"2026-11-24","b":2}""".withoutPain())
-            assertEquals("""{"a":1}""", """{"a":1, "$key" : "2026-11-24"}""".withoutPain())
-            assertEquals("""{"b":2}""", """{"$key":"2026-11-24","b":2}""".withoutPain())
-            assertEquals("{}", """{"$key":"2026-11-24"}""".withoutPain())
-        }
-        for (why in listOf(EXTRA_LONG_RUNS_PAUSED, EXTRA_LONG_RUN_LOW_WEEKS, EXTRA_LONG_RUN_MISSED)) {
-            assertEquals("""{"rationale":"$LONG_RUNS_FOR_NOW"}""", """{"rationale":"$why"}""".withoutPain())
-        }
     }
 
     @Test

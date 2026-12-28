@@ -725,8 +725,7 @@ class GoldenParityTest {
                     )
                 },
                 "structuredSessionTss" runs { c -> num(structuredSessionTss(c.arg<List<WorkoutStep>>("steps"), c.d("threshold"))) },
-                "marathon2QWeek" runs { c -> encode(marathon2QWeek(c.arg("weeksToRace"), c.arg<Boolean?>("extraLongRuns") ?: false)) },
-                "extraLongRunRefusal" runs { c -> extraLongRunView(c.arg("check")) },
+                "marathon2QWeek" runs { c -> encode(marathon2QWeek(c.arg("weeksToRace"))) },
                 "marathonTrainingVdot" runs { c ->
                     num(marathonTrainingVdot(c.arg("weeksToRace"), c.d("currentVdot"), c.arg<Double?>("goalVdot")))
                 },
@@ -842,7 +841,6 @@ class GoldenParityTest {
                         )
                     )
                 },
-                "metresRunByDay" runs { c -> metresRunView(c.arg("plan"), c.arg("progress"), c.arg("runs")) },
                 "planDayDate" runs { c ->
                     encode(planDayDate(c.arg<TrainingPlan>("plan"), c.arg<PlanWeek>("week"), c.arg<PlanDay>("day")))
                 }

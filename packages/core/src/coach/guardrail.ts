@@ -469,25 +469,20 @@ function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): 
  * Daniels' per-session caps (PLAN-012, `repairDanielsCaps`: trim structured
  * sessions, cap the long run) run first, in every pass for a Daniels plan and
  * once before the legacy repairs otherwise (a no-op for a plan without steps).
- *
- * `free`: the days the easier week after a longer long run (#1219) may take
- * running from. A week that is over stays as it is then: made shorter here, it
- * would pull the ramp of the weeks after it down too.
  */
 export function repairPlan(
   plan: TrainingPlan,
   ctx: PlanGuardrailContext = {},
-  free?: (week: PlanWeek, day: PlanDay) => boolean,
 ): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
   if (!isDaniels(plan)) {
-    const caps = repairDanielsCaps(plan, free);
+    const caps = repairDanielsCaps(plan);
     const legacy = repairLegacy(caps.plan, ctx, false);
     return { plan: legacy.plan, fixed: [...caps.fixed, ...legacy.fixed] };
   }
   const fixed: GuardrailViolation[] = [];
   let current = plan;
   for (let pass = 0; pass < MAX_DANIELS_REPAIR_PASSES; pass++) {
-    const caps = repairDanielsCaps(current, free);
+    const caps = repairDanielsCaps(current);
     const load = repairDanielsLoad(caps.plan, ctx);
     const legacy = repairLegacy(load.plan, ctx, true);
     fixed.push(...caps.fixed, ...load.fixed, ...legacy.fixed);

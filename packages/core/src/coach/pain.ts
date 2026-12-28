@@ -248,12 +248,9 @@ export function painCheckIn(
     );
   }
   result.messages.push(PAIN_NOTE);
-  // #1219: longer long runs still ahead go back to the normal limits first.
-  const eased = { ...kit.applyEdits(plan, w.edits, asOf, ran), ...w.extra };
-  const less = kit.dropExtraLongRuns(eased, progress, asOf);
   const { plan: next } = kit.finalize(
     plan,
-    less.plan,
+    { ...kit.applyEdits(plan, w.edits, asOf, ran), ...w.extra },
     progress,
     asOf,
     kit.guardCtx(
@@ -265,7 +262,7 @@ export function painCheckIn(
     plan,
     next,
     asOf,
-    new Map([...less.reasons, ...[...w.edits].map(([d, e]) => [d, e.reason] as const)]),
+    new Map([...w.edits].map(([date, e]) => [date, e.reason])),
     'Eased, so the week keeps its training limits.',
   );
   result.weeks = editedWeeks(plan, next);

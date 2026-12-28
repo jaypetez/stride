@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { open, readFile, rm, stat } from 'node:fs/promises';
 import { createLogger } from '../log';
 
@@ -163,74 +163,5 @@ export async function acquireSyncLock(
     // Reclaim the stale lock and retry (bounded, to avoid a reclaim race loop).
     await rm(file, { force: true }).catch(() => {});
     return acquireSyncLock(file, nowMs, attempt + 1);
-  }
-}
-
-/** A short lock older than this is left from a process that died: its work takes milliseconds. */
-export const FILE_LOCK_STALE_MS = 5 * 1000;
-const FILE_LOCK_RETRY_MS = 20;
-
-/** Who holds the short lock, and since when; null when it is gone. */
-function fileLockSync(file: string): { token: string; at: number } | null {
-  try {
-    return { token: readFileSync(file, 'utf8'), at: statSync(file).mtimeMs };
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw err;
-  }
-}
-
-/** Remove the short lock, only while `token` still holds it. Synchronous, so that no other step of ours comes between. */
-function removeFileLock(file: string, token: string, at?: number): void {
-  const now = fileLockSync(file);
-  if (now?.token === token && (at === undefined || now.at === at)) rmSync(file, { force: true });
-}
-
-/** Create the short lock with `token` in it; throws EEXIST while another holds it. */
-async function createFileLock(file: string, token: string): Promise<void> {
-  // As in acquireSyncLock: a fixed path in the user's own data dir, exclusive create.
-  const handle = await open(file, 'wx', 0o600); // codeql[js/insecure-temporary-file]
-  try {
-    await handle.writeFile(token);
-  } catch (err) {
-    // Ours without a name (a full disk): nobody waits for it.
-    await rm(file, { force: true }).catch(() => {});
-    throw err;
-  } finally {
-    await handle.close();
-  }
-}
-
-/**
- * Run `fn` while no other process runs one under the same `file`, for a short
- * read-modify-write. Waits for the holder, a little longer than a dead one's lock
- * lasts, and then fails: `fn` never runs without the lock. The file names its holder, so
- * that nobody removes the lock of the one who took over.
- */
-export async function withFileLock<T>(file: string, fn: () => Promise<T>): Promise<T> {
-  const until = Date.now() + 2 * FILE_LOCK_STALE_MS;
-  const token = randomUUID();
-  for (;;) {
-    try {
-      await createFileLock(file, token);
-      break;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST' || Date.now() > until) throw err;
-      const held = fileLockSync(file);
-      // Gone meanwhile: try again at once.
-      if (held === null) continue;
-      await new Promise((done) => setTimeout(done, FILE_LOCK_RETRY_MS));
-      // A dead one's, and still the same one after the wait: not that of another who took it over.
-      if (Date.now() - held.at > FILE_LOCK_STALE_MS) removeFileLock(file, held.token, held.at);
-    }
-  }
-  try {
-    return await fn();
-  } finally {
-    try {
-      removeFileLock(file, token);
-    } catch (err) {
-      log.warn('a lock could not be removed', { error: (err as NodeJS.ErrnoException).code });
-    }
   }
 }

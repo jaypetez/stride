@@ -1,5 +1,4 @@
 import type { AppType } from '@stride/api';
-import { CLEARED_CONFIRM } from '@stride/core/hold-words';
 import { hc, parseResponse } from 'hono/client';
 
 // Consume the API through Hono's typed `hc` RPC client (GOAL §6): request and
@@ -21,8 +20,6 @@ export type MetricRangeOption = '4w' | '3m' | '1y' | 'all';
 /** RACE-015: race-day split strategy. */
 export type PacingStrategyOption = 'even' | 'negative';
 
-/** The API's CSRF guard wants this on every change, also one without a body. */
-const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
 const demoQuery = (demo: boolean) => (demo ? { demo: 'true' } : {});
 /** Only send a `note` when the athlete actually typed one. */
 const noteQuery = (note?: string) => (note?.trim() ? { note: note.trim() } : {});
@@ -67,16 +64,6 @@ export const api = {
   /** Save a morning check-in (live). `demo: true` is read-only on the API. */
   checkIn: (body: { restingHr: number; date?: string; demo?: boolean }) =>
     parseResponse(client.wellness.$post({ json: body })),
-  /** #1279: what a kept illness check-in leaves of training; never what was reported. */
-  heldTraining: (demo: boolean) =>
-    parseResponse(client['check-in'].$get({ query: demoQuery(demo) })),
-  /** Report the note, once per submit (live only): the API keeps an illness in it, not the note. */
-  reportNote: (note: string) => parseResponse(client['check-in'].$post({ json: { note } })),
-  /** Delete the kept answer; the API refuses that for a stop. */
-  deleteAnswer: () => parseResponse(client['check-in'].$delete({ query: {} }, JSON_HEADERS)),
-  /** End a stop, with the words of the apps' button. */
-  confirmCleared: () =>
-    parseResponse(client['check-in'].cleared.$post({ json: { confirm: CLEARED_CONFIRM } })),
   /** Personal records per standard distance with history (RACE-013). */
   prs: (demo: boolean) => parseResponse(client.prs.$get({ query: demoQuery(demo) })),
   /** Shoe mileage and retire-soon status (RACE-021). */

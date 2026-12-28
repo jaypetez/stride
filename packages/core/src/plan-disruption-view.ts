@@ -1,7 +1,7 @@
 /**
  * Today's planned session after the disruption rules (PLAN-033), as `stride
- * next` and `GET /next` show it: a break, illness from the note or a kept one
- * (#1279), and readiness, each deferring or reducing, never adding. Read-only: nothing is
+ * next` and `GET /next` show it: a break, illness from the note, and
+ * readiness, each deferring or reducing, never adding. Read-only: nothing is
  * saved. The pure rules are in `coach/disruptions.ts`; this module reads the
  * athlete's state from the store (or the demo fixtures).
  */
@@ -14,16 +14,12 @@ import {
   type TrainingPlan,
   type WellnessDay,
 } from '@stride/schemas';
-import { noteSetsTheDay } from './coach/check-in-hold';
 import { CHECKPOINT_FLAG_WINDOW_DAYS, readinessFlags } from './coach/checkpoints';
 import { adaptPlanForToday, type DayReadiness, type TodayAdaptation } from './coach/disruptions';
 import { matchPlan } from './coach/matching';
 import { planHistoryRuns } from './coach/plan-inputs';
-import { planDayDate } from './coach/replan';
-import { classifyIllness } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoHistory, demoWellness } from './fixtures';
-import { type KeptCheckIn, loadKeptCheckIn, pausedReasons, planAsHeld } from './kept-check-in';
 import { demoReplanPlan } from './plan-replan-view';
 import { addDays, toDateKey } from './science/dates';
 import { runningDays } from './science/load-series';
@@ -33,7 +29,7 @@ import type { VdotResolution } from './science/vdot-resolver';
 import type { LocalStore } from './store/index';
 import { demoCurrentVdot, loadCurrentVdot } from './time-trials';
 
-/** What the surfaces print: today's adaptation without the whole plan. A kept illness (#1279) eases it unnamed: `illness` is then `none`. */
+/** What the surfaces print: today's adaptation without the whole plan. */
 export type PlanTodayView = Omit<TodayAdaptation, 'plan'>;
 
 /**
@@ -65,27 +61,6 @@ interface TodayState {
   dailyLoads: readonly DailyLoad[];
   currentVdot: VdotResolution;
   wellness: readonly WellnessDay[];
-  kept?: KeptCheckIn;
-}
-
-/**
- * What the kept answer adds to the rules for today (#1279). Nothing when the note of this
- * request is stricter, or says the same for the first day: then the note speaks for itself.
- * The kept days still hold after that ({@link planAsHeld}).
- */
-function keptIllness(kept: KeptCheckIn | undefined, note: string | undefined, today: string) {
-  const hold = kept?.hold;
-  if (!hold) return null;
-  const illness = classifyIllness(note);
-  const same = illness === hold.symptom && !kept.unreadable;
-  if (same ? hold.since === today : noteSetsTheDay(illness, hold, today)) return null;
-  return {
-    kind: hold.symptom,
-    sickSince: hold.since,
-    // Told again today, saved or not: it counts from today.
-    symptomFreeSince: same ? today : hold.answeredOn,
-    ...(same ? {} : { unnamed: true }),
-  };
 }
 
 function view(
@@ -93,9 +68,7 @@ function view(
   nowIso: string,
   opts: { note?: string; readiness?: Readiness | null },
 ): PlanTodayView {
-  const today = toDateKey(nowIso);
-  const ill = keptIllness(s.kept, opts.note, today);
-  const { plan, ...rest } = adaptPlanForToday({
+  const { plan: _plan, ...rest } = adaptPlanForToday({
     asOf: nowIso,
     plan: s.plan,
     progress: s.progress,
@@ -112,19 +85,9 @@ function view(
       nowIso,
     ),
     ...(opts.note ? { note: opts.note } : {}),
-    ...(ill ?? {}),
     readiness: readinessByDate(s.wellness, nowIso, opts.readiness),
   });
-  const named = ill?.unnamed ? { ...rest, illness: 'none' as const } : rest;
-  if (rest.halted) {
-    const paused = ill?.unnamed ? pausedReasons(s.kept) : null;
-    return paused ? { ...named, reasons: paused } : named;
-  }
-  // The hold last, as in the apps: no other rule puts a harder session back on the day.
-  const held = plan && planAsHeld(plan, s.kept, nowIso, s.progress);
-  if (held === plan || !held) return named;
-  const day = held.weeks.flatMap((w) => w.days.map((d) => ({ d, date: planDayDate(held, w, d) })));
-  return { ...named, today: day.find((x) => x.date === today)?.d.sessions ?? named.today };
+  return rest;
 }
 
 /** The demo: the demo re-plan's Daniels plan, matched against the bundled history. */
@@ -157,33 +120,25 @@ export function demoPlanToday(
 export async function loadPlanToday(
   store: LocalStore,
   nowIso: string,
-  opts: {
-    note?: string;
-    readiness?: Readiness | null;
-    wellness?: readonly WellnessDay[];
-    /** #1279: the kept illness, when the caller has just saved it; read from the store otherwise. */
-    kept?: KeptCheckIn;
-  } = {},
+  opts: { note?: string; readiness?: Readiness | null; wellness?: readonly WellnessDay[] } = {},
   clock: Pick<StrideConfig, 'now'> = {},
 ): Promise<PlanTodayView | null> {
   const plan = await store.loadPlan();
   if (!plan) return null;
-  const [activities, storedProfile, dailyLoads, stored, currentVdot, wellness, kept] =
-    await Promise.all([
-      store.loadActivities(),
-      store.loadProfile(),
-      store.loadDailyLoads(),
-      store.loadPlanProgress(),
-      loadCurrentVdot(store, nowIso),
-      opts.wellness ? Promise.resolve([...opts.wellness]) : store.loadWellness(),
-      opts.kept ? Promise.resolve(opts.kept) : loadKeptCheckIn(store, nowIso),
-    ]);
+  const [activities, storedProfile, dailyLoads, stored, currentVdot, wellness] = await Promise.all([
+    store.loadActivities(),
+    store.loadProfile(),
+    store.loadDailyLoads(),
+    store.loadPlanProgress(),
+    loadCurrentVdot(store, nowIso),
+    opts.wellness ? Promise.resolve([...opts.wellness]) : store.loadWellness(),
+  ]);
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
   const dated = { ...plan, createdAt: localCreatedAt(plan.createdAt, clock) };
   return view(
-    { plan: dated, progress, profile, activities, dailyLoads, currentVdot, wellness, kept },
+    { plan: dated, progress, profile, activities, dailyLoads, currentVdot, wellness },
     nowIso,
     opts,
   );

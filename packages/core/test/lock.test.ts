@@ -1,5 +1,4 @@
-import { writeFileSync } from 'node:fs';
-import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +7,6 @@ import {
   SYNC_LOCK_HEARTBEAT_MS,
   SYNC_LOCK_TTL_MS,
   SyncLockError,
-  withFileLock,
 } from '../src/store/lock';
 
 const dirs: string[] = [];
@@ -93,44 +91,5 @@ describe('sync lock owner token (AUD-006)', () => {
     await lock.release();
     const again = await acquireSyncLock(file);
     await again.release();
-  });
-});
-
-describe('the short lock (#1279)', () => {
-  it('leaves the lock of the one who took over', async () => {
-    const file = await lockFile();
-    await withFileLock(file, async () => {
-      // Another process found this one stuck for too long.
-      await writeFile(file, 'another');
-    });
-    expect(await readFile(file, 'utf8')).toBe('another');
-  });
-
-  it('looks again before it takes over: one who took over first keeps the lock', async () => {
-    // The waits are ours, so the other can come exactly between the look and the take-over on any machine.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const file = await lockFile();
-    await writeFile(file, 'dead');
-    const old = new Date(Date.now() - 60_000);
-    await utimes(file, old, old);
-    let ran = false;
-    const waiting = withFileLock(file, async () => {
-      ran = true;
-    });
-    const untilItWaits = async () => {
-      while (!ran && vi.getTimerCount() === 0) await new Promise((done) => setImmediate(done));
-    };
-    await untilItWaits();
-    // It saw the dead lock. The other is faster and takes it over, in one step: a file that is gone is a free lock.
-    writeFileSync(file, 'another');
-    await vi.advanceTimersByTimeAsync(20);
-    await untilItWaits();
-    expect(ran).toBe(false);
-    expect(await readFile(file, 'utf8')).toBe('another');
-    await rm(file);
-    await vi.advanceTimersByTimeAsync(20);
-    await waiting;
-    expect(ran).toBe(true);
-    await expect(stat(file)).rejects.toThrow();
   });
 });

@@ -7,12 +7,10 @@
 import pkg from '../package.json' with { type: 'json' };
 
 export * from './app-state';
-export * from './check-in';
 export * from './coach/index';
 export * from './config';
 export * from './demo/routes';
 export * from './fixtures';
-export * from './kept-check-in';
 export * from './log';
 export * from './metrics/index';
 export * from './metrics-view';

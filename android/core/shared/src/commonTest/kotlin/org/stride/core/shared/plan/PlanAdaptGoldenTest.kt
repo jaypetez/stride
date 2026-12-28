@@ -1,9 +1,7 @@
 package org.stride.core.shared.plan
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
@@ -163,23 +161,15 @@ class PlanAdaptGoldenTest {
         val adapted = PlanAdapt.decide(stored(builtState), inputs(), null, TODAY)
         val afterBreak = AdaptState(adapted.next?.context ?: builtState.context, adapted.log)
         val sameDay = AdaptState(builtState.context, AdaptationLog(lastAppliedOn = TODAY, checkedOn = TODAY))
-        val undo = PlanAdapt.undo(stored(afterBreak), stored(builtState), inputs(), TODAY).let { u ->
-            val next = assertNotNull(u.next)
-            assertEquals(afterBreak.adaptation?.afterUndo(), next.log)
-            case(
-                "undo a re-plan: the previous plan and context come back with the log",
-                "undo",
-                planInput(afterBreak) {
-                    put("previous", json.encodeToJsonElement(TrainingPlan.serializer(), plan))
-                    put("previousState", state(builtState))
-                },
-                buildJsonObject {
-                    put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), next.plan))
-                    put("state", json.encodeToJsonElement(AdaptState.serializer(), AdaptState(next.context, next.log)))
-                    put("reasons", json.encodeToJsonElement(ListSerializer(String.serializer()), u.reasons))
-                }
-            )
-        }
+        val undo = case(
+            "undo a re-plan: the previous context comes back with the log",
+            "undoState",
+            buildJsonObject {
+                put("current", state(afterBreak))
+                put("previous", state(builtState))
+            },
+            json.encodeToJsonElement(AdaptState.serializer(), AdaptState(builtState.context, afterBreak.adaptation?.afterUndo()))
+        )
         val cases = listOf(
             decideCase("back from a 10-day break: eased, though a run already done is now over its share of the week", builtState),
             decideCase("the break waits for tomorrow after a re-plan today", sameDay),

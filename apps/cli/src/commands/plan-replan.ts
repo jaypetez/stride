@@ -35,7 +35,6 @@ function printReplan(view: ReplanView, saved: boolean, asOf: string): void {
       ? `  VDOT checkpoint: raised ${cp.from} -> ${cp.to}.`
       : `  VDOT checkpoint: ${cp.reason}`,
   );
-  if (r.extraLongRuns?.reason) info(`  No longer long runs: ${r.extraLongRuns.reason}`);
   // PLAN-046: "this week" and the plan summary follow the reference clock.
   printPlan(view.plan, view.validation, { asOf });
   if (saved) dim('\n  Undo with `stride plan --undo-replan`.');
@@ -85,16 +84,15 @@ export async function planUndoReplanCommand(opts: { demo?: boolean; json?: boole
     return;
   }
   const app = loadApp();
-  const restored = await undoStoredReplan(app.store, refNowIso(app.config, false), app.config);
-  if (!restored) {
+  const plan = await undoStoredReplan(app.store);
+  if (!plan) {
     if (opts.json) console.log(JSON.stringify({ restored: false }, null, 2));
     errorMsg('Nothing to undo: no re-plan of the saved plan to roll back.');
     return;
   }
   if (opts.json) {
-    console.log(JSON.stringify({ restored: true, ...restored }, null, 2));
+    console.log(JSON.stringify({ restored: true, plan }, null, 2));
     return;
   }
-  success(`Restored revision ${restored.plan.revision ?? 1} of ${restored.plan.id}.`);
-  for (const reason of restored.reasons) info(`  ${reason}`);
+  success(`Restored revision ${plan.revision ?? 1} of ${plan.id}.`);
 }

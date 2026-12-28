@@ -54,14 +54,12 @@ public struct PlanWeek: Encodable, Sendable {
     public let focus: String
     public let targetTss: Double?
     public let targetDistanceKm: Double?
-    /// This week's long run may go past the normal limits (#1219); nil in every other week.
-    public let extraLongRun: Bool?
     public let days: [PlanDay]
 
     let ref: KotlinRef<StrideEngineKt.SciencePlanWeek>
 
     private enum CodingKeys: String, CodingKey {
-        case weekNumber, phase, danielsPhase, focus, targetTss, targetDistanceKm, extraLongRun, days
+        case weekNumber, phase, danielsPhase, focus, targetTss, targetDistanceKm, days
     }
 
     /// PlanWeeks from an engine JSON array.
@@ -262,15 +260,6 @@ public struct ReplanOptions: Codable, Sendable, Equatable {
     }
 }
 
-/// Whether a plan has the longer long runs the runner asked for (#1219), and why not.
-public struct ExtraLongRuns: Sendable, Equatable {
-    public let on: Bool
-    /// The refusal's wire value: "weekly_km", "paused", ...
-    public let refusal: String?
-    /// The refusal in the runner's words.
-    public let reason: String?
-}
-
 /// A re-planned season (`replan.ts#ReplanResult`).
 public struct ReplanResult: Sendable {
     /// Kept history plus the regenerated remainder.
@@ -288,8 +277,6 @@ public struct ReplanResult: Sendable {
     public let repairs: [GuardrailViolation]
     /// No rebuild was safe, so the saved plan was only made easier.
     public let savedPlanEased: Bool
-    /// The longer long runs of the rebuilt weeks; nil when the runner did not ask for them, or the last one is over.
-    public let extraLongRuns: ExtraLongRuns?
 }
 
 /// The phase-allocation options a re-plan enters with (`season.ts#DanielsAllocationOptions`).
@@ -348,7 +335,6 @@ extension PlanWeek {
         focus = k.focus
         targetTss = k.targetTss.double
         targetDistanceKm = k.targetDistanceKm.double
-        extraLongRun = k.extraLongRun.bool
         days = k.days.map(PlanDay.init)
     }
 }
@@ -362,8 +348,7 @@ extension RaceGoal {
                 PlanPreferences(
                     runDaysPerWeek: Int(p.runDaysPerWeek), longRunDay: Int(p.longRunDay),
                     qualityDays: p.qualityDays?.map { Int($0.int32Value) },
-                    unavailableDays: p.unavailableDays?.map { Int($0.int32Value) }, units: p.units,
-                    extraLongRuns: p.extraLongRuns.bool)
+                    unavailableDays: p.unavailableDays?.map { Int($0.int32Value) }, units: p.units)
             })
     }
 }
@@ -477,10 +462,7 @@ extension StrideEngine {
             plan: TrainingPlan(k.plan), progress: k.progress.map(PlanProgress.init),
             validation: PlanValidation(k.validation), inputs: PlanInputs(k.inputs), replannedFrom: k.replannedFrom,
             fromWeek: Int(k.fromWeek), keptDays: k.keptDays, regeneratedDays: k.regeneratedDays,
-            repairs: k.repairs.map(GuardrailViolation.init), savedPlanEased: k.savedPlanEased,
-            extraLongRuns: k.extraLongRuns.map {
-                ExtraLongRuns(on: $0.on, refusal: $0.refusal.map { Bridge.wire($0) }, reason: $0.reason)
-            })
+            repairs: k.repairs.map(GuardrailViolation.init), savedPlanEased: k.savedPlanEased)
     }
 
     /// The Monday of the week a re-plan as of `asOf` starts from (`replanWeekStart`).

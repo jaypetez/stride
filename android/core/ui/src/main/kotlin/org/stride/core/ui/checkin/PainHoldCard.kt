@@ -43,8 +43,6 @@ class PainHoldActions(
 fun PainHoldCard(hold: PainHold?, unreadable: Boolean, actions: PainHoldActions, modifier: Modifier = Modifier) {
     if (unreadable) {
         StrideCard(modifier = modifier.testTag(TestTags.PAIN_HOLD), title = stringResource(R.string.checkin_hold_unreadable_title)) {
-            // The answer that is lost may have been a warning sign.
-            Emergency(R.string.checkin_unreadable_emergency)
             Line(stringResource(R.string.checkin_pain_unreadable))
             Again(actions)
         }

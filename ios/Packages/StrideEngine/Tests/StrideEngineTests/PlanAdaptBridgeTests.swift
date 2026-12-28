@@ -54,17 +54,8 @@ import Testing
                     let symptom = try #require(CheckInSymptom(rawValue: name))
                     return try Golden.tree(try engine.checkIn(try plan(c), request: try request(c), symptom: symptom))
                 },
-                "undo": { c in
-                    let previous = try TrainingPlan(json: try c.json("previous"))
-                    let undo = try engine.undo(
-                        try plan(c), request: try request(c), previous: previous,
-                        previousState: c.string("previousState"))
-                    guard case .restored(let plan, let state, let reasons) = undo else {
-                        return ["plan": NSNull()] as [String: Any]
-                    }
-                    return [
-                        "plan": try Golden.parse(plan.json), "state": try Golden.parse(state), "reasons": reasons,
-                    ] as [String: Any]
+                "undoState": { c in
+                    try Golden.parse(try engine.undoState(current: c.string("current"), previous: c.string("previous")))
                 },
             ])
     }

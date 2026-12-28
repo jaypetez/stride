@@ -29,7 +29,6 @@ import type {
   RaceGoal,
   TrainingPlan,
   TuneUpRace,
-  Units,
   WorkoutStep,
   WorkoutSuggestion,
 } from '@stride/schemas';
@@ -50,13 +49,12 @@ import {
   neverAddsLoad,
   type PlanDayEdits,
 } from './disruptions';
-import type { ExtraLongRuns } from './extra-long-runs';
 import { KEPT_HISTORY, validatePlan } from './guardrail';
 import { holdEdits, holdOn, TUNE_UP_LONG_SHARE, tuneUpEdits } from './plan-keep';
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
 import { newRaceMinDays, planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
-import { describeSteps, planDisplayUnits, sessionTotals, stepAmount, withSteps } from './steps';
+import { describeSteps, sessionTotals, stepAmount, withSteps } from './steps';
 import { goalRaceSession } from './taper';
 
 /** Engineering default: a shortened hard session keeps at least this much warm-up. */
@@ -166,7 +164,6 @@ const LIMIT_WORDS: ReadonlyArray<[RegExp, string]> = [
   [/^load\.long_after_quality$/, 'The long run would come right after a hard session.'],
   [/^rest_minimum$/, 'That week would have no rest day.'],
   [/^(long_run_cap|daniels\.long_(cap|time))$/, 'One run would be too big a share of that week.'],
-  [/^daniels\.long_recovery$/, 'The week after a longer long run would not be easy enough.'],
   [
     /^load\.single_run_spike$/,
     'One run would be much longer than anything you ran in the last 30 days.',
@@ -279,19 +276,9 @@ function settle(
   c: Ctx,
   edits: PlanDayEdits,
   summary: string,
-  /** `breakFrom`: the first day of a break of 3 days or more. */
-  o: { extra?: Partial<TrainingPlan>; notes?: string[]; breakFrom?: string } = {},
+  o: { extra?: Partial<TrainingPlan>; notes?: string[] } = {},
 ): PlanEditResult {
-  const applied = { ...kit.applyEdits(c.plan, edits, c.asOf, c.ran), ...o.extra };
-  // #1219: longer long runs go back to the normal limits near the race, after a break, or when what was run no longer leads up to them.
-  const far = kit.dropLongRunsNearRace(applied, c.progress, c.asOf, c.opts.runs);
-  const rest = o.breakFrom
-    ? kit.dropExtraLongRuns(far.plan, c.progress, o.breakFrom)
-    : c.opts.runs.length > 0
-      ? kit.fitExtraLongRuns(far.plan, c.progress, c.asOf, c.opts.runs)
-      : { plan: far.plan, reasons: new Map<string, string>() };
-  const less = { plan: rest.plan, reasons: new Map([...far.reasons, ...rest.reasons]) };
-  const edited = less.plan;
+  const edited = { ...kit.applyEdits(c.plan, edits, c.asOf, c.ran), ...o.extra };
   const { plan, validation } = kit.finalize(
     c.plan,
     edited,
@@ -318,10 +305,7 @@ function settle(
   if (!validation.valid) {
     return refused(summary, broken[0]?.message ?? 'It would break a training limit.', null, broken);
   }
-  const reasons = new Map([
-    ...less.reasons,
-    ...[...edits].map(([date, e]) => [date, e.reason] as const),
-  ]);
+  const reasons = new Map([...edits].map(([date, e]) => [date, e.reason]));
   const changes = kit.diffChanges(
     c.plan,
     plan,
@@ -442,13 +426,9 @@ const stepsSec = (steps: readonly WorkoutStep[]) => sessionTotals(steps).duratio
  * shrink first (to {@link SHORTEN_MIN_COOLDOWN_MIN} and
  * {@link SHORTEN_MIN_WARMUP_MIN}), then repeats drop from the last block on.
  * A hard session that still does not fit becomes an easy run. An easy or long
- * run is simply shorter. What is left is described in `units`.
+ * run is simply shorter.
  */
-export function shortenSession(
-  s: WorkoutSuggestion,
-  maxSec: number,
-  units: Units = 'metric',
-): WorkoutSuggestion {
+export function shortenSession(s: WorkoutSuggestion, maxSec: number): WorkoutSuggestion {
   const sec = s.targetDurationSec ?? 0;
   if (!kit.isRun(s) || sec <= maxSec) return s;
   const why = `Shortened to ${Math.round(maxSec / 60)} min.`;
@@ -488,7 +468,7 @@ export function shortenSession(
       return {
         ...withSteps(s, steps),
         title: `${s.title} (short version)`,
-        description: describeSteps(steps, units),
+        description: describeSteps(steps),
         rationale: `${why} The key part stays. ${s.rationale}`,
         ...(s.targetTss !== undefined ? { targetTss: Math.min(s.targetTss, tss) } : {}),
       };
@@ -517,7 +497,7 @@ function shorten(c: Ctx, date: string, minutes: number): PlanEditResult {
     const next =
       left < DISRUPTION_MIN_SESSION_MIN * 60
         ? kit.restInstead(s, 'No time left today.')
-        : shortenSession(s, left, planDisplayUnits(c.plan));
+        : shortenSession(s, left);
     left -= next.targetDurationSec ?? 0;
     return next;
   });
@@ -709,11 +689,7 @@ function timeOff(c: Ctx, from: string, to: string): PlanEditResult {
   if (days > GAP_RESUME_MAX_DAYS) {
     notes.push('When you are back, update your plan so your paces match your fitness.');
   }
-  return settle(c, w.edits, summary, {
-    extra: w.extra,
-    notes,
-    ...(holds.length > 1 ? { breakFrom: from } : {}),
-  });
+  return settle(c, w.edits, summary, { extra: w.extra, notes });
 }
 
 // ---------------------------------------------------------------------------
@@ -732,11 +708,8 @@ function rebuild(
   before: TrainingPlan = c.plan,
 ): PlanEditResult {
   let plan: TrainingPlan;
-  let longer: ExtraLongRuns | undefined;
   try {
-    const r = replan(next, c.progress, { ...c.opts, reason: summary, before });
-    plan = r.plan;
-    longer = r.extraLongRuns;
+    plan = replan(next, c.progress, { ...c.opts, reason: summary, before }).plan;
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
     const broken = uniqueRules(
@@ -766,7 +739,6 @@ function rebuild(
     weeks: editedWeeks(c.plan, plan),
     notes: [
       ...notes,
-      ...(longer?.reason ? [`No longer long runs: ${longer.reason}`] : []),
       ...lost.map(
         (t) =>
           `The ${formatDistanceWords(t.distanceM)} race on ${plainDate(t.date)} no longer fits and comes out.`,
@@ -881,16 +853,9 @@ function regroup(
       weeks.push(from);
       continue;
     }
-    // The mark for a longer long run (#1219) goes with its run, into whichever week that is now.
-    const { extraLongRun: _mark, ...fields } = from;
-    const marked = dates.some((d) => {
-      const at = days.get(d);
-      return at?.week.extraLongRun && at.day.sessions.some((s) => s.type === 'long');
-    });
     weeks.push(
       danielsWeekTotals({
-        ...fields,
-        ...(marked ? { extraLongRun: true } : {}),
+        ...from,
         weekNumber: w + 1,
         days: dates.map((date, i) => {
           if (race && date === raceDate) return { day: i + 1, date, sessions: [race] };

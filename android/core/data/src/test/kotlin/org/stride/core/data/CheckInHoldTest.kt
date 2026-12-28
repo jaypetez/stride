@@ -324,62 +324,6 @@ class CheckInHoldTest {
         assertEquals(IllnessKind.NONE, app.adaptation.illnessToday())
     }
 
-    /** Training stops before the question: only a clear "no" to it, in the same process, ends that. */
-    @Test
-    fun aNoToTheQuestionEndsTheStopFromAPainNote() = test { app ->
-        val note = PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "I fainted on Tuesday")
-        suspend fun ask() = assertNotNull(app.adaptation.checkInPain(note))
-        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
-        val question = ask()
-        app.assertStopped("while it is asked")
-        assertTrue(app.adaptation.denySign(question))
-        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday(), "the fever is back")
-        assertNotNull(app.hold().pain, "the pain holds as answered")
-        assertFalse(app.adaptation.takeBackCheckIn())
-        assertFalse(app.adaptation.denySign(question), "once")
-
-        val left = ask()
-        app.restart()
-        app.assertStopped("closed before the answer")
-        assertFalse(app.adaptation.denySign(left))
-        assertNull(app.adaptation.checkInPain(note), "a stop that is kept is not asked about")
-        assertTrue(app.adaptation.confirmClearedByClinician())
-
-        val open = ask()
-        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
-        assertFalse(app.adaptation.denySign(open), "a tapped answer came after it")
-        app.assertStopped("tapped")
-        assertTrue(app.adaptation.confirmClearedByClinician())
-
-        val real = ask()
-        app.env.holder.switchTo(true)
-        assertFalse(app.adaptation.denySign(real), "a demo answers nothing of the runner's")
-        app.env.holder.switchTo(false)
-        app.assertStopped("the real one")
-    }
-
-    /** "Fever and dizzy" to the coach: after a "no" the fever holds as if it had been typed alone, and only it can be taken back. */
-    @Test
-    fun aFeverInTheMessageHoldsAfterANo() = test { app ->
-        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
-        // Read once: waiting on the flow can pass the ten minutes on the test's clock.
-        val alone = app.adaptation.holdToday()
-        assertTrue(alone.canTakeBack)
-        assertTrue(app.adaptation.takeBackCheckIn())
-
-        val question = assertNotNull(app.adaptation.stopForWords().question)
-        app.assertStopped("while it is asked")
-        assertTrue(app.adaptation.denySign(question, IllnessKind.SYSTEMIC))
-        assertEquals(alone, app.adaptation.holdToday())
-        app.restart()
-        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday(), "kept")
-
-        // A cold next to the sign does not shorten the fever that was already kept.
-        val again = assertNotNull(app.adaptation.stopForWords().question)
-        assertTrue(app.adaptation.denySign(again, IllnessKind.ABOVE_NECK))
-        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday())
-    }
-
     /** Pain without such a sign is no illness answer, so it leaves the way back alone. */
     @Test
     fun aPlainPainAnswerLeavesTheWayBackOpen() = test { app ->
@@ -468,67 +412,6 @@ class CheckInHoldTest {
         assertTrue(adaptation.hold.first().unreadable)
         assertFailsWith<IOException> { adaptation.checkIn(CheckInSymptom.CARDIAC) }
         assertEquals(IllnessKind.CARDIAC, adaptation.hold.first().hold?.symptom)
-    }
-
-    /** The one answer that ends a stop counts only once it is saved, whether the stop itself was saved or not. */
-    @Test
-    fun aNoThatCannotBeSavedEndsNothing() {
-        for (stopSaved in listOf(true, false)) {
-            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
-            test { app ->
-                app.stop()
-                val job = Job()
-                val dispatcher = UnconfinedTestDispatcher(testScheduler)
-                val disk = FullDisk(checkInDataStore(CoroutineScope(dispatcher + job)) { file })
-                val store = SavedCheckInStore(disk)
-                val adaptation = with(app) { PlanAdaptation(env.plans, env.progress, env.holder, clock, env.recomputer, dispatcher, store) }
-                adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
-                val question = assertNotNull(adaptation.stopForWords().question)
-                if (!stopSaved) {
-                    // As when the stop itself did not reach the file: only this process knows it.
-                    disk.full = true
-                    assertFailsWith<IOException> { store.write(store.kept(demo = false).first(), demo = false) }
-                }
-                disk.full = true
-                repeat(2) {
-                    assertFailsWith<IOException> { adaptation.denySign(question, IllnessKind.SYSTEMIC) }
-                    assertTrue(adaptation.holdToday().stopped, "stop saved $stopSaved")
-                    assertEquals(IllnessKind.CARDIAC, adaptation.hold.first().hold?.symptom)
-                    assertFalse(adaptation.holdToday().canTakeBack)
-                }
-                suspend fun inTheFile() = assertIs<KeptCheckIn.Answer>(SavedCheckInStore(disk).kept(demo = false).first()).answer.symptom
-                assertEquals(IllnessKind.CARDIAC, inTheFile())
-                disk.full = false
-                assertTrue(adaptation.denySign(question, IllnessKind.SYSTEMIC))
-                assertEquals(IllnessKind.SYSTEMIC, adaptation.illnessToday())
-                assertEquals(IllnessKind.SYSTEMIC, inTheFile())
-                job.cancelAndJoin()
-            }
-        }
-    }
-
-    /** What ends a hold counts only once it is saved; what adds one counts at once, also over an answer that was not saved. */
-    @Test
-    fun anAnswerThatCannotBeSavedEasesNothing() = test { app ->
-        app.stop()
-        val job = Job()
-        val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        val disk = FullDisk(checkInDataStore(CoroutineScope(dispatcher + job)) { file })
-        val adaptation =
-            with(app) { PlanAdaptation(env.plans, env.progress, env.holder, clock, env.recomputer, dispatcher, SavedCheckInStore(disk)) }
-        adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
-        disk.full = true
-        assertFailsWith<IOException> { adaptation.checkIn(CheckInSymptom.NONE) }
-        assertEquals(IllnessKind.ABOVE_NECK, adaptation.illnessToday(), "feeling fine was not saved")
-        assertFailsWith<IOException> { adaptation.checkIn(CheckInSymptom.CARDIAC) }
-        assertTrue(adaptation.holdToday().stopped, "a stop holds without the file")
-        assertFailsWith<IOException> { adaptation.takeBackCheckIn() }
-        assertFailsWith<IOException> { adaptation.confirmClearedByClinician() }
-        assertTrue(adaptation.holdToday().stopped, "nothing that ends it was saved")
-        disk.full = false
-        assertTrue(adaptation.confirmClearedByClinician())
-        assertEquals(IllnessKind.NONE, adaptation.illnessToday())
-        job.cancelAndJoin()
     }
 
     @Test

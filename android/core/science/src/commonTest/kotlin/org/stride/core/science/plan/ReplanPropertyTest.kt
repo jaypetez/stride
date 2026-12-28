@@ -52,8 +52,7 @@ class ReplanPropertyTest {
     )
 
     /** The pasts of the TS grid, so both draw the same sample. */
-    private val pasts = ReplanPast.entries -
-        setOf(ReplanPast.THIRD_RUN, ReplanPast.LAST14_MISSED, ReplanPast.LAST21_MISSED, ReplanPast.SUNDAYS_MISSED)
+    private val pasts = ReplanPast.entries - setOf(ReplanPast.THIRD_RUN, ReplanPast.LAST14_MISSED, ReplanPast.LAST21_MISSED)
 
     private fun grid(): List<ReplanScenario> {
         val rnd = Prng(604)

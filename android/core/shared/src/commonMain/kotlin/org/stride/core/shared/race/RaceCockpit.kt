@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.LongRunBasis
@@ -21,7 +20,6 @@ import org.stride.core.science.plan.TaperSummary
 import org.stride.core.science.plan.TaperSummaryOptions
 import org.stride.core.science.plan.longRunProgress
 import org.stride.core.science.plan.longRunReadiness
-import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.taperSummaryOf
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.RacePredictions
@@ -29,7 +27,6 @@ import org.stride.core.science.vdot.VDOT_FRESH_MAX_DAYS
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.science.vdot.assessGoal
 import org.stride.core.science.vdot.predictionRangeAt
-import org.stride.core.shared.plan.PlanModels
 
 /** What the race cockpit is built from. Everything but [plan] may be missing. */
 class RaceCockpitRequest(
@@ -120,9 +117,7 @@ data class CockpitLongRuns(
     val marathonPaceDoneSec: Double,
     val marathonPacePlannedSec: Double,
     /** "42 min of 3 h 10 min at marathon pace"; null when the plan has none. */
-    val marathonPaceText: String?,
-    /** "2 still to come": the longer long runs (#1219) ahead; null when there are none. */
-    val longerText: String? = null
+    val marathonPaceText: String?
 )
 
 @Serializable
@@ -209,7 +204,7 @@ object RaceCockpits {
             countdownText = RaceText.countdown(daysToRace),
             goal = goal,
             prediction = prediction(r, distanceM),
-            longRuns = longRunsView(longRuns, r.imperial).copy(longerText = longerText(r)),
+            longRuns = longRunsView(longRuns, r.imperial),
             advisories = r.marathon?.let { advisories(it, readiness, r) }.orEmpty(),
             taper = taper,
             checklist = Checklist(r, daysToRace, longRuns, readiness, taper, goal).items()
@@ -291,15 +286,6 @@ object RaceCockpits {
             marathonPacePlannedSec = p.marathonPacePlannedSec,
             marathonPaceText = marathonPaceText(p)
         )
-    }
-
-    private val OVER = setOf(PlanSessionStatus.COMPLETED, PlanSessionStatus.PARTIAL, PlanSessionStatus.SKIPPED)
-
-    /** The longer long runs of today or later that were not run or skipped yet. */
-    private fun longerText(r: RaceCockpitRequest): String? {
-        val over = r.progress?.takeIf { it.planId == r.plan.id }?.entries.orEmpty().filter { it.status in OVER }.map { it.key }.toSet()
-        val ahead = planSessions(r.plan).count { it.date >= r.today && it.key !in over && PlanModels.isLongerLongRun(it.session) }
-        return "$ahead still to come".takeIf { ahead > 0 }
     }
 
     /** The builder's advisories (`MarathonPlanInfo.advisories`), re-worded from the numbers behind them in the athlete's unit. */
