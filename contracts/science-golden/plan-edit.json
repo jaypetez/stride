@@ -2001,7 +2001,7 @@
         ],
         "changes": [
           {
-            "after": "Long run (45 min), 8.0 km",
+            "after": "Easy run (45 min), 8.0 km",
             "before": "Long run (92 min), 16.5 km",
             "date": "2026-03-29",
             "reason": "Short on time."
@@ -8286,7 +8286,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Long run (41 min), 7.4 km",
+            "after": "Easy run (41 min), 7.4 km",
             "before": "Long run (71 min), 12.8 km",
             "date": "2026-05-03",
             "reason": "Rebuilt for your change."
@@ -9747,7 +9747,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Long run (33 min), 5.9 km",
+            "after": "Easy run (33 min), 5.9 km",
             "before": "Rest",
             "date": "2026-04-18",
             "reason": "Rebuilt for your change."
