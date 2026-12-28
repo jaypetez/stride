@@ -1,0 +1,18 @@
+enum LintCheck {
+    static func mark(_ day: Day) -> String {
+        switch day.mark {
+        case .planned: day.isHard ? text("hard session planned") : text("planned")
+        case .rest: text("rest")
+        }
+    }
+
+    static func rest(_ day: Day) {
+        if day.isRest {
+            sleep()
+        }
+        else {
+            run()
+
+        }
+    }
+}

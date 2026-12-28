@@ -85,6 +85,16 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         write(next, demo)
     }
 
+    /**
+     * The stop for a warning sign in a pain note: it was written, not tapped by mistake, so nothing can be taken back after
+     * it, also when the same stop was already kept. Core:shared's CheckInAnswers has the same rule for iOS.
+     */
+    suspend fun stopFromPainNote() {
+        val demo = holder.isDemo
+        last.value = null
+        write(kept(demo).answered(IllnessKind.CARDIAC, clock.today().toString()) ?: return, demo)
+    }
+
     /** "I tapped this by mistake": puts back what the last answer replaced, only right after it. */
     suspend fun takeBack(): Boolean {
         val demo = holder.isDemo

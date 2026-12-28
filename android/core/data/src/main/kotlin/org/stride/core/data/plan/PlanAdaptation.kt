@@ -342,10 +342,13 @@ class PlanAdaptation @Inject constructor(
      * flag halts with the safety message and no plan. The answer is kept on this phone for as long as [hold] says,
      * whatever happens to the plan. A milder answer never lifts a cardiac or a fever hold. Null without a plan.
      */
-    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = withContext(dispatcher) {
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? =
+        checkIn(symptom) { holds.answer(classifyIllness(checkInNote(symptom))) }
+
+    private suspend fun checkIn(symptom: CheckInSymptom, keep: suspend () -> Unit): CheckInOutcome? = withContext(dispatcher) {
         mutex.withLock {
             try {
-                holds.answer(classifyIllness(checkInNote(symptom)))
+                keep()
             } finally {
                 // An answer that could not be saved still holds until the app closes. The view from before it must not.
                 lastToday.value = null
@@ -360,10 +363,10 @@ class PlanAdaptation @Inject constructor(
      * The pain check-in, kept on this phone in place of the last one until the runner answers again, deletes it
      * ([deletePain]) or the engine's stages end. The saved plan is not changed: [CheckInHoldState.pain] eases what is
      * shown. A warning sign of the heart, breathing or fainting in the note is a cardiac [checkIn] too, which only a
-     * clinician's clearance ends. The note itself is never kept.
+     * clinician's clearance ends: [takeBackCheckIn] does not. The note itself is never kept.
      */
     suspend fun checkInPain(report: PainReport) {
-        if (report.redFlag() == PainRedFlag.CARDIAC) checkIn(CheckInSymptom.CARDIAC)
+        if (report.redFlag() == PainRedFlag.CARDIAC) checkIn(CheckInSymptom.CARDIAC) { holds.stopFromPainNote() }
         withContext(dispatcher) {
             mutex.withLock {
                 try {
