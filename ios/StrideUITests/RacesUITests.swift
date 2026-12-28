@@ -6,6 +6,7 @@ import XCTest
 final class RacesUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
     private static let maxSwipes = 12
+    private static let homeIndicator: CGFloat = 24
 
     @MainActor
     private func launch() -> XCUIApplication {
@@ -94,13 +95,14 @@ final class RacesUITests: XCTestCase {
     private func scrollIntoClearArea(_ element: XCUIElement, in app: XCUIApplication) {
         let window = app.windows.firstMatch.frame
         let tabBar = app.tabBars.firstMatch
-        let bottom = (tabBar.exists ? tabBar.frame.minY : window.maxY - AuditRules.bottomEdge) - AuditRules.edgeEffect
+        // Without a tab bar only the home indicator is in the way, and the last buttons of the page cannot scroll higher.
+        let bottom = tabBar.exists ? tabBar.frame.minY - AuditRules.edgeEffect : window.maxY - Self.homeIndicator
         let start = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
         let end = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         for _ in 0..<Self.maxSwipes where element.frame.maxY > bottom {
             start.press(forDuration: 0.1, thenDragTo: end)
         }
-        XCTAssertLessThanOrEqual(element.frame.maxY, bottom, "\(element.identifier) is still under the tab bar")
+        XCTAssertLessThanOrEqual(element.frame.maxY, bottom, "\(element.identifier) is still under the bottom edge")
     }
 
     /// Every check but Dynamic Type: at the largest text the question alone fills the screen, so the records under it
