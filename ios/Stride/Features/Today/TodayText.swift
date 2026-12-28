@@ -127,7 +127,7 @@ enum TodayText {
 
     static var checkIn: String { text("Something off?") }
     /// Until the check-in asks about pain and energy too (IOS-121).
-    static var checkInHint: String { text("Tell Stride if you are ill") }
+    static var checkInHint: String { text("Illness, pain or no energy") }
     static var askCoach: String { text("Ask the coach") }
     static var askCoachHint: String { text("About your training") }
 

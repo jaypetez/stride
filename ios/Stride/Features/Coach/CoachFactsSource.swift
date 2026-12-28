@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import StrideEngine
+import Synchronization
 
 /// What the coach explains (Android `CoachSubject`).
 enum CoachSubject: String, CaseIterable, Sendable {
@@ -72,8 +73,11 @@ struct StoreCoachFactsSource: CoachFactsSource {
     let clock: StrideClock
     var engine: StrideEngine = .shared
     var units: @Sendable () -> Units = { .metric }
-    /// Where the check-in answer is kept: the plan facts keep to its hold and never name it. Nil ignores it.
+    /// Where the check-in answers are kept: the plan facts keep to their holds and never name them. Nil ignores them.
     var checkIns: CheckInStore?
+    /// The runner's profile, which today is worked out with.
+    var preferences = SyncPreferences()
+    private let stops = PainStopMemory()
     /// The rows the metric pages read (NAV-033); without it the coach has no metric facts.
     var progress: FitnessSource?
 
@@ -133,21 +137,44 @@ struct StoreCoachFactsSource: CoachFactsSource {
     }
 
     private func planFacts() throws -> String? {
-        let store = holder.current
-        guard let saved = try store.savedPlan() else { return nil }
-        let progress = try engine.planProgress(planId: saved.planId, rows: try store.planProgress(planId: saved.planId))
-        return try engine.heldCoachPlanFacts(
-            try TrainingPlan(json: saved.planJson), progress: progress, checkIn: checkIns?.text(store.mode),
-            today: clock.today, units: units())
+        try today().day().coachPlanFacts
     }
 
-    /// The engine's own words for a stop, or the request to check in again when the answer cannot be read.
+    private func today() -> TodayLoader {
+        TodayLoader(
+            store: holder.current, preferences: preferences, clock: clock, imperial: units() == .imperial,
+            engine: engine, checkIns: checkIns)
+    }
+
+    /// The words Today says for a stop, or the request to check in again when an answer cannot be read. The days
+    /// stopped for pain in the saved plan count too.
     func safetyStop() -> CoachSafetyStop? {
+        guard let checkIns else { return nil }
         let mode = holder.current.mode
-        guard let checkIns, case let state = checkIns.state(mode, clock: clock), state.stopped else { return nil }
-        if state.unreadable { return CoachSafetyStop(messages: [PlanAdaptText.holdUnreadable], unreadable: true) }
-        let reasons = engine.checkInWithoutPlan(checkIns.text(mode), today: clock.today).reasons
-        return CoachSafetyStop(messages: reasons, unreadable: false)
+        let kept = checkIns.kept(mode)
+        let checkIn = engine.checkInSummary(kept, today: clock.today)
+        if checkIn.unreadable { return CoachSafetyStop(messages: [PlanAdaptText.holdUnreadable], unreadable: true) }
+        if checkIn.needsClearance {
+            return CoachSafetyStop(
+                messages: engine.checkInWithoutPlan(kept.checkIn, today: clock.today).reasons, unreadable: false)
+        }
+        let plan = try? holder.current.savedPlan()
+        // It is asked before and after every request, so the day is worked out once for the same answers and plan.
+        return stops.value(for: PainStopMemory.Key(mode: mode, kept: kept, plan: plan, today: clock.today)) {
+            painStop(checkIn)
+        }
+    }
+
+    /// The stop for pain with the saved plan, or by the answers alone when the day cannot be read.
+    private func painStop(_ answers: CheckInSummary) -> CoachSafetyStop? {
+        let report = try? today().load().report
+        let checkIn = report?.checkIn ?? answers
+        if checkIn.painUnreadable {
+            return CoachSafetyStop(messages: [CheckInText.painUnreadable], unreadable: true)
+        }
+        guard checkIn.painPhase == .stopped else { return nil }
+        let messages = checkIn.planUnreadable ? [] : report?.answer.messages ?? []
+        return CoachSafetyStop(messages: messages.isEmpty ? [CheckInText.painStopped] : messages, unreadable: false)
     }
 
     private static func json<T: Encodable>(_ value: T) throws -> String {
@@ -215,4 +242,23 @@ private struct TrendRequest: Encodable {
     let today: String
     let dailyLoads: [DailyLoadRecord]
     let activities: [Activity]
+}
+
+/// The last stop for pain that was worked out, and for what.
+private final class PainStopMemory: Sendable {
+    struct Key: Equatable, Sendable {
+        let mode: StoreMode
+        let kept: KeptCheckIns
+        let plan: SavedPlanRecord?
+        let today: String
+    }
+
+    private let last = Mutex<(key: Key, stop: CoachSafetyStop?)?>(nil)
+
+    func value(for key: Key, _ work: () -> CoachSafetyStop?) -> CoachSafetyStop? {
+        if let known = last.withLock({ $0 }), known.key == key { return known.stop }
+        let stop = work()
+        last.withLock { $0 = (key, stop) }
+        return stop
+    }
 }

@@ -24,6 +24,8 @@ enum TodayID {
     static let plan = "today.plan"
     static let readiness = "today.readiness"
     static let checkIn = "today.checkin"
+    static let feel = "today.feel"
+    static let feelChange = "today.feel.change"
     static let coach = "today.coach"
     static let askCoach = "today.coach.ask"
     static let week = "today.week"
@@ -49,6 +51,8 @@ struct TodayActions {
     /// Whether today's run replaced the session.
     var onReplaced: (Bool) -> Void = { _ in }
     var hold = CheckInHoldActions()
+    /// The three answers about energy, soreness and stress.
+    var onFeel: (_ energy: Int, _ soreness: Int, _ stress: Int) -> Void = { _, _, _ in }
 }
 
 /// Today in the app (IOS-120): the model over the open database, the sync controller for pull-to-refresh and
@@ -64,11 +68,12 @@ struct TodayRoute: View {
     var body: some View {
         TodayScreen(
             state: model.state, sync: sync?.progress ?? .idle, problem: plan.adaptMessage,
+            feelFailed: plan.checkIn.feelFailed,
             actions: TodayActions(
                 onOpen: { [navigation] route in navigation?.push(route, on: .today) },
                 onRetry: { [model] in Task { await model.retry() } }, onRefresh: refresh, onSyncNow: syncNow,
                 onOpenPlan: { [navigation] in navigation?.selected = .plan }, onReplaced: replaced,
-                hold: plan.holdActions)
+                hold: plan.holdActions, onFeel: saveFeel)
         )
         .checkInSheet(plan)
         .onChange(of: plan.checkInRevision) { [model] in Task { await model.load() } }
@@ -87,6 +92,10 @@ struct TodayRoute: View {
     private var syncNow: (() -> Void)? {
         guard let sync else { return nil }
         return { Task { await sync.syncNow() } }
+    }
+
+    private func saveFeel(energy: Int, soreness: Int, stress: Int) {
+        Task { [plan] in await plan.saveFeel(energy: energy, soreness: soreness, stress: stress) }
     }
 
     /// Marks the session done, or keeps it and does not ask about that run again.
@@ -111,13 +120,15 @@ extension SyncController {
 }
 
 /// Today (Android `TodayScreen`): one hero with the day's single answer, then what the body says, the ways to say that
-/// something is off, the week, the last run and last night's readings. While training is stopped only the stop is shown.
-/// It lays out the engine's text and does no maths (ADR 0012).
+/// something is off, the week, the last run and last night's readings. While training is stopped only the stop is
+/// shown. It lays out the engine's text and does no maths (ADR 0012).
 struct TodayScreen: View {
     let state: TodayState
     var sync: SyncProgress = .idle
     /// What the last tap could not do, in words.
     var problem: String?
+    /// The answers about energy could not be saved.
+    var feelFailed = false
     var actions = TodayActions()
 
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -135,7 +146,8 @@ struct TodayScreen: View {
                 maxWidth: isWide ? WideLayout.maxContentWidth : 720
             ) {
                 TodayContent(
-                    state: state, sync: sync, problem: problem, actions: actions, isWide: isWide,
+                    state: state, sync: sync, problem: problem, feelFailed: feelFailed, actions: actions,
+                    isWide: isWide,
                     onAdjust: { isAdjusting = true }
                 )
                 .accessibilityElement(children: .contain)
@@ -184,7 +196,7 @@ struct TodayScreen: View {
         defer { choice = nil }
         switch choice {
         case .page(let route): actions.onOpen(route)
-        case .checkIn: actions.hold.onCheckIn()
+        case .checkIn: actions.hold.onCheckIn(.illness)
         case .plan: actions.onOpenPlan()
         case nil: break
         }
@@ -220,6 +232,7 @@ struct TodayContent: View {
     let state: TodayState
     var sync: SyncProgress = .idle
     var problem: String?
+    var feelFailed = false
     var actions = TodayActions()
     var isWide = false
     var onAdjust: () -> Void = {}
@@ -282,7 +295,7 @@ struct TodayContent: View {
                     }
                     .frame(maxWidth: .infinity)
                     VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
-                        signals(report)
+                        signals(page)
                         latest(report)
                     }
                     .frame(maxWidth: .infinity)
@@ -293,7 +306,7 @@ struct TodayContent: View {
                 TodaySyncLine(progress: sync)
                 hero(page)
                 hold(page)
-                signals(report)
+                signals(page)
                 week(report)
                 latest(report)
             }
@@ -304,25 +317,25 @@ struct TodayContent: View {
         TodayHero(hero: TodayHeroContent(page), actions: actions, onAdjust: onAdjust)
     }
 
-    /// The check-in that still counts: what is paused, why, since when and how it ends. One that cannot be read is the
+    /// The check-ins that still count: what is paused, why, since when and how it ends. One that cannot be read is the
     /// hero itself, which also says when to call for help.
-    @ViewBuilder private func hold(_ page: TodayPage) -> some View {
-        if let hold = page.hold, hold.phase != nil, !hold.unreadable {
-            CheckInHoldCard(
-                state: hold, actions: actions.hold, showsEmergency: page.report.answer.kind != .halted)
-        }
+    private func hold(_ page: TodayPage) -> some View {
+        CheckInCards(
+            checkIn: page.report.checkIn, canTakeBack: page.canTakeBack, actions: actions.hold,
+            underStop: page.report.answer.kind == .halted)
     }
 
-    /// Readiness, then the check-in (IOS-121 puts its questions here) and the coach.
-    @ViewBuilder private func signals(_ report: DayReport) -> some View {
+    /// Readiness, then how the runner feels: three taps, or the check-in; and the coach.
+    @ViewBuilder private func signals(_ page: TodayPage) -> some View {
+        let report = page.report
         if let readiness = report.readiness {
             TodayReadinessCard(model: readiness)
         }
+        FeelCard(feel: page.feel, failed: feelFailed, onSave: actions.onFeel)
         SideBySide {
             ActionTile(
-                TodayText.checkIn, subtitle: TodayText.checkInHint, icon: .brand(.thermometer),
-                action: actions.hold.onCheckIn
-            )
+                TodayText.checkIn, subtitle: TodayText.checkInHint, icon: .brand(.thermometer)
+            ) { actions.hold.onCheckIn(.illness) }
             .accessibilityIdentifier(TodayID.checkIn)
             ActionTile(
                 TodayText.askCoach, subtitle: TodayText.askCoachHint, icon: .system("bubble.left.and.bubble.right")

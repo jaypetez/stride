@@ -46,8 +46,16 @@ final class PlanModel {
     var replanning = false
     /// The outcome of the last re-plan, undo or mark, in words.
     var adaptMessage: String?
-    /// The illness check-in sheet.
+    /// The check-in sheet: illness, pain and energy (IOS-121; `Features/CheckIn`).
     var checkIn = PlanCheckInState()
+    /// Counts the times the sheet was opened or closed: what was asked for in an earlier one is not shown in this one.
+    var sheet = 0
+    /// Counts the reads of the kept answers: an older one that ends later is dropped.
+    var keptReads = 0
+    /// What the last pain answer offers to save, as long as its sheet is open.
+    var painDraft: PainDraft?
+    /// The answer whose question about a warning sign is open. Its note is never stored.
+    var painReport: PainReport?
     /// Counts the changes to the kept answer: Today reads its data again after each.
     var checkInRevision = 0
 

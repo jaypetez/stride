@@ -882,13 +882,13 @@
         }
       }
     },
-    "Tell Stride if you are ill": {
+    "Illness, pain or no energy": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tell Stride if you are ill"
+            "value": "Illness, pain or no energy"
           }
         }
       }

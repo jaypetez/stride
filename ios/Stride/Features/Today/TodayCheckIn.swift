@@ -1,170 +1,313 @@
 import Foundation
+import GRDB
+import Observation
 import StrideEngine
 import Synchronization
 
-/// The "How do you feel?" answer the runner gave last (#1134, #1135; Android `CheckInStore`): it belongs to the runner,
-/// not to a plan, and holds until the engine says it is over, or for a cardiac answer until the runner confirms that a
-/// clinician has cleared them. The kept text is the engine's: Swift stores it and never reads it (ADR 0012).
+/// Counts the changes to the kept answers. A view that reads ``revision`` runs again after each one, in every window.
+@MainActor
+@Observable
+final class CheckInChanges {
+    private(set) var revision = 0
+
+    nonisolated init() {}
+
+    fileprivate func add() {
+        revision += 1
+    }
+}
+
+/// What the runner answered about illness and pain (#1134, #1135, IOS-121; Android `CheckInStore`): it belongs to the
+/// runner, not to a plan, and holds until the engine says it is over, or for a cardiac answer until the runner confirms
+/// that a clinician has cleared them. The kept text is the engine's: Swift stores it and never reads it (ADR 0012).
 ///
-/// The real answer is a file next to the database: protected by iOS Data Protection and kept out of iCloud and device
-/// backups (``StoreFiles``). It is never in the export, the widget, a notification or a log. The demo's answer is in
+/// The real answers are a file next to the database: protected by iOS Data Protection and kept out of iCloud and device
+/// backups (``StoreFiles``). They are never in the export, the widget, a notification or a log. The demo's are in
 /// memory only. A file that cannot be read counts as a stop, never as "no answer".
+///
+/// An answer holds from the moment it is given, also when it cannot be saved. What ends one (a "no", a take-back, a
+/// clearance, deleting) counts only once it is saved, so a stop never comes back after the app was closed.
 final class CheckInStore: Sendable {
     /// The app's: Today and the plan write it; every surface that shows, sends or explains a session reads it. The
     /// unit-test host's is in memory.
     static let app = CheckInStore(
         directory: try? AppServices.isTestHost ? nil : StoreFiles.defaultDirectory())
 
-    static let fileName = "check-in.json"
-    /// Text the engine cannot read, so it counts as a stop.
-    private static let unreadable = ""
+    static let fileName = "check-ins.json"
+    /// The illness answer alone, as the app kept it before the pain check-in. It is read until the next write.
+    static let oldFileName = "check-in.json"
 
     private struct Kept {
-        var demo: String?
-        /// The real answer without a file, or while the file could not be written.
-        var real: String?
+        var demo = KeptCheckIns(stored: nil)
+        /// The last value read or written. It alone knows whether the last answer can be taken back or asked about.
+        var real = KeptCheckIns(stored: nil)
         /// ``real`` is newer than the file.
         var unsaved = false
-        var last: Given?
+        var writes = 0
     }
 
-    /// The answer just given and what it replaced.
-    private struct Given {
-        let mode: StoreMode
-        let before: String?
-        let wrote: String
-        let epochSec: Int64
-    }
+    /// Goes up after every write, whichever window made it: what a screen shows was built under the answer before it
+    /// (`reloadsOnDataChange` listens).
+    let changes = CheckInChanges()
 
     private let file: URL?
+    private let oldFile: URL?
     private let engine: StrideEngine
-    private let kept = Mutex(Kept())
+    private let state = Mutex(Kept())
 
-    /// Without a `directory` the answer is in memory only (tests and previews).
+    /// Without a `directory` the answers are in memory only (tests and previews).
     init(directory: URL? = nil, engine: StrideEngine = .shared) {
         file = directory?.appending(component: Self.fileName, directoryHint: .notDirectory)
+        oldFile = directory?.appending(component: Self.oldFileName, directoryHint: .notDirectory)
         self.engine = engine
     }
 
-    /// The kept text for the engine; nil without an answer.
-    func text(_ mode: StoreMode) -> String? {
-        kept.withLock { read(mode, $0) }
+    /// Everything kept, for the engine.
+    func kept(_ mode: StoreMode) -> KeptCheckIns {
+        state.withLock { read(mode, $0) }
     }
 
-    /// What the kept answer means on the clock's today.
-    func state(_ mode: StoreMode, clock: StrideClock) -> CheckInState {
-        kept.withLock { kept in
-            let text = read(mode, kept)
-            var state = engine.checkInState(text, today: clock.today)
-            state.canTakeBack = takeBack(mode, text: text, clock: clock, kept) != nil
-            return state
-        }
+    /// Goes up with every write, before ``changes`` announces it.
+    var writes: Int {
+        state.withLock { $0.writes }
     }
+
+    /// What the answers mean on the clock's today without a plan.
+    func summary(_ mode: StoreMode, clock: StrideClock) -> CheckInSummary {
+        engine.checkInSummary(kept(mode), today: clock.today)
+    }
+
+    /// "I tapped this by mistake" is possible for the last illness answer.
+    func canTakeBack(_ mode: StoreMode, clock: StrideClock) -> Bool {
+        engine.takeBackLeft(kept(mode), now: clock.epochSec) != nil
+    }
+
+    // MARK: - Answers
 
     /// Keeps `symptom` as the engine's rule allows: a milder answer changes nothing while a stricter hold is on. An
     /// answer that cannot be saved still holds until the app closes, and throws.
     func answer(_ symptom: CheckInSymptom, _ mode: StoreMode, clock: StrideClock) throws {
-        try kept.withLock { kept in
-            let before = read(mode, kept)
-            let next = try engine.checkInAnswered(before, symptom: symptom, today: clock.today)
-            guard next != before || (mode == .real && kept.unsaved) else { return }
-            if next != before {
-                kept.last = next.map { Given(mode: mode, before: before, wrote: $0, epochSec: clock.epochSec) }
-            }
-            try write(next, mode, &kept)
+        defer { announce() }
+        try state.withLock { kept in
+            let next = try engine.illnessAnswered(
+                read(mode, kept), symptom: symptom, today: clock.today, at: clock.epochSec)
+            try hold(next, mode, &kept)
         }
     }
 
-    /// "I tapped this by mistake": puts back what the last answer replaced, while the engine still allows it.
-    func takeBack(_ mode: StoreMode, clock: StrideClock) throws {
-        try kept.withLock { kept in
-            guard let last = takeBack(mode, text: read(mode, kept), clock: clock, kept) else { return }
-            try write(last.before, mode, &kept)
-            kept.last = nil
+    /// Keeps the pain answer in `report` as ``answer(_:_:clock:)`` does; its note is read and never kept. "Nothing
+    /// hurts" ends the last one, so it is refused when the plans in `store` cannot be changed to say no more about it.
+    func answer(_ report: PainReport, in store: StrideStore, clock: StrideClock) throws {
+        defer { announce() }
+        try state.withLock { kept in
+            let before = read(store.mode, kept)
+            let next: KeptCheckIns
+            do {
+                next = try store.rewordPlans {
+                    try engine.painAnswered(before, report: report, today: clock.today, plans: $0)
+                }
+            } catch {
+                guard report.severity != .none else { throw error }
+                next = try engine.painAnswered(before, report: report, today: clock.today, plans: []).kept
+            }
+            try hold(next, store.mode, &kept)
         }
+    }
+
+    /// The question about a warning sign in the `note` just given; nil when there is none to ask.
+    func question(note: String, _ mode: StoreMode) -> SignQuestion? {
+        engine.signQuestion(kept(mode), note: note)
+    }
+
+    // MARK: - What ends an answer
+
+    /// The "no" to that question. Without an open question nothing changes, a stop least of all.
+    func deny(_ report: PainReport, in store: StrideStore, clock: StrideClock) throws {
+        try end(in: store) { try engine.signDenied($0, report: report, today: clock.today, plans: $1) }
+    }
+
+    /// "I tapped this by mistake": puts back what the last illness answer replaced, while the engine still allows it.
+    func takeBack(_ mode: StoreMode, clock: StrideClock) throws {
+        try end(mode) { engine.takenBack($0, now: clock.epochSec) }
     }
 
     /// The runner confirms that a clinician has cleared them: the only end of a cardiac answer.
     func clinicianCleared(_ mode: StoreMode, clock: StrideClock) throws {
-        try remove(mode, clock: clock) { $0.needsClearance }
+        try end(mode) { try engine.clearedByClinician($0, today: clock.today) }
     }
 
-    /// Deletes an answer the runner may delete; a cardiac one stays.
-    func delete(_ mode: StoreMode, clock: StrideClock) throws {
-        try remove(mode, clock: clock) { $0.canDelete }
+    /// Deletes the illness answer; a cardiac one and one that cannot be read stay.
+    func deleteIllness(in store: StrideStore, clock: StrideClock) throws {
+        try end(in: store) { try engine.illnessDeleted($0, today: clock.today, plans: $1) }
     }
 
-    /// Forgets the demo's answer.
-    func endDemo() {
-        kept.withLock { kept in
-            kept.demo = nil
-            if kept.last?.mode == .demo { kept.last = nil }
+    /// Deletes the pain answer; one that cannot be read stays.
+    func deletePain(in store: StrideStore) throws {
+        try end(in: store) { try engine.painDeleted($0, plans: $1) }
+    }
+
+    /// Deletes every answer that can be deleted.
+    func deleteAnswers(in store: StrideStore, clock: StrideClock) throws {
+        try end(in: store) {
+            let painless = try engine.painDeleted($0, plans: $1)
+            return try engine.illnessDeleted(painless.kept, today: clock.today, plans: painless.plans)
         }
+    }
+
+    /// Drops the days too old to count: whenever the app opens. A file that cannot be read is left alone.
+    func forgetOldDays(clock: StrideClock) throws {
+        let changed = try state.withLock { kept -> Bool in
+            guard file != nil, !kept.unsaved, let before = try? readFiles() else { return false }
+            let next = try engine.oldCheckInDaysForgotten(before, today: clock.today)
+            guard next != before else { return false }
+            try save(next)
+            kept.real = next
+            return true
+        }
+        if changed { announce() }
+    }
+
+    /// Forgets the demo's answers.
+    func endDemo() {
+        defer { announce() }
+        state.withLock { $0.demo = KeptCheckIns(stored: nil) }
     }
 
     /// Deletes every answer ("Delete all data").
     func removeAll() throws {
-        try kept.withLock { kept in
-            if let file { try Self.removeFile(file) }
-            kept = Kept()
+        defer { announce() }
+        try state.withLock { kept in
+            for file in [oldFile, file].compactMap({ $0 }) { try Self.removeFile(file) }
+            kept = Kept(writes: kept.writes)
         }
     }
 
-    private func remove(_ mode: StoreMode, clock: StrideClock, when allowed: (CheckInState) -> Bool) throws {
-        try kept.withLock { kept in
-            guard allowed(engine.checkInState(read(mode, kept), today: clock.today)) else { return }
-            try write(nil, mode, &kept)
-            kept.last = nil
+    // MARK: - Storage
+
+    /// Also after a write that failed: a stop that could not be saved holds all the same. The answers about energy,
+    /// which the database keeps, are announced here too.
+    func announce() {
+        state.withLock { $0.writes += 1 }
+        Task { @MainActor [changes] in changes.add() }
+    }
+
+    private func end(_ mode: StoreMode, _ change: (KeptCheckIns) throws -> KeptCheckIns) throws {
+        defer { announce() }
+        try state.withLock { kept in
+            try replace(try change(read(mode, kept)), mode, &kept)
         }
     }
 
-    private func takeBack(_ mode: StoreMode, text: String?, clock: StrideClock, _ kept: Kept) -> Given? {
-        guard let last = kept.last, last.mode == mode, last.wrote == text,
-            engine.canTakeBackCheckIn(answered: last.epochSec, now: clock.epochSec)
-        else { return nil }
-        return last
+    /// The plans first, then the answers: an app closed in between still has the answer.
+    private func end(
+        in store: StrideStore, _ change: (KeptCheckIns, [KeptPlan]) throws -> CheckInChange
+    ) throws {
+        defer { announce() }
+        try state.withLock { kept in
+            let before = read(store.mode, kept)
+            try replace(try store.rewordPlans { try change(before, $0) }, store.mode, &kept)
+        }
     }
 
-    private func read(_ mode: StoreMode, _ kept: Kept) -> String? {
+    private func read(_ mode: StoreMode, _ kept: Kept) -> KeptCheckIns {
         if mode == .demo { return kept.demo }
-        guard let file, !kept.unsaved else { return kept.real }
-        do {
-            return try String(contentsOf: file, encoding: .utf8)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
-            return nil
-        } catch {
-            return Self.unreadable
-        }
+        guard file != nil, !kept.unsaved else { return kept.real }
+        guard let stored = try? readFiles() else { return .unreadable }
+        return stored == kept.real ? kept.real : stored
     }
 
-    private func write(_ text: String?, _ mode: StoreMode, _ kept: inout Kept) throws {
+    /// `next` counts at once: in memory first, so a stop holds even when it cannot be saved.
+    private func hold(_ next: KeptCheckIns, _ mode: StoreMode, _ kept: inout Kept) throws {
+        guard mode == .real, file != nil else { return try replace(next, mode, &kept) }
+        kept.real = next
+        kept.unsaved = true
+        try save(next)
+        kept.unsaved = false
+    }
+
+    /// `next` counts only once it is saved.
+    private func replace(_ next: KeptCheckIns, _ mode: StoreMode, _ kept: inout Kept) throws {
         if mode == .demo {
-            kept.demo = text
+            kept.demo = next
             return
         }
-        guard let file else {
-            kept.real = text
-            return
-        }
-        if let text {
-            // In memory first: a stop holds even when it cannot be saved.
-            kept.real = text
-            kept.unsaved = true
+        try save(next)
+        kept.real = next
+        kept.unsaved = false
+    }
+
+    /// What the files hold. Throws when one is there and cannot be read.
+    private func readFiles() throws -> KeptCheckIns {
+        if let text = try Self.text(file) { return KeptCheckIns(stored: text) }
+        if let old = try Self.text(oldFile) { return KeptCheckIns(checkIn: old) }
+        return KeptCheckIns(stored: nil)
+    }
+
+    private func save(_ next: KeptCheckIns) throws {
+        guard let file, let oldFile else { return }
+        if let text = next.stored {
             try StoreFiles.prepareDirectory(file.deletingLastPathComponent())
             try Data(text.utf8).write(
                 to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             try StoreFiles.protect(file)
+            try Self.removeFile(oldFile)
         } else {
-            // The answer goes only once its file has.
+            // The old file first: it would count again without the new one.
+            try Self.removeFile(oldFile)
             try Self.removeFile(file)
         }
-        kept.real = nil
-        kept.unsaved = false
+    }
+
+    private static func text(_ file: URL?) throws -> String? {
+        guard let file else { return nil }
+        do {
+            return try String(contentsOf: file, encoding: .utf8)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return nil
+        }
     }
 
     private static func removeFile(_ file: URL) throws {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
         try FileManager.default.removeItem(at: file)
+    }
+}
+
+extension StrideStore {
+    /// Hands the saved plan and the revision an undo brings back to `change`, stores those whose words it changed (a
+    /// plan eased for pain says so until the answer ends) and returns what to keep. A copy that does not read is not
+    /// shown anywhere, so it is left out.
+    func rewordPlans(_ change: ([KeptPlan]) throws -> CheckInChange) throws -> KeptCheckIns {
+        try write { db in
+            let copies = try SavedPlanRecord.fetchAll(db).compactMap { record in
+                (try? TrainingPlan(json: record.planJson)).map {
+                    (record: record, plan: KeptPlan(plan: $0, stateJson: record.stateJson))
+                }
+            }
+            let changed = try change(copies.map(\.plan))
+            for (copy, next) in zip(copies, changed.plans)
+            where next.plan.json != copy.plan.plan.json || next.stateJson != copy.plan.stateJson {
+                var record = copy.record
+                record.planJson = next.plan.json
+                record.stateJson = next.stateJson
+                try record.update(db)
+            }
+            return changed.kept
+        }
+    }
+
+    /// Saves `json` as a new revision of `record`, which is kept for one undo; false, with nothing written, when the
+    /// saved plan is no longer `record`.
+    func savePlan(
+        id: String, json: String, state: String?, replacing record: SavedPlanRecord
+    ) throws -> Bool {
+        try write { db in
+            guard try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) == record else { return false }
+            try Self.replacePlan(
+                db, with: SavedPlanRecord(slot: .current, planId: id, planJson: json, stateJson: state),
+                keepingPrevious: true)
+            return true
+        }
     }
 }
 

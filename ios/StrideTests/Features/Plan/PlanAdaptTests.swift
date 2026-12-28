@@ -146,7 +146,8 @@ struct PlanAdaptTests {
         await model.runCheckIn(.systemic)
         #expect(model.checkIn.result?.halted == true)
         #expect(model.snapshot?.saved?.checkIn?.stopped == true)
-        await model.changeCheckIn { try $0.clinicianCleared($1, clock: $2) }
+        await model.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) }
+        model.setCheckInOpen(true)
         await model.runCheckIn(.systemic)
         let systemic = try #require(model.checkIn.result)
         #expect(!systemic.halted)

@@ -150,6 +150,11 @@ extension StrideStore {
         }
     }
 
+    /// Every morning, oldest first.
+    func selfReports() throws -> [SelfReportRecord] {
+        try read { db in try SelfReportRecord.order(Column("date")).fetchAll(db) }
+    }
+
     func saveSelfReport(_ report: SelfReportRecord) throws {
         try write { db in try report.save(db) }
     }

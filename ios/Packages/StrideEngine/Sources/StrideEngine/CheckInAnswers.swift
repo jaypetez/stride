@@ -1,23 +1,28 @@
 import Foundation
 internal import StrideEngineKt
 
-// Pain and illness as they are kept (IOS-114): core:shared's `CheckInAnswers`, whose rules Android's store uses too. The
-// app keeps one text (``KeptCheckIns/stored``) on the phone and never reads, logs or sends it (ADR 0011): the engine
-// writes it, says what it means on a day, and draws the saved plan as it leaves it. No error here says what was in it.
+// Pain and illness as they are kept (IOS-114): core:shared's `CheckInAnswers`, whose rules Android's store uses too.
+// The app keeps one text (``KeptCheckIns/stored``) on the phone and never reads, logs or sends it (ADR 0011): the
+// engine writes it, says what it means on a day, and draws the saved plan as it leaves it. No error here says what was
+// in it.
 
 /// Everything kept of the check-ins. Only the engine changes it, so a take-back or a clearance cannot be done by hand.
 /// Always replace the value you hold with the one a call returns: `==` compares only ``stored``, and an equal value can
-/// differ in whether the last answer can still be taken back.
+/// differ in whether the last answer can still be taken back or asked about.
 public struct KeptCheckIns: Sendable, Equatable {
     /// The one text to store; nil: nothing to keep. A text that is not one of the engine's, lacks a field or is of
     /// another version stops training until the runner answers again, so hand over whatever the store holds.
     public let stored: String?
     /// The illness answer that can still be taken back. Never stored: closing the app ends it.
     private let given: KotlinRef<GivenAnswer>?
+    /// The stop for a warning sign in a note while its question is open (``StrideEngine/signQuestion(_:note:)``). Never
+    /// stored either: closing the app leaves the stop.
+    private let asked: KotlinRef<AskedSign>?
 
     public init(stored: String?) {
         self.stored = stored
         given = nil
+        asked = nil
     }
 
     /// What an app that kept only the `checkIn` text of ``StrideEngine/checkInState(_:today:)`` starts with.
@@ -28,6 +33,7 @@ public struct KeptCheckIns: Sendable, Equatable {
     init(_ k: EngineKeptCheckIns) {
         stored = k.stored
         given = k.given.map { KotlinRef($0) }
+        asked = k.asked.map { KotlinRef($0) }
     }
 
     /// Something was kept and the store could not read it: training is stopped until the runner answers again.
@@ -36,7 +42,7 @@ public struct KeptCheckIns: Sendable, Equatable {
     /// The illness answer alone, for the calls that take a `checkIn`. It says nothing of pain.
     public var checkIn: String? { StrideEngine.checkInAnswers.checkIn(kept: kotlin) }
 
-    var kotlin: EngineKeptCheckIns { EngineKeptCheckIns(stored: stored, given: given?.value) }
+    var kotlin: EngineKeptCheckIns { EngineKeptCheckIns(stored: stored, given: given?.value, asked: asked?.value) }
 
     public static func == (a: KeptCheckIns, b: KeptCheckIns) -> Bool { a.stored == b.stored }
 }
@@ -210,20 +216,21 @@ public struct CheckInSummary: Codable, Sendable, Equatable {
     public let painUnreadable: Bool
     /// The kept pain answer; nil without one in force, and while an illness answer stops training.
     public let pain: KeptPain?
-    /// What the pain answer follows; nil as ``pain``, when it has nothing to change, and on a day an illness holds more.
+    /// What the pain answer follows; nil as ``pain``, when it has nothing to change, and on a day an illness holds
+    /// more.
     public let advice: PainAdvice?
     /// What deleting the answers would do; nil with nothing to delete.
     public let deleting: DeletedCheckIns?
-    /// The saved plan or its rows could not be read, so training is stopped whatever was answered. Another check-in does
-    /// not end this: ask for one only when ``unreadable`` or ``painUnreadable`` is set.
+    /// The saved plan or its rows could not be read, so training is stopped whatever was answered. Another check-in
+    /// does not end this: ask for one only when ``unreadable`` or ``painUnreadable`` is set.
     public let planUnreadable: Bool
 }
 
 /// A day under the check-ins.
 public struct CheckInDay: Sendable {
     public let summary: CheckInSummary
-    /// The saved plan as the check-ins leave it, to draw and never to save; nil when it could not be worked out, and then
-    /// nothing of the plan may be shown.
+    /// The saved plan as the check-ins leave it, to draw and never to save; nil when it could not be worked out, and
+    /// then nothing of the plan may be shown.
     public let plan: TrainingPlan?
 }
 
@@ -359,7 +366,7 @@ extension StrideEngine {
         }.map { try PainPlan($0) }
     }
 
-    private func changed(_ plans: [KeptPlan], _ change: ([PlanCopy]) throws -> EngineCheckInChange) throws
+    func changed(_ plans: [KeptPlan], _ change: ([PlanCopy]) throws -> EngineCheckInChange) throws
         -> CheckInChange
     {
         let k = try Bridge.call { try change(plans.map(\.kotlin)) }
@@ -368,7 +375,7 @@ extension StrideEngine {
 }
 
 /// The error never carries the text: it may be the runner's answer.
-private func decodeCheckIn<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+func decodeCheckIn<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
     do {
         return try JSONDecoder().decode(T.self, from: Data(json.utf8))
     } catch {

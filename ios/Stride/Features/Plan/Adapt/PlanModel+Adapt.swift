@@ -3,13 +3,14 @@ import StrideEngine
 import SwiftUI
 
 /// The adaptive plan's actions (IOS-047, Android `PlanViewModel`'s PLAN-064 part): marks, "Re-plan now", undo and the
-/// illness check-in. Each runs ``PlanAdaptLoader`` off the main actor, then reads the store again.
+/// illness check-in (pain and energy are in `PlanModel+Pain.swift`). Each runs ``PlanAdaptLoader`` off the main actor,
+/// then reads the store again.
 extension PlanModel {
     /// The banner's content for the saved plan, with this model's actions.
     func bannerContent(_ saved: SavedPlan) -> PlanAdaptBannerContent {
         PlanAdaptBannerContent(
-            snapshot: saved.adapt, checkIn: saved.checkIn, holdActions: holdActions, replanning: replanning,
-            message: adaptMessage,
+            snapshot: saved.adapt, checkIn: saved.checkIn, canTakeBack: saved.canTakeBack, holdActions: holdActions,
+            replanning: replanning, message: adaptMessage,
             onReplan: { Task { await self.replanNow() } },
             onUndo: { Task { await self.undo() } },
             onCheckIn: { self.setCheckInOpen(true) })
@@ -84,15 +85,25 @@ extension PlanModel {
         }
     }
 
-    /// Opens or closes the check-in sheet, which starts with what the kept answer means today.
-    func setCheckInOpen(_ open: Bool) {
-        checkIn = PlanCheckInState(open: open, hold: open ? keptCheckIn() : nil)
+    /// Opens or closes the check-in sheet, which starts with what the kept answers mean today. Closing it forgets what
+    /// was typed.
+    func setCheckInOpen(_ open: Bool, topic: CheckInTopic = .illness) {
+        sheet += 1
+        painDraft = nil
+        painReport = nil
+        checkIn = PlanCheckInState(open: open, topic: topic)
+        guard open, let store = context.store() else { return }
+        // At once from the answers alone; the saved plan adds to it.
+        checkIn.kept = context.checkIns.summary(store.mode, clock: context.clock)
+        checkIn.canTakeBack = context.checkIns.canTakeBack(store.mode, clock: context.clock)
+        Task { _ = await readKept() }
     }
 
     /// The illness check-in: keeps the answer first, so a stop holds even when the plan cannot be worked out, then
     /// shows what it changes. The saved plan never changes.
     func runCheckIn(_ symptom: CheckInSymptom) async {
         guard !checkIn.running else { return }
+        let sheet = sheet
         checkIn.running = true
         checkIn.selected = symptom
         checkIn.message = nil
@@ -106,45 +117,60 @@ extension PlanModel {
                 checkIns: context.checkIns)
             return (saved, result)
         }.value
-        checkIn.running = false
-        checkIn.result = result
-        checkIn.failed = result == nil
-        if !saved { checkIn.message = PlanAdaptText.checkInSaveFailed }
+        if sheet == self.sheet {
+            checkIn.running = false
+            checkIn.result = result
+            checkIn.failed = result == nil
+            if !saved { checkIn.message = PlanAdaptText.checkInSaveFailed }
+        }
         await checkInChanged()
     }
 
     /// The buttons under a hold, for the plan, the check-in sheet and Today.
     var holdActions: CheckInHoldActions {
         CheckInHoldActions(
-            onCheckIn: { self.setCheckInOpen(true) },
-            onCleared: { Task { await self.changeCheckIn { try $0.clinicianCleared($1, clock: $2) } } },
-            onTakeBack: { Task { await self.changeCheckIn { try $0.takeBack($1, clock: $2) } } },
-            onDelete: { Task { await self.changeCheckIn { try $0.delete($1, clock: $2) } } })
+            onCheckIn: { self.setCheckInOpen(true, topic: $0) },
+            onCleared: { Task { await self.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) } } },
+            onTakeBack: {
+                Task { await self.changeCheckIn(staysOpen: true) { try $0.takeBack($1.mode, clock: $2) } }
+            },
+            onDelete: { Task { await self.changeCheckIn { try $0.deleteIllness(in: $1, clock: $2) } } },
+            onDeletePain: { Task { await self.changeCheckIn { store, plans, _ in try store.deletePain(in: plans) } } },
+            onDeleteAll: { Task { await self.changeCheckIn { try $0.deleteAnswers(in: $1, clock: $2) } } },
+            onApplyPain: { Task { await self.applyKeptPain() } })
     }
 
-    /// Ends or changes the kept answer, then shows the plan as it now is.
-    func changeCheckIn(_ change: @escaping @Sendable (CheckInStore, StoreMode, StrideClock) throws -> Void) async {
+    /// Ends or changes a kept answer, then shows the plan as it now is. The sheet's last answer no longer holds, so the
+    /// sheet closes; after a wrong tap it stays, for the right answer.
+    func changeCheckIn(
+        staysOpen: Bool = false,
+        _ change: @escaping @Sendable (CheckInStore, StrideStore, StrideClock) throws -> Void
+    ) async {
         let context = context
         let changed = await Task.detached { () -> Bool in
             guard let store = context.store() else { return false }
-            return (try? change(context.checkIns, store.mode, context.clock)) != nil
+            return (try? change(context.checkIns, store, context.clock)) != nil
         }.value
-        checkIn.selected = nil
-        checkIn.result = nil
-        checkIn.message = changed ? nil : PlanAdaptText.checkInChangeFailed
-        adaptMessage = checkIn.message
+        if changed {
+            setCheckInOpen(staysOpen && checkIn.open)
+        } else if checkIn.open {
+            checkIn.message = PlanAdaptText.checkInChangeFailed
+        }
+        adaptMessage = changed ? nil : PlanAdaptText.checkInChangeFailed
         await checkInChanged()
-        if let message = checkIn.message { announce(message) }
+        if let message = adaptMessage { announce(message) }
     }
 
     /// The plan, the widget (through ``load()``), the morning report and the workouts already on the watch follow the
-    /// kept answer.
-    private func checkInChanged() async {
-        checkIn.hold = keptCheckIn()
+    /// kept answers.
+    func checkInChanged() async {
+        let kept = await readKept()
         checkInRevision += 1
         // This morning's report may name a session the answer now rests, or readiness beside a held day. A later one
-        // reads the kept answer (Android `withdrawReportWhenHeld`).
-        if checkIn.hold?.phase != nil { context.notifier.cancel() }
+        // reads the kept answers (Android `withdrawReportWhenHeld`).
+        if let kept, kept.stopped || kept.phase != nil || kept.painPhase != nil {
+            context.notifier.cancel()
+        }
         await load()
         guard !AppServices.isTestHost, let snapshot, let saved = snapshot.saved else { return }
         let memory = WatchSendMemory()
@@ -153,12 +179,39 @@ extension PlanModel {
             key: WatchSendMemory.key(planId: saved.planId, revision: saved.revision, today: snapshot.today))
     }
 
-    /// What the kept answer means today; nil without a database.
-    private func keptCheckIn() -> CheckInState? {
-        context.store().map { context.checkIns.state($0.mode, clock: context.clock) }
+    /// What the kept answers mean today with the saved plan, or from the answers alone when the day cannot be read. An
+    /// open sheet shows it, with today's answers about energy.
+    private func readKept() async -> CheckInSummary? {
+        keptReads += 1
+        let ours = keptReads
+        let context = context
+        let engine = engine
+        let read = await Task.detached { () -> KeptAnswers? in
+            guard let store = context.store() else { return nil }
+            let day = try? TodayLoader(store, context: context, engine: engine).day().report.checkIn
+            let feel = try? store.selfReport(date: context.clock.today)
+            return KeptAnswers(
+                summary: day ?? context.checkIns.summary(store.mode, clock: context.clock),
+                canTakeBack: context.checkIns.canTakeBack(store.mode, clock: context.clock),
+                feel: feel.map { SelfReport($0) })
+        }.value
+        guard let read else { return nil }
+        if ours == keptReads, checkIn.open {
+            checkIn.kept = read.summary
+            checkIn.canTakeBack = read.canTakeBack
+            checkIn.feel = read.feel
+        }
+        return read.summary
     }
 
-    private func announce(_ message: String) {
+    func announce(_ message: String) {
         AccessibilityNotification.Announcement(message).post()
     }
+}
+
+/// The kept answers as the check-in sheet shows them.
+private struct KeptAnswers: Sendable {
+    let summary: CheckInSummary
+    let canTakeBack: Bool
+    let feel: SelfReport?
 }

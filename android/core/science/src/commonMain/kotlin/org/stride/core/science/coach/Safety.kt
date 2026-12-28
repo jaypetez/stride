@@ -167,12 +167,24 @@ private val COLLAPSED = Regex(
     RegexOption.IGNORE_CASE
 )
 
+/** Every pattern that is a STOP on its own. Public for the test that each of them is named or stays a stop ([stopSigns]). */
+val STOP_PATTERNS: List<Regex> = STOP_KEYWORDS + STOP_VARIANTS + COLLAPSED
+
 /** What JavaScript's `\s` matches, plus the zero-width space, on every platform. */
 private val WHITESPACE = Regex("[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200B\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
 private val APOSTROPHES = Regex("[\\u2018\\u2019\\u02BC\\u00B4`]")
 
 /** One space for any run of whitespace, and straight apostrophes. Mirrors safety.ts#normalizeNote. */
 private fun normalizeNote(text: String): String = text.replace(WHITESPACE, " ").replace(APOSTROPHES, "'")
+
+/** The words in [text] for which [detectRedFlags] stops training, one for each match. Only Kotlin needs them (#1285). */
+fun stopSigns(text: String): List<String> {
+    val note = normalizeNote(text)
+    return STOP_PATTERNS.flatMap { re -> re.findAll(note).map { it.value } }
+}
+
+/** [text] with a dash in place of each of its [stopSigns]: a mark that starts no sentence, so nothing new can match. */
+fun withoutStopSigns(text: String): String = STOP_PATTERNS.fold(normalizeNote(text)) { note, re -> note.replace(re, " - ") }
 
 private val WARN_KEYWORDS = listOf(
     keyword("injur(y|ed)"),
@@ -244,7 +256,7 @@ data class RedFlagInput(
 fun detectRedFlags(input: RedFlagInput): List<RedFlag> {
     val flags = mutableListOf<RedFlag>()
     val text = normalizeNote(input.text ?: "")
-    if ((STOP_KEYWORDS + STOP_VARIANTS + COLLAPSED).any { it.containsMatchIn(text) }) {
+    if (STOP_PATTERNS.any { it.containsMatchIn(text) }) {
         flags += RedFlag(
             RedFlagSeverity.STOP,
             "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. " +
@@ -428,11 +440,22 @@ fun illnessMentioned(text: String?): IllnessKind {
     return when {
         t.isBlank() -> IllnessKind.NONE
         shouldHalt(detectRedFlags(RedFlagInput(text = t))) -> IllnessKind.CARDIAC
-        SYSTEMIC_KEYWORDS.any { it.containsMatchIn(t) } -> IllnessKind.SYSTEMIC
-        ABOVE_NECK_KEYWORDS.any { it.containsMatchIn(t) } -> IllnessKind.ABOVE_NECK
-        else -> IllnessKind.NONE
+        else -> illnessNamed(t)
     }
 }
+
+/** The illness [text] names, whatever warning sign is in it too. */
+private fun illnessNamed(text: String): IllnessKind = when {
+    SYSTEMIC_KEYWORDS.any { it.containsMatchIn(text) } -> IllnessKind.SYSTEMIC
+    ABOVE_NECK_KEYWORDS.any { it.containsMatchIn(text) } -> IllnessKind.ABOVE_NECK
+    else -> IllnessKind.NONE
+}
+
+/**
+ * The illness [text] names next to its [stopSigns], the stricter of with and without their words: "painful chest infection"
+ * is a sign and an infection that share a word. Only Kotlin needs it (#1285).
+ */
+fun illnessBesideStopSigns(text: String): IllnessKind = minOf(illnessNamed(text), illnessNamed(withoutStopSigns(text)))
 
 /** Result of the PAR-Q screening. Mirrors safety.ts#ReadinessScreening. */
 @Serializable

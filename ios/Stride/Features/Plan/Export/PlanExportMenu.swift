@@ -17,15 +17,15 @@ struct PlanExportMenu: View {
     let planId: String
     let revision: Int
     let today: String
-    /// What a check-in leaves of the plan: the file is written again when it changes.
-    let checkIn: CheckInState?
+    /// What the check-ins leave of the plan: the file is written again when it changes.
+    let checkIn: CheckInSummary?
     let context: PlanContext
     @State private var model: PlanExportModel
     @State private var watchOpen = false
     @Environment(\.openURL) private var openURL
 
     init(
-        planId: String, revision: Int, today: String, checkIn: CheckInState? = nil, context: PlanContext,
+        planId: String, revision: Int, today: String, checkIn: CheckInSummary? = nil, context: PlanContext,
         access: any PlanCalendarAccess = EventKitPlanCalendarAccess()
     ) {
         self.planId = planId

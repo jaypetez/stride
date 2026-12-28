@@ -11,7 +11,6 @@ import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.readiness.ReadinessScreenModel
-import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.DayReader
 import org.stride.core.shared.today.DayReport
 import org.stride.core.shared.today.DayRequest
@@ -28,7 +27,7 @@ import org.stride.core.shared.widget.TodayWidget
 object DayBridge {
     /** Today over the [DayRequest] in [requestJson], the saved [plan] (null: none) and what is [kept] of the check-ins. */
     fun day(kept: EngineKeptCheckIns, plan: TrainingPlan?, requestJson: String, today: String, imperial: Boolean): DayReader {
-        val answers = CheckInAnswers.read(kept.stored).copy(given = kept.given)
+        val answers = CheckInAnswersBridge.read(kept)
         return DayReader(today, plan, answers, imperial) {
             val request = wireJson.decodeFromString(DayRequest.serializer(), requestJson)
             DaySession(request, PlanAdaptBridge.decodeState(request.stateJson), plan, answers, imperial)

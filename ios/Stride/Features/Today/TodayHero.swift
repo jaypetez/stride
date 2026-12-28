@@ -109,9 +109,9 @@ struct TodayHero: View {
                     actions.onReplaced(did)
                 }
                 .accessibilityIdentifier(did ? TodayID.replacedYes : TodayID.replacedNo)
-            case .checkInAgain:
-                HeroButton(PlanAdaptText.checkInSubmit, isQuiet: true, action: actions.hold.onCheckIn)
-                    .accessibilityIdentifier(PlanID.checkInAgain)
+            case .checkInAgain(let topic):
+                HeroButton(PlanAdaptText.checkInSubmit, isQuiet: true) { actions.hold.onCheckIn(topic) }
+                    .accessibilityIdentifier(CheckInID.again)
             }
         }
     }

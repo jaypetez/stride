@@ -106,7 +106,7 @@ struct TodayModelTests {
     @Test("An older load that ends last does not bring back what a check-in stopped")
     func newestLoadWins() async throws {
         let first = Self.emptyPage()
-        let second = try TodayFixture.page("a cardiac sign", symptom: .cardiac)
+        let second = try TodayFixture.page("a cardiac sign")
         let gate = DispatchSemaphore(value: 0)
         let calls = Calls()
         let model = TodayModel {

@@ -74,15 +74,22 @@ extension StrideStore {
     /// as Android's `clearExcept` does.
     func savePlan(id planId: String, json: String, state: String? = nil, keepingPrevious: Bool) throws {
         try write { db in
-            let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
-            try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
-            if keepingPrevious, var replaced {
-                replaced.slot = .previous
-                try replaced.insert(db)
-            }
-            try SavedPlanRecord(slot: .current, planId: planId, planJson: json, stateJson: state).save(db)
-            try Self.clearProgress(db, except: planId)
+            try Self.replacePlan(
+                db, with: SavedPlanRecord(slot: .current, planId: planId, planJson: json, stateJson: state),
+                keepingPrevious: keepingPrevious)
         }
+    }
+
+    /// ``savePlan(id:json:state:keepingPrevious:)`` inside a transaction.
+    static func replacePlan(_ db: Database, with next: SavedPlanRecord, keepingPrevious: Bool) throws {
+        let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
+        try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
+        if keepingPrevious, var replaced {
+            replaced.slot = .previous
+            try replaced.insert(db)
+        }
+        try next.save(db)
+        try clearProgress(db, except: next.planId)
     }
 
     /// Stores a new adaptation state with the current revision (the plan

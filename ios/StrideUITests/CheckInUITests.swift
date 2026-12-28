@@ -54,22 +54,22 @@ final class CheckInUITests: XCTestCase {
         scroll(to: open, in: app)
         settle()
         open.tap()
-        let cardiac = element("plan.checkIn.CARDIAC", in: app)
+        let cardiac = element("checkin.option.cardiac", in: app)
         XCTAssertTrue(cardiac.waitForExistence(timeout: 30))
         cardiac.tap()
-        let submit = element("plan.checkIn.submit", in: app)
+        let submit = element("checkin.submit", in: app)
         scroll(to: submit, in: app)
         submit.tap()
-        XCTAssertTrue(element("plan.checkIn.cleared", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("checkin.hold.cleared", in: app).waitForExistence(timeout: Self.timeout))
         settle()
         try AuditRules.audit(app)
-        let close = element("plan.checkIn.close", in: app)
+        let close = element("checkin.close", in: app)
         scroll(to: close, in: app)
         settle()
         close.tap()
 
         // Today says so first, and a clinician's clearance ends it.
-        let cleared = element("plan.checkIn.cleared", in: app)
+        let cleared = element("checkin.hold.cleared", in: app)
         XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: 30))
         scroll(to: cleared, in: app, upwards: true)
         settle()
@@ -77,6 +77,65 @@ final class CheckInUITests: XCTestCase {
         let confirm = app.buttons["Yes, I am cleared to train"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 30))
         confirm.tap()
-        XCTAssertTrue(element("plan.checkIn.hold", in: app).waitForNonExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("checkin.hold", in: app).waitForNonExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    private func openCheckIn(_ topic: String, in app: XCUIApplication) {
+        let open = element("today.checkin", in: app)
+        scroll(to: open, in: app)
+        settle()
+        open.tap()
+        let tab = element("checkin.tab.\(topic)", in: app)
+        XCTAssertTrue(tab.waitForExistence(timeout: 30))
+        tab.tap()
+    }
+
+    /// Pain (IOS-121): the advice changes the plan only when asked to, and its card stays on Today until it is deleted.
+    @MainActor
+    func testPainRestsTodayUntilDeleted() throws {
+        let app = launchToday()
+        openCheckIn("pain", in: app)
+        let severe = element("checkin.pain.severity.severe", in: app)
+        XCTAssertTrue(severe.waitForExistence(timeout: 30))
+        severe.tap()
+        let knee = element("checkin.pain.area.knee", in: app)
+        scroll(to: knee, in: app)
+        knee.tap()
+        settle()
+        try AuditRules.audit(app)
+        let submit = element("checkin.pain.submit", in: app)
+        scroll(to: submit, in: app)
+        submit.tap()
+        XCTAssertTrue(element("checkin.pain.advice", in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+        try AuditRules.audit(app)
+        element("checkin.close", in: app).tap()
+
+        let delete = element("checkin.pain.hold.delete", in: app)
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: 30))
+        scroll(to: delete, in: app)
+        settle()
+        delete.tap()
+        let confirm = element("checkin.hold.confirm", in: app)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 30))
+        confirm.tap()
+        XCTAssertTrue(element("checkin.pain.hold", in: app).waitForNonExistence(timeout: Self.timeout))
+    }
+
+    /// The three answers save by themselves and pass the audit.
+    @MainActor
+    func testEnergyIsSavedAfterTheThirdAnswer() throws {
+        let app = launchToday()
+        openCheckIn("energy", in: app)
+        for id in ["feel.energy.4", "feel.soreness.2", "feel.stress.3"] {
+            // Today's own card, behind the sheet, has the same bars.
+            let bar = app.buttons.matching(identifier: id).allElementsBoundByIndex.last(where: \.isHittable)
+            XCTAssertNotNil(bar, id)
+            bar?.tap()
+        }
+        XCTAssertTrue(app.staticTexts["Saved for today"].firstMatch.waitForExistence(timeout: Self.timeout))
+        settle()
+        try AuditRules.audit(app)
     }
 }

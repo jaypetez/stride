@@ -25,22 +25,15 @@ enum TodayFixture {
         return try #require(cases.first { $0["name"] as? String == name }, "no case \(name)")
     }
 
-    /// Today as core:shared puts case `name` of today-day.json together, which Android's Today shows too; `change` edits
-    /// it into a day the file does not have. `symptom` is the check-in the case has, for its card.
-    static func page(
-        _ name: String, symptom: CheckInSymptom? = nil, unreadable: Bool = false,
-        change: (inout [String: Any]) throws -> Void = { _ in }
-    ) throws -> TodayPage {
+    /// Today as core:shared puts case `name` of today-day.json together, which Android's Today shows too; `change`
+    /// edits it into a day the file does not have.
+    static func page(_ name: String, change: (inout [String: Any]) throws -> Void = { _ in }) throws -> TodayPage {
         let golden = try goldenCase(name)
         let output = try #require(golden["output"] as? [String: Any])
         var report = try #require(output["report"] as? [String: Any])
         try change(&report)
-        let today = try #require((golden["input"] as? [String: Any])?["today"] as? String)
-        let engine = StrideEngine.shared
-        let kept = try unreadable ? "" : symptom.flatMap { try engine.checkInAnswered(nil, symptom: $0, today: today) }
         return TodayPage(
-            report: try JSONDecoder().decode(DayReport.self, from: JSONSerialization.data(withJSONObject: report)),
-            hold: engine.checkInState(kept, today: today))
+            report: try JSONDecoder().decode(DayReport.self, from: JSONSerialization.data(withJSONObject: report)))
     }
 
     /// Edits the object at `key`.
