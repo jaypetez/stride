@@ -479,6 +479,7 @@ import {
   type PlanDay,
   type PlanHold,
   type PlanPhase,
+  PlanPreferences,
   type PlanPreferencesInput,
   type PlanProgress,
   type PlanProgressEntry,

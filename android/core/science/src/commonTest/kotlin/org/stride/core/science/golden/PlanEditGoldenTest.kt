@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanHold
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal

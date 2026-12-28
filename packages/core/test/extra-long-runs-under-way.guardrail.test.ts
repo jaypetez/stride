@@ -332,7 +332,9 @@ describe('longer long runs in a plan under way (#1219)', () => {
       plan.weeks
         .filter((w) => w.extraLongRun)
         .flatMap((w) =>
-          w.days.filter((d) => d.sessions.some((s) => s.type === 'long')).map((d) => planDayDate(plan, w, d)),
+          w.days
+            .filter((d) => d.sessions.some((s) => s.type === 'long'))
+            .map((d) => planDayDate(plan, w, d)),
         )
         .filter((date) => date < asOf);
     /** Findings about the week after a longer long run that still count. */
@@ -340,7 +342,10 @@ describe('longer long runs in a plan under way (#1219)', () => {
       validateDanielsCaps(plan).filter((v) => {
         const week = plan.weeks.find((w) => w.weekNumber === v.weekNumber) as PlanWeek;
         const before = plan.weeks.find((w) => w.weekNumber === week.weekNumber - 1) as PlanWeek;
-        const doneM = weekM({ ...week, days: week.days.filter((d) => planDayDate(plan, week, d) < asOf) });
+        const doneM = weekM({
+          ...week,
+          days: week.days.filter((d) => planDayDate(plan, week, d) < asOf),
+        });
         return (
           v.rule === CAP_RULES.longRecovery &&
           lastDay(plan, week) >= asOf &&
@@ -375,7 +380,8 @@ describe('longer long runs in a plan under way (#1219)', () => {
         expect(doneLonger(p)).toEqual(known);
       }
       // No run ahead is shorter because of a week that is over.
-      const other = editPlan(forgotten, progress, { kind: 'goal', date }, opts).plan as TrainingPlan;
+      const other = editPlan(forgotten, progress, { kind: 'goal', date }, opts)
+        .plan as TrainingPlan;
       const metres = new Map<string, number>();
       for (const s of planSessions(plan)) {
         metres.set(s.date, (metres.get(s.date) ?? 0) + (s.session.targetDistanceM ?? 0));
