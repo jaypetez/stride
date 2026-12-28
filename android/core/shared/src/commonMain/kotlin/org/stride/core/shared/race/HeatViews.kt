@@ -1,5 +1,6 @@
 package org.stride.core.shared.race
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.applyHeatToWorkout
@@ -128,6 +129,10 @@ object HeatViews {
             }
         )
     }
+
+    /** A temperature in the runner's units, "24 °C" or "75 °F"; the engine works in °C. */
+    fun temperature(celsius: Double, imperial: Boolean): String =
+        if (imperial) "${(celsius * 9 / 5 + 32).roundToInt()} °F" else "${celsius.roundToInt()} °C"
 
     private fun degrees(c: Double): String = "${TodayFormat.number(c, 1).removeSuffix(".0")}°C"
 }

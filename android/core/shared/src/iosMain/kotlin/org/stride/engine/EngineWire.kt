@@ -17,6 +17,7 @@ import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.ReplanGap
 import org.stride.core.science.vdot.PredictionRace
+import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.metrics.PlanOverrideRow
 import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.metrics.StoredActivityMetrics
@@ -41,7 +42,8 @@ internal data class PredictionRequest(
     val profile: AthleteProfile = AthleteProfile(),
     val raceResults: List<PredictionRace> = emptyList(),
     val asOfDate: String,
-    val dailyLoads: List<DailyLoad>? = null
+    val dailyLoads: List<DailyLoad>? = null,
+    val timeTrials: List<VdotTimeTrial> = emptyList()
 )
 
 /** danielsPlanInputs + buildAthletePlan in one request. */

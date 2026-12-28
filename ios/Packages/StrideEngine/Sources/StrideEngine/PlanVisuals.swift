@@ -181,13 +181,13 @@ public struct StripCheckpointView: Encodable, Sendable, Equatable {
     public let toText: String
 }
 
-public struct PlanCapsView: Encodable, Sendable, Equatable {
+public struct PlanCapsView: Codable, Sendable, Equatable {
     public let weekNumber: Int
     public let rows: [CapsRowView]
 }
 
 /// One caps row: easy (distance and share), a quality zone or (no letter) the long run against its cap.
-public struct CapsRowView: Encodable, Sendable, Equatable {
+public struct CapsRowView: Codable, Sendable, Equatable {
     public let letter: String?
     public let zoneIndex: Int?
     public let easy: Bool

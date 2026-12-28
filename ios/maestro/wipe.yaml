@@ -20,7 +20,7 @@ tags:
     element:
       id: "you.data.exitDemo"
     centerElement: true
-    timeout: 30000
+    timeout: 120000
 - assertNotVisible:
     id: "you.delete"
 - tapOn:

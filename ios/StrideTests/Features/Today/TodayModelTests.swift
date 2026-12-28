@@ -38,14 +38,25 @@ struct TodayModelTests {
         }
     }
 
-    @MainActor
-    private static func emptyReport() throws -> TodayReport {
-        try TodayLoader.empty(clock: StrideClock.pinned(at: SyncHarnessClock.now, zone: .gmt))
+    /// Counts the loads; shared with the source's `@Sendable` closure.
+    private final class Calls: Sendable {
+        private let state = Mutex(0)
+
+        var hasBegun: Bool { state.withLock { $0 > 0 } }
+
+        func next() -> Int {
+            state.withLock { count in
+                count += 1
+                return count
+            }
+        }
     }
 
+    private static func emptyPage() -> TodayPage { TodayFixture.firstStart() }
+
     @Test("Starts loading, then shows the report")
-    func loads() async throws {
-        let report = try Self.emptyReport()
+    func loads() async {
+        let report = Self.emptyPage()
         let model = TodayModel { report }
         #expect(model.state == .loading)
         await model.load()
@@ -53,8 +64,8 @@ struct TodayModelTests {
     }
 
     @Test("A read error shows the error state, and Try again reads again")
-    func retries() async throws {
-        let report = try Self.emptyReport()
+    func retries() async {
+        let report = Self.emptyPage()
         let failing = Failing()
         let model = TodayModel {
             if failing.isOn { throw ReadFailed() }
@@ -68,10 +79,10 @@ struct TodayModelTests {
     }
 
     @Test("Back in the foreground on a later day, a reload builds the report for that day (#923)")
-    func reloadOnALaterDay() async throws {
+    func reloadOnALaterDay() async {
         let instant = Instant(SyncHarnessClock.now)
         let clock = StrideClock(zone: .gmt) { instant.now }
-        let model = TodayModel { try TodayLoader.empty(clock: clock) }
+        let model = TodayModel { TodayLoader.empty(clock: clock) }
         await model.load()
         guard case .loaded(let evening) = model.state else {
             Issue.record("the first load should show a report")
@@ -88,14 +99,48 @@ struct TodayModelTests {
             Issue.record("the reload should show a report")
             return
         }
-        #expect(morning.today != evening.today)
-        #expect(morning.today == "2026-12-11")
+        #expect(evening.report.answer.date == "2026-12-10")
+        #expect(morning.report.answer.date == "2026-12-11")
+    }
+
+    @Test("An older load that ends last does not bring back what a check-in stopped")
+    func newestLoadWins() async throws {
+        let first = Self.emptyPage()
+        let second = try TodayFixture.page("a cardiac sign")
+        let gate = DispatchSemaphore(value: 0)
+        let calls = Calls()
+        let model = TodayModel {
+            if calls.next() == 1 {
+                gate.wait()
+                return first
+            }
+            return second
+        }
+        let slow = Task { await model.load() }
+        while !calls.hasBegun { await Task.yield() }
+        await model.load()
+        gate.signal()
+        await slow.value
+        #expect(model.state == .loaded(second))
+    }
+
+    @Test("A day and an instant are read at one moment")
+    func oneInstant() {
+        let instant = Instant(SyncHarnessClock.now)
+        let ticking = StrideClock(zone: .gmt) {
+            instant.advance(by: 86_400)
+            return instant.now
+        }
+        let stopped = ticking.stopped
+        #expect(stopped.nowLocalISO.hasPrefix(stopped.today))
+        #expect(stopped.now == stopped.now)
     }
 
     @Test("Days and times are the phone's presentation of the engine's dates")
     func dates() {
         let locale = Locale(identifier: "en_GB")
         #expect(TodayDates.weekday("2026-12-12", locale: locale) == "Saturday")
+        #expect(TodayDates.letter("2026-12-12", locale: locale) == "S")
         #expect(TodayDates.day("not a day", locale: locale) == "not a day")
         #expect(TodayDates.dayTime(epochSec: 1_796_904_000, zone: "UTC", locale: locale).hasSuffix("12:00"))
     }

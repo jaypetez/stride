@@ -81,9 +81,9 @@ struct LocalDayTests {
         let expected = try TodayLoader(store: fixture.store, preferences: fixture.preferences, clock: noon).load()
         let report = try TodayLoader(store: fixture.store, preferences: fixture.preferences, clock: fixture.clock)
             .load()
-        #expect(expected.plan?.sessions.isEmpty == false)
-        #expect(report.plan == expected.plan)
-        #expect(report.today == Self.today)
+        #expect(expected.report.answer.session != nil)
+        #expect(report.report.answer.session == expected.report.answer.session)
+        #expect(report.report.answer.date == Self.today)
     }
 
     @Test("The adaptive plan rests today, not tomorrow, after a fever", arguments: places)

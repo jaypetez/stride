@@ -23,7 +23,7 @@ struct YouServices: @unchecked Sendable {
     var engine: StrideEngine = .shared
     /// HealthKit (IOS-090); tests pass a fake.
     var health: any HealthStoreReading = HealthKitStore.shared
-    /// The kept "How do you feel?" answer: You never shows it, only keeps the goal race to it.
+    /// The kept check-ins: You never shows them, only keeps the goal race to them.
     var checkIns: CheckInStore = .app
     /// Where the database files are, for "Delete all data" without an open database.
     var databaseDirectory: @Sendable () throws -> URL = { try StoreFiles.defaultDirectory() }
@@ -104,7 +104,7 @@ struct YouServices: @unchecked Sendable {
         let plan = saved.flatMap { try? TrainingPlan(json: $0.planJson) }
         return try? engine.goalRace(
             plan: plan, profile: demoPreferences.isOn ? nil : syncPreferences.profile,
-            checkIn: checkIns.text(store?.mode ?? .real), today: clock.today, units: units.units)
+            kept: checkIns.kept(store?.mode ?? .real), today: clock.today, units: units.units)
     }
 }
 

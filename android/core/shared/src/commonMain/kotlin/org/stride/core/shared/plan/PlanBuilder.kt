@@ -305,6 +305,7 @@ object PlanBuilder {
             createdAt = context.createdAt,
             seed = fitnessSeed(activities, today.toString()),
             runs = planHistoryRuns(activities),
+            currentVdot = context.currentVdot,
             replaces = replaces
         )
     }
@@ -388,7 +389,9 @@ data class PlanBuildContext(
     val profile: AthleteProfile = AthleteProfile(),
     /** The CTL-ramp seed (today's fitness and fatigue) and experience; the builder adds the spike baseline. */
     val guardrail: PlanGuardrailContext = PlanGuardrailContext(),
-    val activities: List<PlanActivityRow> = emptyList()
+    val activities: List<PlanActivityRow> = emptyList(),
+    /** The fitness score a time trial gives (`AdaptRows.planVdot`); null builds from recent training. */
+    val currentVdot: GivenVdot? = null
 )
 
 /**

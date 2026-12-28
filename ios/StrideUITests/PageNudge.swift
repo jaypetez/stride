@@ -14,4 +14,14 @@ extension XCUIApplication {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 2)
     }
+
+    /// Whether a tap on `target` lands on it. A sheet can end above the screen's lower edge, and a target
+    /// with only its top above that edge still counts as hittable: the tap in its middle lands on the page behind,
+    /// which closes the sheet (run 52252008610).
+    @MainActor
+    func canTap(_ target: XCUIElement) -> Bool {
+        guard target.exists, target.isHittable else { return false }
+        let sheet = descendants(matching: .any)["checkin.sheet"].firstMatch
+        return !sheet.exists || target.frame.midY <= sheet.frame.maxY - 24
+    }
 }

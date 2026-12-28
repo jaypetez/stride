@@ -161,11 +161,13 @@ object EngineBridge {
     @Throws(Throwable::class)
     fun goalDistanceM(goalJson: String): Double = org.stride.core.science.vdot.goalDistanceM(decode(RaceGoal.serializer(), goalJson))
 
-    /** Race-time estimates; [requestJson] is `{ profile, raceResults, asOfDate, dailyLoads? }`. */
+    /** Race-time estimates; [requestJson] is `{ profile, raceResults, asOfDate, dailyLoads?, timeTrials? }`. */
     @Throws(Throwable::class)
     fun predictRaces(requestJson: String): RacePredictions {
         val r = decode(PredictionRequest.serializer(), requestJson)
-        return org.stride.core.science.vdot.predictRaces(PredictionContext(r.profile, r.raceResults, r.asOfDate, r.dailyLoads))
+        return org.stride.core.science.vdot.predictRaces(
+            PredictionContext(r.profile, r.raceResults, r.asOfDate, r.dailyLoads, r.timeTrials)
+        )
     }
 
     /** Rates a goal against [predictions]; [goalJson] is a RaceGoal or null. */

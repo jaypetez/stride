@@ -1,14 +1,14 @@
 import XCTest
 
-/// Today (IOS-041) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day: every
-/// card appears, the last run opens the run, and the accessibility audit passes on each part of the screen (iPhone and
-/// iPad runs).
+/// Today (IOS-120) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day: every
+/// card appears, the last run opens the run, "Something off?" opens the check-in, and the accessibility audit passes on
+/// each part of the screen (iPhone and iPad runs).
 final class TodayUITests: XCTestCase {
     /// The first launch builds the demo season and recomputes it.
     private static let timeout: TimeInterval = 90
 
     @MainActor
-    private func launchToday() -> XCUIApplication {
+    private func launchToday(textSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES",
@@ -16,6 +16,9 @@ final class TodayUITests: XCTestCase {
             "-navigation", "<data></data>",
             "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
         ]
+        if let textSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
+        }
         app.launch()
         app.openDestination("Today", id: "today", timeout: Self.timeout)
         return app
@@ -39,31 +42,69 @@ final class TodayUITests: XCTestCase {
     @MainActor
     func testDemoSeasonShowsEveryCard() {
         let app = launchToday()
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
-        for id in ["today.readiness", "today.nextWorkout", "today.lastRun", "today.week", "today.wellness"] {
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
+        for id in [
+            "today.session", "today.readiness", "today.checkin", "today.coach.ask", "today.week", "today.lastrun",
+            "today.body.restingHr", "today.body.sleep",
+        ] {
             let card = element(id, in: app)
             scroll(to: card, in: app)
             XCTAssertTrue(card.exists, id)
         }
     }
 
+    /// Today is drawn at the largest text size. The app shell's snapshot at that size showed only the tab bar, so this
+    /// looks at the screen too: an element can exist and take taps while nothing of it is drawn.
+    @MainActor
+    func testTheHeroIsDrawnAtTheLargestTextSize() throws {
+        let app = launchToday(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+        let screen = app.screenshot()
+        let shot = XCTAttachment(screenshot: screen)
+        shot.name = "Today at the largest text size"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        let hero = element("today.session", in: app)
+        XCTAssertTrue(hero.exists)
+        XCTAssertTrue(hero.isHittable)
+        let layout = try AuditRules.Layout.read(app)
+        let texts = hero.staticTexts.allElementsBoundByIndex.map(\.frame).filter(layout.isInClearArea)
+        XCTAssertFalse(texts.isEmpty, "no text of the hero is on the first screen")
+        let contrasts = texts.compactMap {
+            PixelContrast.ratio(in: screen.image, at: $0, windowWidth: layout.window.width)
+        }
+        XCTAssertGreaterThanOrEqual(contrasts.max() ?? 0, PixelContrast.minimum, "the hero's texts are not drawn")
+    }
+
     @MainActor
     func testLastRunOpensTheRun() {
         let app = launchToday()
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
-        let lastRun = element("today.lastRun", in: app)
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
+        let lastRun = element("today.lastrun", in: app)
         scroll(to: lastRun, in: app)
         XCTAssertTrue(lastRun.exists)
         lastRun.tap()
         XCTAssertTrue(element("screen.run", in: app).waitForExistence(timeout: 30))
     }
 
-    /// Audits each screenful from the sync status at the top to wellness at the bottom with the shared feature
+    @MainActor
+    func testSomethingOffOpensTheCheckIn() {
+        let app = launchToday()
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
+        let checkIn = element("today.checkin", in: app)
+        scroll(to: checkIn, in: app)
+        checkIn.tap()
+        XCTAssertTrue(element("checkin.submit", in: app).waitForExistence(timeout: 30))
+    }
+
+    /// Audits each screenful from the hero at the top to last night's readings at the bottom with the shared feature
     /// rules (`AuditRules`), once each scroll has come to rest: every check that leaves the page where it is.
     @MainActor
     func testTodayPassesTheAccessibilityAudit() {
         let app = launchToday()
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
         for _ in 0..<6 {
             moveTextOffTheTabBarEdge(in: app)
             auditEach(Self.restingChecks, in: app, positions: 3)
@@ -73,7 +114,7 @@ final class TodayUITests: XCTestCase {
     }
 
     /// Scrolls on a little until the tab bar's top edge cuts no line of text. A swipe ends at a slightly different
-    /// place each time, and with the week table's header cut in half the audit reported "Potentially inaccessible
+    /// place each time, and with a line of text cut in half the audit reported "Potentially inaccessible
     /// text (no element)", though VoiceOver reaches every text on the page (run 49726655324).
     @MainActor
     private func moveTextOffTheTabBarEdge(in app: XCUIApplication) {
@@ -104,7 +145,7 @@ final class TodayUITests: XCTestCase {
     @MainActor
     func testTodayTextSizesPassTheAccessibilityAudit() {
         let app = launchToday()
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
         settle()
         auditEach([("Dynamic Type", .dynamicType), ("text clipped", .textClipped)], in: app)
     }

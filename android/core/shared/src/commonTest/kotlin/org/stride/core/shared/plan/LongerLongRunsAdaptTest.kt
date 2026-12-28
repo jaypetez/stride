@@ -163,6 +163,25 @@ class LongerLongRunsAdaptTest {
         assertEquals(p.plan, undo(p, AdaptPlan(p.plan.copy(revision = 2), PlanGuardrailContext(), AdaptationLog())).next?.plan)
     }
 
+    /** A deleted plan comes back whole, but with no longer long run too soon after an illness its log or an answer tells of. */
+    @Test
+    fun aPlanBroughtBackKeepsWhatIsTooSoonOut() {
+        val p = lived(ReplanPast.DONE)
+        val change = AppliedAdaptation("long-runs", AdaptationKind.EASED, p.asOf, 2, listOf("why"))
+        fun back(log: AdaptationLog?, held: List<HeldDays> = emptyList()): AdaptPlan {
+            val stored = AdaptPlan(p.plan, PlanGuardrailContext(), log)
+            return PlanAdapt.broughtBack(stored, inputs(p), p.asOf, held).also { assertEquals(log, it.log) }
+        }
+        assertEquals(p.plan, back(null).plan)
+        assertEquals(p.plan, back(AdaptationLog(lastChange = change)).plan)
+        val sick = AdaptationLog(easedUntil = DateKeys.addDays(p.asOf, -2), lastChange = change)
+        val held = listOf(HeldDays(DateKeys.addDays(p.asOf, -1), p.asOf, stop = true))
+        for (plan in listOf(back(sick).plan, back(null, held).plan)) {
+            assertTrue(marksAhead(plan) < marksAhead(p.plan))
+            assertNotNull(plan.longRunsNotUntil)
+        }
+    }
+
     @Test
     fun aNewPlanKeepsTheWaitOfTheOneItReplaces() {
         val p = lived(ReplanPast.DONE)

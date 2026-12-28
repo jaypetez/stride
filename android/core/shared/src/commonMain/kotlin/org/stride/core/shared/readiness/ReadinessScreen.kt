@@ -22,6 +22,7 @@ import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.science.wellness.readinessV2
+import org.stride.core.shared.plan.runsAs
 import org.stride.core.shared.today.stoppedToday
 
 /**
@@ -289,7 +290,7 @@ private fun planChange(a: TodayAdaptation, verdict: ReadinessVerdict): SessionCh
             change(SessionChangeKind.MOVED, "${deferred.title} moved to ${weekday(movedTo)}. $instead", planned, today, movedTo)
         }
 
-        a.today == a.planned -> kept(before, planned, verdict)
+        a.today.orEmpty().runsAs(a.planned.orEmpty()) -> kept(before, planned, verdict)
 
         after.isEmpty() -> change(SessionChangeKind.REST, "$planned became a rest day.", planned, null, by = by)
 

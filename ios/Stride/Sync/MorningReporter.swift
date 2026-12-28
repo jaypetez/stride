@@ -60,7 +60,7 @@ protocol MorningReportReading: Sendable {
 /// Demo mode is on: its season is invented, so there is no real report to post.
 struct MorningReportUnavailable: Error {}
 
-/// The morning report from the stored rows, through the same Today session the Today screen builds (MVP-027): whether
+/// The morning report from the stored rows, through the same day the Today screen shows (MVP-027): whether
 /// last night's sleep is in, and every word of the notification, are the engine's (ADR 0012).
 struct StoreMorningReportReader: MorningReportReading, @unchecked Sendable {
     // UnitsSetting only forwards to UserDefaults, which is thread-safe; every other member is Sendable.

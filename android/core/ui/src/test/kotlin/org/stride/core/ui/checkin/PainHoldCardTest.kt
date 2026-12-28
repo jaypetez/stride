@@ -9,6 +9,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +38,22 @@ class PainHoldCardTest {
         inPlan = false,
         canApply = true
     )
+
+    /** #1322: as the illness card. */
+    @Test
+    fun anAnswerThatIsNotSavedSaysSoAndCanBeSaved() {
+        var saved = 0
+        val stop = hold(CheckInPhase.STOPPED, null, null)
+        compose.setContent {
+            StrideTheme {
+                Surface { Column { PainHoldCard(stop, unreadable = false, PainHoldActions(onSave = { saved++ }), unsaved = true) } }
+            }
+        }
+        compose.onAllNodesWithText("Your answer is saved", substring = true).assertCountEquals(0)
+        compose.onNodeWithTag(TestTags.CHECK_IN_UNSAVED).assertExists()
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performClick()
+        assertEquals(1, saved)
+    }
 
     /** Pain takes a share of each run and has no longest one: only an illness's card names minutes. */
     @Test

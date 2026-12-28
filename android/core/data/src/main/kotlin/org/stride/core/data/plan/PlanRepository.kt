@@ -56,7 +56,6 @@ import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.mergePlanDays
 import org.stride.core.science.plan.planDayRecords
 import org.stride.core.science.plan.planHistoryRuns
-import org.stride.core.science.plan.planWeekOutcomes
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.util.DateKeys
@@ -64,6 +63,7 @@ import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.CHECK_IN_DAYS
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanSafety
 import org.stride.core.shared.plan.ReplacedPlan
@@ -283,7 +283,7 @@ class PlanRepository @Inject constructor(
     private suspend fun changeDays(required: Boolean = false, change: (PlanDayLog) -> PlanDayLog) {
         val db = holder.db
         val now = dayLog.first()
-        val next = change(now.copy(since = now.since ?: clock.today().toString()))
+        val next = change(now.begunOn(clock.today().toString()))
         try {
             when {
                 next == now || holder.db !== db -> Unit
@@ -306,7 +306,7 @@ class PlanRepository @Inject constructor(
         }
         val today = clock.today().toString()
         val (progress, runs) = holder.db.done(leaving.plan, dayLog.first(), today)
-        changeDays { it.copy(days = mergePlanDays(it.days, planDayRecords(it.input(leaving, progress, today, runs)))) }
+        changeDays { it.leaving(leaving.toAdapt(), progress, today, runs) }
     }
 
     /** The progress of [plan] and the days with a run that [log] needs. */
@@ -338,22 +338,12 @@ class PlanRepository @Inject constructor(
     }
 
     private suspend fun PlanDayLog.settled(db: StrideDatabase, stored: StoredPlan?, today: String, all: Boolean): PlanDayLog {
-        // Before the log's first day the clock is behind: every week would look as if it had been judged too early.
-        if (!all && today < (since ?: today)) return this
         val (progress, runs) = db.done(stored?.plan, this, today)
-        val outcomes = planWeekOutcomes(input(stored, progress, today, runs))
-        return settling(outcomes, today, DateKeys.addDays(today, -CHECK_IN_DAYS), all)
+        return forgetting(stored?.toAdapt(), progress, today, runs, all)
     }
 
     /** The days [plan] was deleted for asked for nothing. */
-    private suspend fun excuseDaysWithout(plan: TrainingPlan) {
-        val yesterday = DateKeys.addDays(clock.today().toString(), -1)
-        changeDays { log ->
-            val made = DateKeys.toDateKey(plan.createdAt)
-            val from = log.days.maxOfOrNull { DateKeys.addDays(it.date, 1) }?.let { maxOf(it, made) } ?: made
-            log.copy(excused = log.excused + DateKeys.eachDay(from, yesterday))
-        }
-    }
+    private suspend fun excuseDaysWithout(plan: TrainingPlan) = changeDays { it.withoutPlan(plan, clock.today().toString()) }
 
     /**
      * Seeds the CTL-ramp guardrail with today's running fitness and fatigue (none without runs). The cap limits running,
@@ -802,6 +792,3 @@ class PlanRepository @Inject constructor(
         private val DELETED = stringPreferencesKey("plan_deleted")
     }
 }
-
-/** How long the days of a check-in are kept, and those it held with them (ADR 0011). */
-internal const val CHECK_IN_DAYS = 56

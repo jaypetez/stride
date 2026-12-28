@@ -73,7 +73,7 @@ internal object SessionSamples {
     fun done() = edit {
         it.copy(
             status = PlanSessionStatus.COMPLETED,
-            session = it.session.copy(done = true, runId = 7),
+            session = it.session.copy(done = true, runId = 7, paceText = null, workText = null),
             moveDays = emptyList(),
             shorterMinutes = emptyList()
         )
@@ -88,7 +88,9 @@ internal object SessionSamples {
                 planned = "Threshold 3 × 2 km",
                 today = it.session.title,
                 byReadiness = true
-            )
+            ),
+            // As SessionScreens gives a changed day.
+            reason = it.detail.why
         )
     }
 

@@ -168,7 +168,7 @@ struct PlanExportTests {
         #expect(PlanCalendarDays.isPlanLink(link))
         #expect(!PlanCalendarDays.isPlanLink(URL(string: "https://example.com")))
         #expect(!PlanCalendarDays.isPlanLink(nil))
-        // The link opens the plan: there is no plan-day screen to push yet (#928).
-        #expect(DeepLink.target(for: link) == NavigationTarget(destination: .plan))
+        let page = [Route.session(date: "2026-12-20", index: 0)]
+        #expect(DeepLink.target(for: link) == NavigationTarget(destination: .plan, path: page))
     }
 }

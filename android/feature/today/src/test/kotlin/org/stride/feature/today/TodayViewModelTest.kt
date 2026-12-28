@@ -267,6 +267,47 @@ class TodayViewModelTest {
         }
     }
 
+    /** #1322: a stop the disk did not take is in force, says so, and can be saved from its card. */
+    @Test
+    fun aStopThatIsNotSavedCanBeSavedFromItsCard() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            fx.checkInDisk.full = true
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            awaitUntil { it.hold.stopped && it.hold.unsaved }
+            fx.checkInDisk.full = false
+            vm.saveAnswers()
+            assertTrue(awaitUntil { !it.hold.unsaved }.hold.stopped)
+            assertFalse(fx.adaptation.stopUnsaved())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1322: the pain tab has what it needs to say that the answer is not saved, and to save it. */
+    @Test
+    fun painThatIsNotSavedCanBeSavedFromTheSheet() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            vm.setCheckInOpen(true)
+            fx.checkInDisk.full = true
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false), PainDuration.TODAY)
+            // It holds all the same.
+            awaitUntil { it.pain.failed && it.hold.painUnsaved && it.hold.pain?.hold != null }
+            fx.checkInDisk.full = false
+            vm.saveAnswers()
+            val saved = awaitUntil { !it.hold.painUnsaved && !it.pain.failed }
+            assertTrue(saved.checkIn.open)
+            assertNotNull(saved.hold.pain?.hold)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun noDataIsTheEmptyState() = runTest {
         val fx = DemoDataFixture(this, tmp.root)

@@ -5,6 +5,18 @@ import Testing
 
 @testable import Stride
 
+/// How many reads were started.
+private final class ReadCount: Sendable {
+    private let count = Mutex(0)
+
+    func next() -> Int {
+        count.withLock {
+            $0 += 1
+            return $0
+        }
+    }
+}
+
 /// The plan screen's model (IOS-046, Android `PlanViewModel`): the form's defaults, its checks, creating and
 /// deleting a plan.
 @MainActor
@@ -21,6 +33,31 @@ struct PlanModelTests {
         #expect(model.form.runDays == 5)
         #expect(model.form.longRunDay == 7)
         #expect(snapshot.seed != nil)
+    }
+
+    @Test("A read from before a stop that ends last does not bring the plan back")
+    func anOlderReadIsDropped() async throws {
+        let context = PlanFixture.context(try PlanFixture.storeWithPlan())
+        let gate = AsyncStream.makeStream(of: Void.self)
+        let started = AsyncStream.makeStream(of: Void.self)
+        let reads = ReadCount()
+        let model = PlanModel(context: context) { context, engine in
+            let snapshot = await PlanModel.readStore(context, engine)
+            if reads.next() == 1 {
+                started.continuation.finish()
+                for await _ in gate.stream {}
+            }
+            return snapshot
+        }
+        let old = Task { await model.load() }
+        for await _ in started.stream {}
+        let store = try #require(context.store())
+        try context.checkIns.answer(.cardiac, store.mode, clock: context.clock)
+        await model.load()
+        #expect(model.snapshot?.isStopped == true)
+        gate.continuation.finish()
+        await old.value
+        #expect(model.snapshot?.isStopped == true, "the older read ended last")
     }
 
     @Test("A goal time or custom distance that does not parse stops the form with a message")
@@ -121,8 +158,8 @@ struct PlanModelTests {
         let model = PlanModel(context: PlanFixture.context(try PlanFixture.storeWithPlan()))
         await model.load()
         let before = model.reads
-        await model.changeCheckIn { store, mode, clock in
-            try store.answer(.cardiac, mode, clock: clock)
+        await model.changeCheckIn { store, plans, clock in
+            try store.answer(.cardiac, plans.mode, clock: clock)
             // The listener of another window, before this screen loads.
             Task { @MainActor in await model.load() }
         }

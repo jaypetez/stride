@@ -171,14 +171,29 @@ public struct PredictionInput: Codable, Sendable, Equatable {
     public var asOfDate: String
     /// Nil: no daily-load series (no Vickers or Tanda estimate).
     public var dailyLoads: [DailyLoad]?
+    /// The runner's time trials, used like races; nil for none.
+    public var timeTrials: [TimeTrial]?
 
     public init(
-        profile: AthleteProfile, raceResults: [PredictionRace], asOfDate: String, dailyLoads: [DailyLoad]? = nil
+        profile: AthleteProfile, raceResults: [PredictionRace], asOfDate: String, dailyLoads: [DailyLoad]? = nil,
+        timeTrials: [TimeTrial]? = nil
     ) {
         self.profile = profile
         self.raceResults = raceResults
         self.asOfDate = asOfDate
         self.dailyLoads = dailyLoads
+        self.timeTrials = timeTrials
+    }
+
+    /// Without `raceResults` there are none, as the engine reads it too.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            profile: try values.decode(AthleteProfile.self, forKey: .profile),
+            raceResults: try values.decodeIfPresent([PredictionRace].self, forKey: .raceResults) ?? [],
+            asOfDate: try values.decode(String.self, forKey: .asOfDate),
+            dailyLoads: try values.decodeIfPresent([DailyLoad].self, forKey: .dailyLoads),
+            timeTrials: try values.decodeIfPresent([TimeTrial].self, forKey: .timeTrials))
     }
 }
 

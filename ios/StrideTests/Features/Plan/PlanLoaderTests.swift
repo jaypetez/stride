@@ -139,7 +139,7 @@ struct PlanLoaderTests {
         #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
         // The new plan knows the day itself, and the next one takes it from there.
         #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
-        // A deleted plan leaves only its longer long runs, here one on the Sunday before the new plan starts.
+        // A deleted plan leaves its longer long runs too, here one on the Sunday before the new plan starts.
         let old = #"""
             {"id":"old","createdAt":"2026-12-01","goal":{"distance":"marathon"},"startDate":"2026-12-07",
             "methodology":"daniels","weeks":[{"weekNumber":1,"phase":"build","focus":"","extraLongRun":true,"days":[
@@ -152,6 +152,31 @@ struct PlanLoaderTests {
         #expect(try store.deletedPlan() != nil)
         #expect(try make().contains(#""longRunsNotUntil":"2026-12-21""#))
         #expect(try store.deletedPlan() == nil)
+    }
+
+    @Test("A deleted plan that cannot be read never blocks a new one, and is not brought back")
+    func aBrokenDeletedPlanBlocksNothing() throws {
+        let store = try PlanFixture.store()
+        let context = PlanFixture.context(store)
+        try store.savePlan(id: "broken", json: "{", keepingPrevious: false)
+        try PlanLoader.delete(context: context)
+        #expect((try? PlanLoader.restore(context: context)) != true)
+        #expect(try store.savedPlan() == nil)
+        guard case .created = try PlanLoader.create(PlanFixture.tenK, context: context) else {
+            Issue.record("no plan was made")
+            return
+        }
+    }
+
+    @Test("A deleted plan comes back as it was, with its state and its progress")
+    func aDeletedPlanComesBack() throws {
+        let store = try PlanFixture.storeWithPlan()
+        let context = PlanFixture.context(store)
+        let saved = try #require(try store.savedPlan())
+        try PlanLoader.delete(context: context)
+        #expect(try PlanLoader.restore(context: context))
+        #expect(try store.savedPlan() == saved)
+        #expect(try !PlanLoader.restore(context: context))
     }
 
     @Test("The guardrail seed is the latest stored daily load on or before today")

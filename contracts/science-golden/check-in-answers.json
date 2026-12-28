@@ -5392,7 +5392,11 @@
       "races": [],
       "raceOverrides": [],
       "wellness": [],
-      "dailyLoads": []
+      "dailyLoads": [],
+      "vdotInputs": {
+        "timeTrials": [],
+        "raceConditions": {}
+      }
     }
   },
   "cases": [

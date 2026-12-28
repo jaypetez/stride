@@ -214,13 +214,36 @@ struct StrideStoreTests {
         #expect(try store.savedPlan() == nil)
         #expect(try store.read { db in try PlanProgressRecord.fetchCount(db) } == 0)
         #expect(try store.deletedPlan() == nil)
+    }
 
-        // What is left of a deleted plan stays until the next one.
-        try store.savePlan(id: "plan-c", json: #"{"id":"plan-c"}"#, keepingPrevious: false)
-        try store.deletePlan(keeping: "left")
-        #expect(try store.savedPlan() == nil)
-        #expect(try store.deletedPlan()?.planJson == "left")
-        try store.savePlan(id: "plan-d", json: #"{"id":"plan-d"}"#, keepingPrevious: false)
+    @Test("A deleted plan can be brought back until another plan is saved, and nothing reads it meanwhile")
+    func deletedPlan() throws {
+        let store = try StrideStore.inMemory()
+        #expect(try !store.deletePlanForUndo() && !store.restoreDeletedPlan())
+        try store.savePlan(id: "plan-a", json: #"{"id":"plan-a"}"#, keepingPrevious: false)
+        try store.savePlan(id: "plan-a", json: #"{"id":"plan-a","rev":2}"#, state: "second", keepingPrevious: true)
+        try store.write { db in try Self.progress(planId: "plan-a").insert(db) }
+        let saved = try store.savedPlan()
+
+        #expect(try store.deletePlanForUndo())
+        #expect(try store.savedPlan() == nil && store.previousPlan() == nil)
+        #expect(try store.read { db in try PlanProgressRecord.fetchCount(db) } == 0)
+        #expect(try store.deletedPlan()?.planId == "plan-a")
+
+        #expect(try store.restoreDeletedPlan())
+        #expect(try store.savedPlan() == saved)
+        #expect(try store.previousPlan()?.planJson == #"{"id":"plan-a"}"#)
+        #expect(try store.read { db in try PlanProgressRecord.fetchAll(db).map(\.planId) } == ["plan-a"])
+        #expect(try store.read { db in try SavedPlanRecord.fetchCount(db) } == 2)
+
+        try store.deletePlanForUndo()
+        try store.savePlan(id: "plan-b", json: #"{"id":"plan-b"}"#, keepingPrevious: false)
+        #expect(try store.deletedPlan() == nil && !store.restoreDeletedPlan())
+        #expect(try store.read { db in try SavedPlanRecord.fetchCount(db) } == 1)
+
+        // Deleted for good, as all data is.
+        try store.deletePlanForUndo()
+        try store.deletePlan()
         #expect(try store.deletedPlan() == nil)
     }
 

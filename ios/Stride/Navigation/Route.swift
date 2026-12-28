@@ -95,7 +95,6 @@ extension Route {
         switch self {
         case .coach(_, _, _, let sessionDate, let plan): sessionDate == nil && plan != true
         case .metric(let id): !Self.extraMetricPages.contains(id)
-        case .session: false
         case .week: false
         case .race: false
         case .raceDay: false

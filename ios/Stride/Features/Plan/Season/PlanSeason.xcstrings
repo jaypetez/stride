@@ -1,0 +1,424 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ · week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · week %lld"
+          }
+        }
+      }
+    },
+    "%lld changes when your plan was built": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld changes when your plan was built"
+          }
+        }
+      }
+    },
+    "1 change when your plan was built": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 change when your plan was built"
+          }
+        }
+      }
+    },
+    "All of week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All of week %lld"
+          }
+        }
+      }
+    },
+    "Changed to keep you safe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed to keep you safe"
+          }
+        }
+      }
+    },
+    "Checked to keep you safe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked to keep you safe"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "Earlier changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier changes"
+          }
+        }
+      }
+    },
+    "Every week needs a day without running.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every week needs a day without running."
+          }
+        }
+      }
+    },
+    "It took too long for one run.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It took too long for one run."
+          }
+        }
+      }
+    },
+    "It was more than is safe for you now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was more than is safe for you now."
+          }
+        }
+      }
+    },
+    "It was too big a jump from your longest run in the 30 days before it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was too big a jump from your longest run in the 30 days before it."
+          }
+        }
+      }
+    },
+    "It was too big a part of that week's running.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was too big a part of that week's running."
+          }
+        }
+      }
+    },
+    "It was too close to another hard day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was too close to another hard day."
+          }
+        }
+      }
+    },
+    "Open this week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open this week"
+          }
+        }
+      }
+    },
+    "See what": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See what"
+          }
+        }
+      }
+    },
+    "Show all changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all changes"
+          }
+        }
+      }
+    },
+    "Show fewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show fewer"
+          }
+        }
+      }
+    },
+    "Some of that distance went to other runs that week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of that distance went to other runs that week."
+          }
+        }
+      }
+    },
+    "Stride checked this plan when it was built. Nothing had to change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride checked this plan when it was built. Nothing had to change."
+          }
+        }
+      }
+    },
+    "Stride checks every new plan. These parts were too much at first, so they were changed before you got it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride checks every new plan. These parts were too much at first, so they were changed before you got it."
+          }
+        }
+      }
+    },
+    "That week had enough hard runs already.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That week had enough hard runs already."
+          }
+        }
+      }
+    },
+    "That week was too much more than you are used to, so this run was made shorter.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That week was too much more than you are used to, so this run was made shorter."
+          }
+        }
+      }
+    },
+    "That week was too much more than you are used to.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That week was too much more than you are used to."
+          }
+        }
+      }
+    },
+    "The dot marks your race: %@, on top of %@ that week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The dot marks your race: %@, on top of %@ that week."
+          }
+        }
+      }
+    },
+    "The hard part was too much for that week, so it was made easier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hard part was too much for that week, so it was made easier."
+          }
+        }
+      }
+    },
+    "Week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %lld"
+          }
+        }
+      }
+    },
+    "Week %lld · lighter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %lld · lighter"
+          }
+        }
+      }
+    },
+    "Week %lld · race week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %lld · race week"
+          }
+        }
+      }
+    },
+    "Week %lld · this week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %lld · this week"
+          }
+        }
+      }
+    },
+    "Week %lld: you got fitter (%@ to %@), so your paces got faster.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %lld: you got fitter (%@ to %@), so your paces got faster."
+          }
+        }
+      }
+    },
+    "Week %lld: your paces were eased (%@ to %@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %lld: your paces were eased (%@ to %@)."
+          }
+        }
+      }
+    },
+    "Week by week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week by week"
+          }
+        }
+      }
+    },
+    "When your paces changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When your paces changed"
+          }
+        }
+      }
+    },
+    "With your %@ race": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With your %@ race"
+          }
+        }
+      }
+    },
+    "Your biggest week is week %lld, with %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your biggest week is week %lld, with %@."
+          }
+        }
+      }
+    },
+    "Your plan is ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan is ready"
+          }
+        }
+      }
+    },
+    "Your plan is ready. Some of it was changed to keep you safe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan is ready. Some of it was changed to keep you safe."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

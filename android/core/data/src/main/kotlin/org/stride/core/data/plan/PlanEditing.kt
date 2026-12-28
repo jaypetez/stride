@@ -18,16 +18,15 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PlanEditRequest
-import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.remeasureMarathonInfo
-import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.EditSave
+import org.stride.core.shared.plan.HeldEdits
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanEditor
@@ -72,7 +71,7 @@ sealed interface PlanSaveResult {
 
 /**
  * The athlete's own changes to the saved plan: preview, confirm, undo. Every rule is in core:science (`editPlan`,
- * `painCheckIn`); this reads the store, and saves what was previewed as one new revision, and only while the
+ * `painCheckIn`) and core:shared ([HeldEdits]: what a check-in allows); this reads the store, and saves what was previewed as one new revision, and only while the
  * plan is still the one that was previewed ([PlanRepository.update]). In demo mode the demo plan changes, in memory.
  */
 @Singleton
@@ -117,29 +116,26 @@ class PlanEditing @Inject constructor(
     suspend fun preview(request: PlanEditRequest): PlanEditDraft? = withContext(dispatcher) {
         val stored = plans.current() ?: return@withContext null
         val held = adaptation.holdToday().over(stored.plan, progress.done.first().ran, today())
-        if (held.stopped) return@withContext null
         val days = adaptation.heldDays()
-        val r = PlanEditor.edit(
-            stored.toAdapt().heldTo(adaptation.lastHeldDay()),
-            adaptation.inputs(stored.plan),
-            request,
-            today(),
-            imperial(),
-            days
-        )
-        if (request.targets(stored.plan).any(held::holds)) {
-            return@withContext PlanEditDraft(r.preview.refusedWhileHeld(), stored, next = null, held = days)
-        }
+        val known = stored.toAdapt().heldTo(adaptation.lastHeldDay())
+        val r = HeldEdits.edit(known, adaptation.inputs(stored.plan), request, today(), imperial(), held, days)
+            ?: return@withContext null
         val next = r.next?.let { stored.revised(it) } ?: return@withContext PlanEditDraft(r.preview, stored, next = null, held = days)
         val preview = r.preview.asShown(adaptation.shownAs(stored), adaptation.shownAs(next), today(), imperial())
         PlanEditDraft(preview, stored, next, days)
     }
 
     /** Saves a previewed edit. A check-in answered since holds other days, so it needs a new preview. */
-    suspend fun apply(draft: PlanEditDraft): PlanSaveResult = when {
-        draft.next == null || adaptation.holdToday().stopped -> PlanSaveResult.NothingToSave
-        adaptation.heldDays() != draft.held -> PlanSaveResult.PlanChanged
-        else -> save(draft.from, draft.next)
+    suspend fun apply(draft: PlanEditDraft): PlanSaveResult {
+        val saved = plans.current()?.toAdapt()
+        val stopped = adaptation.holdToday().stopped
+        return when (
+            HeldEdits.confirm(draft.from.toAdapt(), draft.next?.toAdapt(), draft.held, saved, adaptation.heldDays(), stopped)
+        ) {
+            EditSave.SAVE -> save(draft.from, draft.next)
+            EditSave.PLAN_CHANGED -> PlanSaveResult.PlanChanged
+            EditSave.NOTHING_TO_SAVE -> PlanSaveResult.NothingToSave
+        }
     }
 
     /**
@@ -199,36 +195,6 @@ class PlanEditing @Inject constructor(
 
     private suspend fun imperial(): Boolean = prefs.current().unitSystem == UnitSystem.IMPERIAL
 }
-
-/** The days of [plan] that [this] puts a run on, or a longer race. */
-private fun PlanEditRequest.targets(plan: TrainingPlan): List<String> = when (this) {
-    is PlanEditRequest.Move -> listOf(to)
-    is PlanEditRequest.Swap -> listOf(first, second)
-    is PlanEditRequest.AddTuneUp -> listOf(date)
-    is PlanEditRequest.MoveTuneUp -> listOf(to)
-    is PlanEditRequest.Goal -> listOfNotNull(raceMovedTo(plan.goal))
-    else -> emptyList()
-}
-
-/** The race day after this change of [goal], when the race is new there or longer; null else. */
-private fun PlanEditRequest.Goal.raceMovedTo(goal: RaceGoal): String? {
-    val was = goal.date?.let(DateKeys::toDateKey)
-    val day = date?.let(DateKeys::toDateKey) ?: was
-    val next = goal.copy(distance = distance ?: goal.distance, customDistanceM = customDistanceM ?: goal.customDistanceM)
-    return day?.takeIf { it != was || resolveRaceDistanceM(next) > resolveRaceDistanceM(goal) }
-}
-
-private fun PlanEditPreview.refusedWhileHeld() = PlanEditPreview(
-    status = PlanEditStatus.REFUSED,
-    title = title,
-    message = "That day is for getting well again, so no run can go on it. Pick a day after that.",
-    limits = emptyList(),
-    changes = emptyList(),
-    weeks = emptyList(),
-    notes = emptyList(),
-    alternative = null,
-    canApply = false
-)
 
 /** This stored plan with the edited one in it. Marathon facts are measured again, and go when the race distance changes. */
 private fun StoredPlan.revised(next: AdaptPlan) = copy(

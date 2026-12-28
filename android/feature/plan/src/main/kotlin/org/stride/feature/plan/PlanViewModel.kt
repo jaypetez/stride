@@ -51,6 +51,7 @@ import org.stride.core.shared.plan.PlanSafety
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SafetyLine
 import org.stride.core.shared.plan.SeasonSize
+import org.stride.core.shared.plan.openWeek
 import org.stride.core.shared.plan.seasonSize
 import org.stride.core.shared.plan.under
 import org.stride.core.shared.today.holdsRace
@@ -103,8 +104,7 @@ data class PlanUiState(
     val building: Boolean get() = plan == null && !paused && !isLoading && !loadFailed
 
     /** The week to open first: today's, else the first one still to come, else the last. */
-    val openWeek: Int
-        get() = (weeks.firstOrNull { it.isCurrent } ?: weeks.firstOrNull { it.endDate >= today } ?: weeks.lastOrNull())?.weekNumber ?: 1
+    val openWeek: Int get() = openWeek(weeks, today)
 }
 
 /** One-shot effects for the screen. */
@@ -278,6 +278,9 @@ class PlanViewModel @Inject constructor(
 
     /** Deletes every saved answer that can be, in force or not. */
     fun deleteAnswers() = changeHold { adaptation.deleteAnswers().also { if (it) setCheckInOpen(false) } }
+
+    /** "Try again" on an answer that could not be saved. */
+    fun saveAnswers() = changeHold { adaptation.saveAnswers() }
 
     private fun changeHold(change: suspend () -> Boolean) {
         viewModelScope.launch { if (runCatching { change() }.getOrNull() != true) effectChannel.send(PlanEffect.HoldNotChanged) }

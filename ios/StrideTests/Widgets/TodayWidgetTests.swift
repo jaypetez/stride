@@ -56,7 +56,8 @@ struct TodayWidgetTests {
         defer { TodayWidgetFixture.remove(file) }
         let widget = try TodayWidgetFixture.demoWidget()
         let reloads = ReloadCounter()
-        let publisher = TodayWidgetPublisher(snapshot: { widget }, file: file, reload: reloads.reload)
+        let publisher = TodayWidgetPublisher(
+            snapshot: { widget }, unread: { widget }, file: file, reload: reloads.reload)
 
         #expect(publisher.publish() == .written)
         #expect(reloads.count == 1)
@@ -65,28 +66,77 @@ struct TodayWidgetTests {
         #expect(reloads.count == 1)
 
         let imperial = try TodayWidgetFixture.demoWidget(imperial: true)
-        let miles = TodayWidgetPublisher(snapshot: { imperial }, file: file, reload: reloads.reload)
+        let miles = TodayWidgetPublisher(
+            snapshot: { imperial }, unread: { imperial }, file: file, reload: reloads.reload)
         #expect(miles.publish() == .written)
         #expect(reloads.count == 2)
         #expect(file.read()?.week.doneText == imperial.week.doneText)
     }
 
-    @Test("A database that cannot be read keeps the last snapshot")
-    func failedReadKeepsTheSnapshot() throws {
+    /// What the kept check-in says while the database cannot be read.
+    enum Kept: CaseIterable {
+        case nothing, mild, stop, unreadable
+    }
+
+    @Test("An unreadable database leaves no session, and only a stop reads as one", arguments: Kept.allCases)
+    func failedReadHasNoSession(kept: Kept) throws {
         let file = try TodayWidgetFixture.scratchFile()
         defer { TodayWidgetFixture.remove(file) }
-        let widget = try TodayWidgetFixture.demoWidget()
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let answers = file.url.deletingLastPathComponent().appending(component: "Store", directoryHint: .isDirectory)
+        let checkIns = CheckInStore(directory: answers)
+        let loader = TodayFixture.loader(fixture, checkIns)
+        let mode = fixture.store.mode
         let reloads = ReloadCounter()
-        _ = TodayWidgetPublisher(snapshot: { widget }, file: file, reload: reloads.reload).publish()
+        let publisher = TodayWidgetPublisher(
+            snapshot: { try loader.widget() },
+            unread: { try TodayLoader.unreadWidget(checkIns, mode: mode, clock: loader.clock) },
+            file: file, reload: reloads.reload)
+        #expect(publisher.publish() == .written)
+        #expect(file.read()?.sessions.isEmpty == false)
 
-        let broken = TodayWidgetPublisher(snapshot: { throw CancellationError() }, file: file, reload: reloads.reload)
-        #expect(broken.publish() == .failed)
-        #expect(reloads.count == 1)
-        #expect(file.read()?.answer == widget.answer)
-
-        broken.clear()
-        #expect(file.read() == nil)
+        switch kept {
+        case .nothing: break
+        case .mild: try checkIns.answer(.aboveNeck, mode, clock: loader.clock)
+        case .stop: try checkIns.answer(.cardiac, mode, clock: loader.clock)
+        case .unreadable:
+            try FileManager.default.createDirectory(at: answers, withIntermediateDirectories: true)
+            try Data([0xFF, 0xFE, 0xFF]).write(to: answers.appending(component: CheckInStore.fileName))
+        }
+        try fixture.store.close()
+        #expect(throws: (any Error).self) { try loader.widget() }
+        #expect(publisher.publish() == .written)
         #expect(reloads.count == 2)
+
+        let shown = try #require(file.read())
+        let content = TodayWidgetContent(snapshot: shown, isCurrent: true)
+        #expect(shown.date == loader.clock.today)
+        #expect(shown.sessions.isEmpty && shown.planned.isEmpty && shown.note == nil)
+        if kept == .stop || kept == .unreadable {
+            #expect(shown.kind == .halted && content.title == WidgetText.paused)
+            #expect(shown.answer == "Coaching is paused today. Open Stride to see why.")
+        } else {
+            #expect(shown.kind == .unread && content.title == WidgetText.stale)
+            #expect(content.message == nil && content.weekLine == nil && shown.answer == WidgetText.noAnswer)
+        }
+        #expect(publisher.publish() == .unchanged)
+        // The morning notification has nothing to read, so none is posted.
+        #expect(throws: (any Error).self) { try loader.morningReport() }
+    }
+
+    @Test("With nothing to show at all, no snapshot stays")
+    func nothingToShow() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        try file.write(try JSONEncoder().encode(try TodayWidgetFixture.demoWidget()))
+        let reloads = ReloadCounter()
+        let broken = TodayWidgetPublisher(
+            snapshot: { throw CancellationError() }, unread: { throw CancellationError() }, file: file,
+            reload: reloads.reload)
+        #expect(broken.publish() == .failed)
+        #expect(file.read() == nil)
+        #expect(reloads.count == 1)
     }
 
     @Test("A file the widget cannot read is no snapshot")
@@ -96,6 +146,25 @@ struct TodayWidgetTests {
         #expect(file.read() == nil)
         try file.write(Data("{}".utf8))
         #expect(file.read() == nil)
+    }
+
+    @Test("A snapshot of the first version is never shown, and goes with the next one")
+    func oldSnapshot() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        let old = file.url.deletingLastPathComponent().appendingPathComponent(TodaySnapshotFile.oldFileName)
+        func exists() -> Bool { FileManager.default.fileExists(atPath: old.path(percentEncoded: false)) }
+        let widget = try JSONEncoder().encode(try TodayWidgetFixture.demoWidget())
+        #expect(TodaySnapshotFile.fileName != TodaySnapshotFile.oldFileName)
+
+        try widget.write(to: old)
+        #expect(file.read() == nil)
+        try file.write(widget)
+        #expect(file.read() != nil && !exists())
+
+        try widget.write(to: old)
+        file.remove()
+        #expect(file.read() == nil && !exists())
     }
 
     @Test("Deleting all data in You removes the widget's snapshot")

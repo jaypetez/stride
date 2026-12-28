@@ -46,14 +46,11 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.plan.CheckpointEvaluation
-import org.stride.core.science.plan.GapBand
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
-import org.stride.core.science.plan.WeeksOnPlanInput
-import org.stride.core.science.plan.comebackDates
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptInputs
@@ -65,9 +62,8 @@ import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.UndoDecision
-import org.stride.core.shared.plan.comebackBreaks
-import org.stride.core.shared.plan.isNews
-import org.stride.core.shared.plan.toCheckInOutcome
+import org.stride.core.shared.plan.changes
+import org.stride.core.shared.plan.heldDates
 import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CheckInPhase
@@ -79,11 +75,11 @@ import org.stride.core.shared.today.andPain
 import org.stride.core.shared.today.heldDays
 import org.stride.core.shared.today.heldTo
 import org.stride.core.shared.today.lastHeldDay
+import org.stride.core.shared.today.outcome
 import org.stride.core.shared.today.redFlag
 import org.stride.core.shared.today.redFlagIn
 import org.stride.core.shared.today.severePainOnRun
 import org.stride.core.shared.today.signQuestion
-import org.stride.core.shared.today.signals
 import org.stride.core.shared.today.spell
 
 /** Runs the plan adaptation loop after a Garmin sync (PLAN-063); faked in sync tests. */
@@ -204,12 +200,12 @@ class PlanAdaptation @Inject constructor(
     val hold: Flow<CheckInHoldState> =
         combine(
             holds.state,
-            combine(pains.state, pains.days, ::Pair).flowOn(dispatcher),
+            combine(pains.state, pains.days, pains.unsaved, ::Triple).flowOn(dispatcher),
             plans.stored,
             plans.namesPain.flowOn(dispatcher),
             clock.dates()
-        ) { ill, (pain, hurt), stored, named, _ ->
-            ill.andPain(pain, hurt, stored?.plan, named, today())
+        ) { ill, (pain, hurt, painUnsaved), stored, named, _ ->
+            ill.andPain(pain, hurt, stored?.plan, named, today()).copy(painUnsaved = painUnsaved)
         }.distinctUntilChanged()
 
     /**
@@ -220,18 +216,18 @@ class PlanAdaptation @Inject constructor(
         stored?.let { s ->
             val revision = s.plan.revision ?: 1
             val last = s.adaptation?.lastChange
-            val news = last?.takeIf { it.isNews(s.plan.startDate, clock.today().toString()) }
+            val changes = s.adaptation.changes(s.plan.startDate, clock.today().toString())
             PlanAdaptationState(
                 planId = s.plan.id,
                 revision = revision,
                 lastChange = last,
-                pending = s.adaptation?.pending ?: emptyList(),
-                canUndo = s.previous != null && news == last,
+                pending = changes.pending,
+                canUndo = s.previous != null && changes.mayUndo,
                 // The plan itself, not its id and revision: an undo gives a number free again, and demo plans share both.
                 today = view?.takeIf { it.plan == s.plan && it.view.date == clock.today().toString() }?.view,
-                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty(),
-                news = news,
-                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty(),
+                movedDays = changes.movedDays,
+                news = changes.news,
+                history = changes.history,
                 plan = s.plan
             )
         }
@@ -254,21 +250,11 @@ class PlanAdaptation @Inject constructor(
         plans.noteDays(db) { it.copy(syncedOn = clock.today().toString()) }
     }
 
-    /**
-     * Notes what [view] of [stored], worked out from [db], and the check-ins ask of today, and the days the check-ins held
-     * before it. Easing for a break excuses by its own rule only (docs/science/daniels.md#weeks-on-plan): the easy days once
-     * the runner is back, in a week with a session done. Those saved in the plan are read from its log, the others noted here.
-     */
+    /** Notes what [view] of [stored], worked out from [db], and the check-ins ask of today, and the days they held before it. */
     private suspend fun noteToday(db: StrideDatabase, stored: StoredPlan, inputs: AdaptInputs, spell: IllnessSpell, view: TodayAdaptation) {
-        val unbroken = stored.copy(adaptation = stored.adaptation.withoutBreak(view.gap))
-        val asked = if (view.gap.band == GapBand.NONE) view else view(unbroken, inputs, spell)
-        val hold = holdNow()
-        val since = DateKeys.addDays(view.date, -CHECK_IN_DAYS)
-        val hurt = hold.pain?.given?.stages.orEmpty().flatMap { DateKeys.eachDay(maxOf(it.from, since), minOf(it.to, view.date)) }
-        val unsaved = stored.adaptation.comebackBreaks(view.gap)
-        val back = comebackDates(WeeksOnPlanInput(stored.plan, inputs.progress, asOf = view.date, breaks = unsaved))
-            .filter { it <= view.date }
-        val held = hold.signals(since, view.date).map { it.date } + hurt + back + listOfNotNull(view.date.takeIf { hold.stopped })
+        val saved = stored.toAdapt()
+        val asked = saved.withoutBreak(view.gap)?.let { view(stored.copy(adaptation = it.log), inputs, spell) } ?: view
+        val held = holdNow().heldDates(saved, inputs.progress, view)
         plans.noteDays(db, of = stored.plan) { it.noting(asked, held) }
     }
 
@@ -312,18 +298,37 @@ class PlanAdaptation @Inject constructor(
         val db = holder.db
         val stored = plans.current() ?: return null
         val inputs = inputs(stored.plan)
-        val spell = spell(note)
+        val spell = holds.now().spell(note)
         return view(stored, inputs, spell).also {
             publish(stored.plan, it)
             noteToday(db, stored, inputs, spell, it)
         }
     }
 
-    /** What the illness rules read today: the kept check-in, unless [given] is worse. No note lifts a hold. */
-    private suspend fun spell(given: String?): IllnessSpell = holds.now().spell(given)
-
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
+
+    /**
+     * A stop could not be saved, so it is gone once the app was closed. Illness and pain each count alone: a stop for pain on
+     * file does not keep the one for a warning sign.
+     */
+    suspend fun stopUnsaved(): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            (holds.now().stopped && !holds.stopSaved()) || (pains.now()?.stopped == true && !pains.stopSaved())
+        }
+    }
+
+    /** "Try again": saves the kept answers the file has not taken ([CheckInHoldState.unsaved]). Throws when that fails again. */
+    suspend fun saveAnswers(): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            try {
+                holds.save()
+            } finally {
+                pains.save()
+            }
+            true
+        }
+    }
 
     /**
      * [stored], the saved plan or one about to be saved, as every screen draws it once it is saved: the kept check-ins over
@@ -335,20 +340,18 @@ class PlanAdaptation @Inject constructor(
             val pain = if (painToo) pains.on(stored) else null
             val hold = holds.now().andPain(pain, pains.days.first(), stored.plan, plans.namesPain.first(), today())
             val inputs = inputs(stored.plan)
-            val view = bestEffort { view(stored, inputs, spell(given = null)) { hold.painPhase } }
+            val view = bestEffort { view(stored, inputs, holds.now().spell(null)) { hold.painPhase } }
             hold.over(stored.plan, progress.done.first().ran, clock.today().toString(), view?.plan)
         }
     }
 
     private suspend fun holdNow(): CheckInHoldState =
         holds.now().andPain(pains.now(), pains.days.first(), plans.current()?.plan, plans.namesPain.first(), today())
+            .copy(painUnsaved = pains.unsaved.first())
 
     private fun today(): String = clock.today().toString()
 
-    /** What the kept [checkIn] for an illness means today, with or without a plan. Surfaces that show a workout must keep to it. */
-    suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { holds.now().illness } }
-
-    /** [illnessToday], again at each answer, when the date changes and between demo and real data: the one place to read it. */
+    /** What the kept [checkIn] for an illness means today: again at each answer, on a new day and between demo and real data. */
     val illness: Flow<IllnessKind> = holds.state.map { it.illness }.distinctUntilChanged()
 
     /**
@@ -371,7 +374,10 @@ class PlanAdaptation @Inject constructor(
                 answers.emit(symptom)
             }
             forgetOldDays()
-            readToday(note = null)?.toCheckInOutcome(symptom)
+            val view = readToday(note = null)
+            val saved = plans.current()?.plan
+            // A kept pain answer holds beside this one: "no symptoms" ends neither its rest nor its stop.
+            if (view == null || saved == null) null else holdNow().outcome(symptom, view, saved, progress.done.first().ran, today())
         }
     }
 
@@ -474,7 +480,7 @@ class PlanAdaptation @Inject constructor(
         // Noted again right after when something else still holds or eases it.
         undo().also { back ->
             if (back) {
-                plans.noteDays { it.copy(excused = it.excused - today) }
+                plans.noteDays { it.takenBack(today) }
                 forgetEasedByAnswer()
             }
         }
@@ -600,16 +606,15 @@ class PlanAdaptation @Inject constructor(
      */
     internal suspend fun restoreDeleted(): TrainingPlan? = mutex.withLock {
         plans.restoreDeleted { stored, ran ->
-            // Nothing is undone here, so the last change is no reason to leave the plan as it is.
-            val kept = stored.copy(adaptation = stored.adaptation?.copy(lastChange = null))
-            undoLimits(kept, AdaptPlan(stored.plan, stored.context), ran).next?.let { stored.copy(plan = it.plan, context = it.context) }
-                ?: stored
+            val known = stored.toAdapt().heldTo(lastHeldDay())
+            val back = PlanAdapt.broughtBack(known, inputs(stored.plan, ran), clock.today().toString(), heldNow())
+            stored.copy(plan = back.plan, context = back.context)
         }
     }
 
     /** What an undo may bring back of the longer long runs (#1219), by the runs and every held day still known. */
-    private suspend fun undoLimits(now: StoredPlan, previous: AdaptPlan, ran: PlanProgress? = null): UndoDecision =
-        PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan, ran), clock.today().toString(), heldNow())
+    private suspend fun undoLimits(now: StoredPlan, previous: AdaptPlan): UndoDecision =
+        PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan), clock.today().toString(), heldNow())
 
     /** The last day an illness or pain answer held or hurt, as far as the kept answers and the day log know it; null without any. */
     internal suspend fun lastHeldDay(): String? {
@@ -643,7 +648,7 @@ class PlanAdaptation @Inject constructor(
     private suspend fun run(given: String?): AdaptationRun? {
         val db = holder.db
         val stored = plans.current() ?: return null
-        val spell = spell(given)
+        val spell = holds.now().spell(given)
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val sore = pains.now()?.unsavedDays.orEmpty()

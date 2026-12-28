@@ -6,7 +6,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.shared.golden.checkKotlinGolden
+import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.today.CheckInHoldState
 
 /** Writes and checks contracts/science-golden/progress-screen.json (#1244); see [ProgressScreenGolden]. */
 class ProgressScreenGoldenTest {
@@ -58,7 +63,19 @@ class ProgressScreenGoldenTest {
         assertEquals(session.tiles().tiles, session.progressHub(rest).tiles)
         assertNull(page(MetricId.FORM, rest).explanation)
         assertNotNull(page(MetricId.FORM).explanation)
-        assertEquals(ProgressHold(), ProgressHold.of(null))
+        assertEquals(ProgressHold(), ProgressHold.of(CheckInHoldState()))
+    }
+
+    /** Pain holds as illness does: a warning sign in its note stops, severe pain rests, and mild pain leaves the page alone. */
+    @Test
+    fun painHoldsTooOnProgress() {
+        fun hold(severity: PainSeverity, note: String? = null): ProgressHold {
+            val report = PainReport(PainArea.KNEE, severity, changesStride = false, note = note)
+            return ProgressHold.of(CheckInAnswers().sore(report, session.asOf, emptyList()).answers.state(session.asOf))
+        }
+        assertEquals(ProgressHold(stopped = true, resting = true), hold(PainSeverity.MILD, "I fainted on Tuesday"))
+        assertEquals(ProgressHold(resting = true), hold(PainSeverity.SEVERE))
+        assertEquals(ProgressHold(), hold(PainSeverity.NONE))
     }
 
     @Test

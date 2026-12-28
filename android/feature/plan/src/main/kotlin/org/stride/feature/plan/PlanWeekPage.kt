@@ -77,16 +77,20 @@ import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.plan.FitWorkout
+import org.stride.core.shared.plan.HeldChange
+import org.stride.core.shared.plan.HeldChangeKind
 import org.stride.core.shared.plan.HeldDay
 import org.stride.core.shared.plan.HeldPlan
-import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.plan.PlanHeroSubject
 import org.stride.core.shared.plan.PlanWeekDay
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.PlanWeekSession
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.shared.plan.StepBar as PlanStepBar
+import org.stride.core.shared.plan.change
+import org.stride.core.shared.plan.planHeroSubject
+import org.stride.core.shared.plan.raceWords
 import org.stride.core.ui.Format
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
@@ -162,16 +166,7 @@ private fun Modifier.weekSwipe(week: Int, range: IntRange, onWeek: (Int) -> Unit
 
 private val SwipeDistance = 56.dp
 
-/** What the top card is about. */
-private enum class HeroSubject { OVER, RACE_RUN, HELD_RACE, RACE_DAY, PHASE }
-
-private fun PlanUiState.heroSubject(): HeroSubject = when {
-    today > weeks.last().endDate -> HeroSubject.OVER
-    raceRun -> HeroSubject.RACE_RUN
-    countdown?.held == true -> HeroSubject.HELD_RACE
-    countdown?.daysToGo == 0 -> HeroSubject.RACE_DAY
-    else -> HeroSubject.PHASE
-}
+private fun PlanUiState.heroSubject(): PlanHeroSubject = planHeroSubject(weeks, today, countdown, raceRun)
 
 /**
  * How far off the race is and what this part of the plan is for; it opens the race page. A race a check-in holds has the
@@ -183,17 +178,17 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
     val days = state.countdown?.daysToGo
     val started = state.today >= state.weeks.first().startDate
     val subject = state.heroSubject()
-    val finished = subject == HeroSubject.OVER || subject == HeroSubject.RACE_RUN
+    val finished = subject == PlanHeroSubject.OVER || subject == PlanHeroSubject.RACE_RUN
     StrideHero(
         modifier = Modifier.testTag("plan.hero"),
-        tone = if (subject == HeroSubject.HELD_RACE || (finished && state.hold.rests)) HeroTone.Calm else HeroTone.Go,
-        onClick = actions.onOpenRace.takeIf { state.countdown != null || subject == HeroSubject.RACE_RUN },
+        tone = if (subject == PlanHeroSubject.HELD_RACE || (finished && state.hold.rests)) HeroTone.Calm else HeroTone.Go,
+        onClick = actions.onOpenRace.takeIf { state.countdown != null || subject == PlanHeroSubject.RACE_RUN },
         title = when (subject) {
-            HeroSubject.OVER -> stringResource(R.string.plan_hero_over_title)
-            HeroSubject.RACE_RUN -> stringResource(R.string.plan_hero_run_title)
-            HeroSubject.HELD_RACE -> stringResource(if (days == 0) R.string.plan_hero_held_today else R.string.plan_hero_held_title)
-            HeroSubject.RACE_DAY -> stringResource(R.string.plan_hero_race_title)
-            HeroSubject.PHASE -> now.phaseName
+            PlanHeroSubject.OVER -> stringResource(R.string.plan_hero_over_title)
+            PlanHeroSubject.RACE_RUN -> stringResource(R.string.plan_hero_run_title)
+            PlanHeroSubject.HELD_RACE -> stringResource(if (days == 0) R.string.plan_hero_held_today else R.string.plan_hero_held_title)
+            PlanHeroSubject.RACE_DAY -> stringResource(R.string.plan_hero_race_title)
+            PlanHeroSubject.PHASE -> now.phaseName
         },
         supporting = heroText(state, subject, now.weekNumber),
         number = {
@@ -205,7 +200,7 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
                 }
             ) {
                 // A held race day has no number: "Race day" would call the runner to it.
-                val quiet = finished || (subject == HeroSubject.HELD_RACE && days == 0)
+                val quiet = finished || (subject == PlanHeroSubject.HELD_RACE && days == 0)
                 if (!quiet) CountdownNumber(days, weeksLeft = now.weekCount - now.weekNumber + 1)
             }
         }
@@ -213,17 +208,16 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
 }
 
 @Composable
-private fun heroText(state: PlanUiState, subject: HeroSubject, week: Int): String? = when (subject) {
-    HeroSubject.OVER -> stringResource(if (state.hold.rests) R.string.plan_hero_over_rest else R.string.plan_hero_over_text)
-    HeroSubject.RACE_RUN -> stringResource(R.string.plan_hero_run_text)
-    HeroSubject.HELD_RACE -> state.heldRaceWords() ?: stringResource(R.string.plan_held_race)
-    HeroSubject.RACE_DAY -> stringResource(R.string.plan_hero_race_text)
-    HeroSubject.PHASE -> state.plan?.weeks?.firstOrNull { it.weekNumber == week }?.phase?.purpose()
+private fun heroText(state: PlanUiState, subject: PlanHeroSubject, week: Int): String? = when (subject) {
+    PlanHeroSubject.OVER -> stringResource(if (state.hold.rests) R.string.plan_hero_over_rest else R.string.plan_hero_over_text)
+    PlanHeroSubject.RACE_RUN -> stringResource(R.string.plan_hero_run_text)
+    PlanHeroSubject.HELD_RACE -> state.heldRaceWords() ?: stringResource(R.string.plan_held_race)
+    PlanHeroSubject.RACE_DAY -> stringResource(R.string.plan_hero_race_text)
+    PlanHeroSubject.PHASE -> state.plan?.weeks?.firstOrNull { it.weekNumber == week }?.phase?.purpose()
 }
 
 /** What the held plan says on its race; null when it says nothing of the hold. */
-private fun PlanUiState.heldRaceWords(): String? = held?.days?.get(countdown?.raceDate)?.takeIf { it.now != it.planned }
-    ?.now?.firstOrNull { it.type == WorkoutType.RACE }?.rationale?.ifBlank { null }
+private fun PlanUiState.heldRaceWords(): String? = held?.raceWords(countdown?.raceDate)
 
 /** The days to the race, or the weeks left of a plan without one. */
 @Composable
@@ -382,6 +376,7 @@ internal fun DayRow(
                         showDate = i == 0,
                         watch = watch[s.key],
                         change = held?.words(index),
+                        canBeDone = day.canBeDone(s, held?.change(index)),
                         onOpen = { actions.onOpenSession(day.date, index) },
                         actions = actions
                     )
@@ -394,16 +389,13 @@ internal fun DayRow(
 /** "Planned: Threshold run. Easy running only for now."; null when the check-in left session [index] as it was. */
 @Composable
 private fun HeldDay.words(index: Int): String? {
-    val was = planned.getOrNull(index) ?: return null
-    val s = now.getOrNull(index)?.takeIf { it != was } ?: return null
-    val title = PlanModels.titleOf(names[index])
-    val cutFrom = cutFrom(index)
-    val most = maxMin
-    return when {
-        s.type == WorkoutType.RACE -> stringResource(R.string.plan_held_race)
-        s.type == WorkoutType.REST -> stringResource(R.string.plan_held_rest, title)
-        cutFrom != null && most != null -> pluralStringResource(R.plurals.plan_held_shorter, most, title, cutFrom, most)
-        else -> stringResource(R.string.plan_held_easy, title)
+    val change = change(index) ?: return null
+    val most = change.maxMin ?: 0
+    return when (change.kind) {
+        HeldChangeKind.RACE -> stringResource(R.string.plan_held_race)
+        HeldChangeKind.REST -> stringResource(R.string.plan_held_rest, change.planned)
+        HeldChangeKind.SHORTER -> pluralStringResource(R.plurals.plan_held_shorter, most, change.planned, change.cutFrom ?: 0, most)
+        HeldChangeKind.EASY -> stringResource(R.string.plan_held_easy, change.planned)
     }
 }
 
@@ -460,6 +452,7 @@ private fun SessionRow(
     showDate: Boolean,
     watch: WorkoutSuggestion?,
     change: String?,
+    canBeDone: Boolean,
     onOpen: () -> Unit,
     actions: PlanActions
 ) {
@@ -510,8 +503,7 @@ private fun SessionRow(
             expanded = menu,
             onExpanded = { menu = it },
             onMark = { action: PlanProgressAction -> actions.onMark(s.key, action) },
-            // The matcher takes no race as done before its day (#1280).
-            canBeDone = s.type != RACE || day.isPast || day.isToday,
+            canBeDone = canBeDone,
             onMove = actions.onEdit.takeIf { day.canEdit },
             onSendToWatch = if (watch != null) ({ sendToWatch = true }) else null
         )
@@ -523,6 +515,10 @@ private const val MIN_LENGTH = 0.12f
 
 /** The race's [PlanWeekSession.type]. */
 private const val RACE = "race"
+
+/** The matcher takes no race as done before its day (#1280), and one a check-in holds is not to be run: a run is matched by itself. */
+internal fun PlanWeekDay.canBeDone(s: PlanWeekSession, change: HeldChange?): Boolean =
+    s.type != RACE || ((isPast || isToday) && change?.kind != HeldChangeKind.RACE)
 
 /** The engine's bars in the pace bands' colours; easy running and recoveries stay quiet, so the work stands out. */
 @Composable

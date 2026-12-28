@@ -1,9 +1,11 @@
 package org.stride.core.data
 
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.PrintStream
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -18,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.repository.RunFeelCheckIn
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.database.toEntity
@@ -28,6 +31,7 @@ import org.stride.core.model.RunFeel
 import org.stride.core.model.SportType
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.RunNoteScreen
 
 /** #1313: the note on how a run felt is screened as the check-in's note is, over Room and the saved check-in file. */
@@ -136,12 +140,14 @@ class RunFeelCheckInTest : PainAppCase() {
         app.disk.full = true
         val failed = app.feels().save(RUN, null, sign)
         assertFalse(failed.saved)
+        assertTrue(failed.stopUnsaved, "it ends when the app is closed")
         assertEquals(RunNoteScreen.STOPS, failed.screen)
         assertTrue(app.hold().stopped)
         assertNull(app.note(), "a note without its stop would not be screened again")
         app.disk.full = false
         val again = app.feels().save(RUN, null, sign)
         assertTrue(again.saved)
+        assertFalse(again.stopUnsaved)
         val question = assertNotNull(again.question, "it was never asked")
         assertNull(app.feels().save(RUN, 5, "$sign. Windy").question, "asked once")
         assertTrue(app.feels().denySign(question))
@@ -154,6 +160,127 @@ class RunFeelCheckInTest : PainAppCase() {
         app.restart()
         assertTrue(app.hold().stopped, "saved the second time")
         assertEquals("short of breath", app.note())
+    }
+
+    /** #1322: illness and pain each count alone, and a stop that is on file, or no stop at all, says nothing. */
+    @Test
+    fun aStopOnFileIsASavedStop() = test { app ->
+        app.run()
+        assertFalse(app.feels().save(RUN, null, "Windy").stopUnsaved, "no stop at all")
+        app.disk.full = true
+        assertTrue(app.feels().save(RUN, null, "severe pain in my shin").stopUnsaved, "pain")
+        app.restart()
+        assertFalse(app.hold().stopped, "gone, as it said")
+
+        assertFalse(app.feels().save(RUN, null, "severe pain in my shin").stopUnsaved)
+        app.disk.full = true
+        assertTrue(app.feels().save(RUN, null, sign).stopUnsaved, "the stop for pain does not keep this one")
+        assertTrue(app.hold().unsaved)
+        assertFalse(app.hold().painUnsaved)
+        app.restart()
+        assertEquals(IllnessKind.NONE, app.adaptation.illnessToday(), "gone, as it said")
+        assertTrue(app.hold().stopped, "the pain is still there")
+
+        val question = assertNotNull(app.feels().save(RUN, null, sign).question)
+        app.feels().confirmSign(question)
+        app.disk.full = true
+        assertFalse(app.feels().save(RUN, null, "$sign. Windy").stopUnsaved, "it is on file")
+        assertFalse(app.hold().unsaved)
+
+        app.restart()
+        app.store.write(KeptCheckIn.Unreadable, demo = false)
+        assertFalse(app.feels().stopUnsaved(), "an answer that cannot be read is a stop")
+    }
+
+    /** #1322: "Try again" with the note itself, which the page still has. */
+    @Test
+    fun tryingAgainWithTheNoteKeepsTheStop() = test { app ->
+        app.run()
+        app.disk.full = true
+        assertTrue(app.feels().save(RUN, null, "I fainted").stopUnsaved)
+        assertTrue(app.feels().save(RUN, null, "I fainted").stopUnsaved, "still full")
+        app.disk.full = false
+        val again = app.feels().save(RUN, null, "I fainted")
+        assertTrue(again.saved && !again.stopUnsaved)
+        assertNotNull(again.question)
+        app.restart()
+        assertTrue(app.hold().stopped)
+        assertFalse(app.hold().unsaved)
+    }
+
+    /** #1322: "Try again" after a "yes" that could not be saved, when the note was kept long ago. */
+    @Test
+    fun tryingAgainAfterAYesKeepsTheStop() = test { app ->
+        app.run()
+        val feels = app.feels()
+        val question = assertNotNull(feels.save(RUN, null, "I fainted").question)
+        // Something else ended the stop while the question was open.
+        assertTrue(app.adaptation.confirmClearedByClinician())
+        app.disk.full = true
+        assertFailsWith<IOException> { feels.confirmSign(question) }
+        assertTrue(feels.stopUnsaved())
+        assertFalse(feels.saveStop(), "still full")
+        assertTrue(app.hold().stopped)
+        app.disk.full = false
+        assertTrue(feels.saveStop())
+        assertFalse(app.hold().unsaved)
+        app.restart()
+        assertTrue(app.hold().stopped)
+    }
+
+    /** #1322: the same answer once more changes nothing, but it is written when the file does not have it; so is a milder one. */
+    @Test
+    fun theSameAnswerAgainIsSavedWhenTheFirstWasNot() = test { app ->
+        for (second in listOf(CheckInSymptom.CARDIAC, CheckInSymptom.SYSTEMIC, null)) {
+            app.disk.full = true
+            assertFailsWith<IOException> { app.adaptation.checkIn(CheckInSymptom.CARDIAC) }
+            assertTrue(app.hold().unsaved, "$second")
+            app.disk.full = false
+            if (second == null) app.adaptation.saveAnswers() else app.adaptation.checkIn(second)
+            assertFalse(app.hold().unsaved, "$second")
+            app.restart()
+            assertEquals(IllnessKind.CARDIAC, app.adaptation.illnessToday(), "$second")
+            assertTrue(app.adaptation.confirmClearedByClinician())
+        }
+        for (again in listOf(true, false)) {
+            app.disk.full = true
+            assertFailsWith<IOException> { app.adaptation.checkInPain(pain(PainSeverity.SEVERE)) }
+            assertTrue(app.hold().painUnsaved)
+            assertFalse(app.hold().unsaved)
+            app.disk.full = false
+            if (again) app.adaptation.checkInPain(pain(PainSeverity.SEVERE)) else app.adaptation.saveAnswers()
+            assertFalse(app.hold().painUnsaved)
+            app.restart()
+            assertEquals(CheckInPhase.REST, app.hold().painPhase)
+            assertTrue(app.adaptation.deletePain())
+        }
+    }
+
+    /** The same illness or pain a day later ends later: that end is not saved until it is in the file. */
+    @Test
+    fun aLaterEndIsNotSavedUntilItIsOnFile() = test { app ->
+        for (isPain in listOf(false, true)) {
+            suspend fun answer() {
+                if (isPain) app.adaptation.checkInPain(pain(PainSeverity.SEVERE)) else app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            }
+            suspend fun end() = app.hold().let { hold -> if (isPain) hold.pain?.given?.stages?.last()?.to else hold.hold?.until }
+            app.at(DAY)
+            answer()
+            app.at(DAY.plusDays(1))
+            val first = assertNotNull(end())
+            app.disk.full = true
+            assertFailsWith<IOException> { answer() }
+            val second = assertNotNull(end())
+            assertTrue(second > first, "$first, $second")
+            assertEquals(!isPain to isPain, app.hold().let { it.unsaved to it.painUnsaved })
+
+            app.disk.full = false
+            app.adaptation.saveAnswers()
+            assertEquals(false to false, app.hold().let { it.unsaved to it.painUnsaved })
+            app.restart()
+            assertEquals(second, end())
+            if (isPain) assertTrue(app.adaptation.deletePain()) else app.adaptation.deleteCheckIn()
+        }
     }
 
     /** Left before the "no" is written: the question cannot be asked again, so the answer has to arrive. */

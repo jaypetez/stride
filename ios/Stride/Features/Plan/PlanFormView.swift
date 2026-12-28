@@ -12,6 +12,7 @@ struct PlanFormView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.step5) {
+                if snapshot.canRestore { deleted }
                 kindPicker
                 PlanBodyText(isBuild ? PlanText.buildIntro : PlanText.raceIntro)
                 if isBuild {
@@ -39,6 +40,18 @@ struct PlanFormView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// The plan was just deleted: the way back stays here until another plan is made.
+    private var deleted: some View {
+        NoticeCard(
+            title: PlanPageText.deleted, text: model.adaptMessage ?? PlanPageText.deletedText,
+            icon: .system("trash"), tone: .neutral
+        ) {
+            StrideButton(PlanPageText.undo, kind: .text) { Task { await model.restore() } }
+                .disabled(model.replanning)
+                .accessibilityIdentifier(PlanID.restore)
+        }
     }
 
     private var startNote: String {
