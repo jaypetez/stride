@@ -10905,7 +10905,12 @@ function planEditRacesFile(): GoldenFile {
     distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
-    { weeks, km = 40, held }: { weeks?: number; km?: number; held?: HeldDays[] } = {},
+    {
+      weeks,
+      km = 40,
+      held,
+      longer,
+    }: { weeks?: number; km?: number; held?: HeldDays[]; longer?: boolean } = {},
   ) =>
     run(
       cases,
@@ -10919,6 +10924,7 @@ function planEditRacesFile(): GoldenFile {
         steps,
         ...(weeks ? { weeks } : {}),
         ...(held ? { held } : {}),
+        ...(longer ? { longer } : {}),
       },
       (i) => {
         const currentVdot = { vdot: i.vdot, source: 'race' as const };
@@ -10931,7 +10937,12 @@ function planEditRacesFile(): GoldenFile {
             currentVdot,
           }),
           {
-            goal: { distance: i.distance, name: i.distance, date: D((i.weeks ?? 12) * 7 - 1) },
+            goal: {
+              distance: i.distance,
+              name: i.distance,
+              date: D((i.weeks ?? 12) * 7 - 1),
+              ...(i.longer ? { preferences: PlanPreferences.parse({ extraLongRuns: true }) } : {}),
+            },
             startDate: D_START,
             weeks: i.weeks ?? 12,
             asOf: D_START,
@@ -10952,6 +10963,18 @@ function planEditRacesFile(): GoldenFile {
       },
     );
   replay('a corrected race moved back a day keeps its race', 'half', D(76), [later(80), later(81)]);
+  // A race on another weekday draws the weeks already run from another day: they refuse nothing and cost no run ahead.
+  const longer = { weeks: 18, km: 75, longer: true };
+  for (const [name, asOf, days] of [
+    ['a day earlier on the last day of a week', 54, [124]],
+    ['six days later on the last day of a week', 54, [131]],
+    ['a day earlier just after a longer long run', 44, [124]],
+    ['a day earlier, then a day later', 58, [124, 125]],
+    ['two days later, then one more', 63, [127, 128]],
+  ] as const) {
+    const moves = days.map((n) => later(n));
+    replay(`longer long runs, the race ${name}`, 'marathon', D(asOf), [...moves, null], longer);
+  }
   replay('re-plan now of a light corrected plan', 'marathon', D(77), [later(82), null]);
   replay('re-plan now in race week keeps the threshold session as it was', '10k', D(78), [null]);
   replay('a new goal time in race week adds nothing', '10k', D(78), [

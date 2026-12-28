@@ -116,7 +116,12 @@ class PlanEditGoldenTest {
                 DanielsPlanInputsParams(AthleteProfile(), start, asOf = DateKeys.addDays(D_START, -1), currentVdot = vdot)
             ),
             AthletePlanParams(
-                goal = RaceGoal(distance, name = c.arg("distance"), date = DateKeys.addDays(D_START, weeks * 7 - 1)),
+                goal = RaceGoal(
+                    distance,
+                    name = c.arg("distance"),
+                    date = DateKeys.addDays(D_START, weeks * 7 - 1),
+                    preferences = if (c.arg<Boolean?>("longer") == true) PlanPreferences(extraLongRuns = true) else null
+                ),
                 startDate = D_START,
                 weeks = weeks,
                 asOf = D_START,

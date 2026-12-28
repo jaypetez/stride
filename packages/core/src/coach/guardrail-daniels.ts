@@ -1002,6 +1002,24 @@ function overRecoveryWeek(weekM: number, maxM: number): boolean {
 }
 
 /**
+ * Whether the days of `week` that are over (`done`) hold too much by themselves
+ * for the week after a longer long run ({@link recoveryWeekMaxM}): no run still
+ * ahead can mend that. A plan never has such a week, but a race on another
+ * weekday draws the weeks from another day, and runs already done then share a
+ * week with others.
+ */
+export function recoveryWeekOver(
+  plan: TrainingPlan,
+  week: PlanWeek,
+  done: (day: PlanDay) => boolean,
+): boolean {
+  const before = plan.weeks.find((w) => w.weekNumber === week.weekNumber - 1);
+  const maxM = before && recoveryWeekMaxM(plan, before);
+  if (maxM === undefined) return false;
+  return weekVolumeM({ ...week, days: week.days.filter(done) }) > maxM - LONG_CAP_MARGIN_M;
+}
+
+/**
  * `week` with its free easy and recovery runs shortened until it holds at most
  * `maxM` metres, and its quality and long run within the caps of the lighter
  * week. Null when that would take more than half of the easy running, unless

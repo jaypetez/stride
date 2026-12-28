@@ -876,9 +876,16 @@ function regroup(
       weeks.push(from);
       continue;
     }
+    // The mark for a longer long run (#1219) goes with its run, into whichever week that is now.
+    const { extraLongRun: _mark, ...fields } = from;
+    const marked = dates.some((d) => {
+      const at = days.get(d);
+      return at?.week.extraLongRun && at.day.sessions.some((s) => s.type === 'long');
+    });
     weeks.push(
       danielsWeekTotals({
-        ...from,
+        ...fields,
+        ...(marked ? { extraLongRun: true } : {}),
         weekNumber: w + 1,
         days: dates.map((date, i) => {
           if (race && date === raceDate) return { day: i + 1, date, sessions: [race] };

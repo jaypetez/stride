@@ -86,6 +86,7 @@ import {
   LOAD_RULES,
   longRunLimits,
   type RecentRun,
+  recoveryWeekOver,
   SINGLE_RUN_SPIKE_WINDOW_DAYS,
   sessionWorkVolume,
   singleRunLimitM,
@@ -1176,6 +1177,7 @@ function aboutHistory(
   if (!week) return false;
   const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
   if (week.days.every(kept)) return true;
+  if (v.rule === CAP_RULES.longRecovery) return recoveryWeekOver(p, week, kept);
   const at = findingDay(v.message);
   if (at !== undefined) {
     const day = week.days.find((d) => d.day === at);
@@ -2139,6 +2141,35 @@ function noMoreThanPlanned(
 }
 
 /**
+ * `plan` with the days left in a week that holds too much already
+ * ({@link recoveryWeekOver}) no longer and no harder than in `most`: rest when
+ * they were rest there. Easing them more would mend nothing, but no step of a
+ * re-plan may put running on them. A race stays. `plan` itself when they already are.
+ */
+function noMoreInFullWeeks(
+  plan: TrainingPlan,
+  most: TrainingPlan,
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+): TrainingPlan {
+  const old = daysByDate(most);
+  const edits: Edits = new Map();
+  for (const week of plan.weeks) {
+    const kept = (d: PlanDay) => !editable(planDayDate(plan, week, d), d, asOf, ran);
+    if (week.days.every(kept) || !recoveryWeekOver(plan, week, kept)) continue;
+    for (const day of week.days) {
+      if (kept(day) || day.sessions.some((s) => s.type === 'race')) continue;
+      const date = planDayDate(plan, week, day);
+      const had = old.get(date)?.day.sessions ?? [];
+      const planned = had.some((s) => s.type === 'race') ? [] : had;
+      const sessions = noMoreThanPlanned(day.sessions, planned, planned.length > 0, false);
+      if (sessions !== day.sessions) edits.set(date, { sessions, reason: HELD_DAY });
+    }
+  }
+  return edits.size === 0 ? plan : applyEdits(plan, edits, asOf, ran);
+}
+
+/**
  * `plan`, rebuilt or brought back in place of `before`, with the `held` days no
  * longer than `before` had them and without a hard session. A day `before` did
  * not have, or had a race on, only loses its hard session; a race stays. The holds saved in
@@ -3077,6 +3108,7 @@ export const planEditKit = {
   asksMore,
   longRunAhead,
   easeHeldDays,
+  noMoreInFullWeeks,
   keepFewRuns,
 };
 /** @internal Per-date session edits, with the reason for each. */

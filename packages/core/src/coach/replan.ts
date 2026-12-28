@@ -69,11 +69,13 @@ import {
 } from './extra-long-runs';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import {
+  CAP_RULES,
   easeWeeksAfterLongRuns,
   isExtraLongRunWeek,
   LOAD_RULES,
   longRunLimits,
   type RecentRun,
+  recoveryWeekOver,
   repairDanielsLoad,
 } from './guardrail-daniels';
 import { TAPER_GUARDRAIL_MIN_MEAN_CUT } from './guardrail-taper';
@@ -1605,7 +1607,11 @@ function attemptReplan(
   // With every day ahead kept as planned, those are the ones to hold to the limit. Not when nothing changed.
   const rebuiltDays = new Set(built.length > 0 || unchanged ? built : regenerated);
   const ends = joinEnds(regenerated, rebuiltDays, asOf);
-  const join = (p: TrainingPlan) => easeJoin(p, rebuiltDays, regenerated, asOf, ran, load);
+  // A week whose days already over are too much alone gets no more running than it had, from no step (#1219).
+  joined = kit.noMoreInFullWeeks(joined, opts.before ?? plan, asOf, ran);
+  const first = joined;
+  const join = (p: TrainingPlan) =>
+    easeJoin(kit.noMoreInFullWeeks(p, first, asOf, ran), rebuiltDays, regenerated, asOf, ran, load);
   const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, opts.before ?? plan, load);
   const runsAhead = (p: TrainingPlan) =>
     p.weeks.some((w) =>
@@ -1704,7 +1710,8 @@ function attemptReplan(
   };
   /**
    * True when a finding is about kept history only, which no re-plan can
-   * change: anything in a past week, a session finding ("Week n day d: ...")
+   * change: anything in a past week, a week after a longer long run whose days
+   * already over are too much alone, a session finding ("Week n day d: ...")
    * on a kept day, or a long-run share whose longest run is on a kept day.
    * `offset` maps a slice's week numbers back to the joined plan's.
    */
@@ -1715,6 +1722,10 @@ function attemptReplan(
     const week = joined.weeks[wi];
     if (!week) return false;
     const isKept = (d: PlanDay) => !regenerated.has(planDayDate(joined, week, d));
+    if (v.rule === CAP_RULES.longRecovery) {
+      const done = (d: PlanDay) => !kit.editable(planDayDate(joined, week, d), d, asOf, ran);
+      return recoveryWeekOver(joined, week, done);
+    }
     const at = /^Week \d+ day (\d)\b/.exec(v.message);
     if (at) {
       const day = week.days.find((d) => d.day === Number(at[1]));

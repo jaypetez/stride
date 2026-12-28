@@ -1497,9 +1497,9 @@ private fun attemptReplan(
     }
 
     /**
-     * True when a finding is about kept history only, which no re-plan can change: anything in a past week, a
-     * session finding on a kept day, or a long-run share whose longest run is on a kept day. [offset] maps a
-     * slice's week numbers back to the joined plan's.
+     * True when a finding is about kept history only, which no re-plan can change: anything in a past week, a week
+     * after a longer long run whose days already over are too much alone, a session finding on a kept day, or a
+     * long-run share whose longest run is on a kept day. [offset] maps a slice's week numbers back to the joined plan's.
      */
     fun onHistory(v: GuardrailViolation, offset: Int): Boolean {
         val wi = (v.weekNumber ?: return false) - 1 + offset
@@ -1514,7 +1514,9 @@ private fun attemptReplan(
 
             else -> null
         }
-        return day != null && planDayDate(joined, week, day) !in regenerated
+        fun done(d: PlanDay) = !editable(planDayDate(joined, week, d), d, asOf, ran)
+        return (day != null && planDayDate(joined, week, day) !in regenerated) ||
+            (v.rule == CapRules.LONG_RECOVERY && recoveryWeekOver(joined, week, ::done))
     }
 
     fun actionable(vs: List<GuardrailViolation>, offset: Int) = vs.filter { it.severity == ERROR && !onHistory(it, offset) }
@@ -1527,7 +1529,10 @@ private fun attemptReplan(
     }
 
     val ends = joinEnds(regenerated, rebuiltDays, asOf)
-    fun join(p: TrainingPlan) = JoinEaser(p, rebuiltDays, regenerated, asOf, ran, load).ease()
+    // A week whose days already over are too much alone gets no more running than it had, from no step (#1219).
+    joined = noMoreInFullWeeks(joined, opts.before ?: plan, asOf, ran)
+    val first = joined
+    fun join(p: TrainingPlan) = JoinEaser(noMoreInFullWeeks(p, first, asOf, ran), rebuiltDays, regenerated, asOf, ran, load).ease()
     fun jump(p: TrainingPlan) = joinJump(p, regenerated, ends, opts.before ?: plan, load)
     val hadRuns = runsAhead(joined, asOf)
     var eased = false

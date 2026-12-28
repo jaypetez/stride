@@ -758,7 +758,8 @@ private fun aboutHistory(p: TrainingPlan, v: GuardrailViolation, asOf: String, r
 
         else -> null
     }
-    return week.days.all(::kept) || (about != null && kept(about))
+    return week.days.all(::kept) || (about != null && kept(about)) ||
+        (v.rule == CapRules.LONG_RECOVERY && recoveryWeekOver(p, week, ::kept))
 }
 
 private val NAMED_DAY = Regex("""week (\d+) day (\d)""", RegexOption.IGNORE_CASE)
