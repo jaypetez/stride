@@ -190,7 +190,7 @@ fun CheckInContent(
         // The card says it too.
         if (held == null) {
             Text(
-                text = stringResource(R.string.checkin_saved),
+                text = stringResource(R.string.checkin_kept),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

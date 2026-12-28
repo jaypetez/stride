@@ -180,7 +180,7 @@ internal fun PainCheckInForm(body: BodyCheckIn) {
         )
         if (state.failed) Failed(R.string.checkin_failed)
         Text(
-            text = stringResource(R.string.checkin_saved),
+            text = stringResource(R.string.checkin_kept),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

@@ -87,6 +87,8 @@
     <string name="checkin_submit">Check in</string>
     <string name="checkin_close">Close</string>
     <string name="checkin_failed">The check-in could not be worked out. Try again.</string>
+    <!-- Under a form: the rule for every answer, whether the last one is saved or not -->
+    <string name="checkin_kept">Your answers are kept on this phone only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change.</string>
     <string name="checkin_saved">Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.</string>
     <string name="checkin_saved_stopped">Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app.</string>
     <!-- #1322: an answer or a stop the phone could not save -->

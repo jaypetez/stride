@@ -256,6 +256,33 @@ class RunFeelCheckInTest : PainAppCase() {
         }
     }
 
+    /** The same illness or pain a day later ends later: that end is not saved until it is in the file. */
+    @Test
+    fun aLaterEndIsNotSavedUntilItIsOnFile() = test { app ->
+        for (isPain in listOf(false, true)) {
+            suspend fun answer() {
+                if (isPain) app.adaptation.checkInPain(pain(PainSeverity.SEVERE)) else app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            }
+            suspend fun end() = app.hold().let { hold -> if (isPain) hold.pain?.given?.stages?.last()?.to else hold.hold?.until }
+            app.at(DAY)
+            answer()
+            app.at(DAY.plusDays(1))
+            val first = assertNotNull(end())
+            app.disk.full = true
+            assertFailsWith<IOException> { answer() }
+            val second = assertNotNull(end())
+            assertTrue(second > first, "$first, $second")
+            assertEquals(!isPain to isPain, app.hold().let { it.unsaved to it.painUnsaved })
+
+            app.disk.full = false
+            app.adaptation.saveAnswers()
+            assertEquals(false to false, app.hold().let { it.unsaved to it.painUnsaved })
+            app.restart()
+            assertEquals(second, end())
+            if (isPain) assertTrue(app.adaptation.deletePain()) else app.adaptation.deleteCheckIn()
+        }
+    }
+
     /** Left before the "no" is written: the question cannot be asked again, so the answer has to arrive. */
     @Test
     fun aNoIsFinishedOnceItWasSaid() = test { app ->
