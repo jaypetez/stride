@@ -5,12 +5,13 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.common.StrideClock
 import org.stride.core.data.healthconnect.HealthConnectFailure
 import org.stride.core.data.repository.ActivityRepository
@@ -21,11 +22,12 @@ import org.stride.core.data.sync.orLastFailure
 import org.stride.core.datastore.UserSettings
 import org.stride.core.model.Activity
 import org.stride.core.model.RaceEntry
+import org.stride.core.shared.onboarding.ImportedRuns as RunCounts
 
 /** Where the runs come from, chosen on onboarding's second step (RVP-045). */
 enum class OnboardingSource { GARMIN, HEALTH_CONNECT, DEMO, NONE }
 
-/** What an import has brought in so far. */
+/** What an import has brought in so far, counted by core:shared as on the iPhone (IOS-135). */
 data class ImportFound(
     val runs: Int = 0,
     /** The day of the oldest run. */
@@ -37,13 +39,8 @@ data class ImportFound(
 
 /** Counts what is stored: runs only, and the runs the race scorer took for races. */
 fun importFound(activities: List<Activity>, races: List<RaceEntry>, zone: ZoneId): ImportFound {
-    val runs = activities.filter { it.sport.isRun }
-    return ImportFound(
-        runs = runs.size,
-        since = runs.minOfOrNull { it.startEpochSec }?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() },
-        longestM = runs.maxOfOrNull { it.distanceM }?.takeIf { it > 0 },
-        races = races.count { it.isRace }
-    )
+    val found = RunCounts.of(activities, races = races.count { it.isRace }, zone = zone.toKotlinTimeZone())
+    return ImportFound(found.runs, found.since?.toJavaLocalDate(), found.longestM, found.races)
 }
 
 /** What is stored on this phone; the database in the app, a flow in tests. */
