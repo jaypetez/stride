@@ -176,8 +176,8 @@ enum CheckInText {
     static var datesThatStay: String {
         text(
             """
-            The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this phone for up \
-            to eight weeks, without the reason, so that nothing counts as missed.
+            The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this device for \
+            up to eight weeks, without the reason, so that nothing counts as missed.
             """)
     }
 
