@@ -17,7 +17,7 @@ struct PainCheckInTests {
     }
 
     /// `body` with the demo season after a sync, today's run off its session, and a store of its own.
-    private static func withFixture(
+    static func withFixture(
         _ body: (TodayFixture.Synced, CheckInStore, PlanModel) async throws -> Void
     ) async throws {
         let fixture = try TodayFixture.demoAfterSync()

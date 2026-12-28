@@ -97,12 +97,15 @@ enum CheckInCard: Hashable, Sendable {
 
 extension PlanCheckInState {
     /// A milder answer changes nothing now. An answer that cannot be read is asked for again, and a stop for pain ends
-    /// with a new answer.
+    /// with a new answer about the pain: only that form stays open under it.
     var isStopped: Bool {
-        if kept?.needsClearance == true { return true }
+        if kept?.needsClearance == true || (stoppedForPain && topic != .pain) { return true }
         // An answer that could not be kept is not in `kept`, yet its advice is a stop.
         return result?.halted == true || pain.advice?.level == .halt
     }
+
+    /// The kept pain answer, or one that cannot be read, stops training.
+    var stoppedForPain: Bool { kept?.painPhase == .stopped }
 
     var card: CheckInCard? {
         if pain.asking != nil { return .sign }

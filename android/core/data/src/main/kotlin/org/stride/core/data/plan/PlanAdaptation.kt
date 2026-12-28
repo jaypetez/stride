@@ -58,7 +58,6 @@ import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.changes
 import org.stride.core.shared.plan.heldDates
-import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CheckInPhase
@@ -67,6 +66,7 @@ import org.stride.core.shared.today.PainRedFlag
 import org.stride.core.shared.today.adaptedToday
 import org.stride.core.shared.today.andPain
 import org.stride.core.shared.today.heldDays
+import org.stride.core.shared.today.outcome
 import org.stride.core.shared.today.redFlag
 import org.stride.core.shared.today.spell
 
@@ -343,7 +343,10 @@ class PlanAdaptation @Inject constructor(
                 answers.emit(symptom)
             }
             forgetOldDays()
-            readToday(note = null)?.toCheckInOutcome(symptom)
+            val view = readToday(note = null)
+            val saved = plans.current()?.plan
+            // A kept pain answer holds beside this one: "no symptoms" ends neither its rest nor its stop.
+            if (view == null || saved == null) null else holdNow().outcome(symptom, view, saved, progress.done.first().ran, today())
         }
     }
 

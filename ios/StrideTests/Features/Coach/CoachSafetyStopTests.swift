@@ -70,6 +70,17 @@ struct CoachSafetyStopTests {
         #expect(bed.messages.isEmpty)
     }
 
+    /// What `reloadsOnDataChange` does for a check-in answered in another window.
+    @Test("Loading the same page again after a stop leaves no fact or advice")
+    func stopThenReload() async throws {
+        let bed = try Self.bed()
+        await bed.model.load(activityId: 42, metric: Self.metric)
+        #expect(bed.model.facts != nil)
+        bed.stop.set(StopSwitch.warning)
+        await bed.model.load(activityId: 42, metric: Self.metric)
+        Self.expectOnlyTheMessage(bed, "loaded again")
+    }
+
     @Test("A stop answered while a request is in flight drops its answer")
     func stopInFlight() async throws {
         let llm = HeldLLM()

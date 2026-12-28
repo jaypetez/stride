@@ -109,7 +109,7 @@ import Testing
         return [
             "weekCount": page.weeks.count, "openWeek": page.openWeek, "hero": try Golden.tree(page.hero),
             "raceName": page.raceName ?? NSNull(), "changes": try Golden.tree(page.changes), "weeks": weeks,
-        ]
+        ] as [String: Any]
     }
 
     /// The Season view, with its bars and parts only where the file keeps them.

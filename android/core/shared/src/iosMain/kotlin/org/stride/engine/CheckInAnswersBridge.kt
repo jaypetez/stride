@@ -1,5 +1,6 @@
 package org.stride.engine
 
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainReport
@@ -14,7 +15,9 @@ import org.stride.core.shared.today.CheckInSummary
 import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.KeptTexts
 import org.stride.core.shared.today.PlanCopy
+import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.shown
+import org.stride.core.shared.today.withPain
 import org.stride.core.shared.today.withUnsaved
 
 /**
@@ -86,6 +89,14 @@ object CheckInAnswersBridge {
     /** What is kept without the days no recovery block can count on [today] any more. */
     @Throws(Throwable::class)
     fun oldDaysForgotten(kept: EngineKeptCheckIns, today: String): EngineKeptCheckIns = quietly { write(read(kept).inReach(today)) }
+
+    /** What the answers lead to without a plan to change, the pain's stop and advice too. */
+    @Throws(Throwable::class)
+    fun withoutPlan(kept: EngineKeptCheckIns, today: String): EngineCheckIn = quietly {
+        val state = read(kept).state(today)
+        val o = checkInWithoutPlan(CheckInSymptom.valueOf(state.illness.name), state.hold?.phase).withPain(state)
+        EngineCheckIn(o.halted, o.reasons, emptyList(), o.today)
+    }
 
     /** What the answers mean on [today] without a plan, as a [CheckInSummary]. It never fails: what cannot be worked out is a stop. */
     fun summaryJson(kept: EngineKeptCheckIns, today: String): String =
