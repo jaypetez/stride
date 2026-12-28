@@ -17,7 +17,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.stride.core.data.race.RunFuel
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
@@ -28,6 +27,7 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.route.Polyline
 import org.stride.core.science.run.DurabilityWord
+import org.stride.core.shared.fuel.RunFuel
 import org.stride.core.shared.runs.RunFadeView
 import org.stride.core.shared.runs.RunFeelView
 import org.stride.core.shared.today.RunNoteNotice

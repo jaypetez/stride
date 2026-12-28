@@ -42,7 +42,6 @@
     <string name="race_taper">Taper</string>
     <string name="race_taper_week">Week %1$d</string>
     <string name="race_todo_title">What still needs doing</string>
-    <string name="race_todo_fuel_log">Your last long run is waiting: say what you took.</string>
     <string name="race_worth_knowing">Worth knowing</string>
     <string name="race_estimate_note">Finish times are estimates from your own runs. They never change your training paces by themselves.</string>
     <!-- After the race -->
@@ -321,14 +320,6 @@
     <plurals name="race_todo_count">
         <item quantity="one">%1$d of %2$d done</item>
         <item quantity="other">%1$d of %2$d done</item>
-    </plurals>
-    <plurals name="race_todo_fuel">
-        <item quantity="one">%1$d of %2$d practice run logged.</item>
-        <item quantity="other">%1$d of %2$d practice runs logged.</item>
-    </plurals>
-    <plurals name="race_todo_week">
-        <item quantity="one">%1$d of %2$d thing ticked for race week.</item>
-        <item quantity="other">%1$d of %2$d things ticked for race week.</item>
     </plurals>
     <plurals name="race_recovery_easy">
         <item quantity="one">Rest, or an easy run of up to %1$d minute</item>

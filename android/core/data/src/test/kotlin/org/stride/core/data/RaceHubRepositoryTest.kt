@@ -34,7 +34,6 @@ import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.race.FuelHubRepository
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceCockpitRepository
@@ -61,6 +60,7 @@ import org.stride.core.science.plan.planSessions
 import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.fuel.RecoveryModel
 import org.stride.core.shared.race.ExpectedConditions
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceTargetSource

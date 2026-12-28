@@ -25,7 +25,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.data.plan.PlanRequest
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.repository.ShoeEntry
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.science.fuel.StomachComfort
@@ -34,6 +33,7 @@ import org.stride.core.science.plan.RACE_CHECKLIST
 import org.stride.core.shared.fuel.FuelLogEntry
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.RaceClockPhase
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RaceTargetSource
 import org.stride.core.testing.MainDispatcherRule

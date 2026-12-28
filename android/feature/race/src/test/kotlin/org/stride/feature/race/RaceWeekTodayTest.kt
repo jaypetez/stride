@@ -13,11 +13,11 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.race.RaceHub
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.today.planTodayView
 
 /** Race week and Today say the same about today: both read the plan through the check-in and the day's rules. */

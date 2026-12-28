@@ -33,7 +33,6 @@ import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.plan.SignQuestion
 import org.stride.core.data.race.FuelHubRepository
-import org.stride.core.data.race.RunFuel
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelCheckIn
@@ -54,6 +53,7 @@ import org.stride.core.science.run.RunLap
 import org.stride.core.science.run.runSplits
 import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.shared.fuel.FuelLogDraft
+import org.stride.core.shared.fuel.RunFuel
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.runs.RunDetailModel
 import org.stride.core.shared.today.RunNoteNotice

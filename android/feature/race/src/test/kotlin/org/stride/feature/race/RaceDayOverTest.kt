@@ -19,10 +19,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.race.RaceHub
 import org.stride.core.shared.race.RaceClock
 import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceClocks
+import org.stride.core.shared.race.RaceHub
 
 /** Race day long after the start: the race can still be finished, and one tap never replaces the real start. */
 @OptIn(ExperimentalTestApi::class)
