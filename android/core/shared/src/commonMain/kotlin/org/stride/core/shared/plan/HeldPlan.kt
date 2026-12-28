@@ -176,7 +176,9 @@ fun HeldPlan.withRacesHeld(saved: TrainingPlan, progress: PlanProgress?, today: 
     if (held.isEmpty()) return this
     val planned = saved.byDate()
     val names = saved.asShown(progress).byDate()
-    val more = held.mapValues { (date, left) -> HeldDay(date, planned.getValue(date), left, days[date]?.maxMin, names = names.getValue(date)) }
+    val more = held.mapValues { (date, left) ->
+        HeldDay(date, planned.getValue(date), left, days[date]?.maxMin, names = names.getValue(date))
+    }
     return copy(plan = now, days = days + more)
 }
 
