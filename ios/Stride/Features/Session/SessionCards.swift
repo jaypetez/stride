@@ -84,8 +84,8 @@ struct SessionSecondActions: View {
     let context: PlanContext
     @State private var isSending = false
 
-    private var canMove: Bool { !model.moveDays.isEmpty }
-    private var canShorten: Bool { !model.shorterMinutes.isEmpty }
+    private var canMove: Bool { model.allows(.move) }
+    private var canShorten: Bool { model.allows(.shorten) }
 
     var body: some View {
         if watch != nil || model.skipsAhead || model.canClear || canMove || canShorten {

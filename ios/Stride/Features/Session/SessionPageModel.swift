@@ -124,6 +124,7 @@ final class SessionPageModel {
             change.stopped()
         } else if let model = Self.session(result) {
             editing = model
+            if let edit, !model.allows(edit) { closeEdit() }
         } else {
             // The session is gone from this day, so there is nothing left to move or shorten.
             closeEdit()
@@ -151,7 +152,7 @@ final class SessionPageModel {
     // MARK: - Moving and shortening it (IOS-126)
 
     func openEdit(_ kind: SessionEditKind) {
-        guard let model = Self.session(state) else { return }
+        guard let model = Self.session(state), model.allows(kind) else { return }
         change.cancel()
         editing = model
         edit = kind

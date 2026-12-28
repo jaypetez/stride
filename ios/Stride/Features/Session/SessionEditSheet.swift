@@ -8,6 +8,16 @@ enum SessionEditKind: String, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
+extension SessionPage.Model {
+    /// There is a day to move it to, or a shorter length to pick: not once a check-in holds its day.
+    func allows(_ edit: SessionEditKind) -> Bool {
+        switch edit {
+        case .move: !moveDays.isEmpty
+        case .shorten: !shorterMinutes.isEmpty
+        }
+    }
+}
+
 /// Move or shorten the session: pick the day or the length, see what it does to the plan, then confirm or leave the
 /// plan as it is (Android `SessionEditSheet`).
 struct SessionEditSheet: View {
