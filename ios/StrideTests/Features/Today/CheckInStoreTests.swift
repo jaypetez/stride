@@ -317,7 +317,8 @@ extension CheckInStoreTests {
         #expect(result == .refused(message: PlanAdaptText.replanPaused))
         #expect(
             try PlanAdaptLoader.undo(
-                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns) == .nothing)
+                store, preferences: context.preferences, clock: context.clock, checkIns: context.checkIns)
+                == .stays(message: "Nothing was undone. Training is paused."))
         #expect(try store.savedPlan() == saved)
     }
 

@@ -196,7 +196,8 @@ object PlanAdaptBridge {
         val context = decodeState(previousStateJson).context
         val before = AdaptPlan(previous, context ?: PlanGuardrailContext())
         val known = stored.heldTo(r.answers.lastHeldDay(r.today))
-        val back = PlanAdapt.undo(known, before, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
+        val pain = r.answers.pain.on(r.today, stored.plan)
+        val back = PlanAdapt.undo(known, before, inputs, r.today, r.answers.heldDays(r.today, stored.plan), pain)
         // A revision saved without a context gets none, unless the undo had to change it. The safety list is the plan's own.
         val state = back.next?.let { next ->
             val changed = back.reasons.isNotEmpty() || next.context != before.context

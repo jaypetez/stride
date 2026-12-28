@@ -189,7 +189,8 @@ class PlanAdaptGoldenTest {
     private fun undoUnder(kept: CheckInAnswers, replanned: AdaptPlan): UndoDecision {
         val inputs = PlanAdapt.inputs(replanned.plan, rows.sources(replanned.plan, TODAY, TimeZone.UTC), TODAY, NOW)
         val known = replanned.heldTo(kept.lastHeldDay(TODAY))
-        return PlanAdapt.undo(known, stored(builtState), inputs, TODAY, kept.heldDays(TODAY, replanned.plan))
+        val held = kept.heldDays(TODAY, replanned.plan)
+        return PlanAdapt.undo(known, stored(builtState), inputs, TODAY, held, kept.pain.on(TODAY, replanned.plan))
     }
 
     private val mildPain = CheckInAnswers().sore(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false), TODAY)
@@ -301,7 +302,7 @@ class PlanAdaptGoldenTest {
         val inputs = PlanAdapt.inputs(plan, rows.sources(plan, TODAY, TimeZone.UTC), TODAY, NOW)
         val previous = AdaptPlan(runTomorrow, stored(builtState).context)
         val kept = moderatePain.heldDays(TODAY, hard.plan)
-        assertNull(PlanAdapt.undo(hard, previous, inputs, TODAY, kept).next, "an easy run does not go back onto a rest day")
+        assertNull(PlanAdapt.undo(hard, previous, inputs, TODAY, kept, pain = null).next, "an easy run does not go back onto a rest day")
         val back = undoUnder(mildPain, easy)
         assertEquals(plan, back.next?.plan, "an easy run goes back onto a day that allows easy running")
         assertEquals(emptyList(), back.reasons)
@@ -324,7 +325,7 @@ class PlanAdaptGoldenTest {
         val long = days.first { d -> d.date.orEmpty() > TODAY && d.sessions.any { it.type == WorkoutType.LONG } }.date.orEmpty()
         val inputs = PlanAdapt.inputs(plan, rows.sources(plan, TODAY, TimeZone.UTC), TODAY, NOW)
         val eased = listOf(HeldDays(long, long, stop = false))
-        val stays = PlanAdapt.undo(skipped(long), stored(builtState), inputs, TODAY, eased)
+        val stays = PlanAdapt.undo(skipped(long), stored(builtState), inputs, TODAY, eased, pain = null)
         assertNull(stays.next)
         assertEquals(1, stays.reasons.size)
     }
@@ -334,7 +335,7 @@ class PlanAdaptGoldenTest {
         val adapted = PlanAdapt.decide(stored(builtState), inputs(), null, TODAY)
         val afterBreak = AdaptState(adapted.next?.context ?: builtState.context, adapted.log)
         val sameDay = AdaptState(builtState.context, AdaptationLog(lastAppliedOn = TODAY, checkedOn = TODAY))
-        val undo = PlanAdapt.undo(stored(afterBreak), stored(builtState), inputs(), TODAY).let { u ->
+        val undo = PlanAdapt.undo(stored(afterBreak), stored(builtState), inputs(), TODAY, emptyList(), pain = null).let { u ->
             val next = assertNotNull(u.next)
             assertEquals(afterBreak.adaptation?.afterUndo(), next.log)
             case(

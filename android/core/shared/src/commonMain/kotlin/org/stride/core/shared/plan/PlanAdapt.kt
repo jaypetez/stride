@@ -9,7 +9,6 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PlanDay
-import org.stride.core.science.model.PlanHoldCause
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanWeek
@@ -51,6 +50,7 @@ import org.stride.core.science.plan.breaksOverlap
 import org.stride.core.science.plan.checkpointVdot
 import org.stride.core.science.plan.detectRunningGap
 import org.stride.core.science.plan.easeHeldDays
+import org.stride.core.science.plan.easyOverRace
 import org.stride.core.science.plan.evaluateCheckpoint
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.gapCurrentVdot
@@ -86,6 +86,8 @@ import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.race.toVdotInput
 import org.stride.core.shared.today.CheckInHold
+import org.stride.core.shared.today.PainToday
+import org.stride.core.shared.today.painStages
 import org.stride.core.shared.today.ranKeys
 
 /** One `daily_load` row as the loop reads it (Android `DailyLoadEntity`, iOS `DailyLoadRecord`). */
@@ -405,17 +407,27 @@ object PlanAdapt {
      * [held] days or too long for what the runner really runs ([restoreLongRuns]). What [held] days get back depends on the
      * change (#1277). One that rebuilt the plan is undone with those days eased: no more running than they have now, and nothing
      * hard. A move, swap, skip or cut of single sessions is undone whole or not at all: when a held day may not have its run
-     * back, the plan stays as it is, so no run gets lost between two days. No plan and no reason: nothing can be undone.
+     * back, the plan stays as it is, so no run gets lost between two days. The days saved for pain only come back while the
+     * kept answer [pain] holds the very same ones, or once no answer is left. No plan and no reason: nothing can be undone.
      */
     @Suppress("ReturnCount") // single sessions are their own case
-    fun undo(stored: AdaptPlan, previous: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): UndoDecision {
-        // Pain days saved in the plan by that change: the kept answer eases them again by itself, and twice is too much.
-        val savedPain = stored.plan.holds.orEmpty() - previous.plan.holds.orEmpty().toSet()
-        val sore = savedPain.filter { it.cause == PlanHoldCause.PAIN && it.unnamed != true }.map { HeldDays(it.from, it.to, stop = false) }
-        val still = sore.isNotEmpty()
-        val easedAgain = previous.plan.asksOtherwise(stored.plan, sore, today)
-        val rebuilt = stored.log?.lastChange?.rebuilt == true
+    fun undo(
+        stored: AdaptPlan,
+        previous: AdaptPlan,
+        inputs: AdaptInputs,
+        today: String,
+        held: List<HeldDays>,
+        pain: PainToday?
+    ): UndoDecision {
         val stays = UndoDecision(null, listOf(DAYS_HELD))
+        val rebuilt = stored.log?.lastChange?.rebuilt == true
+        // Pain days saved in the plan by that change: the answer that asked for them eases them again by itself, and twice is
+        // too much. Another answer would leave some of them open.
+        val sore = (stored.plan.painStages() - previous.plan.painStages().toSet()).filter { it.to >= today }
+        val kept = pain?.takeIf { sore.isNotEmpty() && it.stages.any { s -> s.to >= today } }
+        val still = kept != null
+        if (kept != null && !(kept.inPlan && kept.given?.stages.orEmpty().containsAll(sore))) return stays
+        val easedAgain = still && previous.plan.asksOtherwise(stored.plan, sore.map { HeldDays(it.from, it.to, stop = false) }, today)
         if (!rebuilt && (still || previous.plan.hasTermsOf(stored.plan))) {
             val whole = still || previous.plan.fits(held, stored.plan, inputs.progress, today)
             return if (whole) withoutLongRuns(stored, previous, inputs, today, held).holding(easedAgain) else stays
@@ -425,7 +437,9 @@ object PlanAdapt {
         val before = if (days.isEmpty() && !rebuilt) previous else previous.easedOn(days, stored.plan, inputs.progress, today)
         return when {
             before == null -> UndoDecision(null)
+
             before != previous && before.plan.asksAs(stored.plan, changed) -> stays
+
             else -> withoutLongRuns(stored, before, inputs, today, held)
                 .holding(easedAgain || before.plan.asksOtherwise(previous.plan, held, today))
         }
@@ -462,12 +476,32 @@ object PlanAdapt {
 
     /**
      * This plan with no more on the [held] days than [now] has, and nothing hard. A finding about days already run that the eased
-     * week leaves is kept in its context, as for an edit. Null when the eased plan breaks a limit.
+     * week leaves is kept in its context, as for an edit. Null when the eased plan breaks a limit. A hold only [now] has, such
+     * as the time off this undo takes back, holds nothing here, and a race only [now] has allows easy running of its distance.
      */
     private fun AdaptPlan.easedOn(held: List<HeldDays>, now: TrainingPlan, progress: PlanProgress?, today: String): AdaptPlan? {
-        val eased = easeHeldDays(plan, now, held, progress, today, context)?.plan ?: return this
+        val eased = easeHeldDays(plan, now.limitsOn(plan), held, progress, today, context)?.plan ?: return this
         val accepted = acceptedFindings(eased, progress, today, context, before = plan)?.ifEmpty { null }
         return AdaptPlan(eased, context.copy(accepted = accepted)).takeIf { validatePlan(it.plan, it.context).valid }
+    }
+
+    /** This plan as the most that held days of [back], the plan coming back, may have: without the holds and races only this one has. */
+    private fun TrainingPlan.limitsOn(back: TrainingPlan): TrainingPlan {
+        val races = back.weeks.flatMap { it.days }.filter { d -> d.sessions.any { it.type == WorkoutType.RACE } }.map { it.date }
+        return copy(
+            holds = holds?.filter { it in back.holds.orEmpty() },
+            weeks = weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        if (d.date in races) {
+                            d
+                        } else {
+                            d.copy(sessions = d.sessions.map { if (it.type == WorkoutType.RACE) easyOverRace(it) else it })
+                        }
+                    }
+                )
+            }
+        )
     }
 
     /** These held days, only on [dates]: an undo leaves the days it does not change as they are, for the hold itself to ease. */

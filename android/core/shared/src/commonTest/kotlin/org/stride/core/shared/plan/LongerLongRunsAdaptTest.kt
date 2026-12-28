@@ -44,7 +44,7 @@ class LongerLongRunsAdaptTest {
         PlanAdapt.decide(AdaptPlan(p.plan, PlanGuardrailContext(), log), inputs(p), note, p.asOf)
 
     private fun undo(p: LivedPlan, now: AdaptPlan): UndoDecision =
-        PlanAdapt.undo(now, AdaptPlan(p.plan, PlanGuardrailContext()), inputs(p), p.asOf)
+        PlanAdapt.undo(now, AdaptPlan(p.plan, PlanGuardrailContext()), inputs(p), p.asOf, emptyList(), pain = null)
 
     private fun inputs(p: LivedPlan): AdaptInputs {
         val ran = p.progress.entries.filter { it.status in RAN }.map { TrainingDay(it.date, 3600.0) }

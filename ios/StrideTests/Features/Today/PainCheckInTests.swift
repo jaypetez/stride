@@ -58,6 +58,23 @@ struct PainCheckInTests {
         }
     }
 
+    @Test("The days saved for severe pain stay while a milder answer is kept, and the undo says why (#1277)")
+    func milderAnswerKeepsSavedDays() async throws {
+        try await Self.withFixture { fixture, _, model in
+            model.checkIn.form = PainForm(severity: .severe, area: .knee)
+            await model.runPain()
+            await model.applyPain()
+            #expect(model.checkIn.pain.applied)
+            model.checkIn.form = PainForm(severity: .mild, area: .knee)
+            await model.runPain()
+            model.setCheckInOpen(false)
+            let eased = try fixture.store.savedPlan()?.planJson
+            await model.undo()
+            #expect(try #require(model.adaptMessage).hasPrefix("Nothing was undone."))
+            #expect(try fixture.store.savedPlan()?.planJson == eased)
+        }
+    }
+
     @Test("The kept answer can change the plan later, from its card")
     func keptPain() async throws {
         try await Self.withFixture { fixture, checkIns, model in

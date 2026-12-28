@@ -88,6 +88,16 @@ fun tuneUpSession(race: TuneUpRace, vdot: Double): WorkoutSuggestion {
     )
 }
 
+/** Easy running over the distance of [race]: the most a held day may have when the race on it is taken back. */
+fun easyOverRace(race: WorkoutSuggestion): WorkoutSuggestion {
+    fun easy(minutes: Double) =
+        makeSession(WorkoutType.EASY, minutes, thresholdFromSession(race), date = race.date, rationale = HELD_DAY)
+    val asLong = easy(minutesOf(race))
+    val metres = race.targetDistanceM ?: return asLong
+    val covered = asLong.targetDistanceM?.takeIf { it > 0 } ?: return asLong
+    return easy(minutesOf(race) * metres / covered)
+}
+
 private class WeekSlot(val date: String, val free: Boolean, val sessions: List<WorkoutSuggestion>)
 
 private fun distanceOf(slots: List<WeekSlot>): Double = weekDistanceM(slots.map { PlanDay(1, null, it.sessions) })
