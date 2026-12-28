@@ -80,6 +80,14 @@ enum CheckInText {
     static var apply: String { text("Change my plan") }
     static var applied: String { text("Your plan is changed.") }
 
+    /// Under a form: the rule for every answer, whether the last one is saved or not.
+    static var keptHere: String {
+        text(
+            """
+            Your answers are kept on this phone only. They are never shown in a notification or a widget, and you can \
+            delete them. Check in again when your symptoms change.
+            """)
+    }
     static var notSaved: String { text("Your answer could not be saved.") }
     /// On the card of an answer, and of the stop for a note, that counts and is not saved.
     static var unsaved: String { text("This is not saved yet. If you close Stride now, it is lost.") }
