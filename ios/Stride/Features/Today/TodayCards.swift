@@ -3,12 +3,12 @@ import SwiftUI
 
 /// A card that opens `route` when that has a screen, and only shows its content when it has not.
 struct TodayRouteCard<Content: View>: View {
-    let route: Route
+    let route: Route?
     let hint: String
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        if route.hasScreen {
+        if let route {
             NavigationLink(value: route, label: content)
                 .buttonStyle(.floodlitPress)
                 .accessibilityHint(hint)
@@ -113,7 +113,7 @@ struct TodayReadinessCard: View {
     let heading: ReadinessHeading
 
     var body: some View {
-        TodayRouteCard(route: .readiness, hint: TodayText.openReadiness) {
+        TodayRouteCard(route: BuiltPage.readiness, hint: TodayText.openReadiness) {
             FloodlitCard(title: heading.title, subtitle: heading.headline) {
                 ForEach(Self.signals(model), id: \.id) { signal in
                     ReadinessLane(signal: signal, status: Self.status(signal))
@@ -162,7 +162,7 @@ struct TodayWeekCard: View {
     var race: String?
 
     var body: some View {
-        TodayRouteCard(route: .week(), hint: TodayText.thisWeek) {
+        TodayRouteCard(route: BuiltPage.week, hint: TodayText.thisWeek) {
             FloodlitCard(title: TodayText.thisWeek, subtitle: subtitle) {
                 Text(done)
                     .font(StrideFont.display(NumeralScale.stat, weight: .semiBold))
