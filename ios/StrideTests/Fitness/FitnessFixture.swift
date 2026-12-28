@@ -40,7 +40,8 @@ enum FitnessFixture {
     /// A source over `store` with `profile` and the kept answer `checkIn` gives.
     static func source(
         _ store: StrideStore?, profile: RunnerProfile = RunnerProfile(),
-        checkIns: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in .nothing }, clock: StrideClock = FitnessFixture.clock
+        checkIns: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in .nothing },
+        clock: StrideClock = FitnessFixture.clock
     ) -> FitnessSource {
         FitnessSource(store: { store }, profile: { profile }, checkIns: checkIns, clock: clock)
     }
