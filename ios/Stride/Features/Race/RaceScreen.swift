@@ -68,13 +68,13 @@ struct RaceScreen: View {
         }
         .navigationTitle(RaceText.title)
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: warning) { _, warning in
+        .onChange(of: Self.warning(state)) { _, warning in
             if let warning { AccessibilityNotification.Announcement(warning).post() }
         }
     }
 
     /// What VoiceOver says when the page turns into a stop while it is open.
-    private var warning: String? {
+    static func warning(_ state: RacePageState) -> String? {
         guard case .loaded(let content) = state else { return nil }
         if content.isStopped { return PlanAdaptText.checkInStopTitle }
         return content.page.kind == .held ? RaceText.holdStopTitle : nil
@@ -151,10 +151,12 @@ struct RacePageContent: View {
 struct RaceHeldHero: View {
     let hold: RacePage.Hold?
 
+    var message: String? { hold.map { RaceText.holdStopMessage(PlanDates.day($0.until)) } }
+
     var body: some View {
         StrideHero(
             tone: .stop, tag: TodayText.tagStop, title: RaceText.holdStopTitle,
-            supporting: hold.map { RaceText.holdStopMessage(PlanDates.day($0.until)) }
+            supporting: message
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(RaceID.holdStop)
@@ -268,7 +270,7 @@ struct RaceHeroContent: Equatable {
         tag = ahead.isRaceWeek ? RaceText.tagWeek : RaceText.tag
         title = cockpit.eventName ?? cockpit.raceName
         let distance = cockpit.eventName == nil ? nil : cockpit.raceName
-        supporting = [distance, PlanDates.day(cockpit.raceDate)].compactMap { $0 }.joined(separator: " · ")
+        supporting = [distance, PlanDates.dayWithYear(cockpit.raceDate)].compactMap { $0 }.joined(separator: " · ")
         let isToday = cockpit.daysToRace == 0
         number = isToday ? RaceText.raceDay : "\(cockpit.daysToRace)"
         unit = isToday ? nil : RaceText.daysUnit(cockpit.daysToRace)
@@ -284,7 +286,7 @@ struct RaceOverView: View {
     var body: some View {
         let words = RaceOverContent(passed)
         StrideHero(
-            tone: .calm, tag: RaceText.tagFinished, title: words.title, supporting: words.supporting,
+            tone: .calm, tag: words.tag, title: words.title, supporting: words.supporting,
             number: words.time.map { HeroNumber(value: $0, size: .display) }
         )
         .accessibilityElement(children: .contain)
@@ -301,11 +303,13 @@ struct RaceOverView: View {
 
 /// What the page says of a race that is over.
 struct RaceOverContent: Equatable {
+    let tag: String
     let title: String
     var supporting: String?
     var time: String?
 
     init(_ passed: RacePage.Passed) {
+        tag = passed.outcome == .finished ? RaceText.tagFinished : RaceText.tag
         switch passed.outcome {
         case .finished:
             title = passed.raceName.map(RaceText.finished) ?? RaceText.finishedUnnamed
@@ -322,7 +326,7 @@ struct RaceOverContent: Equatable {
             supporting = RaceText.notStartedMessage
         case nil:
             title = RaceText.overTitle
-            supporting = PlanDates.day(passed.raceDate)
+            supporting = PlanDates.dayWithYear(passed.raceDate)
         }
     }
 }

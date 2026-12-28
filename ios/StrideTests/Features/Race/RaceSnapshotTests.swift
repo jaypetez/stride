@@ -37,7 +37,7 @@ struct RaceSnapshotTests {
                 .loaded(
                     RaceContent(
                         page: try RaceFixture.page(name),
-                        stop: try TodayFixture.page(
+                        today: try TodayFixture.page(
                             self == .unreadable ? "an answer that cannot be read" : "a cardiac sign")))
             default: .loaded(RaceContent(page: try RaceFixture.page(name)))
             }

@@ -264,11 +264,7 @@ extension YouText {
     }
 
     /// A `yyyy-MM-dd` day as "Sun, 14 Mar 2027" in the phone's locale; the key itself when it does not parse.
-    static func day(_ key: String, locale: Locale) -> String {
-        guard let date = try? Date(key, strategy: Date.ISO8601FormatStyle().year().month().day()) else { return key }
-        return Date.FormatStyle(locale: locale, timeZone: .gmt).weekday(.abbreviated).day().month(.abbreviated).year()
-            .format(date)
-    }
+    static func day(_ key: String, locale: Locale) -> String { PlanDates.dayWithYear(key, locale: locale) }
 
     /// "Last sync: 10 Dec at 06:31", in the phone's locale.
     static func lastSync(_ date: Date, locale: Locale, zone: TimeZone) -> String {

@@ -32,6 +32,12 @@ enum PlanDates {
         return style(locale).weekday(.abbreviated).day().month(.abbreviated).format(parsed)
     }
 
+    /// "Sun 1 Nov 2026" (en-GB) or "Sun, Nov 1, 2026" (en-US).
+    static func dayWithYear(_ key: String, locale: Locale = .autoupdatingCurrent) -> String {
+        guard let parsed = Self.date(fromKey: key) else { return key }
+        return style(locale).weekday(.abbreviated).day().month(.abbreviated).year().format(parsed)
+    }
+
     /// "Sun".
     static func weekday(_ key: String, locale: Locale = .autoupdatingCurrent) -> String {
         guard let parsed = Self.date(fromKey: key) else { return key }

@@ -42,14 +42,21 @@ enum RaceFixture {
         try RaceLoader.load(SessionFixture.context(fixture, checkIns, days: days))
     }
 
-    /// Saves the demo plan again with another goal time, or under another id.
-    static func savePlan(_ fixture: TodayFixture.Synced, id: String? = nil, goalTimeSec: Double? = nil) throws {
+    /// Saves the demo plan again with another goal time, under another id, or as one that builds fitness without a race.
+    static func savePlan(
+        _ fixture: TodayFixture.Synced, id: String? = nil, goalTimeSec: Double? = nil, withoutRace: Bool = false
+    ) throws {
         var plan = try #require(
             try JSONSerialization.jsonObject(with: Data(SyncGolden.planJSON().utf8)) as? [String: Any])
         if let id { plan["id"] = id }
         if let goalTimeSec, var goal = plan["goal"] as? [String: Any] {
             goal["goalTimeSec"] = goalTimeSec
             plan["goal"] = goal
+        }
+        if withoutRace, var goal = plan["goal"] as? [String: Any] {
+            goal["date"] = nil
+            plan["goal"] = goal
+            plan["kind"] = "build"
         }
         let json = try #require(String(bytes: JSONSerialization.data(withJSONObject: plan), encoding: .utf8))
         let saved = try TrainingPlan(json: json)

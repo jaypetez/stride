@@ -5,8 +5,17 @@ import StrideEngine
 /// The race page as the screen shows it, all of it from one reading of the engine's day.
 struct RaceContent: Equatable, Sendable {
     let page: RacePage
-    /// Today's own stop, so that both pages say the same; nil while training is not stopped.
-    var stop: TodayPage?
+    /// Today's own stop, so that both pages say the same; nil while Today does not stop training.
+    private(set) var stop: TodayPage?
+
+    /// `today` is Today's page of the same day. It may be a normal day while the page is stopped, when only the race
+    /// could not be worked out: its session never stands under a stop.
+    init(page: RacePage, today: TodayPage? = nil) {
+        self.page = page
+        if isStopped, let today, today.report.answer.kind == .halted {
+            stop = today
+        }
+    }
 
     /// Only the stop may be shown: training is stopped, before the race or after it. The recovery card does not say so of
     /// a race that was not started, or that the runner has not been asked about.
@@ -56,12 +65,9 @@ enum RaceLoader {
         let plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
         let entries = try store.raceEntries(of: plan, hasHealthFlags: context.asksForDoctor(), engine: engine)
         let today = try TodayLoader(store, context: context, engine: engine).day(context.clock.stopped)
-        let page = today.day.racePage(entries)
-        var content = RaceContent(page: page)
-        if content.isStopped {
-            content.stop = TodayPage(report: today.day.report, planUnreadable: today.planUnreadable)
-        }
-        return content
+        return RaceContent(
+            page: today.day.racePage(entries),
+            today: TodayPage(report: today.day.report, planUnreadable: today.planUnreadable))
     }
 }
 

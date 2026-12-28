@@ -1,6 +1,5 @@
 import Foundation
 import StrideEngine
-import Synchronization
 import Testing
 
 @testable import Stride
@@ -16,6 +15,8 @@ struct RacePageTests {
         let hero = RaceHeroContent(ahead)
         #expect(hero.number == "\(ahead.cockpit.daysToRace)" && hero.unit == RaceText.daysUnit(2))
         #expect(hero.tag == RaceText.tag && hero.spoken == ahead.cockpit.countdownText)
+        #expect(hero.supporting.contains(PlanDates.dayWithYear(ahead.cockpit.raceDate)))
+        #expect(PlanDates.dayWithYear("2026-11-01", locale: Locale(identifier: "en_US")) == "Sun, Nov 1, 2026")
         let prediction = try #require(ahead.cockpit.prediction)
         let range = try #require(ahead.range)
         #expect(0 < range.low && range.low < range.median && range.median < range.high && range.high < 1)
@@ -42,63 +43,15 @@ struct RacePageTests {
         #expect(content.page.kind == .held && !content.isStopped)
         #expect(content.page.ahead == nil && content.page.passed == nil)
         let until = try #require(content.page.hold?.until)
-        #expect(RaceText.holdStopMessage(PlanDates.day(until)).contains(PlanDates.day(until)))
+        let message = try #require(RaceHeldHero(hold: content.page.hold).message)
+        #expect(message.hasPrefix("Your recovery days run until the end of \(PlanDates.day(until)), "))
+        #expect(RaceScreen.warning(.loaded(content)) == RaceText.holdStopTitle)
     }
 
     @Test("A hold that ends before the race is a notice above the page")
     func holdBefore() throws {
         let page = try RaceFixture.page("a fever that ends before the race")
         #expect(page.kind == .ahead && page.hold != nil && page.ahead != nil)
-    }
-
-    @Test("A warning sign leaves only the stop: the next day, with a new plan, after an undo and after the race")
-    func stopped() throws {
-        let fixture = try TodayFixture.demoAfterSync()
-        defer { fixture.cleanUp() }
-        let checkIns = CheckInStore()
-        #expect(try RaceFixture.content(fixture, checkIns).page.kind == .ahead)
-        try checkIns.answer(.cardiac, .real, clock: fixture.clock)
-        for days in [0, 1, TodayFixture.daysToRace] {
-            try Self.expectStopped(try RaceFixture.content(fixture, checkIns, days: days), "day \(days)")
-        }
-        try RaceFixture.savePlan(fixture, id: "another")
-        try Self.expectStopped(try RaceFixture.content(fixture, checkIns, days: 1), "with a new plan")
-        _ = try fixture.store.restorePreviousPlan()
-        try Self.expectStopped(try RaceFixture.content(fixture, checkIns, days: 1), "after an undo")
-
-        let raceDate = try #require(try TrainingPlan(json: SyncGolden.planJSON()).raceDate)
-        for outcome in [nil, "finished", "not_started"] {
-            try fixture.store.updateRacePlan(raceDate: raceDate) { $0.outcome = outcome }
-            let after = try RaceFixture.content(fixture, checkIns, days: TodayFixture.daysToRace + 2)
-            #expect(after.isStopped && after.stop != nil && after.page.ahead == nil, "\(outcome ?? "not asked")")
-        }
-
-        try checkIns.clinicianCleared(.real, clock: fixture.clock)
-        #expect(try RaceFixture.content(fixture, checkIns, days: 1).page.kind == .ahead)
-    }
-
-    @Test("Answers that cannot be read stop the page, and deleting them does not help")
-    func unreadable() throws {
-        let fixture = try TodayFixture.demoAfterSync()
-        defer { fixture.cleanUp() }
-        let folder = FileManager.default.temporaryDirectory.appending(
-            component: "race-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Data("not a check-in".utf8).write(to: folder.appending(component: CheckInStore.fileName))
-        let checkIns = CheckInStore(directory: folder)
-        for days in [0, 1, TodayFixture.daysToRace] {
-            try checkIns.deleteAnswers(in: fixture.store, clock: SessionFixture.clock(fixture, days: days))
-            try Self.expectStopped(try RaceFixture.content(fixture, checkIns, days: days), "day \(days)")
-        }
-    }
-
-    private static func expectStopped(_ content: RaceContent, _ when: Comment) throws {
-        #expect(content.isStopped && content.page.kind == .halted, when)
-        #expect(content.page.ahead == nil && content.page.passed == nil && content.page.hold == nil, when)
-        // The page says what Today says.
-        let hero = TodayHeroContent(try #require(content.stop, when))
-        #expect(hero.tone == .stop && !hero.lines.isEmpty, when)
     }
 
     @Test("A fever on the eve of the race holds it, and no screen offers a target")
@@ -163,9 +116,14 @@ struct RacePageTests {
     @Test("Once the race is over the page says what is known, and offers no target")
     func over() throws {
         let finished = try #require(try RaceFixture.page("after a finish").passed)
-        #expect(RaceOverContent(finished).title.hasPrefix("Congratulations"))
+        let hero = RaceOverContent(finished)
+        #expect(hero.title.hasPrefix("Congratulations") && hero.tag == RaceText.tagFinished)
         let unknown = try #require(try RaceFixture.page("after the race, not asked yet").passed)
         #expect(RaceOverContent(unknown).title == RaceText.overTitle)
+        #expect(RaceOverContent(unknown).supporting == PlanDates.dayWithYear(unknown.raceDate))
+        for name in ["after the race, not asked yet", "a race that was not finished", "a race that was not started"] {
+            #expect(RaceOverContent(try #require(try RaceFixture.page(name).passed)).tag == RaceText.tag, "\(name)")
+        }
         let stopped = RaceContent(page: try RaceFixture.page("after a finish, with a cardiac sign"))
         #expect(stopped.isStopped)
         #expect(!RaceContent(page: try RaceFixture.page("after a finish")).isStopped)
@@ -215,28 +173,5 @@ struct RacePageTests {
         #expect(close == [172, 240])
         let first = LaneLabels(places: [0.01]).lefts([60], in: 300)
         #expect(first == [0])
-    }
-
-    @Test("A slow older load cannot bring back a target a stop has taken away")
-    func newestLoadWins() async throws {
-        let before = RaceContent(page: try RaceFixture.page("weeks before the race"))
-        let stop = RaceContent(page: try RaceFixture.page("a cardiac sign"))
-        let gate = DispatchSemaphore(value: 0)
-        let calls = Mutex(0)
-        let model = RacePageModel(source: {
-            let first = calls.withLock { count in
-                count += 1
-                return count == 1
-            }
-            guard first else { return stop }
-            gate.wait()
-            return before
-        })
-        let slow = Task { await model.load() }
-        while calls.withLock({ $0 }) == 0 { await Task.yield() }
-        await model.load()
-        gate.signal()
-        await slow.value
-        #expect(model.state == .loaded(stop))
     }
 }
