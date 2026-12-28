@@ -251,7 +251,7 @@ struct CheckInStoreTests {
     }
 
     @Test("Deleting the pain answer takes its words out of the saved plan and out of the one an undo brings back")
-    func painLeavesThePlans() async throws {
+    @MainActor func painLeavesThePlans() async throws {
         let (store, context) = try PlanFixture.adaptStore("pain-words")
         let model = PlanModel(context: context)
         model.setCheckInOpen(true)
