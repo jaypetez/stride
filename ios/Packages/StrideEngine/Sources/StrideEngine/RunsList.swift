@@ -157,7 +157,9 @@ public struct RecordsBest: Codable, Sendable, Equatable {
 extension StrideEngine {
     /// The runs list with its filters, month totals and plan marks; `plan` is the saved plan. With what `past` knows, no
     /// run of a day that a check-in or tired readings eased is marked as less than the plan.
-    public func runsList(_ request: RunsListRequest, plan: TrainingPlan? = nil, past: PlanPast? = nil) throws -> RunsList {
+    public func runsList(_ request: RunsListRequest, plan: TrainingPlan? = nil, past: PlanPast? = nil) throws
+        -> RunsList
+    {
         let json = try Bridge.json(request)
         let kept = past?.kept ?? .nothing
         let list = try Bridge.call {
