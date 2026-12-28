@@ -49,7 +49,9 @@ object ReviewBridge {
     /** Adds one run: its streams (built with [EngineBridge.activityStreams]) and a JSON array of [Lap]. */
     @Throws(Throwable::class)
     fun addRun(session: ReviewSession, id: Long, streams: ActivityStreams?, lapsJson: String) =
-        session.addRun(id, streams, wireJson.decodeFromString(ListSerializer(Lap.serializer()), lapsJson))
+        quietly("the laps could not be read") {
+            session.addRun(id, streams, wireJson.decodeFromString(ListSerializer(Lap.serializer()), lapsJson))
+        }
 
     /** The [WeekReviewPage] of [date]'s week. */
     @Throws(Throwable::class)

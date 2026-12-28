@@ -23,11 +23,10 @@ data class WeekShare(
     val keptText: String?,
     val figures: List<WeekShareFigure>,
     /** At most three records set this week, with their times. */
-    val records: List<WeekShareFigure>
-) {
+    val records: List<WeekShareFigure>,
     /** The name of the picture's file. */
-    val fileName: String get() = "stride-week-$weekStart.png"
-
+    val fileName: String = "stride-week-$weekStart.png"
+) {
     companion object {
         fun of(review: WeekReviewModel) = WeekShare(
             weekStart = review.weekStart,
