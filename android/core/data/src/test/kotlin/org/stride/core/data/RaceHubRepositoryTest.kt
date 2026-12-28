@@ -36,7 +36,6 @@ import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.race.FuelHubRepository
 import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
-import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
@@ -132,7 +131,6 @@ class RaceHubRepositoryTest {
             env.adaptation,
             env.plans,
             env.progress,
-            ReadinessRepository(env.holder, env.clock, recoveries, env.adaptation, d),
             PlanEditing(env.plans, env.adaptation, env.progress, env.prefs, env.clock, d),
             d
         )

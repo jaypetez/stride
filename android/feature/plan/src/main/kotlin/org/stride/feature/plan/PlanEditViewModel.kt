@@ -46,6 +46,7 @@ import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.moveRequest
 import org.stride.core.shared.plan.proposalRequest
+import org.stride.core.shared.plan.under
 import org.stride.core.ui.UiText
 
 /** The longest break the engine plans around. */
