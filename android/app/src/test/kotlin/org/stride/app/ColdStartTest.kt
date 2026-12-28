@@ -24,6 +24,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -41,12 +42,23 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.PreviousPlan
+import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.plan.changeRef
 import org.stride.core.data.sync.SyncNews
 import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.AthleteProfile
+import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.RecentRun
+import org.stride.core.science.plan.ReplanPast
+import org.stride.core.science.plan.ReplanScenario
+import org.stride.core.science.plan.ScenarioGoal
+import org.stride.core.science.plan.livedPlan
+import org.stride.core.science.util.DateKeys
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
 
@@ -118,14 +130,50 @@ class ColdStartTest {
         return plan to assertNotNull(plans.current()?.changeRef)
     }
 
-    /** Two taps before the first is answered: both broadcasts run, and the last answer still says that it is undone. */
+    /** As [changedPlan], for a marathon plan whose longer long runs (#1219) may not all come back yet. */
+    private suspend fun changedLongRuns(): PlanChangeRef {
+        prefs.completeOnboarding(AthleteProfile(name = "Cold", birthYear = 1990), parqFlagged = false)
+        val goal = RaceGoal(
+            distance = RaceDistance.MARATHON,
+            name = "marathon",
+            preferences = PlanPreferences(runDaysPerWeek = 5, longRunDay = 7, extraLongRuns = true)
+        )
+        val scenario = ReplanScenario(ScenarioGoal(goal), 18, 75.0, 50.0, 61, ReplanPast.DONE, seeded = false, todayDone = false)
+        val lived = livedPlan(scenario)
+        val today = clock.today().toString()
+        // The same plan, whole weeks later, so that today is in its 9th or 10th week.
+        val shift = DateKeys.daysBetween(lived.asOf, today).floorDiv(7) * 7
+        val text = Json.encodeToString(TrainingPlan.serializer(), lived.plan)
+            .replace(Regex("""\d{4}-\d{2}-\d{2}""")) { DateKeys.addDays(it.value, shift) }
+        val plan = Json.decodeFromString(TrainingPlan.serializer(), text).copy(longRunsNotUntil = DateKeys.addDays(today, 60))
+        val context = PlanGuardrailContext(recentRuns = lived.runs.map { RecentRun(DateKeys.addDays(it.date, shift), it.distanceM) })
+        val log = AdaptationLog(lastChange = AppliedAdaptation("gap:$today", AdaptationKind.GAP, today, 2, listOf("A break.")))
+        plans.save(StoredPlan(plan.copy(revision = 2), context, previous = PreviousPlan(plan, context), adaptation = log))
+        return assertNotNull(plans.current()?.changeRef)
+    }
+
+    /**
+     * Two taps before the first is answered: both broadcasts run. The second says that the change is undone, and never that
+     * all of the plan is back: only the first knows.
+     */
+    private fun twoQuickTaps(change: suspend () -> PlanChangeRef): List<UndoneFromNotification> {
+        hilt.inject()
+        return runBlocking {
+            val ref = change()
+            List(2) { async { undoFromNotification(ref, adaptation, plans, prefs) } }.awaitAll()
+        }
+    }
+
     @Test
     fun twoQuickTapsOnUndoSayItIsUndone() {
-        hilt.inject()
-        val change = runBlocking { changedPlan().second }
-        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        val undone = runBlocking { List(2) { async { undoFromNotification(change, adaptation, plans, prefs) } }.awaitAll() }
-        assertEquals(listOf(true, true), undone)
+        val undone = twoQuickTaps { changedPlan().second }
+        assertEquals(setOf(UndoneFromNotification.DONE, UndoneFromNotification.ALREADY), undone.toSet())
+    }
+
+    @Test
+    fun aSecondTapDoesNotSayThatShorterLongRunsAreAllBack() {
+        val undone = twoQuickTaps { changedLongRuns() }
+        assertEquals(setOf(UndoneFromNotification.LESS, UndoneFromNotification.ALREADY), undone.toSet())
     }
 
     /** Posts the notification for [change] and taps its "Undo"; returns what the notification says then. */

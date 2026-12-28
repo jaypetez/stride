@@ -52,6 +52,7 @@ import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.RaceDayRoute
 import org.stride.core.navigation.RacePacingRoute
 import org.stride.core.navigation.RacesRoute
+import org.stride.core.science.plan.EXTRA_LONG_RUN_STOP
 import org.stride.core.shared.race.CockpitItem
 import org.stride.core.shared.race.CockpitStatus
 import org.stride.core.shared.race.CockpitTaper
@@ -237,6 +238,9 @@ private fun BuildCard(hub: RaceHub.Ahead, actions: RaceActions) {
             caption = if (runs.count + runs.plannedCount > 0) "${runs.countText}. ${runs.plannedText}." else null,
             fraction = share(runs.count, runs.count + runs.plannedCount)
         )
+        runs.longerText?.let {
+            FactRow(label = stringResource(R.string.race_longer_runs), value = it, caption = EXTRA_LONG_RUN_STOP)
+        }
         runs.marathonPaceText?.let { text ->
             FactRow(
                 label = stringResource(R.string.race_marathon_pace),
