@@ -48,7 +48,8 @@ internal fun DemoDataFixture.detailViewModel(
     prefs: UserPreferences = this.prefs,
     dispatcher: CoroutineDispatcher = this.dispatcher,
     details: RunDetailsLoader = RunDetailsLoader { DetailsRetry.UNAVAILABLE }
-) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feelCheckIn(), fuelHub, fuel, shoes, prefs, clock, details, dispatcher)
+) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feelCheckIn(), fuelHub, fuel, shoes, prefs, clock,
+details, dispatcher)
 
 internal fun DemoDataFixture.listViewModel(prefs: UserPreferences = this.prefs) =
     ActivitiesViewModel(activities, races, plans, planProgress, prefs, dispatcher)
