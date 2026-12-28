@@ -5,6 +5,8 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
@@ -13,6 +15,7 @@ import org.stride.core.common.StrideLog
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.SignQuestion
 import org.stride.core.database.DatabaseHolder
+import org.stride.core.database.entity.ActivityEntity
 import org.stride.core.shared.today.RunNoteScreen
 import org.stride.core.shared.today.screenRunNote
 
@@ -35,26 +38,47 @@ class RunFeelCheckIn @Inject constructor(
     private val clock: StrideClock,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
+    private val turns = Mutex()
+
     /**
      * Saves how [activityId] felt. A warning sign in the note of a recent run stops training before the note is kept, and a note
      * whose stop could not be saved is not kept either, so saving it again screens it again. Once started it is finished, also
-     * when the page is left. A run that is not in the open database is one of the other side, demo or real: nothing is saved.
+     * when the page is left, and one at a time in the order of the calls. A run that is not in the open database is one of the
+     * other side, demo or real: nothing is saved.
      */
-    suspend fun save(activityId: Long, effort: Int?, note: String?): RunFeelSaved = withContext(dispatcher + NonCancellable) {
-        var screen = RunNoteScreen.CLEAR
-        var question: SignQuestion? = null
-        val saved = succeeds {
-            val db = holder.db
-            val run = checkNotNull(db.activityDao().get(activityId)) { "no such run" }
-            screen = screenRunNote(note, db.runFeelDao().get(activityId)?.note, run.localDate, clock.today().toString())
-            if (screen == RunNoteScreen.STOPS) question = adaptation.stopForRunNote(note.orEmpty())
-            feels.save(activityId, effort, note)
-        }
-        RunFeelSaved(screen, question, saved)
+    suspend fun save(activityId: Long, effort: Int?, note: String?): RunFeelSaved = withContext(NonCancellable) {
+        // The turn is taken before the dispatcher changes, or two taps could change places.
+        turns.withLock { withContext(dispatcher) { screened(activityId, effort, note) } }
     }
 
-    /** "No, I have not had it": as [PlanAdaptation.denySign]; "severe pain" in the note still stops training. */
-    suspend fun denySign(question: SignQuestion): Boolean = adaptation.denySign(question)
+    private suspend fun screened(activityId: Long, effort: Int?, note: String?): RunFeelSaved {
+        var run: ActivityEntity? = null
+        var kept: String? = null
+        val read = succeeds {
+            run = holder.db.activityDao().get(activityId)
+            kept = holder.db.runFeelDao().get(activityId)?.note
+        }
+        if (read && run == null) return RunFeelSaved(RunNoteScreen.CLEAR, question = null, saved = false)
+        val today = clock.today().toString()
+        // A run whose day cannot be read may be a recent one.
+        val screen = screenRunNote(note, kept, run?.localDate ?: today, today)
+        var question: SignQuestion? = null
+        val saved = succeeds {
+            if (screen == RunNoteScreen.STOPS) question = adaptation.stopForRunNote(note.orEmpty())
+            check(read) { "the run could not be read" }
+            feels.save(activityId, effort, note)
+        }
+        return RunFeelSaved(screen, question, saved)
+    }
+
+    /**
+     * "No, I have not had it": as [PlanAdaptation.denySign]; "severe pain" in the note still stops training. Once started it is
+     * finished, also when the page is left: the question cannot be asked again.
+     */
+    suspend fun denySign(question: SignQuestion): Boolean = withContext(NonCancellable) { adaptation.denySign(question) }
+
+    /** "Yes": training is stopped, also when something ended the stop while the question was open. Finished as [denySign]. */
+    suspend fun confirmSign(question: SignQuestion) = withContext(NonCancellable) { adaptation.confirmSign(question) }
 
     /** Training is stopped at the moment. */
     suspend fun stopped(): Boolean = adaptation.holdToday().stopped

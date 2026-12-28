@@ -216,37 +216,42 @@ class ActivityDetailViewModel @AssistedInject constructor(
 
     /**
      * Keeps how the run felt; nothing entered removes it. The note stays on the phone. A warning sign in it stops training first
-     * ([RunFeelCheckIn]), then the page asks about it.
+     * ([RunFeelCheckIn]), then the page asks about it. A later save without a question of its own leaves the open one, and
+     * what was said already, where they are.
      */
     fun saveFeel(effort: Int?, note: String?) {
         viewModelScope.launch {
             val result = feels.save(activityId, effort, note)
             val words = result.question?.let { signQuestion(note.orEmpty(), SignSource.NOTE) }
-            openQuestion = result.question.takeIf { words != null }
-            feel.value = FeelState(
-                asking = words,
-                notice = when {
-                    words != null -> null
-                    result.screen == RunNoteScreen.STOPS -> RunNoteNotice.STOPPED
-                    result.screen == RunNoteScreen.OLDER -> RunNoteNotice.OLDER
-                    else -> null
-                },
-                unsaved = if (result.saved) null else FeelDraft(effort, note)
-            )
+            val unsaved = if (result.saved) null else FeelDraft(effort, note)
+            if (words != null) {
+                openQuestion = result.question
+                feel.value = FeelState(asking = words, unsaved = unsaved)
+                return@launch
+            }
+            val notice = when (result.screen) {
+                RunNoteScreen.STOPS -> RunNoteNotice.STOPPED
+                RunNoteScreen.OLDER -> RunNoteNotice.OLDER
+                RunNoteScreen.CLEAR -> null
+            }
+            feel.update { it.copy(notice = if (it.asking != null) null else notice ?: it.notice, unsaved = unsaved) }
         }
     }
 
-    /** The answer to the question about a warning sign. Only a "no" that is saved ends the stop. */
+    /** The answer to the question about a warning sign. Only a "no" that is saved ends the stop; a "yes" keeps it once more. */
     fun answerSign(had: Boolean) {
         val open = openQuestion ?: return
         if (feel.value.answering) return
-        if (had) {
-            openQuestion = null
-            feel.update { it.copy(asking = null, answerFailed = false, notice = RunNoteNotice.STOPPED) }
-            return
-        }
         feel.update { it.copy(answering = true, answerFailed = false) }
         viewModelScope.launch {
+            if (had) {
+                // A stop that cannot be saved holds all the same until the app closes.
+                attempt { feels.confirmSign(open) }
+                if (openQuestion !== open) return@launch
+                openQuestion = null
+                feel.update { it.copy(asking = null, answering = false, notice = RunNoteNotice.STOPPED) }
+                return@launch
+            }
             val ended = attempt { feels.denySign(open) } != null
             // Something else may stop training still, "severe pain" in the same note among them.
             val stopped = ended && attempt { feels.stopped() } != false

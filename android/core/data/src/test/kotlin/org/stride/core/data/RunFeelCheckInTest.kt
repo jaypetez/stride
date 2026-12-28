@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -139,10 +140,69 @@ class RunFeelCheckInTest : PainAppCase() {
         assertTrue(app.hold().stopped)
         assertNull(app.note(), "a note without its stop would not be screened again")
         app.disk.full = false
-        assertTrue(app.feels().save(RUN, null, sign).saved)
+        val again = app.feels().save(RUN, null, sign)
+        assertTrue(again.saved)
+        val question = assertNotNull(again.question, "it was never asked")
+        assertNull(app.feels().save(RUN, 5, "$sign. Windy").question, "asked once")
+        assertTrue(app.feels().denySign(question))
+        assertFalse(app.hold().stopped)
+
+        app.disk.full = true
+        assertFalse(app.feels().save(RUN, null, "I fainted").saved)
+        app.disk.full = false
+        assertNull(app.feels().save(RUN, null, "short of breath").question, "a no to that says nothing of the fainting")
         app.restart()
         assertTrue(app.hold().stopped, "saved the second time")
-        assertEquals(sign, app.note())
+        assertEquals("short of breath", app.note())
+    }
+
+    /** Left before the "no" is written: the question cannot be asked again, so the answer has to arrive. */
+    @Test
+    fun aNoIsFinishedOnceItWasSaid() = test { app ->
+        app.run()
+        val feels = app.feels()
+        val question = assertNotNull(feels.save(RUN, null, sign).question)
+        val disk = CompletableDeferred<Unit>()
+        app.disk.gate = disk
+        val answer = launch(UnconfinedTestDispatcher(testScheduler)) { feels.denySign(question) }
+        answer.cancel()
+        app.disk.gate = null
+        disk.complete(Unit)
+        answer.join()
+        assertFalse(app.hold().stopped)
+        app.restart()
+        assertFalse(app.hold().stopped)
+    }
+
+    /** Whatever ended the stop in the meantime, a "yes" says the sign was there. */
+    @Test
+    fun aYesStopsTrainingAgain() = test { app ->
+        app.run()
+        val feels = app.feels()
+        val question = assertNotNull(feels.save(RUN, null, sign).question)
+        assertTrue(app.adaptation.confirmClearedByClinician())
+        app.env.holder.switchTo(true)
+        feels.confirmSign(question)
+        assertFalse(app.hold().stopped, "the demo has nothing to do with it")
+        app.env.holder.switchTo(false)
+        feels.confirmSign(question)
+        assertTrue(app.hold().stopped)
+        assertFalse(feels.denySign(question), "answered")
+    }
+
+    /** The note is screened also when the run it is about cannot be read; it may be a recent one. */
+    @Test
+    fun aRunThatCannotBeReadStopsTraining() = test { app ->
+        app.run()
+        val sql = app.env.db.openHelper.writableDatabase
+        sql.execSQL("ALTER TABLE activity RENAME TO away")
+        val result = app.feels().save(RUN, null, sign)
+        sql.execSQL("ALTER TABLE away RENAME TO activity")
+        assertEquals(RunNoteScreen.STOPS, result.screen)
+        assertNotNull(result.question)
+        assertFalse(result.saved)
+        assertTrue(app.hold().stopped)
+        assertNull(app.note())
     }
 
     @Test
