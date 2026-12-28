@@ -39,6 +39,36 @@ class MetricPacesTest {
         }
     }
 
+    @Test
+    fun theChangeIsBetweenThePacesAsTheyArePrinted() {
+        fun page(vdot: Double) = metricDetail(
+            MetricId.TRAINING_PACES,
+            MetricRange.THREE_MONTHS,
+            MetricInput(
+                vdotSteps = listOf(MetricVdotStep("2026-01-01", vdot), MetricVdotStep("2026-07-01", vdot + 0.4)),
+                vdotNow = MetricVdotNow(VdotSource.RACE, 10, VdotFreshness.FRESH)
+            ),
+            "2026-07-09"
+        )
+        for (step in 0..79) {
+            val vdot = 30.3 + step / 2.0
+            val page = page(vdot)
+            val change = assertNotNull(page.headline.change)
+            assertEquals(page.headline.value, change.to, "$vdot")
+            for ((units, engineUnits) in listOf(UnitSystem.METRIC to Units.METRIC, UnitSystem.IMPERIAL to Units.IMPERIAL)) {
+                fun threshold(v: Double) = paceLadder(v, engineUnits).lanes.first { it.zone == VisualZone.T }.fastSec
+                val size = threshold(vdot + 0.4) - threshold(vdot)
+                val shown = change.paceIn(units)
+                assertEquals(size, shown.delta, "$vdot $units")
+                assertEquals(if (size == 0.0) MetricDirection.FLAT else MetricDirection.DOWN, shown.direction, "$vdot $units")
+                val facts = assertNotNull(buildMetricFacts(page, units).metric)
+                assertEquals(facts.value, assertNotNull(facts.change).to, "$vdot $units")
+                assertEquals(size, assertNotNull(facts.change).delta, "$vdot $units")
+            }
+        }
+        assertEquals(-3.0, assertNotNull(page(41.3).headline.change).paceIn(UnitSystem.IMPERIAL).delta)
+    }
+
     private fun clock(ladder: PaceLadder, zone: VisualZone): Pair<String, String> {
         val lane = ladder.lanes.first { it.zone == zone }
         return RunsFormat.duration(lane.slowSec) to RunsFormat.duration(lane.fastSec)

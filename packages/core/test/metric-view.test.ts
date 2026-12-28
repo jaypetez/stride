@@ -129,6 +129,32 @@ describe('metric tile text (NAV-011)', () => {
     }
   });
 
+  it('says the change between two paces as the pace ladder prints them, in miles too', () => {
+    const changeOf = (vdot: number, units: 'metric' | 'imperial') => {
+      const vdotSteps = [
+        { date: '2026-01-01', vdot },
+        { date: '2026-07-01', vdot: vdot + 0.4 },
+      ];
+      const detail = metricDetail('trainingPaces', '3m', { ...DEMO, vdotSteps }, NOW);
+      expect(detail.headline.change?.to).toBe(detail.headline.value);
+      return metricDetailView(detail, [], units).headline;
+    };
+    for (let vdot = 30.3; vdot <= 70; vdot += 0.5) {
+      for (const units of ['metric', 'imperial'] as const) {
+        const threshold = (v: number) => {
+          const ladder = paceLadder(v, units);
+          return ladder.lanes.find((l) => l.zone === 'T')?.fastSec ?? 0;
+        };
+        const size = threshold(vdot) - threshold(vdot + 0.4);
+        const line = size === 0 ? 'No change' : `${size} s/${units === 'imperial' ? 'mi' : 'km'}`;
+        const view = changeOf(vdot, units);
+        expect(view.changeText, `${vdot} ${units}`).toBe(`${line} since last month`);
+        expect(view.changeDirection, `${vdot} ${units}`).toBe(size === 0 ? 'flat' : 'down');
+      }
+    }
+    expect(changeOf(41.3, 'imperial').changeText).toBe('3 s/mi since last month');
+  });
+
   it('writes the explanation in the runner units, never in the engine ones', () => {
     const paces = {
       thresholdSecPerKm: 309,

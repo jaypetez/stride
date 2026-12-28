@@ -18,6 +18,7 @@ import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricStatusWord
+import org.stride.core.shared.metrics.paceIn
 import org.stride.core.shared.metrics.stopped
 import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.ui.Format
@@ -135,7 +136,8 @@ private fun deltaText(id: MetricId, delta: Double, units: UnitSystem): String {
     return when (def.unit) {
         MetricUnit.SECONDS -> Format.duration(size)
 
-        MetricUnit.SEC_PER_KM -> Format.paceFromSecPerKm(size, units)
+        // The delta is in the runner's unit already ([paceIn]).
+        MetricUnit.SEC_PER_KM -> Format.duration(size)
 
         MetricUnit.KM -> Format.distance(size * METRES_PER_KM, units, def.decimals)
 
@@ -148,8 +150,9 @@ private fun deltaText(id: MetricId, delta: Double, units: UnitSystem): String {
 
 /** The change line as shown (with an arrow) and as spoken (in words); null without a change. */
 @Composable
-internal fun metricChangeText(id: MetricId, change: MetricChange?, units: UnitSystem): Pair<String, String>? {
-    if (change == null) return null
+internal fun metricChangeText(id: MetricId, stored: MetricChange?, units: UnitSystem): Pair<String, String>? {
+    if (stored == null) return null
+    val change = if (metricDefinition(id).unit == MetricUnit.SEC_PER_KM) stored.paceIn(units) else stored
     val week = change.days == METRIC_CHANGE_SHORT_DAYS
     val size = deltaText(id, change.delta, units)
     return when (change.direction) {

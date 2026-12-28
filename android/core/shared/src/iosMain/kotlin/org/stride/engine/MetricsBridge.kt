@@ -10,6 +10,7 @@ import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.METRIC_METHODS
+import org.stride.core.shared.metrics.MetricChange
 import org.stride.core.shared.metrics.MetricDefinition
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
@@ -19,6 +20,7 @@ import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.metricExplanation
 import org.stride.core.shared.metrics.metricStatusWord
+import org.stride.core.shared.metrics.paceIn
 import org.stride.core.shared.metrics.renderMetricText
 
 /**
@@ -64,6 +66,13 @@ object MetricsBridge {
     /** The catalogue, in hub order, as a [MetricDefinition] JSON array. */
     @Throws(Throwable::class)
     fun catalogue(): String = wireJson.encodeToString(ListSerializer(MetricDefinition.serializer()), METRIC_CATALOGUE)
+
+    /** A pace's change ([changeJson], a [MetricChange]) as the runner reads it: whole seconds per km, or per mile when [imperial]. */
+    @Throws(Throwable::class)
+    fun paceChange(changeJson: String, imperial: Boolean): String {
+        val change = wireJson.decodeFromString(MetricChange.serializer(), changeJson)
+        return wireJson.encodeToString(MetricChange.serializer(), change.paceIn(if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC))
+    }
 
     /** The status word of metric [id]'s [statusKey]; null for an unknown pair. */
     fun statusWord(id: String, statusKey: String): String? = MetricId.of(id)?.let { metricStatusWord(it, statusKey) }

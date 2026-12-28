@@ -10,6 +10,7 @@ import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricExplanation
 import org.stride.core.shared.metrics.metricStatusWord
+import org.stride.core.shared.metrics.paceIn
 
 /*
  * NAV-022: the facts of one Progress metric, for "Ask the coach about this" on its page. Every value is the engine's
@@ -97,9 +98,13 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
             status = tile.statusKey,
             statusWord = metricStatusWord(detail.id, tile.statusKey),
             change = tile.change?.let { c ->
-                val from = inUnits(c.from)
-                val to = inUnits(c.to)
-                MetricChangeFacts(c.days, from, to, jsToFixed(to - from, decimals) + 0.0, c.direction.name.lowercase())
+                if (def.unit == MetricUnit.SEC_PER_KM) {
+                    c.paceIn(units).let { MetricChangeFacts(it.days, it.from, it.to, it.delta + 0.0, it.direction.name.lowercase()) }
+                } else {
+                    val from = inUnits(c.from)
+                    val to = inUnits(c.to)
+                    MetricChangeFacts(c.days, from, to, jsToFixed(to - from, decimals) + 0.0, c.direction.name.lowercase())
+                }
             },
             noDataReason = tile.emptyReason?.wire,
             explanation = metricExplanation(detail, units),
