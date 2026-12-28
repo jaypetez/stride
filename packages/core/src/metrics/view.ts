@@ -9,7 +9,7 @@
 
 import type { Units } from '@stride/schemas';
 import { DANIELS_DOCS_URL } from '../coach/paces';
-import { METERS_PER_MILE } from '../science/pacing';
+import { METERS_PER_MILE, raceLengthText } from '../science/pacing';
 import { standardDistanceLabel } from '../science/race';
 import { formatFinishTime, formatPace } from '../science/util';
 import {
@@ -145,10 +145,7 @@ const distanceUnit = (units: Units): string => (units === 'imperial' ? 'mi' : 'k
 
 /** A race distance in words: its label (`"10k"`, `"half marathon"`), else its length (`"12.0 km"`, `"7.5 mi"`). */
 function raceDistanceText(distanceM: number, units: Units): string {
-  return (
-    standardDistanceLabel(distanceM) ??
-    `${numberText(kmToUnits(distanceM / 1000, units), 1)} ${distanceUnit(units)}`
-  );
+  return standardDistanceLabel(distanceM) ?? raceLengthText(distanceM, units);
 }
 
 /** The race prediction's name: {@link raceDistanceText} with a capital (`"Half marathon"`). */

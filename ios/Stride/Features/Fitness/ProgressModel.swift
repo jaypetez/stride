@@ -63,6 +63,8 @@ final class ProgressModel {
     /// Bumped on every load, so the pages are asked for again.
     private var generation = 0
     @ObservationIgnored private var snapshot: ProgressSnapshot?
+    /// What ``snapshot`` was read under.
+    @ObservationIgnored private var shown: LoadRevision?
     @ObservationIgnored private var pages: [String: MetricPageState] = [:]
     /// Counts the loads, so that a slow one never replaces what a later one read.
     @ObservationIgnored private var started = 0
@@ -134,6 +136,9 @@ final class ProgressModel {
         let source = source
         while mine == started {
             reads += 1
+            // Taken before the rows are read: what changes from here on is not in them for certain.
+            let revision = source.revision()
+            running?.revision = revision
             let reading = Task.detached(priority: .userInitiated) {
                 Result { try source.snapshot() }
             }
@@ -143,19 +148,19 @@ final class ProgressModel {
             // Answered while this load ran: it was read under the answer before.
             if case .success(let loaded) = result, isOutdated(loaded) {
                 forget()
-                running?.revision = source.revision()
                 continue
             }
             running = nil
             self.reading = nil
-            apply(result)
+            apply(result, readUnder: revision)
             return
         }
     }
 
-    /// Loads if nothing is loaded yet, on a new day, or after a new answer: a page that comes back on the screen.
+    /// Loads if nothing is loaded yet or if what is shown was read under something else: a new day, a new answer, other
+    /// units, the demo's rows or new ones. For a page that comes back on the screen.
     func loadIfOld() async {
-        if phase == .loading || snapshot?.today != source.clock.today || hasNewAnswer {
+        if phase == .loading || shown != source.revision() {
             await load()
         }
     }
@@ -170,6 +175,7 @@ final class ProgressModel {
 
     private func forget() {
         snapshot = nil
+        shown = nil
         hub = nil
         pages = [:]
         generation += 1
@@ -181,7 +187,8 @@ final class ProgressModel {
         started += 1
         reading?.cancel()
         running = nil
-        apply(Result { try source.snapshot() })
+        let revision = source.revision()
+        apply(Result { try source.snapshot() }, readUnder: revision)
     }
 
     /// After a failure: back to loading, then load again.
@@ -225,12 +232,14 @@ final class ProgressModel {
             related: page.detail.related.compactMap { tile($0) }, cards: cards)
     }
 
-    private func apply(_ result: Result<ProgressSnapshot, any Error>) {
+    private func apply(_ result: Result<ProgressSnapshot, any Error>, readUnder revision: LoadRevision) {
         switch result {
         case .failure:
+            shown = nil
             phase = .failed
         case .success(let loaded):
             snapshot = loaded
+            shown = revision
             pages = [:]
             generation += 1
             hub = loaded.hub
