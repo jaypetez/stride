@@ -1200,13 +1200,13 @@
         }
       }
     },
-    "Swipe Stride away in the app switcher and open it once more. It then deletes the rest.": {
+    "Swipe Stride away in the app switcher and open it once more. It then deletes the rest. If this page comes back, you can revoke your keys in your Garmin and Anthropic accounts.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swipe Stride away in the app switcher and open it once more. It then deletes the rest."
+            "value": "Swipe Stride away in the app switcher and open it once more. It then deletes the rest. If this page comes back, you can revoke your keys in your Garmin and Anthropic accounts."
           }
         }
       }

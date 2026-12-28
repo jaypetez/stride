@@ -13,38 +13,44 @@ import Foundation
 /// (``finishAtLaunch(services:)``), as after an app that was closed half way.
 enum YouDataEraser {
     static func wipeEverything(services: YouServices) async throws {
+        let marker = try wipeThisDevice(services)
+        // Last, without the lock: the watch may take its time, and nothing on this device waits for it.
+        let isWatchClean = await WatchWipe.run(services.watch, wasSent: marker.step?.wasSent ?? false)
+        guard marker.step == .watch else { return }
+        try? marker.clear()
+        if !isWatchClean { services.report(WipeLeftovers(watch: true)) }
+    }
+
+    /// Everything but the watch. The marker it returns says what is still to do.
+    private static func wipeThisDevice(_ services: YouServices) throws -> WipeMarker {
         guard !services.isInDemo else { throw YouError.demoOn }
         guard services.lock.tryAcquire() else { throw YouError.syncRunning }
         defer { services.lock.release() }
         // Again: a demo may have started meanwhile.
         guard !services.isInDemo else { throw YouError.demoOn }
+        // Read before the preferences go: they remember it.
+        let wasSent = WatchSendMemory(defaults: services.defaults).sentKey != nil
         let marker: WipeMarker
         let databases: StoreWipe
         do {
             let directory = try services.databaseDirectory()
             marker = WipeMarker(directory: directory)
-            databases = try wipeDatabases(services, in: directory, marker: marker)
+            databases = try wipeDatabases(services, in: directory, marker: marker, wasSent: wasSent)
         } catch {
             throw YouError.notDeleted
         }
-        let isRestGone = removeTheRest(services)
-        let isGone = databases != .unfinished && isRestGone
-        var left = WipeLeftovers(watch: !(await removeWatchWorkouts(services)))
-        if !isGone {
-            left.restart = .unfinished
-        } else if databases == .closed {
-            left.restart = .deleted
-        }
+        let isGone = removeTheRest(services) && databases != .unfinished
         // Before the preferences go and onboarding would come up: without a database it can do nothing.
-        if left != WipeLeftovers() { services.report(left) }
-        removePreferences(services)
-        guard isGone else { return }
-        do {
-            try marker.clear()
-        } catch {
-            left.restart = .unfinished
-            services.report(left)
+        if !isGone {
+            services.report(WipeLeftovers(restart: .unfinished))
+        } else if databases == .closed {
+            services.report(WipeLeftovers(restart: .deleted))
         }
+        removePreferences(services)
+        if isGone, !leavesOnlyTheWatch(marker, wasSent: wasSent) {
+            services.report(WipeLeftovers(restart: .unfinished))
+        }
+        return marker
     }
 
     /// Finishes a wipe that did not get to its end. Call it at launch before the database is opened or anything syncs:
@@ -54,30 +60,45 @@ enum YouDataEraser {
         guard let directory = try? services.databaseDirectory() else { return true }
         let marker = WipeMarker(directory: directory)
         guard marker.isSet else { return true }
-        let areDatabasesGone = (try? StoreFiles.removeAll(in: directory)) != nil
-        let isRestGone = removeTheRest(services)
-        // Waits for nothing: the launch goes on meanwhile.
-        let watch = services.watch
-        let wasSent = WatchSendMemory(defaults: services.defaults).sentKey != nil
-        let report = services.report
-        removePreferences(services)
-        guard areDatabasesGone, isRestGone, (try? marker.clear()) != nil else {
-            report(WipeLeftovers(restart: .unfinished))
+        // Before the first unlock after a restart neither the marker nor the preferences can be read: these would seem
+        // to be gone, and come back.
+        guard let step = marker.step else {
+            services.report(WipeLeftovers(restart: .unfinished))
             return false
         }
+        if step != .watch {
+            let areDatabasesGone = (try? StoreFiles.removeAll(in: directory)) != nil
+            let isRestGone = removeTheRest(services)
+            removePreferences(services)
+            guard areDatabasesGone, isRestGone, leavesOnlyTheWatch(marker, wasSent: step.wasSent) else {
+                services.report(WipeLeftovers(restart: .unfinished))
+                return false
+            }
+        }
+        // The launch does not wait for the watch.
+        let watch = services.watch
+        let report = services.report
         Task.detached {
-            if !(await WatchWipe.run(watch, wasSent: wasSent)) { report(WipeLeftovers(watch: true)) }
+            let isClean = await WatchWipe.run(watch, wasSent: step.wasSent)
+            try? marker.clear()
+            if !isClean { report(WipeLeftovers(watch: true)) }
         }
         return true
+    }
+
+    /// This device is done. A launch from here on must not touch what a new runner enters, so the marker goes, or says
+    /// that only the watch is left. False when it could not be changed.
+    private static func leavesOnlyTheWatch(_ marker: WipeMarker, wasSent: Bool) -> Bool {
+        (try? wasSent ? marker.set(.watch) : marker.clear()) != nil
     }
 
     /// The marker is set before the first file goes, and taken back when none could. Without an open database its
     /// files are still there: delete them themselves.
     private static func wipeDatabases(
-        _ services: YouServices, in directory: URL, marker: WipeMarker
+        _ services: YouServices, in directory: URL, marker: WipeMarker, wasSent: Bool
     ) throws -> StoreWipe {
         try StoreFiles.requireDeletable(in: directory)
-        try marker.set()
+        try marker.set(wasSent ? .everythingAndWatch : .everything)
         guard let holder = services.holder else {
             return (try? StoreFiles.removeAll(in: directory)) == nil ? .unfinished : .closed
         }
@@ -102,15 +123,6 @@ enum YouDataEraser {
         let areSecretsGone = (try? services.secrets.removeAll()) != nil
         removeTemporaryFiles(in: services.temporaryDirectory)
         return isCheckInGone && areSecretsGone
-    }
-
-    /// The workouts on the watch are read before the preferences, which remember that some were sent.
-    private static func removeWatchWorkouts(_ services: YouServices) async -> Bool {
-        let memory = WatchSendMemory(defaults: services.defaults)
-        let wasSent = memory.sentKey != nil
-        // Forgotten first, so an open plan does not send them again.
-        memory.sentKey = nil
-        return await WatchWipe.run(services.watch, wasSent: wasSent)
     }
 
     /// What the app wrote to share, the plan's calendar file among it. One that will not go does not hold up the rest,
@@ -140,8 +152,19 @@ struct WipeLeftovers: Equatable, Sendable {
     var watch = false
 }
 
-/// An empty file next to the databases that says a wipe has begun and is not finished. It is not a preference: those
-/// are deleted by the wipe.
+/// What a wipe that is not finished still has to do.
+enum WipeStep: String, Sendable {
+    case everything
+    /// Workouts were sent to the Apple Watch too.
+    case everythingAndWatch
+    /// This device is done; only the workouts on the watch are left.
+    case watch
+
+    var wasSent: Bool { self != .everything }
+}
+
+/// A file next to the databases that says a wipe has begun, and what is left of it. It is not a preference: those are
+/// deleted by the wipe.
 struct WipeMarker {
     static let fileName = "wipe-unfinished"
 
@@ -151,9 +174,17 @@ struct WipeMarker {
 
     var isSet: Bool { FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) }
 
-    func set() throws {
+    /// What is left to do; nil without a marker, and while it cannot be read (before the first unlock after a restart).
+    /// Words it does not know mean everything.
+    var step: WipeStep? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        return String(bytes: data, encoding: .utf8).flatMap(WipeStep.init(rawValue:)) ?? .everything
+    }
+
+    func set(_ step: WipeStep) throws {
         try StoreFiles.prepareDirectory(directory)
-        try Data().write(to: file, options: .completeFileProtectionUntilFirstUserAuthentication)
+        try Data(step.rawValue.utf8).write(
+            to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         try StoreFiles.protect(file)
     }
 

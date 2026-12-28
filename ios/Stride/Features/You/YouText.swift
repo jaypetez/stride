@@ -183,7 +183,9 @@ enum YouText {
     }
     static var unfinishedTitle: String { text("Not everything is deleted yet") }
     static var unfinishedText: String {
-        text("Swipe Stride away in the app switcher and open it once more. It then deletes the rest.")
+        text(
+            joining: "Swipe Stride away in the app switcher and open it once more. It then deletes the rest. ",
+            "If this page comes back, you can revoke your keys in your Garmin and Anthropic accounts.")
     }
     static var watchLeftTitle: String { text("Check your Apple Watch") }
     static var watchLeft: String {

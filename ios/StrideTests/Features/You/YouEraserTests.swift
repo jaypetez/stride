@@ -133,7 +133,7 @@ struct YouEraserTests {
 
         // Killed after the marker, with every file still there.
         try harness.holder.current.close()
-        try WipeMarker(directory: harness.directory).set()
+        try WipeMarker(directory: harness.directory).set(.everything)
         #expect(YouDataEraser.finishAtLaunch(services: services))
         #expect(try harness.files().isEmpty)
         #expect(secrets.secret(for: .garminAPIKey) == nil && services.checkIns.text(.real) == nil)
@@ -210,6 +210,49 @@ struct YouEraserTests {
             #expect(WatchSendMemory(defaults: harness.defaults).sentKey == nil)
             #expect(harness.watch.requestCount == 0, "it never asks for permission")
         }
+    }
+
+    @Test("A wipe cut off at the watch still tells the runner, and leaves what was entered since alone")
+    func cutOffAtTheWatch() async throws {
+        for step in [WipeStep.everythingAndWatch, .watch] {
+            let reports = Reports()
+            let secrets = InMemorySecretStore([.garminAPIKey: try #require(Secret("key"))])
+            let harness = try YouHarness(secrets: secrets, watch: FakeWatchScheduler(.denied))
+            defer { harness.remove() }
+            harness.defaults.set(true, forKey: PreferenceKey.onboardingComplete)
+            let marker = WipeMarker(directory: harness.directory)
+            try marker.set(step)
+            #expect(YouDataEraser.finishAtLaunch(services: Self.withoutDatabase(harness, reports)))
+            let isKept = step == .watch
+            #expect((secrets.secret(for: .garminAPIKey) != nil) == isKept)
+            #expect(harness.defaults.bool(forKey: PreferenceKey.onboardingComplete) == isKept)
+            #expect(try harness.files().contains(StoreMode.real.fileName) == isKept)
+            for _ in 0..<200 where reports.said.isEmpty {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(reports.said == [WipeLeftovers(watch: true)] && !marker.isSet)
+        }
+    }
+
+    @Test("Before the first unlock nothing is finished and the marker stays")
+    func beforeFirstUnlock() throws {
+        let reports = Reports()
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        harness.defaults.set(true, forKey: PreferenceKey.onboardingComplete)
+        let marker = WipeMarker(directory: harness.directory)
+        try marker.set(.everything)
+        // Unreadable, as a protected file is then.
+        let path = harness.directory.appending(component: WipeMarker.fileName).path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: path)
+        let services = Self.withoutDatabase(harness, reports)
+        #expect(!YouDataEraser.finishAtLaunch(services: services), "no database and no sync")
+        #expect(marker.isSet && harness.defaults.bool(forKey: PreferenceKey.onboardingComplete))
+        #expect(reports.said == [WipeLeftovers(restart: .unfinished)])
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
+        #expect(YouDataEraser.finishAtLaunch(services: services))
+        #expect(!harness.defaults.bool(forKey: PreferenceKey.onboardingComplete))
     }
 
     /// A watch that never answers.
