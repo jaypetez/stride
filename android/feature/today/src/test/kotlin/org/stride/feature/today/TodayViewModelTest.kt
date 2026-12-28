@@ -297,8 +297,8 @@ class TodayViewModelTest {
             vm.setCheckInOpen(true)
             fx.checkInDisk.full = true
             vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false), PainDuration.TODAY)
-            val failed = awaitUntil { it.pain.failed && it.hold.painUnsaved }
-            assertNotNull(failed.hold.pain?.hold, "it holds all the same")
+            // It holds all the same.
+            awaitUntil { it.pain.failed && it.hold.painUnsaved && it.hold.pain?.hold != null }
             fx.checkInDisk.full = false
             vm.saveAnswers()
             val saved = awaitUntil { !it.hold.painUnsaved && !it.pain.failed }
