@@ -30,6 +30,8 @@ struct PlanSelectedDay: View {
     var totals: PlanWeekModel?
     /// What a check-in changed on it, in words.
     var held: [String] = []
+    /// Whether the session with this key may be marked done.
+    var canBeDone: (String) -> Bool = { _ in true }
     var onMark: ((String, PlanMarkAction) -> Void)?
     var titleFocus: AccessibilityFocusState<Bool>.Binding?
 
@@ -43,7 +45,7 @@ struct PlanSelectedDay: View {
             if let totals {
                 PlanWeekTotalsView(week: totals, alignment: .leading)
             }
-            PlanDayLane(day: day, paceUnit: paceUnit, onMark: onMark)
+            PlanDayLane(day: day, paceUnit: paceUnit, canBeDone: canBeDone, onMark: onMark)
             ForEach(held, id: \.self) { CheckInLine($0) }
         }
     }
