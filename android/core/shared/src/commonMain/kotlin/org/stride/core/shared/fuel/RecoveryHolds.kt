@@ -1,8 +1,6 @@
-package org.stride.core.data.race
+package org.stride.core.shared.fuel
 
 import kotlin.math.floor
-import org.stride.core.data.plan.CheckInHoldState
-import org.stride.core.data.plan.painStages
 import org.stride.core.science.coach.DEFAULT_THRESHOLD_MPS
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.model.PlanHold
@@ -12,15 +10,16 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.RecoveryDay
 import org.stride.core.science.plan.easyInstead
 import org.stride.core.science.util.DateKeys
-import org.stride.core.shared.fuel.RecoveryModel
+import org.stride.core.shared.today.CheckInHoldState
 import org.stride.core.shared.today.easyMaxMin
+import org.stride.core.shared.today.painStages
 
 /**
  * This block with the days after [today] as the check-ins kept in [hold] or saved in the [saved] plan leave them. The
  * engine's block only knows the days up to today; the ones ahead would keep their minutes on a day the runner is told to
  * rest. A rested day has none, and an eased one no more than the hold allows. It never adds, and today stays as it is.
  */
-internal fun RecoveryModel.within(hold: CheckInHoldState, saved: TrainingPlan, today: String): RecoveryModel {
+fun RecoveryModel.within(hold: CheckInHoldState, saved: TrainingPlan, today: String): RecoveryModel {
     val pain = hold.pain?.stages.orEmpty() + saved.painStages()
     val days = block.days.map { day ->
         val left = if (day.date > today) hold.minutesOn(day, pain) else day.maxMinutes

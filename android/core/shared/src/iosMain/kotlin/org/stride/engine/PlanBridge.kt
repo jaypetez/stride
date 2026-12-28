@@ -159,7 +159,10 @@ object PlanBridge {
                 o.validation,
                 o.repairs,
                 null,
-                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context, safety = o.safety)),
+                wireJson.encodeToString(
+                    AdaptState.serializer(),
+                    AdaptState(context = o.context, safety = o.safety, marathon = o.marathon)
+                ),
                 o.safety.isNotEmpty()
             )
 

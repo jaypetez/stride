@@ -34,7 +34,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.LocalTime
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.designsystem.component.ChecklistRow
 import org.stride.core.designsystem.component.EmptyState
@@ -62,6 +61,7 @@ import org.stride.core.science.plan.RaceWeekViewDay
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.SessionStepModel
 import org.stride.core.shared.race.RaceDayModel
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceTarget
 import org.stride.core.shared.race.RaceTargetSource
 import org.stride.core.ui.Format

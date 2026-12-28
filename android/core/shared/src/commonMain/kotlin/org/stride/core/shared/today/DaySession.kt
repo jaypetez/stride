@@ -8,26 +8,16 @@ import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.RaceGoal
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.science.plan.RecoveryDay
 import org.stride.core.science.plan.TodayAdaptation
-import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.ReadinessFacts
 import org.stride.core.shared.coach.planFacts
 import org.stride.core.shared.coach.readinessForCoach
-import org.stride.core.shared.fuel.RaceRun
-import org.stride.core.shared.fuel.dayOn
-import org.stride.core.shared.fuel.raceFinish
-import org.stride.core.shared.fuel.recoveryAfterRace
-import org.stride.core.shared.fuel.recoveryDaysToRead
-import org.stride.core.shared.fuel.wantsBlock
 import org.stride.core.shared.metrics.resolveAthleteProfile
-import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
@@ -53,10 +43,13 @@ import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.plan.sportLoads
 import org.stride.core.shared.plan.withoutPainWords
+import org.stride.core.shared.race.RaceEntries
+import org.stride.core.shared.race.RaceHub
+import org.stride.core.shared.race.RacePage
 import org.stride.core.shared.race.RacePlanInputs
+import org.stride.core.shared.race.RaceSession
 import org.stride.core.shared.race.raceDate
 import org.stride.core.shared.readiness.ReadinessScreenModel
-import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.widget.RaceCountdowns
@@ -236,7 +229,9 @@ class DaySession(
         activities = request.rows.activities.sortedWith(compareBy({ it.startEpochSec }, { it.id }))
     )
     private val streams = mutableMapOf<Long, ActivityStreams>()
-    private val stored = plan?.datedIn(zone)?.let { AdaptPlan(it, state.context ?: PlanGuardrailContext(), state.adaptation, state.safety) }
+    private val stored = plan?.datedIn(zone)?.let {
+        AdaptPlan(it, state.context ?: PlanGuardrailContext(), state.adaptation, state.safety, state.marathon)
+    }
     private val inputs = stored?.let {
         PlanAdapt.inputs(it.plan, rows.sources(it.plan, request.today, zone), request.today, request.now)
     }
@@ -256,6 +251,13 @@ class DaySession(
     /** The plan's resolved VDOT, for the coach's facts. */
     internal val vdot: VdotResolution? get() = inputs?.resolved
 
+    private val hold: CheckInHoldState by lazy {
+        if (stored == null || inputs == null) kept.state(date) else kept.state(date, stored, inputs, imperial, request.now)
+    }
+    private val view: Result<TodayAdaptation>? by lazy {
+        stored?.let { plan -> inputs?.let { with -> runCatching { viewOf(plan, with, hold) } } }
+    }
+
     fun addStreams(activityStreams: ActivityStreams) {
         streams[activityStreams.activityId] = activityStreams
     }
@@ -265,13 +267,11 @@ class DaySession(
 
     private fun compute(): DayPicture {
         val day = request.today
-        val hold = if (stored == null || inputs == null) kept.state(day) else kept.state(day, stored, inputs, imperial, request.now)
         val insights = todayInsights(todayRows(), rows.sportLoads(zone), rows.recoverySources(day))
-        val view = stored?.let { plan -> inputs?.let { with -> runCatching { viewOf(plan, with, hold) } } }
         val lastRun = rows.activities.lastOrNull { it.sport.isRun }
         return dayPicture(
             DayParts(
-                insights = insights.inRecovery(recoveryDay(hold)),
+                insights = insights.inRecovery(race?.recoveryDay()),
                 wellness = rows.recovery.orEmpty().maxByOrNull { it.date },
                 lastRun = lastRun?.let { run -> TodayLastRun(run, rows.loads.orEmpty().firstOrNull { it.activityId == run.id }?.load) },
                 noActivities = rows.activities.isEmpty(),
@@ -302,19 +302,17 @@ class DaySession(
         streams = streams::get
     )
 
-    /** Today in the recovery block after the plan's race; null before it, without one, and when the runner has no block. */
-    private fun recoveryDay(hold: CheckInHoldState): RecoveryDay? {
-        val plan = stored?.plan ?: return null
-        val raceDate = plan.raceDate()?.takeIf { request.today > it } ?: return null
-        val races = resolveRaceResults(rows.races.map { it.toScience() }, rows.raceOverrides.mapNotNull { it.toScience() })
-            .filter { it.isRace && it.date == raceDate }
-            .map { RaceRun(if (it.elapsedTime > 0) it.elapsedTime else it.movingTime, it.distance) }
-        val answers = request.racePlan?.takeIf { it.raceDate == raceDate } ?: RacePlanInputs(raceDate)
-        if (!answers.wantsBlock(raceFinish(plan, races, inputs?.ran, imperial))) return null
-        val low = recoveryDaysToRead(raceDate, request.today)
-            .filter { RecoveryReadiness.day(rows.recoverySources(it), it).level == ReadinessLevel.LOW }
-        return recoveryAfterRace(plan, raceDate, request.today, rows.activities, zone, hold, low)?.dayOn(request.today)
+    /** The goal race of the plan from the same rows; null without a plan or a race in it. */
+    private val race: RaceSession? by lazy {
+        val with = inputs
+        stored?.takeIf { it.plan.raceDate() != null }?.let { plan ->
+            with?.let { RaceSession(plan, it, rows, request.racePlan, hold, date, zone, imperial) }
+        }
     }
+
+    /** Where the runner stands with their goal race, with what they entered for it. */
+    internal fun raceHub(entries: RaceEntries): RaceHub =
+        race?.hub(entries, picture, view?.getOrNull()) ?: RaceHub.NoRace(hasPlan = stored != null)
 
     /** The wellness rows the morning report finds last night's sleep in. */
     internal val wellness get() = rows.recovery.orEmpty()
@@ -358,6 +356,16 @@ class DayReader(
 
     /** [work] on today, and on a stopped day when that fails. */
     private fun <T> of(work: (DayPicture) -> T): T = runCatching { work(worked ?: stopped) }.getOrElse { work(stopped) }
+
+    /**
+     * The race page, with what the runner entered for it. For the app's own screen only. A page that cannot be worked out is a
+     * stop, as today is: no target, split or serving shows on a day the app is not sure of.
+     */
+    fun racePage(entries: RaceEntries): RacePage {
+        val day = worked ?: return RacePage.halted(stopped.answer.messages, hasPlan = savedPlan != null)
+        return runCatching { RacePage.of(checkNotNull(session).raceHub(entries), day.answer.messages) }
+            .getOrElse { RacePage.halted(listOf(DAY_UNREADABLE), hasPlan = savedPlan != null) }
+    }
 
     fun report(): DayReport = of { reportOf(it, unread = worked == null) }
 

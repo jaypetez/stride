@@ -8,13 +8,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.stride.core.data.plan.PlanRequest
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.shared.fuel.FuelLogEntry
+import org.stride.core.shared.race.RaceHub
 
 internal const val RACE_DATE = "2027-01-31"
 

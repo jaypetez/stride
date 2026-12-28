@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.SegmentedSwitch
@@ -68,6 +67,7 @@ import org.stride.core.shared.race.HeatView
 import org.stride.core.shared.race.RaceDayModel
 import org.stride.core.shared.race.RaceDayOutcome
 import org.stride.core.shared.race.RaceDaySplit
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceSplits
 import org.stride.core.shared.race.RaceTarget
 import org.stride.core.shared.race.RaceTargetSource

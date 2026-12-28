@@ -36,9 +36,7 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.fuel.FuelRepository
-import org.stride.core.data.race.FuelHub
 import org.stride.core.data.race.FuelHubRepository
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
 import org.stride.core.data.repository.CourseResult
 import org.stride.core.data.repository.OwnedShoe
@@ -49,6 +47,7 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.RaceWeekPhase
+import org.stride.core.shared.fuel.FuelHub
 import org.stride.core.shared.fuel.FuelLogEntry
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.HeatViews
@@ -56,6 +55,7 @@ import org.stride.core.shared.race.RaceClock
 import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceCourses
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.ui.UiText

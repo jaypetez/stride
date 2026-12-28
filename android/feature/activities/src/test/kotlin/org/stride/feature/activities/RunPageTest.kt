@@ -36,13 +36,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.stride.core.data.race.RunFuel
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.SportType
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.StepStatus
+import org.stride.core.shared.fuel.RunFuel
 import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags

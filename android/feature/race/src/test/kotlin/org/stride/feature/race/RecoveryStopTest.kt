@@ -15,10 +15,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.race.RaceHub
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.today.PAUSED_FOR_NOW
 

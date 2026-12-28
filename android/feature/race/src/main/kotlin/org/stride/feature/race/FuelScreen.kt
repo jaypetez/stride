@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
-import org.stride.core.data.race.FuelHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.PickerButtons
@@ -65,6 +64,7 @@ import org.stride.core.science.fuel.FuelVisibility
 import org.stride.core.science.fuel.GutChange
 import org.stride.core.science.fuel.RaceFuel
 import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.shared.fuel.FuelHub
 import org.stride.core.shared.fuel.FuelLogDraft
 import org.stride.core.shared.fuel.FuelLogEntry
 import org.stride.core.shared.fuel.FuelSessionModel

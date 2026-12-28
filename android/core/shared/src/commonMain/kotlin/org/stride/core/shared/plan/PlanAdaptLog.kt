@@ -13,6 +13,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.CheckpointEvaluation
 import org.stride.core.science.plan.DisruptionChange
+import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanBreak
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.TodayAdaptation
@@ -140,7 +141,9 @@ data class AdaptPlan(
     val plan: TrainingPlan,
     val context: PlanGuardrailContext,
     val log: AdaptationLog? = null,
-    val safety: List<SafetyChange>? = null
+    val safety: List<SafetyChange>? = null,
+    /** What the marathon builder found, for the race page; null for other plans and older stores. */
+    val marathon: MarathonPlanInfo? = null
 )
 
 /**
@@ -151,16 +154,23 @@ data class AdaptPlan(
 data class AdaptState(
     val context: PlanGuardrailContext? = null,
     val adaptation: AdaptationLog? = null,
-    val safety: List<SafetyChange>? = null
+    val safety: List<SafetyChange>? = null,
+    /** What the marathon builder found ([AdaptPlan.marathon]). */
+    val marathon: MarathonPlanInfo? = null
 )
 
 /**
  * What to store with this revision when it takes the place of [saved]: the change it replaces goes into the history
  * ([keeping], as Android's `PlanRepository` does for every plan it writes), and a revision of the same plan inherits its
- * safety list.
+ * safety list and what the marathon builder found.
  */
 fun AdaptPlan.stateOver(saved: AdaptPlan): AdaptState =
-    AdaptState(context, log?.keeping(saved.log), safety ?: saved.safety.takeIf { saved.plan.id == plan.id })
+    AdaptState(
+        context,
+        log?.keeping(saved.log),
+        safety ?: saved.safety.takeIf { saved.plan.id == plan.id },
+        marathon ?: saved.marathon.takeIf { saved.plan.id == plan.id }
+    )
 
 /**
  * The log after an undo (Android `PlanRepository.undo`): it stays with the restored plan, the undone automatic change

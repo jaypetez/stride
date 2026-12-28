@@ -35,7 +35,6 @@ import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.race.FuelHubRepository
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
 import org.stride.core.data.race.RecoveryRepository
 import org.stride.core.data.readiness.ReadinessRepository
@@ -75,6 +74,7 @@ import org.stride.core.shared.coach.keepsToLimit
 import org.stride.core.shared.plan.PlanViews
 import org.stride.core.shared.plan.PlanWeekDay
 import org.stride.core.shared.plan.SessionModel
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.NO_RACE_FOR_NOW

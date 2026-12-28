@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StrideOutlinedButton
@@ -50,6 +49,7 @@ import org.stride.core.science.fuel.FuelIntake
 import org.stride.core.shared.race.RaceClock
 import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceClocks
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.ui.R as CoreUiR
 
 /**

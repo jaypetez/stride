@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.designsystem.theme.StrideTheme
@@ -39,6 +38,7 @@ import org.stride.core.science.shoes.Shoe
 import org.stride.core.science.shoes.Shoes
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.RaceClocks
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant

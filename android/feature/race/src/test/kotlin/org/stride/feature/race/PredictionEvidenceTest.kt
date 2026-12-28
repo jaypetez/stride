@@ -14,8 +14,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.shared.race.RaceHub
 
 /** The race page says plainly when its prediction rests on little evidence (#1083), to TalkBack too. */
 @OptIn(ExperimentalTestApi::class)

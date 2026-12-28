@@ -15,13 +15,13 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.race.RaceHub
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.RecoveryDay
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 
 /** #1271: after a race, the recovery card offers no run on a day ahead that a check-in rests, and no longer one on its easy days. */

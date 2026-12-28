@@ -24,7 +24,6 @@ import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.race.FuelHubRepository
-import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
@@ -37,6 +36,7 @@ import org.stride.core.science.plan.RaceWeekParams
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.raceWeekView
 import org.stride.core.shared.fuel.RaceWeekScreens
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.testing.FakeStrideClock
 
 /** Midnight reaches the parts of the race page one at a time. Here one part is kept a day behind on purpose. */
