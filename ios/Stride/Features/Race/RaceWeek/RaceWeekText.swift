@@ -46,10 +46,11 @@ enum RaceWeekText {
     /// Which time is paced for: a goal that is too fast is never used without saying so.
     static func source(_ target: RaceTarget?, pacing: RaceDayModel) -> String {
         let source =
-            switch target?.source {
-            case .goal: target?.goalTooFast == true ? text("Your goal, faster than your prediction") : text("Your goal")
-            case .prediction: text("Your likely time")
-            case .chosen, nil: text("The time you set")
+            switch (target?.source, target?.goalTooFast) {
+            case (.goal, true): text("Your goal, faster than your prediction")
+            case (.goal, _): text("Your goal")
+            case (.prediction, _): text("Your likely time")
+            case (.chosen, _), (nil, _): text("The time you set")
             }
         return pacing.targetText == pacing.goalText ? source : text("\(source), slowed for the heat")
     }

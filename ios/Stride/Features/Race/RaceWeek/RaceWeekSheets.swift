@@ -30,7 +30,7 @@ final class RaceWeekSheets {
     /// The first day of race week, counted back from the race.
     private(set) var firstDay = 1
     /// The start time as the picker has it: its hour and minute in UTC (``RaceTimes``).
-    var time = RaceTimes.date(RaceTimes.usual)
+    var time = RaceTimes.usual
     /// Race day keeps the screen on until the runner says no.
     var keepsScreenOn = true
     private(set) var isSaving = false
@@ -53,7 +53,7 @@ final class RaceWeekSheets {
 
     /// Opens the start time at the one there is.
     func pickTime(_ current: String?, raceDate: String) {
-        time = current.flatMap(RaceTimes.date) ?? RaceTimes.date(RaceTimes.usual)
+        time = current.flatMap(RaceTimes.date) ?? RaceTimes.usual
         open(.startTime, raceDate: raceDate)
     }
 
@@ -111,7 +111,7 @@ final class RaceWeekSheets {
 /// Presentation only.
 enum RaceTimes {
     /// Where the picker opens before there is a start time.
-    static let usual = "09:00"
+    static let usual = date("09:00") ?? .distantPast
 
     private static let strategy = Date.ISO8601FormatStyle(timeZone: .gmt)
 

@@ -71,10 +71,12 @@ enum RaceWeekFixture {
     }
 
     /// The gel due 45 minutes in.
-    static let gel: [String: Any] = [
-        "atMin": 45, "atDistanceM": 9_000.0, "productId": "gel", "name": "Gel", "servings": 2, "carbsG": 50.0,
-        "totalG": 50.0,
-    ]
+    static var gel: [String: Any] {
+        [
+            "atMin": 45, "atDistanceM": 9_000.0, "productId": "gel", "name": "Gel", "servings": 2, "carbsG": 50.0,
+            "totalG": 50.0,
+        ]
+    }
 
     /// Fuel for the race, as a runner with a product sees it.
     static func withFuel(_ ahead: inout [String: Any]) throws {

@@ -82,39 +82,51 @@ enum RaceWeekEdit: Sendable, Equatable {
         guard let store = context.store() else { throw TodayLoader.NoDatabase() }
         let now = context.clock.now.formatted(.iso8601)
         switch self {
+        case .tick, .reword, .add, .remove: try saveItem(raceDate, in: store, now: now, engine: engine)
+        case .startTime, .start, .undoStart, .finish:
+            try store.updateRacePlan(raceDate: raceDate) { change(&$0, now: now) }
+        }
+        // Every page about the race reads it again, in every window.
+        context.checkIns.announce(onlyPlan: true)
+    }
+
+    private func saveItem(_ raceDate: String, in store: StrideStore, now: String, engine: StrideEngine) throws {
+        switch self {
         case .tick(let item, let done):
             try store.updateRaceChecklistItem(raceDate: raceDate, itemId: item) { $0.doneAt = done ? now : nil }
         case .reword(let item, let text, let daysBefore):
             let edited = try engine.reworded(RaceChecklistEdit(itemId: item), text: text, daysBefore: daysBefore)
-            try store.updateRaceChecklistItem(raceDate: raceDate, itemId: item) { row in
-                row.text = edited.text
-                row.daysBefore = edited.daysBefore
-            }
+            try Self.store(edited, raceDate, in: store)
         case .add(let text, let daysBefore):
-            guard let own = try engine.ownItem(newId: UUID().uuidString, text: text, daysBefore: daysBefore) else {
-                return
+            if let own = try engine.ownItem(newId: UUID().uuidString, text: text, daysBefore: daysBefore) {
+                try Self.store(own, raceDate, in: store)
             }
-            try store.updateRaceChecklistItem(raceDate: raceDate, itemId: own.itemId) { row in
-                row.text = own.text
-                row.daysBefore = own.daysBefore
-            }
+        case .remove(let item) where engine.isOwnItem(item):
+            try store.deleteRaceChecklistItem(raceDate: raceDate, itemId: item)
         case .remove(let item):
-            if engine.isOwnItem(item) {
-                try store.deleteRaceChecklistItem(raceDate: raceDate, itemId: item)
-            } else {
-                try store.updateRaceChecklistItem(raceDate: raceDate, itemId: item) { $0.hidden = true }
-            }
-        case .startTime(let time):
-            try store.updateRacePlan(raceDate: raceDate) { row in
-                row.startTime = time
-                row.startedAt = nil
-            }
-        case .start: try store.updateRacePlan(raceDate: raceDate) { $0.startedAt = now }
-        case .undoStart: try store.updateRacePlan(raceDate: raceDate) { $0.startedAt = nil }
-        case .finish: try store.updateRacePlan(raceDate: raceDate) { $0.outcome = RaceOutcome.finished.rawValue }
+            try store.updateRaceChecklistItem(raceDate: raceDate, itemId: item) { $0.hidden = true }
+        case .startTime, .start, .undoStart, .finish: break
         }
-        // Every page about the race reads it again, in every window.
-        context.checkIns.announce(onlyPlan: true)
+    }
+
+    /// The words and the day; the item's tick stays.
+    private static func store(_ item: RaceChecklistEdit, _ raceDate: String, in store: StrideStore) throws {
+        try store.updateRaceChecklistItem(raceDate: raceDate, itemId: item.itemId) { row in
+            row.text = item.text
+            row.daysBefore = item.daysBefore
+        }
+    }
+
+    private func change(_ row: inout RacePlanRecord, now: String) {
+        switch self {
+        case .startTime(let time):
+            row.startTime = time
+            row.startedAt = nil
+        case .start: row.startedAt = now
+        case .undoStart: row.startedAt = nil
+        case .finish: row.outcome = RaceOutcome.finished.rawValue
+        case .tick, .reword, .add, .remove: break
+        }
     }
 }
 
