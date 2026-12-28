@@ -36,7 +36,6 @@ final class RacesUITests: XCTestCase {
         let app = launch()
         openRaces(in: app)
         let page = app.descendants(matching: .any)["races.content"].firstMatch
-        // The question and the records come first; the races further down are drawn once they are near.
         let actions = page.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'races.action.'"))
         for _ in 0..<Self.maxSwipes where !actions.firstMatch.exists {
             app.swipeUp()
