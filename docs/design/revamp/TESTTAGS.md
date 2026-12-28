@@ -172,7 +172,7 @@ Changing the plan (`PlanEditRoute`):
 | `raceday.startTime`, `raceday.startTime.save` | The start time, and Save in its picker |
 | `raceday.item.<id>`, `raceday.edit` | An item of the checklist, and changing it (iOS: `raceday.edit.<id>`) |
 | `raceday.add`, `raceday.item.text`, `raceday.item.save` | Adding an item, its words and Save. iOS also has `raceday.item.day`, `raceday.item.remove` and `raceday.close` |
-| `raceday.start`, `raceday.start.correct`, `raceday.finish` | Starting, correcting and ending the race clock (iOS: `raceday.start.again` in the question, `raceday.clock` the time) |
+| `raceday.start`, `raceday.start.correct`, `raceday.finish` | Starting, correcting and ending the race clock (iOS: `raceday.start.again` and `raceday.finish.confirm` in the questions, `raceday.clock` the time) |
 | `raceday.screenOn` | Keep the screen on |
 | `raceday.signs`, `raceday.signs.list` | The warning signs to stop for, one tap away on race day (iOS) |
 | `race.over`, `race.nextGoal` | The race is over (iOS), and the next one |

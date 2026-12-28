@@ -143,6 +143,8 @@ enum RaceWeekText {
     static func fuelAt(_ fuel: String, _ time: String) -> String { text("\(fuel), at \(time)") }
     static func nextSplit(_ split: RaceDaySplit) -> String { text("Plan for \(split.label) \(unit(split))") }
     static var finish: String { text("I have finished") }
+    static var finishAsk: String { text("Have you finished your race?") }
+    static var finishMessage: String { text("Your race clock ends here.") }
     static var askTitle: String { text("How did your race go?") }
     static var clockStopped: String { text("Your race clock has stopped.") }
     static var correct: String { text("Correct the start time") }

@@ -97,6 +97,7 @@ final class RaceWeekSheets {
         guard let edit, !isSaving, let form else { return }
         let (context, raceDate) = (context, raceDate)
         isSaving = true
+        failed = false
         let saved = await Task.detached { (try? edit.save(raceDate: raceDate, context: context)) != nil }.value
         isSaving = false
         failed = !saved
@@ -154,6 +155,9 @@ private struct RaceWeekSheetHost: ViewModifier {
             case .startTime: RaceStartTimeSheet(sheets: sheets)
             case .signs(let signs): RaceSignsSheet(signs: signs, onClose: sheets.close)
             }
+        }
+        .onChange(of: sheets.failed) { _, failed in
+            if failed { AccessibilityNotification.Announcement(RaceWeekText.notSaved).post() }
         }
     }
 }

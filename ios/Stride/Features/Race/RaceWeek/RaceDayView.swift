@@ -117,7 +117,7 @@ struct RaceDayContent: View {
         if let split = clock?.nextSplit {
             RaceNumber(label: RaceWeekText.nextSplit(split), value: split.cumulativeText, detail: split.paceText)
         }
-        // Quiet, so that nothing competes with the numbers; a wrong tap can be put right on the race page.
+        // Quiet, so that nothing competes with the numbers; it asks before the clock ends.
         StrideButton(RaceWeekText.finish, kind: .tonal, action: actions.onFinish)
             .accessibilityIdentifier(RaceWeekID.finish)
         correct

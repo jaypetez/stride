@@ -366,6 +366,17 @@
         }
       }
     },
+    "Have you finished your race?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have you finished your race?"
+          }
+        }
+      }
+    },
     "How did your race go?": {
       "extractionState": "manual",
       "localizations": {
@@ -967,6 +978,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your likely time"
+          }
+        }
+      }
+    },
+    "Your race clock ends here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your race clock ends here."
           }
         }
       }

@@ -14,6 +14,7 @@ enum RaceWeekID {
     static let correct = "raceday.start.correct"
     static let restart = "raceday.start.again"
     static let finish = "raceday.finish"
+    static let finishConfirm = "raceday.finish.confirm"
     static let screenOn = "raceday.screenOn"
     static let clock = "raceday.clock"
     static let signs = "raceday.signs"
@@ -103,6 +104,7 @@ struct RaceWeekScreen: View {
     var actions = RaceWeekActions()
 
     @State private var isCorrecting = false
+    @State private var isFinishing = false
     /// The race clock as it was when the question was asked, so that its words stand still.
     @State private var correctedClock: String?
 
@@ -140,10 +142,19 @@ struct RaceWeekScreen: View {
         } message: {
             Text(correctedClock.map(RaceWeekText.correctMessage) ?? RaceWeekText.correctStopped)
         }
+        // The finish ends the clock, and until IOS-144 no page takes it back: never on one wrong tap.
+        .confirmationDialog(RaceWeekText.finishAsk, isPresented: $isFinishing, titleVisibility: .visible) {
+            Button(RaceWeekText.finish, action: actions.onFinish)
+                .accessibilityIdentifier(RaceWeekID.finishConfirm)
+            Button(RaceWeekText.cancel, role: .cancel) {}
+        } message: {
+            Text(RaceWeekText.finishMessage)
+        }
         .onChange(of: ahead == nil) { _, isGone in
             // Nothing of the race stays open over a stop.
             guard isGone else { return }
             isCorrecting = false
+            isFinishing = false
             sheets?.close()
         }
         .onChange(of: Self.warning(state)) { _, warning in
@@ -164,6 +175,7 @@ struct RaceWeekScreen: View {
             correctedClock = clock?.elapsedText
             isCorrecting = true
         }
+        actions.onFinish = { isFinishing = true }
         return actions
     }
 
