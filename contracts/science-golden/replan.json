@@ -3237,16 +3237,16 @@
               "danielsPhase": "II",
               "phase": "recovery",
               "sessions": [
-                [1, "easy", null, 8038, 2919, 37],
+                [1, "rest", null, null, 0, 0],
                 [2, "rest", null, null, 0, 0],
-                [3, "repetition", "R-A1", 7506, 2368, 34],
+                [3, "easy", null, 6520, 2368, 30],
                 [4, "easy", null, 8038, 2919, 37],
                 [5, "threshold", "T-A1", 8623, 2640, 45],
-                [6, "easy", null, 8038, 2919, 37],
+                [6, "rest", null, null, 0, 0],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 40.2,
-              "targetTss": 190,
+              "targetDistanceKm": 23.2,
+              "targetTss": 112,
               "weekNumber": 7
             },
             {
@@ -3418,11 +3418,11 @@
                 [3, "rest", null, null, 0, 0],
                 [4, "threshold", "T-A1", 8623, 2640, 45],
                 [5, "easy", null, 10048, 3649, 47],
-                [6, "repetition", "R-B1", 8306, 2621, 43],
+                [6, "rest", null, null, 0, 0],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 37,
-              "targetTss": 182,
+              "targetDistanceKm": 28.7,
+              "targetTss": 139,
               "weekNumber": 5
             },
             {
