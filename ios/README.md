@@ -183,24 +183,55 @@ which Android's numbers are held to as well); the view lays out its text.
 
 ## You (settings)
 
-You (`Stride/Features/You`, IOS-050) mirrors Android's `feature/settings`:
-units, the route privacy trim, the sync window and "Sync now", demo mode, the
-AI coach, export, delete everything, the profile form and the licences. Every
-setting is a `UserDefaults` preference the other screens read on their next
-load, so nothing needs a relaunch.
+You (`Stride/Features/You`, IOS-050, IOS-134) mirrors Android's
+`feature/settings`: a short first page (`YouHub`: the runner, a Garmin key that
+needs them, the goal race) that leads to a page for each group of settings.
+In a wide iPad window (`WideLayout`) the first page stays on the left and the
+chosen page shows beside it (`YouSplit`). Every setting is a `UserDefaults`
+preference the other screens read on their next load, so nothing needs a
+relaunch.
 
+| Page | Link | What is on it |
+| --- | --- | --- |
+| Connections | `stride://you/connections` | Garmin, Apple Health (its switch has a page of its own), how far back to sync, "Sync now", demo mode |
+| Units and appearance | `stride://you/appearance` | Units, theme |
+| Notifications | `stride://you/notifications` | The morning report and its time, the way to Settings |
+| Data and privacy | `stride://you/data` | What is stored, the route privacy trim, the coach's consent, export, delete everything |
+| About and licences | `stride://you/about` | Version, promises, the licences |
+| Goal race | `stride://you/goal` | A race that is not in a plan |
+
+- **Theme** (`ThemeSetting`) is set on every window (`WindowTheme`), so sheets
+  and alerts follow it too, from the first frame. The system draws the launch
+  picture before the app runs, so that one always follows the phone.
+- **The goal race** is core:shared's `RaceCountdowns` through
+  `GoalRaceBridge.kt` and `GoalRace.swift`. While the runner's last health
+  answer stops training, or holds race day, You shows the race and its date on
+  the calm card: no days to go, no goal time and no plan week.
 - **Export** is the engine's document (core:shared `DataExport`, the
   `StrideExport` Android's `DataExporter` writes), saved with `fileExporter`.
   It never reads a secret.
-- **Delete all data** cancels background sync, takes the sync lock, deletes
-  both database files (`StoreHolder.wipe`), every Keychain item and every
-  preference, which puts the app back on onboarding.
+- **Delete all data** (`YouDataEraser`) does nothing in the demo, where the page
+  shows "Exit demo" in its place, nor while a sync runs. It takes the sync lock
+  and first deletes both database files (`StoreHolder.wipe`, or
+  `StoreFiles.removeAll` when the database could not be opened at launch). If
+  one cannot be deleted it says so and leaves everything else alone. Then it
+  cancels background sync and removes the kept health answer, every Keychain
+  item, the temporary files and every preference, which puts the app back on
+  onboarding, and last the workouts scheduled on the Apple Watch. Without a new
+  database it
+  asks the runner to close and open Stride (`YouRestartScreen`). A file next to
+  the databases (`WipeMarker`) says what a wipe still has to do: a wipe that was
+  cut off is finished at the next launch, before the database opens or a sync
+  runs. If only the watch is left, that launch touches nothing else. Before the
+  first unlock after a restart the file cannot be read, so nothing is deleted,
+  the database stays closed and the file stays for a later launch.
 - **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
   `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
   the error words are onboarding's `ProfileError.message`.
 - **Licences** list what `THIRD_PARTY_NOTICES.md` says the app ships plus the
   linked Swift packages; `scripts/ios-licences.test.ts` keeps them in step.
-- Its strings are in `Stride/Localizable.xcstrings`, with onboarding's.
+- Its strings are in `Stride/Features/You/You.xcstrings`; words it shares with
+  onboarding are in `Stride/Localizable.xcstrings`.
 
 ## Commands
 
@@ -275,14 +306,14 @@ mismatch its log has the patch. No Mac is asked for until it passes. Then two ma
    [Maestro journeys](#maestro-journeys)). Its screenshots, JUnit report and logs
    are uploaded as `ios-maestro-smoke-results`.
 7. Merge the unit and UI `.xcresult` bundles and upload `xccov`'s report as JSON
-   (`ios-coverage-iphone`, `ios-coverage-ipad`).
+   (`ios-coverage-iphone`, `ios-coverage-ipad`), also after a failed test.
 8. On failure, upload the `.xcresult` bundles (`ios-xcresult-<device>`) and the
    snapshot diff images (`ios-snapshot-diffs-<device>`).
 
 Then **`ios`**, on Ubuntu, is the result of the workflow: it fails unless both
 jobs passed, and runs [`scripts/ios-coverage.mjs`](../scripts/ios-coverage.mjs) on
 the two coverage reports, which fails below a floor (IOS-071) and writes the table
-to the job summary. Floors and how to raise them:
+to the job summary, also when a test failed. Floors and how to raise them:
 [`docs/testing/coverage.md`](../docs/testing/coverage.md#ios-swift).
 
 **Why this layout.** GitHub's `macos-26` runners are scarce: a job waits minutes
@@ -431,10 +462,13 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
-  Features/Runs/       Runs (IOS-042): the month-grouped list with offline route thumbnails, activity detail,
+  Features/Runs/       Runs (IOS-042, IOS-131): the list by month with its totals, the filters, the plan mark and offline
+                       route thumbnails (the window keeps the filter; words in Runs.xcstrings), activity detail,
                        charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
                        and the full-screen map that pans, zooms and rotates with markers and pace colours: a
                        cover on iPhone, beside the stats on iPad where both fit (MAP-022)
+  Features/Races/      Records (IOS-043, IOS-131): the runs that may have been races, the personal records and the races
+                       with the runner's verdicts, all from the engine's RecordsPage; words in Races.xcstrings
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
     Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with

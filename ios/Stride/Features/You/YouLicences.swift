@@ -44,11 +44,11 @@ struct YouLicencesScreen: View {
     var body: some View {
         List(YouLicences.all) { item in
             YouLicenceRow(item: item)
-                .listRowBackground(BrandColors.background.color)
+                .listRowBackground(FloodlitColors.background.color)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(BrandColors.background.color.ignoresSafeArea())
+        .background(FloodlitColors.background.color.ignoresSafeArea())
         .navigationTitle(YouText.licences)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
@@ -79,14 +79,14 @@ struct YouLicenceRow: View {
         VStack(alignment: .leading, spacing: Spacing.step1) {
             Text(item.name)
                 .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
             Text(item.licence)
                 .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.textMuted.color)
+                .foregroundStyle(FloodlitColors.textMuted.color)
             if showsURL {
                 Text(item.url)
                     .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(BrandColors.accentText.color)
+                    .foregroundStyle(FloodlitColors.action.color)
             }
         }
         .padding(.vertical, Spacing.step2)

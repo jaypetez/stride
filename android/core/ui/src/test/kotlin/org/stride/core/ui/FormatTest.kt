@@ -44,6 +44,8 @@ class FormatTest {
         assertEquals("Sun, Nov 1", Format.day(date, Locale.US))
         assertEquals("1 Nov", Format.shortDate(date, Locale.UK))
         assertEquals("Nov 1", Format.shortDate(date, Locale.US))
+        assertEquals("1 Nov 2026", Format.dateWithYear("2026-11-01", Locale.UK))
+        assertEquals("Nov 1, 2026", Format.dateWithYear("2026-11-01", Locale.US))
         assertEquals("November 2026", Format.monthYear(YearMonth.of(2026, 11), Locale.UK))
         kotlin.test.assertTrue(Format.day(date, Locale.GERMANY).startsWith("So"), "German weekday names")
     }

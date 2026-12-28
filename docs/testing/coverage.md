@@ -106,7 +106,8 @@ to the job summary. The two devices run on different Macs (IOS-106) and the JSON
 has line counts, not which lines ran, so each file counts at its better device: the
 result can be a little below the true joint coverage, never above it.
 The script reads only JSON, so its rules are unit-tested on any OS by
-`scripts/ios-coverage.test.mjs` in `pnpm test:scripts`.
+`scripts/ios-coverage.test.mjs` in `pnpm test:scripts`. All this also runs after a
+failed test, so one run shows both; a run that records snapshots has no coverage.
 
 **Units and floors.** The app is a single Xcode target (`Stride.app`), so the
 floors apply to its folders under `ios/Stride/`, as Kover applies them to

@@ -2,36 +2,33 @@ import Foundation
 import GRDB
 import StrideEngine
 
-/// Reads Races & records from the store and turns it into text (IOS-043, Android `RacesViewModel` and
-/// `RaceRepository`), and stores the user's verdicts. The races with the verdicts applied and the PR table come from
-/// the engine (`races`, `personalRecords`), every number is formatted by the engine, and Swift only picks the wording
-/// (Android's `strings.xml`) and formats dates for the phone's locale (ADR 0012).
+/// Reads the Records page from the store and turns it into text (IOS-043, IOS-131, Android `RacesViewModel` and
+/// `RaceRepository`), and stores the user's verdicts. The whole page comes from the engine (`recordsPage`): which runs
+/// it asks about, the records and every number as text. Swift only picks the wording (`Races.xcstrings`) and formats
+/// dates for the phone's locale (ADR 0012).
 enum RacesLoader {
-    /// How many of the scorer's reasons a card shows.
-    static let maxReasons = 3
-
-    /// The screen's model: the PR table as of today, then every scored run with the user's verdicts applied.
+    /// The page as of today, with the user's verdicts applied.
     static func load(context: RacesContext, engine: StrideEngine = .shared) throws -> RacesModel {
-        guard let store = context.store() else {
-            return RacesModel(records: [], missing: nil, races: [], attribution: RacesText.attribution(demo: false))
+        guard let store = context.store() else { return RacesModel(attribution: RacesText.attribution(demo: false)) }
+        let today = context.clock.today
+        let imperial = context.units() == .imperial
+        let request = try store.read { db in
+            RecordsPageRequest(
+                results: try RaceResultRecord.fetchAll(db).map(StoredRaceResult.init),
+                overrides: try RaceOverrideRecord.fetchAll(db)
+                    .map { RaceVerdict(activityId: $0.activityId, verdict: $0.verdict) },
+                efforts: try BestEffortRecord.fetchAll(db).map(StoredBestEffort.init), asOf: today,
+                imperial: imperial)
         }
-        let rows = try store.read { db in
-            StoredRows(
-                results: try RaceResultRecord.fetchAll(db),
-                overrides: try RaceOverrideRecord.fetchAll(db),
-                efforts: try BestEffortRecord.fetchAll(db))
-        }
-        let results = rows.results.map(StoredRaceResult.init)
-        let overrides = rows.overrides.map { RaceVerdict(activityId: $0.activityId, verdict: $0.verdict) }
-        let efforts = rows.efforts.map(StoredBestEffort.init)
-        let races = try engine.races(results: results, overrides: overrides)
-        let table = try engine.personalRecords(
-            efforts: efforts, results: results, overrides: overrides, asOf: context.clock.today)
-        let units = context.units()
+        let page = try engine.recordsPage(request)
+        let locale = context.locale
         return RacesModel(
-            records: table.records.map { RacesText.record($0, locale: context.locale, engine: engine) },
-            missing: RacesText.missing(table.missing),
-            races: races.map { RacesText.race($0, units: units, locale: context.locale, engine: engine) },
+            toConfirm: page.toConfirm.map { RacesText.run($0, locale: locale) },
+            latest: page.latest.map { RacesText.record($0, locale: locale) },
+            records: page.records.map { RacesText.record($0, locale: locale) },
+            missing: RacesText.missing(page.missing),
+            history: page.history.map { RacesText.run($0, locale: locale) },
+            rejected: page.rejected.map { RacesText.run($0, locale: locale) },
             attribution: RacesText.attribution(demo: store.mode == .demo))
     }
 
@@ -47,12 +44,6 @@ enum RacesLoader {
                 _ = try RaceOverrideRecord.deleteOne(db, key: activityId)
             }
         }
-    }
-
-    private struct StoredRows {
-        let results: [RaceResultRecord]
-        let overrides: [RaceOverrideRecord]
-        let efforts: [BestEffortRecord]
     }
 }
 

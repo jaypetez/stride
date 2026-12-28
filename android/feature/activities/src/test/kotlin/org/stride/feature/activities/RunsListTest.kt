@@ -24,17 +24,18 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.toEntity
-import org.stride.core.model.Activity
-import org.stride.core.model.ActivityWithMetrics
-import org.stride.core.model.DataSource
+import org.stride.core.model.PersonalRecordEntry
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.RaceVerdict
-import org.stride.core.model.SportType
+import org.stride.core.model.RecordDistance
+import org.stride.core.model.RecordEffort
 import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.shared.runs.RunsFilter
 import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.ui.Format
 
-/** RVP-041/042: filters, month totals, the post-run feel and the order of the Records page. */
+/** RVP-041/042: the races filter, the post-run feel and the order of the Records page. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class RunsListTest {
@@ -48,35 +49,6 @@ class RunsListTest {
         var item = awaitItem()
         while (!predicate(item)) item = awaitItem()
         return item
-    }
-
-    private fun item(id: Long, sport: SportType, distanceM: Double = 10_000.0, moving: Double? = 3_000.0) = ActivityWithMetrics(
-        Activity(
-            id = id, name = sport.label, sport = sport, startEpochSec = 1_793_430_000 + id, timeZone = "UTC", durationSec = 3_600.0,
-            movingTimeSec = moving, distanceM = distanceM, elevationGainM = null, avgHr = null, maxHr = null, avgSpeedMps = null,
-            maxSpeedMps = null, avgCadenceSpm = null, calories = null, source = DataSource.DEMO
-        ),
-        null
-    )
-
-    @Test
-    fun `month totals count runs only, unless there are none`() {
-        val mixed = listOf(item(1, SportType.RUN), item(2, SportType.TRAIL_RUN, 5_000.0, moving = null), item(3, SportType.CYCLE, 40_000.0))
-        assertEquals(MonthTotals(count = 2, distanceM = 15_000.0, timeSec = 6_600.0, ofRuns = true), monthTotals(mixed))
-        assertEquals(MonthTotals(1, 40_000.0, 3_000.0, ofRuns = false), monthTotals(mixed.drop(2)))
-    }
-
-    @Test
-    fun `only filters that change the list are offered`() {
-        val run = item(1, SportType.RUN)
-        val swim = item(2, SportType.SWIM)
-        assertEquals(listOf<RunsFilter>(RunsFilter.All), runsFilters(listOf(run), emptySet()))
-        assertEquals(listOf(RunsFilter.All, RunsFilter.Races), runsFilters(listOf(run), setOf(1L)))
-        assertEquals(
-            listOf(RunsFilter.All, RunsFilter.Runs, RunsFilter.Sport(SportType.SWIM)),
-            runsFilters(listOf(run, swim), emptySet())
-        )
-        assertEquals(listOf<RunsFilter>(RunsFilter.All), runsFilters(listOf(swim), emptySet()))
     }
 
     @Test
@@ -420,5 +392,14 @@ class RunsListTest {
         assertEquals(listOf(2L), state.toConfirm.map { it.activityId })
         assertEquals(listOf(1L, 3L), state.history.map { it.activityId })
         assertEquals(listOf(4L), state.rejected.map { it.activityId })
+    }
+
+    @Test
+    fun `a record of another year shows its year`() {
+        val best = RecordEffort(activityId = 1, activityName = "Run", date = "2025-11-01", timeSec = 1_200.0, isRace = false)
+        val record = PersonalRecordEntry(RecordDistance.K5, best, listOf(best), isNew = false)
+        assertEquals(Format.dateWithYear("2025-11-01"), RacesUiState(today = "2026-01-02").day(record))
+        assertTrue("2025" in RacesUiState(today = "2026-01-02").day(record))
+        assertEquals(Format.shortDate("2025-11-01"), RacesUiState(today = "2025-12-31").day(record))
     }
 }

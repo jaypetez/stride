@@ -75,7 +75,7 @@ struct ExportRowsTests {
     }
 
     @Test("Deleting all data empties every table")
-    func deleteAllEmptiesEveryTable() throws {
+    func deleteAllEmptiesEveryTable() async throws {
         let harness = try YouHarness()
         defer { harness.remove() }
         try harness.holder.current.write { db in
@@ -88,7 +88,7 @@ struct ExportRowsTests {
         #expect(Set(filled.keys) == listed)
         #expect(filled.values.allSatisfy { $0 == 1 }, "a row in every table first")
 
-        try YouDataEraser.wipeEverything(services: harness.services)
+        try await YouDataEraser.wipeEverything(services: harness.services)
 
         let counts = try harness.rowCounts()
         #expect(Set(counts.keys) == listed)

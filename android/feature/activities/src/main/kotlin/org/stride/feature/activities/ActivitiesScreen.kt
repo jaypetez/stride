@@ -58,6 +58,7 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.ProgressView
 import org.stride.core.science.route.Route
 import org.stride.core.shared.runs.PlannedSessionLink
+import org.stride.core.shared.runs.RunsFilter
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
