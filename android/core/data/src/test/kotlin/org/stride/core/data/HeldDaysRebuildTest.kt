@@ -430,7 +430,7 @@ class HeldDaysRebuildTest : PainAppCase() {
     @Test
     fun undoingATuneUpOnAHeldDayGivesNoMoreThanTheRace() = test(5.minutes) { app ->
         app.plan()
-        val plan = app.handPlan("QEEEREE", easyMin = 90.0)
+        val plan = app.handPlan("QEEEREE", easyMin = 45.0)
         val today = DAY.plusDays(14)
         app.at(today)
         app.ran(plan, missed = today..today)
@@ -564,8 +564,8 @@ class HeldDaysRebuildTest : PainAppCase() {
     private companion object {
         const val THRESHOLD_MPS = 3.8
 
-        /** A tune-up race of 5 km. */
-        const val RACE_M = 5000.0
+        /** A tune-up race of 3 km. */
+        const val RACE_M = 3000.0
         const val HELD = "The days it changed are held to easier running or rest for now."
         const val EASY_MOVE = "a move of an easy run"
     }
