@@ -58,14 +58,14 @@ struct ProgressModelTests {
     /// 4:52 to 4:50 per km is 7:49 to 7:46 per mile.
     @Test("A pace's change is between the two paces as they are shown, in miles too")
     func paceChange() throws {
-        func shown(from: Double, to: Double, imperial: Bool) throws -> String {
-            let json = #"{"days":28,"from":\#(from),"to":\#(to),"delta":-3,"direction":"down"}"#
+        func shown(_ before: Double, _ after: Double, imperial: Bool) throws -> String {
+            let json = #"{"days":28,"from":\#(before),"to":\#(after),"delta":-3,"direction":"down"}"#
             let change = try JSONDecoder().decode(MetricChange.self, from: Data(json.utf8))
             return try FitnessFixture.syncedModel(imperial: imperial).formatter.change(.trainingPaces, change).shown
         }
-        #expect(try shown(from: 291.6, to: 289.5, imperial: false) == "↓ 0:02 since last month")
-        #expect(try shown(from: 291.6, to: 289.5, imperial: true) == "↓ 0:03 since last month")
-        #expect(try shown(from: 290.4, to: 289.6, imperial: false) == "No change since last month")
+        #expect(try shown(291.6, 289.5, imperial: false) == "↓ 0:02 since last month")
+        #expect(try shown(291.6, 289.5, imperial: true) == "↓ 0:03 since last month")
+        #expect(try shown(290.4, 289.6, imperial: false) == "No change since last month")
     }
 
     @Test("Values print with the engine's formatters and their units spoken in full")
