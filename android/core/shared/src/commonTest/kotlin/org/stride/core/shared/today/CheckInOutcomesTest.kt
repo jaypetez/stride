@@ -32,7 +32,7 @@ class CheckInOutcomesTest {
     private val plan = json.decodeFromJsonElement(TrainingPlan.serializer(), fixture.getValue("plan"))
     private val rows = json.decodeFromJsonElement(AdaptRows.serializer(), fixture.getValue("rows"))
     private val state = json.decodeFromString(AdaptState.serializer(), fixture.getValue("stateJson").jsonPrimitive.content)
-    private val stored = AdaptPlan(plan, assertNotNull(state.context), state.adaptation)
+    private val savedPlan = AdaptPlan(plan, assertNotNull(state.context), state.adaptation)
 
     /** A day of the plan with a run on it, after the first answers of the fixture. */
     private val day = planSessions(plan).first { it.date >= "2027-01-13" && it.session.type != WorkoutType.REST }.date
@@ -44,8 +44,8 @@ class CheckInOutcomesTest {
     private fun CheckInAnswers.outcome(symptom: CheckInSymptom): CheckInOutcome {
         val now = "${day}T12:00:00Z"
         val inputs = PlanAdapt.inputs(plan, rows.sources(plan, day, TimeZone.UTC), day, now)
-        val hold = state(day, stored, inputs, imperial = false, nowIso = now)
-        val view = adaptedToday(stored, inputs, hold.spell(), inputs.ran, day, now) { hold.painPhase }
+        val hold = state(day, savedPlan, inputs, imperial = false, nowIso = now)
+        val view = adaptedToday(savedPlan, inputs, hold.spell(), inputs.ran, day, now) { hold.painPhase }
         return hold.outcome(symptom, view, plan, inputs.ran, day)
     }
 
