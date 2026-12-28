@@ -167,8 +167,9 @@ class PlanViewModelTest {
             assertEquals(PlanEffect.HoldNotChanged, awaitItem())
             assertNotNull(fx.adaptation.holdToday().given)
             vm.deleteAnswers()
+            // The model deletes on its own time: wait until the answer is gone.
+            fx.adaptation.hold.first { it.given == null }
             expectNoEvents()
-            assertNull(fx.adaptation.holdToday().given)
             cancelAndIgnoreRemainingEvents()
         }
     }

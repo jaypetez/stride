@@ -411,8 +411,9 @@ class TodayViewModelTest {
             awaitItem()
             assertNotNull(fx.adaptation.holdToday().given)
             vm.deleteAnswers()
+            // The model deletes on its own time: wait until the answer is gone.
+            fx.adaptation.hold.first { it.given == null }
             expectNoEvents()
-            assertNull(fx.adaptation.holdToday().given)
             // Nothing is left to delete.
             vm.deleteCheckIn()
             awaitItem()
