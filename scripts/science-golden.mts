@@ -6935,7 +6935,11 @@ function danielsGuardrailFile(): GoldenFile {
       [{ date: '2026-07-10', distanceM: 8000 }],
     ],
     // #1223: the shared cut also takes km off the week, so the long run's share needs more passes.
-    ['two weeks far too fast: more than 5 passes', tooFastPlan(), tooFastRuns()],
+    [
+      'two weeks far too fast: more than 5 passes',
+      tooFastPlan(),
+      tooFastRuns().map(({ date, distanceM }) => ({ date, distanceM })),
+    ],
   ];
   for (const [name, plan, recentRuns] of repairCases) {
     run(cases, name, 'repairPlan', { plan, ctx: { recentRuns } }, (i) => {
