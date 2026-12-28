@@ -133,11 +133,54 @@ struct RunNoteTests {
         #expect(Self.isStopped(feels))
         #expect(try kept.rows.runFeel(activityId: kept.run) == nil, "its stop would not be screened again")
 
+        model.closed()
         try FileManager.default.removeItem(at: kept.folder)
         _ = await model.save(kept.run, effort: 7, note: Self.sign)
-        #expect(!model.failed && model.unsaved == nil)
+        #expect(!model.failed && model.unsaved == nil && model.asking != nil, "asked again, or no \"no\" could end it")
         #expect(try kept.rows.runFeel(activityId: kept.run)?.note == Self.sign)
         #expect(Self.isStopped(kept.feels()), "in the file now")
+        #expect(await model.answerSign(had: false))
+        #expect(!Self.isStopped(feels) && !Self.isStopped(kept.feels()))
+    }
+
+    @Test("Two quick saves are kept in their order, and the second leaves the question of the first")
+    func twoSaves() async throws {
+        for second in ["I fainted", "Windy"] {
+            let kept = try Kept()
+            defer { kept.remove() }
+            let feels = kept.feels()
+            let model = RunFeelModel(store: feels)
+            let taps = [(7, "I fainted"), (8, second)].map { effort, note in
+                Task { await model.save(kept.run, effort: effort, note: note) }
+            }
+            for tap in taps { _ = await tap.value }
+            #expect(model.asking != nil && model.feel?.effort == 8 && model.feel?.note == second)
+            #expect(await model.answerSign(had: false))
+            #expect(!Self.isStopped(feels), "\(second)")
+        }
+    }
+
+    @Test("A yes stops training again when the stop was cleared meanwhile")
+    func yesAfterAClearance() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let feels = kept.feels()
+        let model = RunFeelModel(store: feels)
+        _ = await model.save(kept.run, effort: nil, note: Self.sign)
+        try feels.checkIns.clinicianCleared(.real, clock: Self.clock)
+        #expect(await model.answerSign(had: true) == false)
+        #expect(model.notice == .stopped && Self.isStopped(feels) && Self.isStopped(kept.feels()))
+    }
+
+    @Test("The note is screened also when its run cannot be read")
+    func unreadableRun() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let feels = kept.feels()
+        try kept.rows.write { db in try db.execute(sql: "ALTER TABLE activity RENAME TO away") }
+        let result = feels.save(kept.run, effort: nil, note: Self.sign)
+        #expect(result.screen == .stops && result.asking != nil && !result.saved)
+        #expect(Self.isStopped(feels))
     }
 
     @Test("In the demo nothing touches the runner's own answers")

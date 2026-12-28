@@ -255,11 +255,15 @@ data class CheckInAnswers(
         return flagged.copy(pain = pain.answered(report, today) ?: pain)
     }
 
-    /** The stop for a warning sign in [text]; [asked] is open when there is a question for it. */
+    /**
+     * The stop for a warning sign in [text]; [asked] is open when there is a question for it. A stop that is kept already is
+     * not asked about, unless it could not be saved and this is the next try with the same question.
+     */
     private fun stoppedBy(text: String, source: SignSource, today: String): CheckInAnswers {
         val stop = illness.answered(IllnessKind.CARDIAC, today)
-        val asks = signQuestion(text, source) != null
-        return copy(illness = stop ?: illness, given = null, asked = stop?.takeIf { asks }?.let { AskedSign.of(illness, it) })
+        val words = signQuestion(text, source)?.question
+        val open = if (stop == null) asked?.again(words, illness) else words?.let { AskedSign.of(illness, stop, it) }
+        return copy(illness = stop ?: illness, given = null, asked = open)
     }
 
     /** The stop for a warning sign in a [message] to the coach, which only a "no" to its question ends ([denied]) or clearance. */

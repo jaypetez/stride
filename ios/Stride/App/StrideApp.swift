@@ -23,6 +23,8 @@ struct StrideApp: App {
         // A tap on the morning report opens Today (IOS-105); set before launch finishes, so a cold launch from the
         // notification still hears about the tap.
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+        // The morning notification and the week on the Apple Watch follow every answer about illness and pain.
+        if !AppServices.isTestHost { CheckInFollower.app.start() }
     }
 
     var body: some Scene {

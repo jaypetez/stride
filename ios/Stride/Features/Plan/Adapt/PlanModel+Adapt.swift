@@ -175,39 +175,17 @@ extension PlanModel {
         if let message = adaptMessage, !checkIn.open { announce(message) }
     }
 
-    /// The plan, the widget (through ``load()``), the morning report and the workouts already on the watch follow the
-    /// kept answers.
+    /// The plan, the open sheet and the widget (through ``load()``) show the kept answers as they are now. The morning
+    /// report and the watch follow by themselves (``CheckInFollower``).
     func checkInChanged() async {
-        let kept = await readKept()
+        await readKept()
         checkInRevision += 1
-        // This morning's report may name a session the answer now rests, or readiness beside a held day. A later one
-        // reads the kept answers (Android `withdrawReportWhenHeld`).
-        if let kept, kept.stopped || kept.phase != nil || kept.painPhase != nil {
-            context.notifier.cancel()
-        }
         await load()
-        guard !AppServices.isTestHost else { return }
-        await watchFollows(kept, scheduler: SystemWatchScheduler(), memory: WatchSendMemory())
     }
 
-    /// The workouts on the watch follow the kept answers. A plan that cannot be read gives no week to send, but while
-    /// training is stopped none may stay there.
-    func watchFollows(
-        _ kept: CheckInSummary?, scheduler: any WatchWorkoutScheduling, memory: WatchSendMemory
-    ) async {
-        memory.expire()
-        let watch = WatchSendModel(context: context, scheduler: scheduler, memory: memory)
-        if let snapshot, let saved = snapshot.saved {
-            await watch.resendIfNeeded(
-                key: WatchSendMemory.key(planId: saved.planId, revision: saved.revision, today: snapshot.today))
-        } else if kept?.stopped == true {
-            await watch.clear()
-        }
-    }
-
-    /// What the kept answers mean today with the saved plan, or from the answers alone when the day cannot be read. An
-    /// open sheet shows it, with today's answers about energy.
-    private func readKept() async -> CheckInSummary? {
+    /// An open sheet shows what the kept answers mean today with the saved plan, or from the answers alone when the day
+    /// cannot be read, with today's answers about energy.
+    private func readKept() async {
         keptReads += 1
         let ours = keptReads
         let context = context
@@ -221,19 +199,17 @@ extension PlanModel {
                 canTakeBack: context.checkIns.canTakeBack(store.mode, clock: context.clock),
                 feel: feel.map { SelfReport($0) })
         }.value
-        guard let read else { return nil }
-        if ours == keptReads, checkIn.open {
+        if let read, ours == keptReads, checkIn.open {
             checkIn.kept = read.summary
             checkIn.canTakeBack = read.canTakeBack
             checkIn.feel = read.feel
         }
-        return read.summary
     }
 
     /// Every screen in every window reads its data again: none keeps a session of a plan that changed or is gone. It is
     /// the check-in's own signal, which `reloadsOnDataChange` listens to.
     func planChanged() {
-        context.checkIns.announce()
+        context.checkIns.announce(onlyPlan: true)
     }
 
     func announce(_ message: String) {
