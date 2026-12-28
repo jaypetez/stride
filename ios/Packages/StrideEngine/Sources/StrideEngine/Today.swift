@@ -382,13 +382,7 @@ public struct TodayEngineSession: Sendable {
 
     /// One activity's streams.
     public func addStreams(_ streams: ActivityStreams) {
-        let of = KotlinDoubleArray.of
-        let s = streams
-        let k = Bridge.kotlin.activityStreams(
-            activityId: s.activityId, timeSec: of(s.timeSec), heartRate: s.heartRate.map(of),
-            speedMps: s.speedMps.map(of), distanceM: s.distanceM.map(of), altitudeM: s.altitudeM.map(of),
-            cadenceSpm: s.cadenceSpm.map(of))
-        TodayBridge.shared.addStreams(session: ref.value, streams: k)
+        TodayBridge.shared.addStreams(session: ref.value, streams: streams.kotlin)
     }
 
     /// The screen's text, in miles when `imperial`.
@@ -408,6 +402,15 @@ extension StrideEngine {
 }
 
 // MARK: - Mapping
+
+extension ActivityStreams {
+    var kotlin: StrideEngineKt.ModelActivityStreams {
+        let of = KotlinDoubleArray.of
+        return Bridge.kotlin.activityStreams(
+            activityId: activityId, timeSec: of(timeSec), heartRate: heartRate.map(of), speedMps: speedMps.map(of),
+            distanceM: distanceM.map(of), altitudeM: altitudeM.map(of), cadenceSpm: cadenceSpm.map(of))
+    }
+}
 
 extension TodayReport {
     init(_ k: StrideEngineKt.TodayScreenModel) {

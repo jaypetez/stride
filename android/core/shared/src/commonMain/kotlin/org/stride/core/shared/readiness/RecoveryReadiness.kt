@@ -30,8 +30,8 @@ class RecoverySources(val days: List<RecoveryDay>, private val rows: List<AdaptL
 }
 
 /**
- * Readiness v2 from the app's rows. [byDate] is the one place that decides which readiness the plan rules read: Android
- * passes it as `AdaptSources.readiness`; iOS passes nothing and keeps v1.
+ * Readiness v2 from the app's rows. [byDate] is the one place that decides which readiness the plan rules read: both
+ * apps pass it as `AdaptSources.readiness`, and the iOS Today reads it too.
  */
 object RecoveryReadiness {
     /** Days of rows needed: a week of verdicts, each with a 7-day week and 6 earlier weeks of load. */

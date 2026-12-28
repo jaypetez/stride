@@ -55,7 +55,8 @@ import Testing
 
     private func build(_ c: GoldenCase) throws -> FormPlanBuild {
         try engine.buildFormPlan(
-            try c.decode(PlanFormRequest.self, "request"), context: try c.decode(PlanBuildContext.self, "context"))
+            try c.decode(PlanFormRequest.self, "request"), context: try c.decode(PlanBuildContext.self, "context"),
+            kept: KeptCheckIns(stored: nil))
     }
 
     @Test func planBuilderGoldenMatches() throws {

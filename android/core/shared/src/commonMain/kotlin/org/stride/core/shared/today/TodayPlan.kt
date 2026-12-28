@@ -1,15 +1,11 @@
 package org.stride.core.shared.today
 
-import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.SportType as AppSport
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.ActivitySource
 import org.stride.core.science.model.AthleteProfile
-import org.stride.core.science.model.DailyLoad
-import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
@@ -26,9 +22,7 @@ import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.plan.sessionKey
-import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
-import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.race.RaceResult
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.util.DateKeys
@@ -37,13 +31,14 @@ import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.VdotRaceInput
 import org.stride.core.science.vdot.resolveCurrentVdot
-import org.stride.core.science.wellness.readiness
-import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
+import org.stride.core.shared.plan.AdaptLoadRow
 import org.stride.core.shared.plan.adaptationLogOrNull
+import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.savedBreaks
 import org.stride.core.shared.plan.settledBreaks
+import org.stride.core.shared.readiness.RecoveryReadiness
 
 /** What today's plan view reads (Android core:data `PlanAdaptation.inputs`): the stored rows and what Today resolved. */
 internal class TodayPlanInputs(
@@ -53,8 +48,6 @@ internal class TodayPlanInputs(
     val activities: List<Activity>,
     /** The resolved profile. */
     val profile: AthleteProfile,
-    /** Today's full readiness (resting HR, form and workload), as the Today screen computes it. */
-    val todayReadiness: Readiness?,
     /** The kept check-in. */
     val kept: KeptCheckIn = KeptCheckIn.of(request.checkIn, request.today)
 )
@@ -66,9 +59,11 @@ internal class TodayPlanInputs(
  */
 internal fun todayPlan(inputs: TodayPlanInputs): TodayPlan {
     val input = todayAdaptationInput(inputs)
-    val view = inputs.kept.over(adaptPlanForToday(input), input.progress)
+    // A warm-up on race day is not the race, as on Android.
+    val ran = input.progress?.racesFor(inputs.plan, inputs.request.today)
+    val view = inputs.kept.over(adaptPlanForToday(input), ran)
     val shown = planTodayView(view)
-    return if (inputs.kept.hold == null || view.halted) shown else shown.inHold(view, ranKeys(inputs.plan, input.progress))
+    return if (inputs.kept.hold == null || view.halted) shown else shown.inHold(view, ranKeys(inputs.plan, ran))
 }
 
 /**
@@ -129,7 +124,7 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
         dailyLoads = training,
         runningLoads = trainingDays(inputs.activities.filter { it.sportType in RUNNING_LOAD_SPORTS }),
         note = inputs.kept.note,
-        readiness = readinessByDate(wellness, today, todayReadiness(wellness, request.dailyLoads, today)),
+        readiness = request.readinessByDate(),
         resolved = resolved,
         flags = readinessFlags(wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
         settledGaps = log.settledBreaks(),
@@ -137,6 +132,12 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
         sickSince = inputs.kept.hold?.since,
         symptomFreeSince = inputs.kept.hold?.answeredOn
     )
+}
+
+/** Readiness v2 for the week to today, as the adaptive plan and Android read it: every surface eases the same day. */
+private fun TodayRequest.readinessByDate(): Map<String, DayReadiness?> {
+    val loads = dailyLoads.sortedBy { it.date }.map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) }
+    return RecoveryReadiness.byDate(recoverySources(wellness, loads, emptyList(), today), today)
 }
 
 /** What Today's plan card shows from the adaptation's view of today (Android feature:today `planToday`). */
@@ -157,45 +158,11 @@ fun planTodayView(view: TodayAdaptation): TodayPlan {
     )
 }
 
-/**
- * Today's full readiness from the plan's 90-day wellness (Android `PlanAdaptation.todayReadiness`); null without
- * resting-HR readings.
- */
-private fun todayReadiness(wellness: List<WellnessDay>, series: List<DailyLoadPoint>, today: String): Readiness? {
-    if (wellness.isEmpty()) return null
-    val sorted = series.sortedBy { it.date }
-    val latest = sorted.lastOrNull { it.date <= today }
-    val loads = sorted.filter { it.load > 0 }
-        .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
-    val acwr = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = today)).lastOrNull()
-    return readiness(restingHrTrend(wellness, today), tsb = latest?.tsb, acwrFlag = acwr?.flag)
-}
-
 /** The training of [activities] per local day: the series detectRunningGap and the resolver read (Android `trainingDays`). */
 internal fun trainingDays(activities: List<Activity>): List<TrainingDay> = activities
     .groupBy { DateKeys.toDateKey(it.startDateLocal ?: it.startDate) }
     .map { (date, day) -> TrainingDay(date, day.sumOf { it.movingTime }) }
     .sortedBy { it.date }
-
-/**
- * Readiness for each of the 7 days ending [asOf] from the resting-HR trend alone; [today] (form and workload
- * included) replaces the reading for asOf. Mirrors plan-disruption-view.ts#readinessByDate (Android
- * `readinessByDate`).
- */
-internal fun readinessByDate(wellness: List<WellnessDay>, asOf: String, today: Readiness?): Map<String, DayReadiness?> {
-    val end = DateKeys.toDateKey(asOf)
-    val out = LinkedHashMap<String, DayReadiness?>()
-    for (k in READINESS_DAYS - 1 downTo 0) {
-        val d = DateKeys.addDays(end, -k)
-        if (wellness.none { DateKeys.toDateKey(it.date) == d }) continue
-        val r = readiness(restingHrTrend(wellness, d))
-        out[d] = DayReadiness(r.level, r.score)
-    }
-    if (today != null) out[end] = DayReadiness(today.level, today.score)
-    return out
-}
-
-private const val READINESS_DAYS = 7
 
 /** Resting HR over the [WELLNESS_LOOKBACK_DAYS] days through [today], oldest first (Android `PlanAdaptation.inputs`). */
 private fun planWellness(wellness: List<DailyWellness>, today: String): List<WellnessDay> {

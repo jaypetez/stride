@@ -293,6 +293,46 @@ class CheckInHoldTest {
         app.assertStopped("too late")
     }
 
+    /** A warning sign of the heart in a pain check-in was written, not tapped by mistake. */
+    @Test
+    fun aStopFromAPainNoteCannotBeTakenBack() = test { app ->
+        val note = PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain on the stairs")
+        // Also what was tapped a moment before it, the same stop included, is not a way back any more.
+        for (before in listOf(null, CheckInSymptom.SYSTEMIC, CheckInSymptom.CARDIAC)) {
+            for (minutes in listOf(0L, 9L)) {
+                val case = "after $before, $minutes minutes later"
+                app.at(DAY)
+                before?.let { app.adaptation.checkIn(it) }
+                app.adaptation.checkInPain(note)
+                app.clock.instant = app.clock.instant.plusSeconds(minutes * 60)
+                assertFalse(app.adaptation.holdToday().canTakeBack, case)
+                assertFalse(app.adaptation.takeBackCheckIn(), case)
+                app.assertStopped(case)
+
+                app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+                assertFalse(app.adaptation.holdToday().canTakeBack, "a fever answer changes nothing, $case")
+                assertFalse(app.adaptation.takeBackCheckIn(), "a fever answer changes nothing, $case")
+                app.assertStopped("a fever answer changes nothing, $case")
+                assertTrue(app.adaptation.confirmClearedByClinician(), "clearance ends it, $case")
+            }
+        }
+
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.clock.instant = app.clock.instant.plusSeconds(9 * 60)
+        assertTrue(app.adaptation.holdToday().canTakeBack, "one that was tapped still can be")
+        assertTrue(app.adaptation.takeBackCheckIn())
+        assertEquals(IllnessKind.NONE, app.adaptation.illnessToday())
+    }
+
+    /** Pain without such a sign is no illness answer, so it leaves the way back alone. */
+    @Test
+    fun aPlainPainAnswerLeavesTheWayBackOpen() = test { app ->
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.adaptation.checkInPain(PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "sore"))
+        assertTrue(app.adaptation.holdToday().canTakeBack)
+        assertTrue(app.adaptation.takeBackCheckIn())
+    }
+
     @Test
     fun aRestartEndsTheWayBack() = test { app ->
         app.adaptation.checkIn(CheckInSymptom.CARDIAC)

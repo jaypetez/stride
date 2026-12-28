@@ -23,111 +23,89 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
-import org.stride.core.data.plan.holdingRaces
-import org.stride.core.data.plan.holdsRace
-import org.stride.core.data.plan.over
-import org.stride.core.data.plan.planInHold
-import org.stride.core.data.plan.raceRun
-import org.stride.core.data.plan.ranUnder
 import org.stride.core.data.race.RecoveryRepository
-import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.WellnessRepository
-import org.stride.core.data.sync.toTodayData
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.TodayAdaptation
-import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.readiness.ReadinessScreenModel
+import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.DayParts
+import org.stride.core.shared.today.DayPicture
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayLastRun
-import org.stride.core.shared.today.afterPain
+import org.stride.core.shared.today.TodayWeekProgress
 import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.checkInWithoutPlan
-import org.stride.core.shared.today.planAfterCheckIns
-import org.stride.core.shared.today.runMayReplaceSession
-import org.stride.core.shared.today.todayAnswer
-import org.stride.core.shared.today.unreadableToday
-import org.stride.core.shared.today.withTodaysRun
+import org.stride.core.shared.today.dayPicture
 
-/** Today as one consistent picture: [answer] is what to do, the rest is what it was worked out from. */
-data class TodaySnapshot(
-    val data: TodayData,
-    val answer: TodayAnswer,
-    val readiness: ReadinessScreenModel,
-    val saved: SavedPlan,
-    val progress: PlanProgress?,
-    /** [progress] with only the races that were really run, for the rules of a check-in ([PlanDone.ran]). */
-    val ran: PlanProgress?,
-    val settings: UserSettings,
+/** Today as one consistent picture (core:shared's [DayPicture], shared with iOS since IOS-116), with how the plan and the settings are saved. */
+data class TodaySnapshot(val day: DayPicture, val saved: SavedPlan, val settings: UserSettings) {
+    val data: TodayData get() = day.data
+    val answer: TodayAnswer get() = day.answer
+    val readiness: ReadinessScreenModel get() = day.readiness
+    val progress: PlanProgress? get() = day.progress
+
+    /** [DayPicture.ran] */
+    val ran: PlanProgress? get() = day.ran
+
     /** The check-in that still counts: what it pauses, and how it ends. */
-    val hold: CheckInHoldState,
-    /** A run today is not matched to the plan: ask whether it replaced [answer]'s session before offering that. */
-    val askIfDone: Boolean,
-    /** [plan] after readiness and illness, before pain: the view [CheckInHoldState.over] takes, so pain never eases a day twice. */
-    val heldPlan: TrainingPlan?,
-    private val painPlan: TrainingPlan?,
-    private val view: TodayAdaptation? = null,
-    /**
-     * Nothing about today is still being worked out. Until the plan's view is, [answer] can already rule running out (a pain
-     * check-in), but not yet say what of: a race it holds is not named. Also true without a plan, and when the view fails.
-     */
-    val settled: Boolean = true
-) {
-    val plan: TrainingPlan? get() = (saved as? SavedPlan.Ready)?.stored?.plan
+    val hold: CheckInHoldState get() = day.hold
+
+    /** [DayPicture.askIfDone] */
+    val askIfDone: Boolean get() = day.askIfDone
+
+    /** [DayPicture.heldPlan] */
+    val heldPlan: TrainingPlan? get() = day.heldPlan
+
+    /** [DayPicture.settled] */
+    val settled: Boolean get() = day.settled
+    val plan: TrainingPlan? get() = day.plan
 
     /** [plan] with today's check-ins applied: what any screen may offer to run. */
-    val shownPlan: TrainingPlan? get() = planAfterCheckIns(heldPlan, painPlan, ill = data.illness != IllnessKind.NONE)
+    val shownPlan: TrainingPlan? get() = day.shownPlan
 
     /** The week as the Plan tab draws it, from the same function: a day after a check-in is as saved on both. */
-    val weekPlan: TrainingPlan? get() =
-        if (hold.stopped) shownPlan else plan?.let { hold.over(it, ran, data.today, view?.plan).plan }
+    val weekPlan: TrainingPlan? get() = day.weekPlan
+
+    /** This week beside [answer]. */
+    val week: TodayWeekProgress get() = day.week
 
     /** What a pain check-in leaves of today, kept or already saved in the plan; null without one. */
-    val painHold: CheckInPhase? get() = hold.painPhase
+    val painHold: CheckInPhase? get() = day.painHold
 
     /** The last day the pain check-in holds anything; null without one. */
-    val painUntil: String? get() = hold.pain?.until
+    val painUntil: String? get() = day.painUntil
 
     /** [data] with [answer]'s sessions and neutral words: what the widget, the morning report and the coach may say. */
-    val shownData: TodayData get() = data.afterPain(answer, painHold)
+    val shownData: TodayData get() = day.shownData
 
-    /** [shownPlan] with the sessions of [shownData] today, so that a day by day reading never brings back what [answer] took out. */
-    val shownDays: TrainingPlan? get() {
-        val day = shownData.plan?.takeIf { it.scheduled && (painHold != null || answer.noRacing || it.halted) } ?: return shownPlan
-        return shownPlan?.let { plan -> plan.withSessions(data.today, day.todaySessions) }
-    }
+    /** [DayPicture.shownDays] */
+    val shownDays: TrainingPlan? get() = day.shownDays
 
     /** The plan's view of today, as [answer] shows it; null without a plan or when it could not be worked out. */
-    val shownView: TodayAdaptation? get() {
-        val shown = shownData.plan ?: return view
-        return when {
-            view == null || view.halted -> view
-            answer.kind == TodayAnswerKind.HALTED -> view.copy(plan = null, today = null, halted = true, reasons = answer.messages)
-            painHold == null && !answer.noRacing -> view
-            else -> view.copy(plan = shownDays, today = shown.todaySessions, reasons = shown.reasons)
-        }
-    }
-
-    val imperial: Boolean get() = settings.unitSystem == UnitSystem.IMPERIAL
+    val shownView: TodayAdaptation? get() = day.shownView
+    val imperial: Boolean get() = day.imperial
 
     /** A check-in holds a race on [raceDate] that is still to be run: no surface sends the runner to it. */
-    fun raceHeld(raceDate: String): Boolean = hold.holdsRace(plan, ran, raceDate, data.today)
+    fun raceHeld(raceDate: String): Boolean = day.raceHeld(raceDate)
 
     /** The race of [plan] was run: a check-in that holds something asks for its whole distance. */
-    val raceRun: Boolean get() = plan?.raceRun(hold.ranUnder(plan, ran, data.today)) == true
+    val raceRun: Boolean get() = day.raceRun
+
+    /** The page of session [index] on [date]. */
+    fun session(date: String, index: Int): SessionScreenState = day.session(date, index)
 }
 
 /**
@@ -145,7 +123,6 @@ class TodayRepository @Inject constructor(
     private val adaptation: PlanAdaptation,
     private val plans: PlanRepository,
     private val progress: PlanProgressRepository,
-    private val readiness: ReadinessRepository,
     private val editing: PlanEditing,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
@@ -183,63 +160,25 @@ class TodayRepository @Inject constructor(
         combine(prefs.settings, prefs.stillToDoFor, ::Pair),
         planNow
     ) { insight, all, latest, (settings, stillToDoFor), plan ->
-        val illness = plan.hold.illness
-        val phase = plan.hold.hold?.phase
-        val today = insight.after(illness, phase)
-        // Midnight and a new plan reach these parts one at a time. A view of another day or plan says nothing of today: until
-        // its own is there the answer waits, and never falls back on the suggestion.
-        val adapted = plan.view.today?.takeIf { plan.whole && it.date == today.today }
         val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
-        val view = today.toTodayData(adapted, latest, illness, phase)
-        val data = view.copy(
-            plan = if (plan.hold.unreadable) unreadableToday(today.today) else view.plan,
-            isEmpty = all.isEmpty() && today.form == null,
-            // Known before today's session is, so a plan is never passed over for the suggestion.
-            hasPlan = plan.saved is SavedPlan.Ready || !plan.whole,
-            lastRun = lastRun?.let { TodayLastRun(it.activity, it.metrics?.load) }
+        val day = dayPicture(
+            DayParts(
+                insights = insight,
+                wellness = latest,
+                lastRun = lastRun?.let { TodayLastRun(it.activity, it.metrics?.load) },
+                noActivities = all.isEmpty(),
+                saved = plan.plan,
+                hasPlan = plan.saved is SavedPlan.Ready || !plan.whole,
+                // Midnight and a new plan reach these parts one at a time. A view of another day or plan says nothing of today.
+                view = plan.view.today?.takeIf { plan.whole && it.date == insight.today },
+                viewFailed = plan.view.failed && plan.whole,
+                done = plan.done,
+                hold = plan.hold,
+                imperial = settings.unitSystem == UnitSystem.IMPERIAL,
+                stillToDoFor = stillToDoFor
+            )
         )
-        val ready = readiness.screen(today, adapted)
-        val imperial = settings.unitSystem == UnitSystem.IMPERIAL
-        val done = plan.done.all?.withTodaysRun(data)
-        val ran = plan.done.ran?.withTodaysRun(data)
-        val saved = plan.plan
-        val ill = illness != IllnessKind.NONE
-        val heldPlan = saved?.let {
-            if (!ill && !plan.hold.stopped) {
-                (adapted?.plan ?: it).holdingRaces(it, ran, today.today)
-            } else {
-                adapted.planInHold(it, plan.hold, today.today, ran)
-            }
-        }
-        val painPlan =
-            if (saved == null || heldPlan == null) null else plan.hold.painPlan(saved, heldPlan, ran, today.today, adapted?.plan)
-        val run = plan.hold.ranUnder(saved, ran, today.today)
-        val before = todayAnswer(data, run, ready.change, imperial, painHeld = plan.hold.painInPlan != null, saved = saved)
-        // The workout suggested in place of a plan is in no plan, so none has shortened it.
-        val suggested = before.kind == TodayAnswerKind.SUGGESTED
-        val pain = if (suggested) plan.hold.pain?.copy(inPlan = false) else plan.hold.pain
-        val answer = answerAfterPain(
-            before,
-            pain?.advice,
-            imperial,
-            pain?.shareLeft(saved.takeIf { !suggested }) ?: 1.0,
-            held = painPlan?.takeIf { ill && !suggested }?.sessionsOn(today.today)
-        )
-        TodaySnapshot(
-            data = data,
-            answer = answer,
-            readiness = readiness.screen(today, adapted, plan.hold),
-            saved = plan.saved,
-            progress = done,
-            ran = ran,
-            settings = settings,
-            hold = plan.hold,
-            askIfDone = runMayReplaceSession(data, answer, plan.done.all, stillToDoFor),
-            heldPlan = heldPlan,
-            painPlan = painPlan,
-            view = adapted,
-            settled = before.kind != TodayAnswerKind.WAITING || (plan.view.failed && plan.whole)
-        )
+        TodaySnapshot(day, plan.saved, settings)
     }.flowOn(dispatcher)
 
     /**
@@ -334,32 +273,3 @@ class TodayRepository @Inject constructor(
         false
     }
 }
-
-/**
- * The days ahead as the Plan tab shows them while the eased plan is not saved: pain on the [saved] plan, or with an illness
- * both of them on the plan it left ([held]). [view] is today's adapted view, as the Plan tab takes it: a run that low
- * readiness made shorter stays that short. Null without such an answer.
- */
-private fun CheckInHoldState.painPlan(
-    saved: TrainingPlan,
-    held: TrainingPlan,
-    ran: PlanProgress?,
-    today: String,
-    view: TrainingPlan?
-): TrainingPlan? {
-    val given = pain?.takeIf { !it.stopped && !it.inPlan } ?: return null
-    return if (illness == IllnessKind.NONE) {
-        CheckInHoldState(pain = given).over(saved, ran, today, view).plan
-    } else {
-        over(saved, ran, today, held).over(held)
-    }
-}
-
-/** The sessions of this plan on [date]; null when it has no such day. */
-private fun TrainingPlan.sessionsOn(date: String): List<WorkoutSuggestion>? =
-    weeks.firstNotNullOfOrNull { w -> w.days.firstOrNull { planDayDate(this, w, it) == date } }?.sessions
-
-/** This plan with [sessions] on [date]. */
-private fun TrainingPlan.withSessions(date: String, sessions: List<WorkoutSuggestion>): TrainingPlan = copy(
-    weeks = weeks.map { w -> w.copy(days = w.days.map { d -> if (planDayDate(this, w, d) == date) d.copy(sessions = sessions) else d }) }
-)

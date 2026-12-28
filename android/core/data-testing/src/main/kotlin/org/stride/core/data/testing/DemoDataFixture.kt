@@ -151,7 +151,6 @@ class DemoDataFixture(scope: TestScope, dir: File, closeScope: CoroutineScope? =
             adaptation,
             plans,
             planProgress,
-            ReadinessRepository(holder, clock, recoveryRepository(adaptation), adaptation, dispatcher),
             PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher),
             dispatcher
         )

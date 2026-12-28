@@ -102,15 +102,15 @@ enum PlanLoader {
             epochSec: Int64(context.clock.now.timeIntervalSince1970), zone: context.clock.zone.identifier)
         var build = PlanBuildContext(today: today, createdAt: identity.createdAt, planId: identity.planId)
         let store = context.store()
-        var checkIn: String?
+        var kept = KeptCheckIns(stored: nil)
         var before: TrainingPlan?
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
-            checkIn = context.checkIns.text(store.mode)
+            kept = KeptCheckIns(checkIn: context.checkIns.text(store.mode))
             before = try store.savedPlan().map { try TrainingPlan(json: $0.planJson) }
         }
-        switch try engine.buildFormPlan(request, context: build, checkIn: checkIn, replacing: before) {
+        switch try engine.buildFormPlan(request, context: build, kept: kept, replacing: before) {
         case .built(let plan, _, let repairs, let state):
             guard let store else {
                 return .notSaved(message: PlanText.nowhereToSave)

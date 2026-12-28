@@ -120,7 +120,9 @@ class TodayCheckInTest {
         val done = request.progress.first {
             it.date == request.today
         }.copy(sessionKey = race.key, date = race.date, sessionIndex = race.index, status = run.orEmpty()).let {
-            if (run == "partial") it.copy(actualDistanceM = assertNotNull(race.session.targetDistanceM) * share) else it
+            // A race completed was run over its distance.
+            val part = if (run == "partial") share else 1.0
+            it.copy(actualDistanceM = assertNotNull(race.session.targetDistanceM) * part)
         }
         return TodaySession(
             request.copy(
@@ -142,6 +144,8 @@ class TodayCheckInTest {
             // A warm-up jog can match the race in part: it is not the race.
             assertRaceHeld(raceDay(symptom), "$symptom")
             assertRaceHeld(raceDay(symptom, run = "partial"), "$symptom, after a warm-up")
+            // Nor is a run a little short of it, whatever the matcher calls it (#1275).
+            assertRaceHeld(raceDay(symptom, run = "partial", share = 0.9), "$symptom, most of the way")
         }
     }
 

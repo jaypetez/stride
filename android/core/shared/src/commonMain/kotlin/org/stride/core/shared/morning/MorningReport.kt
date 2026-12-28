@@ -1,5 +1,6 @@
 package org.stride.core.shared.morning
 
+import kotlinx.serialization.Serializable
 import org.stride.core.model.DailyWellness
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.shared.today.TodayData
@@ -13,6 +14,7 @@ import org.stride.core.shared.today.todayScreen
  * it is (Android MVP-028, iOS IOS-105). The text is built only from what the Today screen already shows, formatted as
  * Today formats it, so the two apps say the same thing and Swift works nothing out (ADR 0012).
  */
+@Serializable
 data class MorningReport(
     /** The local date the report is for (YYYY-MM-DD): the morning after the night it reads. */
     val date: String,
