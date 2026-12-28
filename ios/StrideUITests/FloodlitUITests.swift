@@ -134,13 +134,18 @@ final class FloodlitUITests: XCTestCase {
         // On the iPad the page fits its window, so there is nothing to scroll.
         try XCTSkipIf(Self.isPad)
         let app = launch()
-        try visit(upTo: "lineCharts", in: app) { _ in }
-        let chart = app.descendants(matching: .any)["floodlit.chart.form"].firstMatch
+        // Taller than the phone's window: the page before it fits, and would not move whatever the chart does.
+        try visit(upTo: "lineChartStates", in: app) { _ in }
+        let chart = app.descendants(matching: .any)["floodlit.chart.pace"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout))
         let top = chart.frame.minY
         let picked = chart.value as? String
         chart.swipeUp()
-        XCTAssertLessThan(chart.frame.minY, top - 40, "the page scrolled")
+        let scrolled = chart.frame.minY
+        XCTAssertLessThan(scrolled, top - 40, "a quick swipe scrolls the page")
+        let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 200)))
+        XCTAssertGreaterThan(chart.frame.minY, scrolled + 40, "and so does a slower drag, back down")
         XCTAssertEqual(chart.value as? String, picked, "and the scrubber stayed")
     }
 
