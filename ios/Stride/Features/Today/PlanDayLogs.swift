@@ -139,8 +139,8 @@ extension CheckInStore {
         guard log.stored != nil,
             try engine.planDaysForgotten(log, plan: nil, request: bare.request) != log
         else { return }
-        let input = try input()
-        try state.withLock { try forgetDays(.real, input, clock: clock, all: false, &$0) }
+        let saved = try input()
+        try state.withLock { try forgetDays(.real, saved, clock: clock, all: false, &$0) }
     }
 
     /// Without `input`'s plan when it cannot be worked out: the days go all the same.
