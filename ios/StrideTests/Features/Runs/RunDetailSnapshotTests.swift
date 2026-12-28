@@ -128,8 +128,9 @@ struct RunDetailSnapshotTests {
         let planned = try RunsFixture.planned("snapshot-laps")
         let context = RunsFixture.context(planned.store, plan: planned.plan)
         let model = try #require(try RunsLoader.detail(activityId: planned.run, context: context))
+        let result = try Self.fasterSession()
         let cards = VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
-            RunResultCard(result: try Self.fasterSession())
+            RunResultCard(result: result)
             FloodlitCard(title: RunsText.splits, subtitle: RunsText.lapsFromWatch) {
                 RunLapTable(laps: model.page.laps, unit: model.page.detail.splitUnit)
             }

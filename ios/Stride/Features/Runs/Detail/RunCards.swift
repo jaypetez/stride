@@ -142,7 +142,7 @@ struct RunSessionLink: View {
     }
 
     /// The session's place on its day is at the end of its key, `<date>.<index>`.
-    static func route(_ session: PlannedSessionLink) -> Route {
+    nonisolated static func route(_ session: PlannedSessionLink) -> Route {
         let index = session.key.split(separator: ".").last.flatMap { Int($0) } ?? 0
         return .session(date: session.date, index: index)
     }
