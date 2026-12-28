@@ -84,7 +84,7 @@ struct TodayReadinessCard: View {
                     lane(signal)
                         .accessibilityIdentifier(TodayID.readiness(signal.id))
                 }
-                if Route.readiness.hasScreen {
+                if BuiltPage.readiness != nil {
                     Text(TodayText.openReadiness)
                         .font(StrideFont.body(TypeScale.small, weight: .semiBold))
                         .foregroundStyle(FloodlitColors.action.color)
@@ -103,6 +103,7 @@ struct TodayReadinessCard: View {
                         Text(TodayText.openReadiness)
                             .font(StrideFont.body(TypeScale.small, weight: .semiBold))
                             .foregroundStyle(FloodlitColors.action.color)
+                            .multilineTextAlignment(.leading)
                             .frame(minHeight: 44)
                     }
                     .tint(FloodlitColors.action.color)

@@ -291,7 +291,7 @@ class DaySession(
             .filter { it.isRace && it.date == raceDate }
             .map { RaceRun(if (it.elapsedTime > 0) it.elapsedTime else it.movingTime, it.distance) }
         val answers = request.racePlan?.takeIf { it.raceDate == raceDate } ?: RacePlanInputs(raceDate)
-        if (!answers.wantsBlock(raceFinish(plan, races, inputs?.progress, imperial))) return null
+        if (!answers.wantsBlock(raceFinish(plan, races, inputs?.ran, imperial))) return null
         val low = recoveryDaysToRead(raceDate, request.today)
             .filter { RecoveryReadiness.day(rows.recoverySources(it), it).level == ReadinessLevel.LOW }
         return recoveryAfterRace(plan, raceDate, request.today, rows.activities, zone, hold, low)?.dayOn(request.today)

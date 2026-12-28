@@ -300,6 +300,11 @@ class DayGoldenTest {
         assertEquals(TodayAnswerKind.REST, kind("no plan, with a fever"))
         assertEquals(TodayAnswerKind.SUGGESTED, kind("no plan"))
         assertTrue(read(cases.getValue("race day with a head cold")).report().noRacing)
+        // Weeks without a run lower the fitness the plan notes on the race, not its distance or pace: it did not change.
+        val race = read(cases.getValue("race day"))
+        assertTrue(assertNotNull(race.plan).let(::sessions).getValue(raceDay) != sessions(plan).getValue(raceDay))
+        assertEquals(TodayAnswerKind.RACE, race.report().answer.kind)
+        assertNull(race.report().answer.change)
         for ((name, c) in cases.filter { "cardiac" in it.key || "warning" in it.key || "cannot be read" in it.key }) {
             val day = read(c)
             assertEquals(TodayAnswerKind.HALTED, day.report().answer.kind, name)

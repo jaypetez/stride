@@ -260,6 +260,13 @@ private fun List<WorkoutSuggestion>?.sessions(): List<WorkoutSuggestion> = orEmp
 
 private fun titles(sessions: List<WorkoutSuggestion>): String? = sessions.joinToString(" + ") { it.title }.ifEmpty { null }
 
+/**
+ * What the runner sees of a session. After a break the engine notes the lower fitness on every session ahead, also on a
+ * race that keeps its distance and pace: that race did not change.
+ */
+private fun WorkoutSuggestion.asShown() =
+    copy(rationale = "", targetTss = null, vdot = null, thresholdSpeedMps = null, libraryId = null, source = null)
+
 private fun change(
     kind: SessionChangeKind,
     sentence: String,
@@ -289,7 +296,7 @@ private fun planChange(a: TodayAdaptation, verdict: ReadinessVerdict): SessionCh
             change(SessionChangeKind.MOVED, "${deferred.title} moved to ${weekday(movedTo)}. $instead", planned, today, movedTo)
         }
 
-        a.today == a.planned -> kept(before, planned, verdict)
+        after.map { it.asShown() } == before.map { it.asShown() } -> kept(before, planned, verdict)
 
         after.isEmpty() -> change(SessionChangeKind.REST, "$planned became a rest day.", planned, null, by = by)
 

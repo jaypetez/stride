@@ -181,7 +181,8 @@ struct TodayHeroTests {
 
     @Test("Only buttons whose page exists are offered")
     func onlyBuiltPages() throws {
-        #expect(!Route.session(date: TodayFixture.day, index: 0).hasScreen, "offer the session's page on the hero now")
+        #expect(BuiltPage.session(date: TodayFixture.day, index: 0) == nil, "offer the session's page on the hero now")
+        #expect(BuiltPage.planEdit == nil && BuiltPage.readiness == nil)
         #expect(TodayScreen.coach(try TodayFixture.page("a normal day").report).hasScreen)
         #expect(Route.metric(id: "restingHr").hasScreen && Route.metric(id: "sleep").hasScreen)
     }

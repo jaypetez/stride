@@ -168,7 +168,7 @@ struct TodaySnapshotTests {
         ]
         for look in looks {
             let view = TodayAdjustSheet(
-                session: .session(date: TodayFixture.day, index: 0), onChoose: { _ in }, onClose: {}
+                session: BuiltPage.session(date: TodayFixture.day, index: 0), onChoose: { _ in }, onClose: {}
             )
             .environment(\.dynamicTypeSize, look.text)
             .environment(\.reduceMotionOverride, true)
