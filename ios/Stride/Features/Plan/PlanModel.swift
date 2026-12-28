@@ -65,8 +65,6 @@ final class PlanModel {
     var painDraft: PainDraft?
     /// The answer whose question about a warning sign is open. Its note is never stored.
     var painReport: PainReport?
-    /// Counts the changes to the kept answer: Today reads its data again after each.
-    var checkInRevision = 0
 
     let context: PlanContext
     let engine: StrideEngine

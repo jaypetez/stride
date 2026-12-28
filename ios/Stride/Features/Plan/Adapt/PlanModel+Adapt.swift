@@ -201,9 +201,10 @@ extension PlanModel {
     /// The plan, the open sheet and the widget (through ``load()``) show the kept answers as they are now. The morning
     /// report and the watch follow by themselves (``CheckInFollower``).
     func checkInChanged() async {
+        // At once: the listeners of the same answer then wait for this load, or this one for theirs.
+        async let loading: Void = load()
         await readKept()
-        checkInRevision += 1
-        await load()
+        await loading
     }
 
     /// An open sheet shows what the kept answers mean today with the saved plan, or from the answers alone when the day

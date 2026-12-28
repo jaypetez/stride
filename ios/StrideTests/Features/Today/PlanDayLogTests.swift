@@ -100,7 +100,7 @@ struct PlanDayLogTests {
         let store = fixture.store
         let profile = fixture.preferences.profile
         let source = FitnessSource(
-            store: { store }, profile: { profile }, checkIns: { checkIns.kept($0) }, clock: clock,
+            store: { store }, profile: { profile }, kept: { checkIns.kept($0) }, clock: clock,
             planDays: { checkIns.days($0) })
         let review = try #require(ReviewFixture.loaded(source, WeekPage.of("2026-12-07")).page?.page.review)
         #expect(review.keptText == nil && review.keySessions.isEmpty)
@@ -126,7 +126,7 @@ struct PlanDayLogTests {
         let store = fixture.store
         let profile = fixture.preferences.profile
         let source = FitnessSource(
-            store: { store }, profile: { profile }, checkIns: { checkIns.kept($0) }, clock: fixture.clock,
+            store: { store }, profile: { profile }, kept: { checkIns.kept($0) }, clock: fixture.clock,
             planDays: { checkIns.days($0) })
         return try #require(ReviewFixture.loaded(source, WeekPage.of(ReviewFixture.lastWeek)).page?.page)
     }

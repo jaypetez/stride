@@ -332,13 +332,13 @@
         }
       }
     },
-    "It is kept safe on this phone. Stride shows no training until it can read the plan again.": {
+    "It is kept safe on this device. Stride shows no training until it can read the plan again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It is kept safe on this phone. Stride shows no training until it can read the plan again."
+            "value": "It is kept safe on this device. Stride shows no training until it can read the plan again."
           }
         }
       }

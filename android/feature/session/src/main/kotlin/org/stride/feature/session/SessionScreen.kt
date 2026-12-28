@@ -236,7 +236,7 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
     item(key = "actions") { SecondActions(model, actions) }
     if (model.detail.steps.isNotEmpty()) item(key = "steps") { StepsCard(model.detail.steps) }
     // A held race: the hero says not to race, and what a race is for would say how to start it.
-    val heldRace = !model.canSend && !model.session.done
+    val heldRace = model.isHeldRace
     if (!heldRace) item(key = "why") { WhyCard(model) }
     // Only for a run still to come: heat after the fact changes nothing.
     val open = !model.session.done && (model.status == null || model.status == PlanSessionStatus.MISSED)
@@ -322,17 +322,27 @@ private fun SessionHero(model: SessionScreenModel, index: Int, actions: SessionA
     val run = s.runId
     val key = model.key
     val done = s.done
+    // As on Today: a day without the race.
+    val rest = model.isHeldRace
+    val title = change?.word?.takeIf { rest } ?: s.title
     StrideHero(
         modifier = Modifier.testTag("session.hero").strideSharedBounds(SessionKeys.hero(model.date, index)),
         tone = when {
+            rest -> HeroTone.Calm
             change != null -> HeroTone.Caution
             model.status == PlanSessionStatus.SKIPPED || model.status == PlanSessionStatus.MISSED -> HeroTone.Calm
             else -> HeroTone.Go
         },
         tag = stringResource(tag(model)),
-        title = s.title,
+        title = title,
         supporting = supporting(s, done),
-        number = s.number?.let { n -> { HeroNumber(value = n, unit = s.unit) } },
+        number = when {
+            rest -> {
+                { HeroNumber(value = stringResource(R.string.session_rest_word)) }
+            }
+
+            else -> s.number?.let { n -> { HeroNumber(value = n, unit = s.unit) } }
+        },
         visual = s.steps.takeIf { it.isNotEmpty() }?.let { steps -> { SessionBars(steps, spoken = s.description, height = 72.dp) } },
         actions = when {
             done && run != null -> {
@@ -364,7 +374,7 @@ private fun SessionHero(model: SessionScreenModel, index: Int, actions: SessionA
 
             else -> null
         },
-        content = change?.let { { ChangeLine(it, s.title) } }
+        content = change?.let { { ChangeLine(it, title) } }
     )
 }
 

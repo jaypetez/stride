@@ -80,6 +80,11 @@ final class PlanPagesUITests: XCTestCase {
         let app = launch()
         showPlan(in: app)
         try XCTSkipUnless(element("plan.detail", in: app).exists, "Only a wide iPad has the agenda.")
+        // The list has its days, and has jumped to today.
+        let today = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'plan.agenda.' AND label CONTAINS 'Today'")).firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: Self.timeout), "today's row in the agenda")
+        XCTAssertTrue(today.isHittable)
         for view in ["season", "paces"] {
             element("plan.segment.\(view)", in: app).tap()
             XCTAssertTrue(element("plan.hero", in: app).waitForNonExistence(timeout: Self.timeout))

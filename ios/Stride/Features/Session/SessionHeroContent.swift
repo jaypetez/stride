@@ -25,15 +25,16 @@ struct SessionHeroContent: Equatable {
         let session = model.session
         tone = Self.tone(model)
         tag = Self.tag(model)
-        title = session.title
+        // As on Today: a day without the race.
+        title = model.isHeldRace ? model.change?.word ?? session.title : session.title
         supporting = Self.supporting(session)
-        number = session.number
+        number = model.isHeldRace ? TodayText.rest : session.number
         unit = session.unit
         steps = session.steps
         details = session.description
         change = model.change?.sentence
-        struck = model.change.flatMap { change in
-            change.planned.flatMap { change.sentence.contains($0) || $0 == session.title ? nil : $0 }
+        struck = model.change.flatMap { [title] change in
+            change.planned.flatMap { change.sentence.contains($0) || $0 == title ? nil : $0 }
         }
         run = session.done ? session.runId : nil
         marks =
@@ -47,6 +48,7 @@ struct SessionHeroContent: Equatable {
     }
 
     private static func tone(_ model: SessionPage.Model) -> HeroTone {
+        if model.isHeldRace { return .calm }
         if model.change != nil { return .caution }
         return model.status == .skipped || model.status == .missed ? .calm : .go
     }
@@ -85,8 +87,8 @@ struct SessionHeroContent: Equatable {
 extension SessionPage.Model {
     var isRace: Bool { detail.type == "race" }
 
-    /// A race a check-in holds: the page says not to race and nothing about how to.
-    var isHeldRace: Bool { !canSend && !session.done }
+    /// A race a check-in holds: the page shows a day without it, and nothing about how to race.
+    var isHeldRace: Bool { !canSend && !session.done && isRace }
 
     /// Still to come, and not marked.
     var isAhead: Bool { status == nil && !isPast }

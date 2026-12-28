@@ -239,7 +239,11 @@ struct CheckInStoreTests {
         let reworded = try #require(try store.savedPlan())
         #expect(reworded.planId == saved.planId && reworded != saved)
         for record in [reworded, try #require(try store.previousPlan())] {
-            for text in [record.planJson, record.stateJson ?? ""] {
+            // The holds keep their cause, since the engine needs it, and each is marked so that no text says it.
+            let cause = #""cause":"pain""#
+            let holds = record.planJson.components(separatedBy: cause).count
+            #expect(record.planJson.components(separatedBy: #""unnamed":true"#).count == holds)
+            for text in [record.planJson.replacingOccurrences(of: cause, with: ""), record.stateJson ?? ""] {
                 #expect(text.range(of: #"\b(pain|hurts?|knee)\b"#, options: .regularExpression) == nil)
             }
         }
