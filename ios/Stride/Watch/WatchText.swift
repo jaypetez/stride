@@ -17,6 +17,7 @@ enum WatchText {
             """)
     }
     static var empty: String { text("There are no runs in your plan in the next seven days.") }
+    static var demo: String { text("Not in demo mode: only your own plan goes to your Apple Watch.") }
     static var preview: String { text("Preview") }
     static func previewLabel(_ name: String) -> String { text("Preview \(name)") }
     static var close: String { text("Close") }

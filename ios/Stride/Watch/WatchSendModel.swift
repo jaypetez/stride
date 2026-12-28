@@ -25,6 +25,9 @@ struct WatchSendMemory: @unchecked Sendable {
         self.defaults = defaults
     }
 
+    /// The week changed, or is only partly there yet: ``sentKey`` matches no week, and is there so that one is sent again.
+    static let expired = "expired"
+
     var sentKey: String? {
         get { defaults.string(forKey: Self.key) }
         nonmutating set { defaults.set(newValue, forKey: Self.key) }
@@ -32,7 +35,7 @@ struct WatchSendMemory: @unchecked Sendable {
 
     /// The week changed without a new plan: a sent one is sent again. It never says why, as preferences are backed up.
     func expire() {
-        if sentKey != nil { sentKey = "expired" }
+        if sentKey != nil { sentKey = Self.expired }
     }
 
     /// The key of a plan revision's week as of `today`.
@@ -61,6 +64,16 @@ final class WatchTurns {
         last = turn
         await turn.value
     }
+
+    /// "Delete all data": nothing Stride scheduled stays on the watch, and nothing is sent again. Never asks for permission.
+    func forgetWeek(_ scheduler: any WatchWorkoutScheduling, _ memory: WatchSendMemory) async {
+        await take {
+            if scheduler.isSupported, await scheduler.authorization() == .authorized {
+                await scheduler.removeScheduled(includingDone: true)
+            }
+            memory.sentKey = nil
+        }
+    }
 }
 
 /// Where "Send to Apple Watch" is.
@@ -83,6 +96,8 @@ final class WatchSendModel {
     private(set) var sessions: [WatchSession] = []
     private(set) var loaded = false
     private(set) var step: WatchSendStep = .idle
+    /// The demo's plan stays off the watch, which is the runner's own: their training may be stopped.
+    private(set) var isDemo = false
 
     private let context: PlanContext
     private let scheduler: any WatchWorkoutScheduling
@@ -103,12 +118,16 @@ final class WatchSendModel {
     func prepare() async {
         let context = context
         let engine = engine
+        isDemo = await readIsDemo()
         sessions = await Task.detached { (try? WatchWeekLoader.sessions(context: context, engine: engine)) ?? [] }.value
         loaded = true
     }
 
     /// "Send": asks for permission if it was never asked, then replaces the scheduled workouts with the week's.
+    /// Nothing in the demo.
     func send(key: String) async {
+        isDemo = await readIsDemo()
+        guard !isDemo else { return }
         guard scheduler.isSupported else {
             step = .unsupported
             return
@@ -155,15 +174,20 @@ final class WatchSendModel {
 
     /// The user has sent a week before, permission is still on, and it is not the demo.
     private func canResend() async -> Bool {
-        guard memory.sentKey != nil, scheduler.isSupported else { return false }
-        let context = context
-        guard await Task.detached(operation: { context.store()?.mode != .demo }).value else { return false }
+        guard memory.sentKey != nil, scheduler.isSupported, await !readIsDemo() else { return false }
         return await scheduler.authorization() == .authorized
+    }
+
+    private func readIsDemo() async -> Bool {
+        let context = context
+        return await Task.detached { context.store()?.mode == .demo }.value
     }
 
     /// The week is read here and not before: what was asked for first may have changed it.
     private func replaceWithWeek(key: String) async {
         await prepare()
+        // Before the first workout: a send that is cut off leaves some on the watch, and a stop has to find them.
+        if !sessions.isEmpty { memory.sentKey = WatchSendMemory.expired }
         await replace(with: sessions)
         memory.sentKey = key
     }
@@ -175,9 +199,7 @@ final class WatchSendModel {
 
     /// Removes every workout Stride scheduled that is not done yet, then schedules `sessions` on their days.
     private func replace(with sessions: [WatchSession]) async {
-        for old in await scheduler.scheduledWorkouts() where !old.complete {
-            await scheduler.remove(old.plan, at: old.date)
-        }
+        await scheduler.removeScheduled()
         for session in sessions {
             await scheduler.schedule(
                 WatchWorkoutBuilder.workoutPlan(session.workout), at: WatchWorkoutBuilder.dateComponents(session))

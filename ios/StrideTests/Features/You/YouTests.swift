@@ -165,7 +165,9 @@ struct YouTests {
         #expect(harness.services.lock.tryAcquire())
         defer { harness.services.lock.release() }
 
-        #expect(throws: YouError.syncRunning) { try YouDataEraser.wipeEverything(services: harness.services) }
+        await #expect(throws: YouError.syncRunning) {
+            try await YouDataEraser.wipeEverything(services: harness.services)
+        }
         #expect((try harness.rowCounts()["activity"] ?? 0) > 0)
         // Nothing was deleted, so background sync stays scheduled (#924).
         #expect(harness.scheduler.cancelCount == 0)
@@ -236,7 +238,7 @@ struct YouTests {
 extension KeychainSecretStoreTests {
     /// In the Keychain suite, which runs one test at a time: deleting everything empties the real Keychain.
     @Test("Deleting all data in You leaves no Keychain items")
-    func youDeletesEveryKeychainItem() throws {
+    func youDeletesEveryKeychainItem() async throws {
         let keychain = KeychainSecretStore()
         let harness = try YouHarness(secrets: keychain)
         defer { harness.remove() }
@@ -244,7 +246,7 @@ extension KeychainSecretStoreTests {
             try keychain.setSecret(try #require(Secret("v")), for: key)
         }
 
-        try YouDataEraser.wipeEverything(services: harness.services)
+        try await YouDataEraser.wipeEverything(services: harness.services)
 
         for key in SecretKey.allCases {
             #expect(try keychain.secret(for: key) == nil)

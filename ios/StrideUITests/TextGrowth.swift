@@ -9,10 +9,12 @@ enum TextGrowth {
         .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait, .textClipped,
     ]
 
-    /// The area of every text and button on the scroll view that holds the button `id`, by label. An area, as a short
+    /// The area of every text and button on the scroll view that holds the button (or `type`) `id`, by label. An area, as a short
     /// text grows both ways and one that wraps grows down. The navigation bar's own texts are the system's.
     @MainActor
-    static func areas(around id: String, in app: XCUIApplication) throws -> [String: CGFloat] {
+    static func areas(
+        around id: String, _ type: XCUIElement.ElementType = .button, in app: XCUIApplication
+    ) throws -> [String: CGFloat] {
         var areas: [String: CGFloat] = [:]
         func collect(_ element: any XCUIElementSnapshot) {
             let isText = element.elementType == .staticText || element.elementType == .button
@@ -23,7 +25,7 @@ enum TextGrowth {
             }
             for child in element.children { collect(child) }
         }
-        collect(try app.scrollViews.containing(.button, identifier: id).firstMatch.snapshot())
+        collect(try app.scrollViews.containing(type, identifier: id).firstMatch.snapshot())
         return areas
     }
 

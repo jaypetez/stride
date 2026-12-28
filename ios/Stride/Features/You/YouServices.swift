@@ -20,6 +20,8 @@ struct YouServices: @unchecked Sendable {
     var notifier: any MorningNotifying = SystemMorningNotifier()
     /// Removes the Today widget's snapshot (IOS-092).
     var clearWidget: @Sendable () -> Void = { TodayWidgetPublisher.clearApp() }
+    /// The workouts on the Apple Watch; tests pass a fake.
+    var watch: any WatchWorkoutScheduling = SystemWatchScheduler()
     var engine: StrideEngine = .shared
     /// HealthKit (IOS-090); tests pass a fake.
     var health: any HealthStoreReading = HealthKitStore.shared

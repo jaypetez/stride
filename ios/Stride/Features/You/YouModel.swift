@@ -212,16 +212,16 @@ final class YouModel {
     /// Deletes everything. Without preferences the app is back on onboarding, as on Android.
     func deleteEverything() async {
         confirmDelete = false
-        await run(success: nil) { services in try YouDataEraser.wipeEverything(services: services) }
+        await run(success: nil) { services in try await YouDataEraser.wipeEverything(services: services) }
     }
 
-    private func run(success: String?, _ body: @escaping @Sendable (YouServices) throws -> Void) async {
+    private func run(success: String?, _ body: @escaping @Sendable (YouServices) async throws -> Void) async {
         guard !busy else { return }
         busy = true
         let services = services
         let failure = await Task.detached { () -> String? in
             do {
-                try body(services)
+                try await body(services)
                 return nil
             } catch YouError.syncRunning {
                 return YouText.syncRunning

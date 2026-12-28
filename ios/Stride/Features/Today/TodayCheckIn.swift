@@ -88,6 +88,13 @@ final class CheckInStore: Sendable {
         engine.checkInSummary(kept(mode), today: clock.today)
     }
 
+    /// Whether training would still be stopped after the app was closed. Answers that cannot be read stop it then too.
+    func isStopSaved(_ mode: StoreMode, clock: StrideClock) -> Bool {
+        guard mode == .real, file != nil else { return true }
+        let stored = state.withLock { _ in (try? readFiles()) ?? .unreadable }
+        return engine.checkInSummary(stored, today: clock.today).stopped
+    }
+
     /// The "no" to the question about the note on a run. Without an open question nothing changes either.
     func denyOnRun(_ mode: StoreMode) throws {
         try end(mode) { try engine.deniedOnRun($0) }
@@ -388,9 +395,4 @@ extension StrideStore {
             return true
         }
     }
-}
-
-extension StrideClock {
-    /// Now, in Unix seconds.
-    var epochSec: Int64 { Int64(now.timeIntervalSince1970) }
 }
