@@ -18,7 +18,17 @@ struct CheckInNotSavedTests {
         let url = FileManager.default.temporaryDirectory.appending(
             component: "check-in-\(UUID().uuidString)", directoryHint: .isDirectory)
         var file: URL { url.appending(component: CheckInStore.fileName) }
-        func remove() { try? FileManager.default.removeItem(at: url) }
+        func remove() {
+            try? setWritable(true)
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        /// The folder is there and can be read, but nothing can be written to it; or it can be again.
+        func setWritable(_ isWritable: Bool) throws {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes(
+                [.posixPermissions: isWritable ? 0o700 : 0o500], ofItemAtPath: url.path())
+        }
     }
 
     @Test("An answer that would end or ease a hold counts only once it is saved")
@@ -53,6 +63,68 @@ struct CheckInNotSavedTests {
             try store.answer(Self.knee(.mild, note: "I fainted on Tuesday"), in: plans, clock: Self.clock())
         }
         #expect(store.summary(.real, clock: Self.clock()).needsClearance)
+    }
+
+    @Test("Try again saves what the file has not taken, and so does the same answer again", arguments: [true, false])
+    func savedLater(isAnsweredAgain: Bool) throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        try folder.setWritable(false)
+        let store = CheckInStore(directory: folder.url)
+        #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.cardiac, .real, clock: Self.clock()) }
+        #expect(store.unsavedAnswers(.real, clock: Self.clock()) == UnsavedAnswers(illness: true))
+        #expect(store.unsavedAnswers(.demo, clock: Self.clock()) == UnsavedAnswers())
+        #expect(throws: (any Error).self) { try store.saveAnswers(.real) }
+        #expect(store.unsavedAnswers(.real, clock: Self.clock()).illness, "still not")
+        #expect(!store.isStopSaved(.real, clock: Self.clock()))
+
+        try folder.setWritable(true)
+        if isAnsweredAgain {
+            try store.answer(.cardiac, .real, clock: Self.clock())
+        } else {
+            try store.saveAnswers(.real)
+        }
+        #expect(store.unsavedAnswers(.real, clock: Self.clock()) == UnsavedAnswers())
+        #expect(store.isStopSaved(.real, clock: Self.clock()))
+        #expect(CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).needsClearance)
+    }
+
+    @Test("A stop for pain on file does not hide that the one for a warning sign is not saved")
+    func likeWithLike() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let store = CheckInStore(directory: folder.url)
+        try store.stop(forRunNote: "severe pain in my shin", .real, clock: Self.clock())
+        #expect(store.isStopSaved(.real, clock: Self.clock()))
+        try folder.setWritable(false)
+        #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.cardiac, .real, clock: Self.clock()) }
+        #expect(!store.isStopSaved(.real, clock: Self.clock()))
+        #expect(store.unsavedAnswers(.real, clock: Self.clock()) == UnsavedAnswers(illness: true))
+        #expect(!CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).needsClearance)
+    }
+
+    @Test("The card of an answer that is not saved says so, and its button saves it")
+    @MainActor
+    func fromItsCard() async throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        try folder.setWritable(false)
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let context = TodayCheckInTests.context(fixture, CheckInStore(directory: folder.url), fixture.clock)
+        try #require(context.store()?.mode == .real)
+        let model = PlanModel(context: context)
+        model.setCheckInOpen(true)
+        #expect(!model.holdActions.unsaved.any)
+        await model.runCheckIn(.cardiac)
+        #expect(model.holdActions.unsaved.illness && model.checkIn.message == CheckInText.notSaved)
+        await model.saveAnswers()
+        #expect(model.holdActions.unsaved.illness, "the phone is still full")
+
+        try folder.setWritable(true)
+        await model.saveAnswers()
+        #expect(!model.holdActions.unsaved.any && model.checkIn.message == nil && model.checkIn.isStopped)
+        #expect(CheckInStore(directory: folder.url).summary(.real, clock: fixture.clock).needsClearance)
     }
 
     @Test("A warning sign in a note stops first; only a no that was saved ends it")

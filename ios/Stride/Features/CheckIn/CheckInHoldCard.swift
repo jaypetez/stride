@@ -15,6 +15,23 @@ struct CheckInHoldActions {
     var onDeleteAll: () -> Void = {}
     /// Saves the eased plan of the kept pain answer.
     var onApplyPain: () -> Void = {}
+    /// The answers that are not saved yet, and "Try again".
+    var unsaved = UnsavedAnswers()
+    var onSave: () -> Void = {}
+}
+
+/// An answer, or the stop for a note, that the phone could not save (#1322; Android `NotSavedYet`): it is lost when the
+/// app closes, unless `onSave` works.
+struct NotSavedYet: View {
+    var isSaving = false
+    let onSave: () -> Void
+
+    var body: some View {
+        CheckInProblem(CheckInText.unsaved)
+            .accessibilityIdentifier(CheckInID.unsaved)
+        StrideButton(CheckInText.saveAgain, isLoading: isSaving, action: onSave)
+            .accessibilityIdentifier(CheckInID.save)
+    }
 }
 
 /// A line of a check-in card.
@@ -115,9 +132,15 @@ struct CheckInHoldCard: View {
                 ForEach(PlanAdaptText.holdLines(checkIn), id: \.self) { CheckInLine($0) }
             }
             .accessibilityElement(children: .combine)
+            if actions.unsaved.illness {
+                NotSavedYet(onSave: actions.onSave)
+            }
             buttons
-            CheckInLine(
-                checkIn.needsClearance ? PlanAdaptText.checkInSavedStopped : PlanAdaptText.checkInSaved, isQuiet: true)
+            if !actions.unsaved.illness {
+                CheckInLine(
+                    checkIn.needsClearance ? PlanAdaptText.checkInSavedStopped : PlanAdaptText.checkInSaved,
+                    isQuiet: true)
+            }
         }
         // Its title says that training is paused, so it is never cut.
         .ownHeight()
@@ -175,6 +198,9 @@ struct PainHoldCard: View {
                 ForEach(lines, id: \.self) { CheckInLine($0) }
             }
             .accessibilityElement(children: .combine)
+            if actions.unsaved.pain {
+                NotSavedYet(onSave: actions.onSave)
+            }
             if pain.canApply {
                 StrideButton(CheckInText.apply, kind: .tonal, action: actions.onApplyPain)
                     .accessibilityIdentifier(CheckInID.painHoldApply)
@@ -185,7 +211,9 @@ struct PainHoldCard: View {
             }
             StrideButton(PlanAdaptText.deleteAnswer, kind: .text) { asking = true }
                 .accessibilityIdentifier(CheckInID.painHoldDelete)
-            CheckInLine(PlanAdaptText.checkInSaved, isQuiet: true)
+            if !actions.unsaved.pain {
+                CheckInLine(PlanAdaptText.checkInSaved, isQuiet: true)
+            }
         }
         // Its title says that training is paused, so it is never cut.
         .ownHeight()
