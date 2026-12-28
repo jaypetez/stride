@@ -81,29 +81,8 @@ enum PlanText {
         }
     }
 
-    // MARK: Plan header
+    // MARK: Agenda
 
-    static func goal(_ time: String) -> String { text("Goal \(time)") }
-    static var noGoal: String { text("No goal time") }
-    static func buildTitle(_ weeks: Int) -> String { text("\(weeks)-week fitness build") }
-    static var buildSubtitle: String { text("No race · base and build") }
-    static func dates(_ start: String, _ end: String) -> String {
-        text("\(start) – \(end) · checked against the safety guardrails")
-    }
-    static func repairs(_ list: String) -> String { text("Adjusted to stay safe: \(list)") }
-
-    // MARK: Season strip
-
-    static var stripTitle: String { text("Season") }
-    static func stripDescription(_ summary: String) -> String {
-        text("Season strip, planned and completed distance per week. \(summary)")
-    }
-    static func stripPlanned(_ unit: String) -> String { text("Planned \(unit)") }
-    static func stripDone(_ unit: String) -> String { text("Completed \(unit)") }
-    static var stripLetters: String { text("M T I R: quality sessions") }
-    static func stripCheckpoint(week: Int, from before: String, to after: String) -> String {
-        text("VDOT checkpoint in week \(week): \(before) to \(after).")
-    }
     static func phaseDaniels(_ phase: String) -> String { text("Phase \(phase)") }
 
     // MARK: Pace ladder

@@ -506,6 +506,11 @@ public struct EngineDay: Sendable {
         Self.bridge.planPageJson(day: ref.value).flatMap { try? Self.decode(PlanPage.self, $0) }
     }
 
+    /// The Plan tab's Season view; nil without a plan and while training is stopped.
+    public func planSeason() -> PlanSeason? {
+        Self.bridge.planSeasonJson(day: ref.value).flatMap { try? Self.decode(PlanSeason.self, $0) }
+    }
+
     /// The session with `key` of ``plan``; nil when it has none and while training is stopped.
     public func planSession(_ key: String) -> SessionModel? {
         Self.bridge.planSessionJson(day: ref.value, key: key).flatMap { try? Self.decode(SessionModel.self, $0) }

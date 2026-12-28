@@ -24,7 +24,9 @@ extension StrideStore {
     @discardableResult
     func deletePlanForUndo() throws -> Bool {
         try write { db in
-            guard let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) else { return false }
+            guard let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) else {
+                return false
+            }
             let previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous)
             let mine = Column("plan_id") == current.planId
             let progress = KeptProgress(
@@ -35,13 +37,13 @@ extension StrideStore {
             _ = try PlanProgressOverrideRecord.deleteAll(db)
             try Self.keep(current, as: .deleted, db)
             if let previous { try Self.keep(previous, as: .deletedPrevious, db) }
-            let json = String(decoding: try JSONEncoder().encode(progress), as: UTF8.self)
+            let json = try String(bytes: JSONEncoder().encode(progress), encoding: .utf8) ?? ""
             try SavedPlanRecord(slot: .deletedProgress, planId: current.planId, planJson: json).insert(db)
             return true
         }
     }
 
-    /// Brings back the plan ``deletePlanForUndo()`` deleted, as it was; false when there is none or a plan was saved since.
+    /// Brings back the plan ``deletePlanForUndo()`` deleted, as it was; false without one or when a plan was saved since.
     @discardableResult
     func restoreDeletedPlan() throws -> Bool {
         try write { db in

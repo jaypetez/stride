@@ -24,6 +24,7 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.RaceGoal
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -36,6 +37,7 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.sessionDistanceM
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.coach.ReadinessFacts
@@ -59,9 +61,13 @@ import org.stride.core.shared.plan.MovedRuns
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanChanges
 import org.stride.core.shared.plan.PlanHero
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanPage
 import org.stride.core.shared.plan.PlanPageWeek
+import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SafetyChange
+import org.stride.core.shared.plan.SafetyReason
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.sources
@@ -89,7 +95,9 @@ class DayGoldenTest {
         val damagedState: Boolean = false,
         val imperial: Boolean = false,
         /** What was stored with the plan about its changes. */
-        val log: AdaptationLog? = null
+        val log: AdaptationLog? = null,
+        /** What was changed to keep the plan safe as it was built. */
+        val safety: List<SafetyChange>? = null
     )
 
     private val json = Json {
@@ -144,6 +152,28 @@ class DayGoldenTest {
         history = listOf(AppliedAdaptation("raise", AdaptationKind.CHECKPOINT_RAISE, day(-40), 2, listOf("A race proved VDOT 45.")))
     )
 
+    /** A run and a week as the plan still has them, and a run that is not in it any more. */
+    private fun safety(): List<SafetyChange> {
+        val week = plan.weeks.first { w -> w.days.any { planDayDate(plan, w, it) > DAY } }
+        val long = week.days.maxBy { d -> d.sessions.sumOf(::sessionDistanceM) }
+        val metres = long.sessions.sumOf(::sessionDistanceM)
+        val title = long.sessions.joinToString(" and ") { PlanModels.titleOf(it) }
+        val run = SafetyChange(
+            weekNumber = week.weekNumber,
+            date = planDayDate(plan, week, long),
+            reasons = listOf(SafetyReason.LONG_JUMP, SafetyReason.WEEK_SHARE),
+            beforeTitle = title,
+            afterTitle = title,
+            beforeM = metres + 2_000,
+            afterM = metres,
+            moved = true
+        )
+        val next = plan.weeks.first { it.weekNumber > week.weekNumber }
+        val whole = weekDistanceM(next.days)
+        val all = SafetyChange(next.weekNumber, reasons = listOf(SafetyReason.BUILD_UP), beforeM = whole + 5_000, afterM = whole)
+        return listOf(run, all, run.copy(afterM = metres - 1_000))
+    }
+
     private val cases: Map<String, Case> = mapOf(
         "a normal day" to Case(DAY),
         "a normal day in miles" to Case(DAY, imperial = true),
@@ -168,6 +198,8 @@ class DayGoldenTest {
         "race day with a head cold" to Case(raceDay, listOf(ill(IllnessKind.ABOVE_NECK).copy(today = raceDay))),
         "a plan that was just changed" to Case(DAY, log = log(changedOn = day(-1))),
         "a plan that was changed three weeks ago" to Case(DAY, log = log(changedOn = day(-21))),
+        "a plan that was changed to keep it safe" to Case(DAY, safety = safety()),
+        "a plan that needed no change to be safe" to Case(DAY, safety = emptyList()),
         "no plan" to Case(DAY, plan = false),
         "no plan, with a fever" to Case(DAY, listOf(ill(IllnessKind.SYSTEMIC)), plan = false),
         "no plan, with mild pain" to Case(DAY, listOf(sore(PainSeverity.MILD)), plan = false),
@@ -220,7 +252,7 @@ class DayGoldenTest {
         val answers = CheckInAnswers.read(kept(c.steps).stored)
         return DayReader(c.today, saved, answers, c.imperial) {
             if (c.damagedState) error("knee pain")
-            val state = json.decodeFromString(AdaptState.serializer(), stateJson).copy(adaptation = c.log)
+            val state = json.decodeFromString(AdaptState.serializer(), stateJson).copy(adaptation = c.log, safety = c.safety)
             DaySession(DayRequest(stateJson, rowsOf(c), c.today, "${c.today}T07:00:00Z", "UTC"), state, saved, answers, c.imperial)
         }
     }
@@ -272,12 +304,19 @@ class DayGoldenTest {
         )
     }
 
+    /** The Season view; its bars and parts only where they can differ from the first case's. */
+    private fun season(season: PlanSeason?, c: Case): JsonElement {
+        val all = tree(PlanSeason.serializer(), season) as? JsonObject ?: return JsonNull
+        return if (c.today == DAY && c.steps.isEmpty() && c.log == null) all else JsonObject(all - setOf("bars", "parts"))
+    }
+
     private fun output(day: DayReader, c: Case): JsonObject = buildJsonObject {
         put("report", tree(DayReport.serializer(), day.report()).withoutSource())
         put("session", tree(SessionPage.serializer(), day.session(c.today, 0)).withoutSource())
         put("plan", changed(day.plan))
         put("planWeek", tree(PlanWeekModel.serializer(), day.planWeek(null)))
         put("planPage", day.planPage()?.let(::digest) ?: JsonNull)
+        put("planSeason", season(day.planSeason(), c))
         put("widget", tree(TodayWidget.serializer(), day.widget()))
         put("morningReport", tree(MorningReport.serializer(), day.morningReport()))
         put("exportedPlan", changed(day.exportedPlan()))

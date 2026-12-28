@@ -388,13 +388,16 @@ object PlanModels {
     private fun phaseWords(plan: TrainingPlan, week: PlanWeek): String = if (isRaceWeek(plan, week)) {
         "Race week"
     } else {
-        when (week.phase) {
-            PlanPhase.BASE -> "Building your base"
-            PlanPhase.BUILD -> "Getting faster"
-            PlanPhase.PEAK -> "Hardest weeks"
-            PlanPhase.TAPER -> "Easing off before your race"
-            PlanPhase.RECOVERY -> "Lighter week"
-        }
+        phaseWords(week.phase)
+    }
+
+    /** What a phase is for, in a few words. */
+    internal fun phaseWords(phase: PlanPhase): String = when (phase) {
+        PlanPhase.BASE -> "Building your base"
+        PlanPhase.BUILD -> "Getting faster"
+        PlanPhase.PEAK -> "Hardest weeks"
+        PlanPhase.TAPER -> "Easing off before your race"
+        PlanPhase.RECOVERY -> "Lighter week"
     }
 
     /** The week of the goal race; a tune-up race does not make a race week. */

@@ -298,6 +298,40 @@ struct PlanSnapshotTests {
         try Self.assertHeld(.cardiac, on: .iPad, style: .dark)
     }
 
+    /// The list of what was changed to keep a plan safe.
+    private static func assertSafety(
+        on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large, testName: String = #function
+    ) throws {
+        guard runsHere(device) else { return }
+        let sheet = PlanSafetySheet(lines: try PlanSeasonTests.lines()) {}
+        assertSnapshot(
+            of: UIHostingController(rootView: styled(sheet, device, style: style, size: size)),
+            as: .image(
+                on: device.config, precision: 0.99, perceptualPrecision: 0.98,
+                traits: traits(device, style: style, size: size)),
+            testName: testName)
+    }
+
+    @Test("Changed to keep you safe, iPhone, light")
+    func safetyIPhoneLight() throws {
+        try Self.assertSafety(on: .iPhone, style: .light)
+    }
+
+    @Test("Changed to keep you safe, iPhone, largest accessibility text size")
+    func safetyIPhoneAccessibility5() throws {
+        try Self.assertSafety(on: .iPhone, style: .light, size: .accessibility5)
+    }
+
+    @Test("Changed to keep you safe, iPad, dark")
+    func safetyIPadDark() throws {
+        try Self.assertSafety(on: .iPad, style: .dark)
+    }
+
+    @Test("Season in week 6, iPhone, largest accessibility text size")
+    func seasonIPhoneAccessibility5() throws {
+        try Self.assertPage(.season, on: .iPhone, style: .light, size: .accessibility5)
+    }
+
     @Test("The form after a delete offers the plan back")
     func formAfterDelete() throws {
         guard Self.runsHere(.iPhone) else { return }

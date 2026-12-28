@@ -38,10 +38,10 @@ struct PlanWeekCard: View {
         .accessibilityIdentifier(PlanID.week(week.weekNumber))
     }
 
-    private func turn(_ by: Int) {
-        guard range.contains(week.weekNumber + by) else { return }
+    private func turn(_ step: Int) {
+        guard range.contains(week.weekNumber + step) else { return }
         turns += 1
-        actions.onWeek(week.weekNumber + by)
+        actions.onWeek(week.weekNumber + step)
     }
 
     private var switcher: some View {

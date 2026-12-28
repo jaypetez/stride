@@ -37,8 +37,8 @@ final class PlanModel {
     private(set) var error: String?
     /// A plan that broke the guardrails even after repair: nothing was saved.
     private(set) var notSaved: String?
-    /// The fixes the guardrails made to the plan just created.
-    private(set) var repairs: [String] = []
+    /// The list of what was changed to keep the plan safe is open.
+    var safetyOpen = false
 
     // The pages (IOS-124); what they do is in PlanModel+Pages.swift.
 
@@ -184,9 +184,13 @@ final class PlanModel {
         let outcome = await Task.detached { try? PlanLoader.create(request, context: context, engine: engine) }.value
         creating = false
         switch outcome {
-        case .created(let repairs):
-            self.repairs = repairs
+        case .created:
+            adaptMessage = nil
+            segment = .week
             await load()
+            let isChanged = snapshot?.saved?.season?.safety.isEmpty == false
+            if isChanged { adaptMessage = PlanSeasonText.createdChanged }
+            announce(isChanged ? PlanSeasonText.createdChanged : PlanSeasonText.created)
         case .invalid(let message):
             error = message
         case .notSaved(let message):
@@ -211,6 +215,5 @@ final class PlanModel {
     func clearMessages() {
         error = nil
         notSaved = nil
-        repairs = []
     }
 }

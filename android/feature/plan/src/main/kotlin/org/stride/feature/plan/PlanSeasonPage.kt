@@ -45,28 +45,11 @@ import org.stride.core.science.model.PlanPhase
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.RaceWeekSize
 import org.stride.core.shared.plan.SeasonSize
+import org.stride.core.shared.plan.seasonBlocks
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.listContentPadding
-
-/** Consecutive weeks of the plan with the same purpose. */
-internal data class SeasonBlock(val phase: PlanPhase, val weeks: List<PlanWeekModel>)
-
-/** The weeks in runs of the same phase; the lighter weeks inside a block stay with it. */
-internal fun seasonBlocks(weeks: List<PlanWeekModel>): List<SeasonBlock> {
-    val blocks = mutableListOf<SeasonBlock>()
-    for (week in weeks) {
-        val phase = PlanPhase.entries.firstOrNull { it.name.equals(week.phase, ignoreCase = true) } ?: PlanPhase.BASE
-        val last = blocks.lastOrNull()
-        if (last != null && (phase == last.phase || phase == PlanPhase.RECOVERY)) {
-            blocks[blocks.lastIndex] = last.copy(weeks = last.weeks + week)
-        } else {
-            blocks += SeasonBlock(phase, listOf(week))
-        }
-    }
-    return blocks
-}
 
 /** Plan → Season: the whole plan as bars, then its weeks under what each part is for. Any week opens. */
 @Composable

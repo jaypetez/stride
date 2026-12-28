@@ -58,6 +58,8 @@ struct SavedPlan: Sendable, Equatable {
     let view: PlanView
     /// The This week view; nil while a check-in stops training.
     let page: PlanPage?
+    /// The Season view; nil as ``page``.
+    let season: PlanSeason?
     let adapt: PlanAdaptSnapshot
     /// What the kept check-ins mean today; ``view`` already shows the plan as they leave it.
     var checkIn: CheckInSummary?
@@ -106,6 +108,7 @@ enum PlanLoader {
                 revision: plan.revision ?? 1,
                 view: try engine.planView(shown, today: today, units: units, progress: progress),
                 page: page,
+                season: day.planSeason(),
                 adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine),
                 checkIn: checkIn,
                 canTakeBack: canTakeBack)

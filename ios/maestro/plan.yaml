@@ -38,13 +38,13 @@ tags:
     id: "plan.segment.season"
 - extendedWaitUntil:
     visible:
-      id: "plan.summary"
+      id: "plan.season.card"
     timeout: 10000
 - tapOn:
     id: "plan.segment.paces"
 - extendedWaitUntil:
     notVisible:
-      id: "plan.summary"
+      id: "plan.season.card"
     timeout: 10000
 - tapOn:
     id: "plan.segment.week"

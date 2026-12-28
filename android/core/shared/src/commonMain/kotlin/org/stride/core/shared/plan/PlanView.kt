@@ -321,16 +321,21 @@ object PlanViews {
         )
     }
 
+    /** Each time the plan's paces followed the runner's fitness, in a week of [strip], oldest first. */
+    internal fun paceChanges(plan: TrainingPlan, strip: SeasonStrip): List<SeasonPaceChange> {
+        val start = DateKeys.toDateKey(plan.startDate)
+        return plan.checkpoints.orEmpty().sortedBy { it.date }.mapNotNull { cp ->
+            val week = DateKeys.daysBetween(start, DateKeys.toDateKey(cp.date)).floorDiv(DAYS_PER_WEEK) + 1
+            SeasonPaceChange(week, formatFixed(cp.from, 1), formatFixed(cp.to, 1), faster = cp.to > cp.from)
+                .takeIf { strip.weeks.any { it.weekNumber == week } }
+        }
+    }
+
     private fun stripView(plan: TrainingPlan, strip: SeasonStrip, imperial: Boolean): PlanStripView {
         val top = strip.maxKm
         val share = { km: Double -> if (top > 0) km / top else 0.0 }
         val columnOf = { week: Int -> strip.weeks.indexOfFirst { it.weekNumber == week } }
-        val start = DateKeys.toDateKey(plan.startDate)
-        val checkpoints = plan.checkpoints.orEmpty().sortedBy { it.date }.mapNotNull { cp ->
-            val week = DateKeys.daysBetween(start, DateKeys.toDateKey(cp.date)).floorDiv(DAYS_PER_WEEK) + 1
-            val column = columnOf(week)
-            if (column < 0) null else StripCheckpointView(column, week, formatFixed(cp.from, 1), formatFixed(cp.to, 1))
-        }
+        val checkpoints = paceChanges(plan, strip).map { StripCheckpointView(columnOf(it.weekNumber), it.weekNumber, it.from, it.to) }
         return PlanStripView(
             columns = strip.weeks.map { w ->
                 StripColumnView(

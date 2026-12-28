@@ -114,10 +114,10 @@ final class PlanUITests: XCTestCase {
         showForm(in: app)
         createPlan(in: app)
         element("plan.segment.season", in: app).tap()
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.season.card", in: app).waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(element("plan.hero", in: app).exists)
         element("plan.segment.paces", in: app).tap()
-        XCTAssertTrue(element("plan.summary", in: app).waitForNonExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.season.card", in: app).waitForNonExistence(timeout: Self.timeout))
         element("plan.segment.week", in: app).tap()
         XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
         // On a wide iPad the agenda beside the page picks the day.

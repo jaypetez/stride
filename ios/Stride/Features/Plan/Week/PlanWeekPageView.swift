@@ -6,6 +6,7 @@ struct PlanWeekActions {
     var onWeek: (Int) -> Void = { _ in }
     var onUndo: () -> Void = {}
     var onCheckIn: () -> Void = {}
+    var onSafety: () -> Void = {}
     var onMark: ((String, PlanMarkAction) -> Void)?
     var hold = CheckInHoldActions()
 }
@@ -34,8 +35,14 @@ struct PlanWeekPageView: View {
                     CheckInCards(checkIn: checkIn, canTakeBack: saved.canTakeBack, actions: actions.hold)
                 }
                 if let message {
-                    FloodlitCard(title: message) {}
-                        .accessibilityIdentifier(PlanID.message)
+                    FloodlitCard(title: message) {
+                        if message == PlanSeasonText.createdChanged {
+                            StrideButton(PlanSeasonText.see, kind: .text, action: actions.onSafety)
+                                .accessibilityIdentifier(PlanSeasonID.safetyOpen)
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(PlanID.message)
                 }
                 if page.changes.news != nil || !page.changes.pending.isEmpty {
                     PlanNoticeCard(

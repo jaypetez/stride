@@ -13,7 +13,8 @@ struct PlanHeroContent: Equatable {
     init(_ hero: PlanHero) {
         let isOver = hero.subject == .over || hero.subject == .raceRun
         tone = hero.calm ? .calm : .go
-        tag = isOver ? PlanPageText.finished : hero.startsOn.map { PlanPageText.starts(PlanDates.day($0)) } ?? hero.weekTitle
+        let starts = hero.startsOn.map { PlanPageText.starts(PlanDates.day($0)) }
+        tag = isOver ? PlanPageText.finished : starts ?? hero.weekTitle
         title = Self.title(hero)
         supporting = Self.supporting(hero)
         // A held race day has no number: "Race day" would call the runner to it.

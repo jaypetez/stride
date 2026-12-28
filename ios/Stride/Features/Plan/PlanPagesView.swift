@@ -51,8 +51,11 @@ struct PlanPagesView: View {
                     saved: saved, page: page, weekNumber: picked?.week ?? model.shownWeek(of: saved),
                     isBusy: model.replanning, message: model.adaptMessage, actions: actions, picked: picked)
             case .season:
-                PlanHeaderCard(view: saved.view, repairs: model.repairs)
-                SeasonStripCard(view: saved.view)
+                if let season = saved.season {
+                    PlanSeasonPageView(
+                        season: season, page: page, onWeek: { model.openWeek($0, of: saved) },
+                        onSafety: { model.safetyOpen = true })
+                }
             case .paces:
                 if let ladder = saved.view.ladder {
                     PaceLadderCard(ladder: ladder)
@@ -79,6 +82,7 @@ struct PlanPagesView: View {
             onWeek: { model.showWeek($0, of: saved) },
             onUndo: { Task { await model.undo() } },
             onCheckIn: { model.setCheckInOpen(true) },
+            onSafety: { model.safetyOpen = true },
             onMark: { key, action in Task { await model.mark(key, action: action) } },
             hold: model.holdActions)
     }

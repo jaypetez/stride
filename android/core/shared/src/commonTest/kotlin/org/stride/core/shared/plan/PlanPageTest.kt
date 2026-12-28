@@ -16,6 +16,7 @@ import org.stride.core.shared.coach.Samples
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInHoldState
 import org.stride.core.shared.today.checkInHold
+import org.stride.core.shared.today.holdsRace
 import org.stride.core.shared.widget.RaceCountdowns
 
 /** The Plan tab's This week view: which week it opens on, what its card says, and what a check-in leaves of the weeks. */

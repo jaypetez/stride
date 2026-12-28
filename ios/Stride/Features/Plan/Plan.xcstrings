@@ -12,17 +12,6 @@
         }
       }
     },
-    "%@ – %@ · checked against the safety guardrails": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ – %@ · checked against the safety guardrails"
-          }
-        }
-      }
-    },
     "%lld run days a week": {
       "extractionState": "manual",
       "localizations": {
@@ -69,17 +58,6 @@
         }
       }
     },
-    "%lld-week fitness build": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld-week fitness build"
-          }
-        }
-      }
-    },
     "10K": {
       "extractionState": "manual",
       "localizations": {
@@ -120,17 +98,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actions for %@ on %@"
-          }
-        }
-      }
-    },
-    "Adjusted to stay safe: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjusted to stay safe: %@"
           }
         }
       }
@@ -219,17 +186,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close"
-          }
-        }
-      }
-    },
-    "Completed %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Completed %@"
           }
         }
       }
@@ -421,17 +377,6 @@
         }
       }
     },
-    "Goal %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Goal %@"
-          }
-        }
-      }
-    },
     "Goal time (optional)": {
       "extractionState": "manual",
       "localizations": {
@@ -564,17 +509,6 @@
         }
       }
     },
-    "M T I R: quality sessions": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "M T I R: quality sessions"
-          }
-        }
-      }
-    },
     "Marathon": {
       "extractionState": "manual",
       "localizations": {
@@ -637,28 +571,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No change: the plan stands."
-          }
-        }
-      }
-    },
-    "No goal time": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No goal time"
-          }
-        }
-      }
-    },
-    "No race · base and build": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No race · base and build"
           }
         }
       }
@@ -795,17 +707,6 @@
         }
       }
     },
-    "Planned %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planned %@"
-          }
-        }
-      }
-    },
     "Plans end on race day and run up to 24 weeks. Earliest race: %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -901,28 +802,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run days per week"
-          }
-        }
-      }
-    },
-    "Season": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Season"
-          }
-        }
-      }
-    },
-    "Season strip, planned and completed distance per week. %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Season strip, planned and completed distance per week. %@"
           }
         }
       }
@@ -1253,17 +1132,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "VDOT %@ · E M T I R, slow to fast"
-          }
-        }
-      }
-    },
-    "VDOT checkpoint in week %lld: %@ to %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VDOT checkpoint in week %lld: %@ to %@."
           }
         }
       }

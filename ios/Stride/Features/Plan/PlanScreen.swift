@@ -7,7 +7,6 @@ enum PlanID {
     static let delete = "plan.delete"
     /// The detail pane beside the week agenda on regular width (IOS-060).
     static let detail = "plan.detail"
-    static let summary = "plan.summary"
     static let retry = "plan.retry"
     static let kind = "plan.kind"
     static let goalTime = "plan.goalTime"
@@ -96,6 +95,10 @@ struct PlanScreenContent: View {
                 }
             }
             .checkInSheet(model)
+            // Full screen, as the check-in: the text around an iPad form sheet is out of VoiceOver's reach.
+            .fullScreenCover(isPresented: safetyOpen) {
+                PlanSafetySheet(lines: model.snapshot?.saved?.season?.safety ?? []) { model.safetyOpen = false }
+            }
             .confirmationDialog(PlanPageText.deleteTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(PlanPageText.deleteConfirm, role: .destructive) {
                     Task { await model.delete() }
@@ -114,6 +117,13 @@ struct PlanScreenContent: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.plan.screenID)
+    }
+
+    /// The list is closed while training is stopped: there is no plan to show then.
+    private var safetyOpen: Binding<Bool> {
+        Binding(
+            get: { model.safetyOpen && model.snapshot?.saved?.season?.safety.isEmpty == false },
+            set: { model.safetyOpen = $0 })
     }
 
     /// Asks first when a rebuild puts moved runs back.

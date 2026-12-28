@@ -30,6 +30,15 @@ enum SessionFixture {
         return try JSONDecoder().decode(SessionPage.self, from: JSONSerialization.data(withJSONObject: page))
     }
 
+    /// One surface of case `name`, as the engine sends it.
+    static func output<Value: Decodable>(_ name: String, _ surface: String, as type: Value.Type) throws -> Value {
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: goldenURL)) as? [String: Any])
+        let cases = try #require(root["cases"] as? [[String: Any]])
+        let golden = try #require(cases.first { $0["name"] as? String == name }, "no case \(name)")
+        let value = try #require((golden["output"] as? [String: Any])?[surface])
+        return try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: value))
+    }
+
     static func model(
         _ name: String = "a normal day", change: (inout [String: Any]) throws -> Void = { _ in }
     ) throws -> SessionPage.Model {

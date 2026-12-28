@@ -8,6 +8,7 @@ import org.stride.core.shared.coach.ReadinessFacts
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanPage
+import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
@@ -53,6 +54,9 @@ object DayBridge {
 
     /** The [PlanPage]: the Plan tab's This week view; null without a plan and while training is stopped. */
     fun planPageJson(day: DayReader): String? = day.planPage()?.let { json(PlanPage.serializer(), it) }
+
+    /** The [PlanSeason]: the Plan tab's Season view; null without a plan and while training is stopped. */
+    fun planSeasonJson(day: DayReader): String? = day.planSeason()?.let { json(PlanSeason.serializer(), it) }
 
     /** The plan's [SessionModel] with [key]; null without one. */
     fun planSessionJson(day: DayReader, key: String): String? = day.planSession(key)?.let { json(SessionModel.serializer(), it) }

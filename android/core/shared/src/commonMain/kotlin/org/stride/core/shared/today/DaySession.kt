@@ -39,7 +39,9 @@ import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.PlanPage
+import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SafetyChange
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
@@ -231,7 +233,7 @@ class DaySession(
         activities = request.rows.activities.sortedWith(compareBy({ it.startEpochSec }, { it.id }))
     )
     private val streams = mutableMapOf<Long, ActivityStreams>()
-    private val stored = plan?.datedIn(zone)?.let { AdaptPlan(it, state.context ?: PlanGuardrailContext(), state.adaptation) }
+    private val stored = plan?.datedIn(zone)?.let { AdaptPlan(it, state.context ?: PlanGuardrailContext(), state.adaptation, state.safety) }
     private val inputs = stored?.let {
         PlanAdapt.inputs(it.plan, rows.sources(it.plan, request.today, zone), request.today, request.now)
     }
@@ -244,6 +246,9 @@ class DaySession(
 
     /** What the adaptation loop has done to the plan. */
     internal val log: AdaptationLog? get() = stored?.log
+
+    /** What was changed to keep the plan safe as it was built; null when that is not known. */
+    internal val safety: List<SafetyChange>? get() = stored?.safety
 
     /** The plan's resolved VDOT, for the coach's facts. */
     internal val vdot: VdotResolution? get() = inputs?.resolved
@@ -376,6 +381,9 @@ class DayReader(
 
     /** The Plan tab's This week view of [plan]; null without one and while training is stopped. */
     fun planPage(): PlanPage? = of { it.planPage(session?.log) }
+
+    /** The Plan tab's Season view of [plan]; null without one and while training is stopped. */
+    fun planSeason(): PlanSeason? = of { it.planSeason(session?.safety) }
 
     /** The session with [key] (`<date>.<index>`) of [plan]; null when it has none and while training is stopped. */
     fun planSession(key: String): SessionModel? = of { it.planSession(key) }
