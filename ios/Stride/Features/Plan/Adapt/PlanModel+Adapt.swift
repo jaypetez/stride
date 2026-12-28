@@ -128,7 +128,7 @@ extension PlanModel {
                     kept.problem = context.checkIns.notCounted(store.mode, clock: context.clock)
                     return kept
                 }
-                kept.problem = PlanAdaptText.checkInSaveFailed
+                kept.problem = CheckInText.notSaved
             }
             kept.result = try? PlanAdaptLoader.checkIn(
                 symptom, store: store, preferences: context.preferences, clock: context.clock, engine: engine,
@@ -146,7 +146,10 @@ extension PlanModel {
 
     /// The buttons under a hold, for the plan, the check-in sheet and Today.
     var holdActions: CheckInHoldActions {
-        CheckInHoldActions(
+        // Whether an answer is saved can change alone, so the cards are drawn again after each change.
+        _ = context.checkIns.changes.revision
+        let mode = context.checkIns.hasUnsaved ? context.store()?.mode : nil
+        return CheckInHoldActions(
             onCheckIn: { self.setCheckInOpen(true, topic: $0) },
             onCleared: { Task { await self.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) } } },
             onTakeBack: {
@@ -155,7 +158,21 @@ extension PlanModel {
             onDelete: { Task { await self.changeCheckIn { try $0.deleteIllness(in: $1, clock: $2) } } },
             onDeletePain: { Task { await self.changeCheckIn { store, plans, _ in try store.deletePain(in: plans) } } },
             onDeleteAll: { Task { await self.changeCheckIn { try $0.deleteAnswers(in: $1, clock: $2) } } },
-            onApplyPain: { Task { await self.applyKeptPain() } })
+            onApplyPain: { Task { await self.applyKeptPain() } },
+            unsaved: mode.map { context.checkIns.unsavedAnswers($0, clock: context.clock) } ?? UnsavedAnswers(),
+            onSave: { Task { await self.saveAnswers() } })
+    }
+
+    /// "Try again" on an answer that could not be saved. It counts either way, and an open sheet stays as it is.
+    func saveAnswers() async {
+        let context = context
+        let saved = await Task.detached { () -> Bool in
+            guard let store = context.store() else { return false }
+            return (try? context.checkIns.saveAnswers(store.mode)) != nil
+        }.value
+        if saved { checkIn.message = nil }
+        await checkInChanged()
+        announce(saved ? CheckInText.savedNow : CheckInText.notSaved)
     }
 
     /// Ends or changes a kept answer, then shows the plan as it now is. The sheet's last answer no longer holds, so the

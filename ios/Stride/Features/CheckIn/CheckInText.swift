@@ -80,9 +80,11 @@ enum CheckInText {
     static var apply: String { text("Change my plan") }
     static var applied: String { text("Your plan is changed.") }
 
-    static var notSaved: String {
-        text("Your answer could not be saved. A stop or rest counts until you close Stride. Please check in again.")
-    }
+    static var notSaved: String { text("Your answer could not be saved.") }
+    /// On the card of an answer, and of the stop for a note, that counts and is not saved.
+    static var unsaved: String { text("This is not saved yet. If you close Stride now, it is lost.") }
+    static var saveAgain: String { text("Try again") }
+    static var savedNow: String { text("It is saved now.") }
     static var notCounted: String {
         text("Your answer could not be saved, so nothing changed. Please check in again.")
     }
@@ -222,6 +224,8 @@ enum CheckInID {
     static let confirm = "checkin.hold.confirm"
     static let again = "checkin.hold.again"
     static let deleteAll = "checkin.delete.all"
+    static let unsaved = "checkin.unsaved"
+    static let save = "checkin.unsaved.save"
     static let sign = "checkin.sign"
     static let signYes = "checkin.sign.yes"
     static let signNo = "checkin.sign.no"
