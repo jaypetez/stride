@@ -11,7 +11,7 @@ final class CheckInChanges {
 
     nonisolated init() {}
 
-    fileprivate func add(onlyPlan: Bool) {
+    func add(onlyPlan: Bool) {
         revision += 1
         if !onlyPlan { onAnswer?() }
     }
