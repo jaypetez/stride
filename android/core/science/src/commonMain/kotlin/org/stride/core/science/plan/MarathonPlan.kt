@@ -86,10 +86,14 @@ const val MARATHON_PERFORMANCE_TIER_KM = 65.0
 @Serializable
 data class Marathon2QWeek(val weeksToRace: Int, val q1: MarathonQ1, val q2: MarathonQ2, val fraction: Double)
 
-/** The 2Q week [weeksToRace] weeks out (1 = race week). Mirrors marathon-plan.ts#marathon2QWeek. */
-fun marathon2QWeek(weeksToRace: Int): Marathon2QWeek {
+/**
+ * The 2Q week [weeksToRace] weeks out (1 = race week). With [extraLongRuns] (#1219) the M run week and the lighter T-L-T
+ * week swap places, so the week after each long run week is the lighter one. Mirrors marathon-plan.ts#marathon2QWeek.
+ */
+fun marathon2QWeek(weeksToRace: Int, extraLongRuns: Boolean = false): Marathon2QWeek {
     require(weeksToRace >= 1) { "weeksToRace must be a positive integer, got $weeksToRace" }
-    val k = (((MARATHON_2Q_WEEKS - weeksToRace) % 3) + 3) % 3
+    val turn = (((MARATHON_2Q_WEEKS - weeksToRace) % 3) + 3) % 3
+    val k = if (extraLongRuns && turn < 2) 1 - turn else turn
     val q1 = MARATHON_Q1_ROTATION[k]
     return Marathon2QWeek(weeksToRace, q1, MARATHON_Q2_ROTATION[k], MARATHON_2Q_WEEK_FRACTION.getValue(q1))
 }

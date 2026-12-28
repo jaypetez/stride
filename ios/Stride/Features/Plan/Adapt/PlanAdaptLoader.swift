@@ -20,6 +20,16 @@ enum PlanReplanResult: Sendable, Equatable {
     case refused(message: String)
 }
 
+/// What an undo did (Android `UndoResult`).
+enum PlanUndoResult: Sendable, Equatable {
+    /// The previous revision is back; the message also says when longer long runs did not come back.
+    case restored(message: String)
+    /// The change keeps the runner within limits that still hold; the message says why.
+    case stays(message: String)
+    /// There was nothing to undo, or a check-in stops training.
+    case nothing
+}
+
 /// The adaptive plan's reads and writes (IOS-047; Android `PlanAdaptation` and `PlanProgressRepository.mark`). Every
 /// decision is the engine's (core:shared `PlanAdapt`, through ``StrideEngine/adaptPlan(_:request:)`` and its
 /// siblings): Swift loads the rows, passes them in, and stores the plan and the state it gets back (ADR 0012).
@@ -133,29 +143,37 @@ enum PlanAdaptLoader {
         }
     }
 
-    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo, and
+    /// Restores the previous revision (one level) and re-matches progress. Nothing when there is nothing to undo, and
     /// while a check-in stops training.
     static func undo(
         _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
         checkIns: CheckInStore? = nil
-    ) throws -> Bool {
-        if let checkIns, let record = try store.savedPlan() {
-            let request = try request(
-                store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
+    ) throws -> PlanUndoResult {
+        guard let record = try store.savedPlan() else { return .nothing }
+        let request = try request(
+            store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
+        let plan = try? TrainingPlan(json: record.planJson)
+        if let checkIns {
             let kept = checkIns.kept(store.mode)
             // Days stopped for pain in the plan count too, unless the plan cannot be read: undo may mend that.
             let stopped =
-                (try? TrainingPlan(json: record.planJson)).map {
-                    engine.checkInDay(kept, plan: $0, request: request, units: .metric).summary.stopped
-                } ?? engine.checkInSummary(kept, today: clock.today).stopped
-            guard !stopped else { return false }
+                plan.map { engine.checkInDay(kept, plan: $0, request: request, units: .metric).summary.stopped }
+                ?? engine.checkInSummary(kept, today: clock.today).stopped
+            guard !stopped else { return .nothing }
         }
-        let restored = try store.restorePreviousPlan { current, previous in
-            try engine.undoState(current: current, previous: previous)
+        guard let previous = try store.previousPlan() else { return .nothing }
+        let before = try TrainingPlan(json: previous.planJson)
+        let undo = try engine.undo(
+            plan ?? before, request: request, previous: before, previousState: previous.stateJson)
+        switch undo {
+        case .stays(let reasons):
+            return .stays(message: PlanAdaptText.undoStays(reasons.joined(separator: " ")))
+        case .restored(let plan, let state, let reasons):
+            // Unchanged, it comes back exactly as it was stored.
+            try store.restorePreviousPlan(json: plan.json == before.json ? nil : plan.json, state: state)
+            try refreshProgress(store, preferences: preferences, clock: clock)
+            return .restored(message: reasons.first.map(PlanAdaptText.undoneLess) ?? PlanAdaptText.undone)
         }
-        guard restored != nil else { return false }
-        try refreshProgress(store, preferences: preferences, clock: clock)
-        return true
     }
 
     /// Marks session `key` done, skipped or unlinked; the override beats the matcher at every later sync.

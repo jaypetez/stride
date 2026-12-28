@@ -37,6 +37,8 @@ import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.TrainingGap
 import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.adaptForGap
+import org.stride.core.science.plan.adaptForMissedLongRuns
+import org.stride.core.science.plan.adaptForPausedLongRuns
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyCheckpoint
 import org.stride.core.science.plan.breakBeforeRaise
@@ -57,6 +59,7 @@ import org.stride.core.science.plan.raiseWaitsForReturn
 import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.plan.replan
 import org.stride.core.science.plan.replanWeekStart
+import org.stride.core.science.plan.restoreLongRuns
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.plan.withoutRaise
 import org.stride.core.science.pmc.AcwrOptions
@@ -122,6 +125,15 @@ class AdaptInputs internal constructor(
     /** [progress] with only the races that were really run: what the rules of a check-in read. */
     val ran: PlanProgress? = progress
 )
+
+/** Starts the key of an automatic change that shortened the longer long runs (#1219). */
+private const val LONG_RUNS_KEY = "long_runs:"
+
+/**
+ * What an undo puts back ([PlanAdapt.undo]): the caller saves [next] in place of the plan. Null: the limits still hold, so
+ * the plan stays as it is. [reasons] says in plain words why some longer long runs do not come back.
+ */
+class UndoDecision(val next: AdaptPlan?, val reasons: List<String> = emptyList())
 
 /**
  * What one run of the loop decided. The caller saves [next] as a new revision (keeping the saved one for one undo)
@@ -245,11 +257,17 @@ object PlanAdapt {
                 val held = heldDays(note, hold, today) + alsoHeld + returnDays(before, gap, today)
                 gapStep(stored, inputs, gap, at, today, held, d)
             }
+            // 3. Longer marathon long runs (#1219) the runner should not or cannot reach now.
+            if (d.next == null && before.lastAppliedOn != today) {
+                val held = heldDays(note, hold, today) + alsoHeld
+                d.take(longRunStep(stored, inputs, held.any { it.to >= today }, today))
+            }
         }
         var log = before.copy(
             checkedOn = today,
             applied = (before.applied + d.settled).distinct(),
-            pending = d.pending.toList()
+            pending = d.pending.toList(),
+            easedUntil = easedUntil(stored, heldDays(note, hold, today) + alsoHeld)
         )
         val applied = d.applied
         if (applied != null) {
@@ -281,6 +299,13 @@ object PlanAdapt {
             heldAfterGap(it)
         }
     }.filter { it.to >= today }
+
+    /** The last day this plan's runner was held back, now that [held] is known too; only for longer long runs (#1219). */
+    private fun easedUntil(stored: AdaptPlan, held: List<HeldDays>): String? {
+        val before = stored.log?.easedUntil
+        if (stored.plan.goal.preferences?.extraLongRuns != true) return before
+        return (held.map { it.to } + listOfNotNull(before)).maxOrNull()
+    }
 
     /** The days the illness of [note] rests or eases as of [today]; [hold] as in [decide]. */
     fun heldDays(note: String?, hold: CheckInHold?, today: String): List<HeldDays> {
@@ -324,7 +349,8 @@ object PlanAdapt {
             runs = inputs.runs,
             reason = reason?.takeIf { it.isNotBlank() },
             athleteContext = athleteContext(stored.plan, inputs, today),
-            held = held
+            held = held,
+            easedUntil = easedUntil(stored, held)
         )
         val result = try {
             if (cp.action == CheckpointAction.RAISE) {
@@ -341,12 +367,37 @@ object PlanAdapt {
         val eased = result.savedPlanEased
         val next = revision(stored, result.plan, inputs, today, stored.plan.takeIf { eased }) ?: return ManualReplan.Refused(null)
         val revision = next.plan.revision ?: 1
-        val reasons = listOfNotNull(opts.reason, if (eased) NOT_REBUILT else cp.reason.takeIf { cp.action == CheckpointAction.RAISE })
+        val reasons = listOfNotNull(
+            opts.reason,
+            if (eased) NOT_REBUILT else cp.reason.takeIf { cp.action == CheckpointAction.RAISE },
+            // #1219: the runner asked for longer long runs, and the rebuilt weeks have none.
+            result.extraLongRuns?.reason
+        )
         val change = AppliedAdaptation("manual:$today:$revision", AdaptationKind.MANUAL, today, revision, reasons)
         return ManualReplan.Replanned(
-            next.copy(log = log.copy(lastChange = change).withMoved(if (eased) log.movedFrom(today) else emptyList())),
+            next.copy(
+                log = log.copy(
+                    lastChange = change,
+                    easedUntil = easedUntil(stored, held)
+                ).withMoved(if (eased) log.movedFrom(today) else emptyList())
+            ),
             change
         )
+    }
+
+    /**
+     * An undo of the last change of [stored]: [previous] comes back, but no longer long run (#1219) that is too soon after
+     * [held] days or too long for what the runner really runs ([restoreLongRuns]).
+     */
+    fun undo(stored: AdaptPlan, previous: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): UndoDecision {
+        val log = stored.log?.afterUndo()
+        val opts = ReplanOptions(today, inputs.profile, inputs.runs, held = held, easedUntil = easedUntil(stored, held))
+        val back = restoreLongRuns(previous.plan, stored.plan, inputs.progress, opts)
+        if (back.reasons.isEmpty()) return UndoDecision(AdaptPlan(back.plan, previous.context, log))
+        val accepted = acceptedFindings(back.plan, inputs.progress, today, previous.context, before = previous.plan)
+        val shortened = stored.log?.lastChange?.key?.startsWith(LONG_RUNS_KEY) == true
+        if (shortened || accepted == null || back.plan.weeks == stored.plan.weeks) return UndoDecision(null, back.reasons)
+        return UndoDecision(AdaptPlan(back.plan, previous.context.copy(accepted = accepted.ifEmpty { null }), log), back.reasons)
     }
 
     /**
@@ -505,6 +556,22 @@ object PlanAdapt {
         }
     }
 
+    /** Longer long runs go back to the normal limits while the runner is [held] (ill or in pain), or once they are out of reach. */
+    private fun longRunStep(stored: AdaptPlan, inputs: AdaptInputs, held: Boolean, today: String): Step {
+        val opts = DisruptionOptions(today, inputs.runs, inputs.profile.experienceLevel)
+        val less = if (held) {
+            adaptForPausedLongRuns(stored.plan, inputs.progress, opts)
+        } else {
+            adaptForMissedLongRuns(stored.plan, inputs.progress, opts)
+        }
+        val adapted = less.plan?.takeIf { less.changed } ?: return Step.Unchanged
+        val key = "$LONG_RUNS_KEY${less.changes.firstOrNull()?.date}"
+        // An undo does not lift these limits ([undo]), so what was undone before counts for nothing here.
+        return revision(stored, adapted, inputs, today, stored.plan)?.let {
+            Step.Saved(it, AppliedAdaptation(key, AdaptationKind.EASED, today, it.plan.revision ?: 1, less.reasons, less.changes))
+        } ?: Step.Unchanged
+    }
+
     /** Applies a raise through `replan` (PLAN-032), seeded with fitness the day before the rebuilt week, as web does. */
     @Suppress("ReturnCount") // one early return per refusal
     private fun raise(stored: AdaptPlan, inputs: AdaptInputs, cp: CheckpointEvaluation, today: String, key: String): Step {
@@ -519,7 +586,8 @@ object PlanAdapt {
                     profile = inputs.profile,
                     runs = inputs.runs,
                     athleteContext = athleteContext(plan, inputs, today),
-                    gap = breakBeforeRaise(inputs.progress, inputs.running ?: inputs.training, today)
+                    gap = breakBeforeRaise(inputs.progress, inputs.running ?: inputs.training, today),
+                    easedUntil = stored.log?.easedUntil
                 )
             )
         } catch (e: ReplanException) {
@@ -562,7 +630,8 @@ object PlanAdapt {
                 base = DisruptionOptions(today, inputs.runs, inputs.profile.experienceLevel),
                 profile = inputs.profile,
                 currentVdot = gapCurrentVdot(cp, inputs.resolved, stored.log.savedBreaks(), gap),
-                held = held
+                held = held,
+                easedUntil = stored.log?.easedUntil
             )
         )
         val adapted = g.result.plan

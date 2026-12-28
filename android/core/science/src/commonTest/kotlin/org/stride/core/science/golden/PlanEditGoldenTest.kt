@@ -13,6 +13,7 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.editPlan
 import org.stride.core.science.plan.editScene
 import org.stride.core.science.plan.holdOn
+import org.stride.core.science.plan.longerLongRuns
 import org.stride.core.science.plan.painCheckIn
 import org.stride.core.science.plan.raceScene
 import org.stride.core.science.plan.repairPlan
@@ -55,6 +56,11 @@ class PlanEditGoldenTest {
         )
     }
 
+    /** The words of a day shortened in a plan in miles (#1209). */
+    private val shortenInMiles: (GoldenCase) -> JsonElement = { c ->
+        encode(scene(c).shortenedInMiles(c.arg("date"), c.arg("minutes")))
+    }
+
     private val replanNow: (GoldenCase) -> JsonElement = { c ->
         planView(editScene("daniels", c.arg("asOf")).saving(c.arg("first")).replanned())
     }
@@ -67,7 +73,9 @@ class PlanEditGoldenTest {
             km = c.arg("km"),
             vdot = c.arg("vdot"),
             weeks = c.arg<Int?>("weeks") ?: 12,
-            asOf = c.arg("asOf")
+            asOf = c.arg("asOf"),
+            preferences = longerLongRuns(c.arg("runDaysPerWeek"), c.arg("longRunDay")).takeIf { c.arg<Boolean?>("longer") == true },
+            missed = c.arg<Int?>("missed") ?: 0
         )
         planView(scene.holding(c.arg<List<HeldDays>?>("held").orEmpty()).replaying(c.arg("steps")))
     }
@@ -93,6 +101,7 @@ class PlanEditGoldenTest {
             "plan-edit.json",
             mapOf(
                 "editPlan" to edit,
+                "shortenInMiles" to shortenInMiles,
                 "painCheckIn" runs { c ->
                     val s = scene(c)
                     // A report given and saved the day before.

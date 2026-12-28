@@ -305,8 +305,9 @@ fun painCheckIn(plan: TrainingPlan, progress: PlanProgress?, report: PainReport,
         }
         add(PAIN_NOTE)
     }
-    val edited = w.store(applyEdits(plan, w.edits, asOf, ran))
-    val next = finalize(plan, edited, progress, asOf, guardCtx(opts.disruption, asOf)).plan
+    // #1219: longer long runs still ahead go back to the normal limits first.
+    val less = dropExtraLongRuns(w.store(applyEdits(plan, w.edits, asOf, ran)), progress, asOf)
+    val next = finalize(plan, less.plan, progress, asOf, guardCtx(opts.disruption, asOf)).plan
     return PainResult(
         level = level,
         runToday = rest == null,
@@ -317,7 +318,7 @@ fun painCheckIn(plan: TrainingPlan, progress: PlanProgress?, report: PainReport,
             plan,
             next,
             asOf,
-            w.edits.mapValues { it.value.reason },
+            less.reasons + w.edits.mapValues { it.value.reason },
             "Eased, so the week keeps its training limits."
         ),
         weeks = editedWeeks(plan, next),

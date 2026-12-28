@@ -161,6 +161,8 @@ enum PlanLoader {
         let store = context.store()
         var kept = KeptCheckIns(stored: nil)
         var before: TrainingPlan?
+        var state: String?
+        var progress: PlanProgress?
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
@@ -168,10 +170,18 @@ enum PlanLoader {
             let rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
             build.currentVdot = try engine.planVdot(rows, today: today, zone: context.clock.zone.identifier)
             kept = context.checkIns.kept(store.mode)
-            // A plan deleted a moment ago still says how much its held days had on them.
-            before = try (store.savedPlan() ?? store.deletedPlan()).map { try TrainingPlan(json: $0.planJson) }
+            // A plan deleted a moment ago still says how much its held days had on them, and what longer long runs wait for.
+            let saved = try store.savedPlan()
+            if let old = try saved ?? store.deletedPlan() {
+                before = try TrainingPlan(json: old.planJson)
+                state = old.stateJson
+                let rows = try saved == nil ? store.deletedProgress() : store.planProgress(planId: old.planId)
+                progress = try engine.planProgress(planId: old.planId, rows: rows)
+            }
         }
-        switch try engine.buildFormPlan(request, context: build, kept: kept, replacing: before) {
+        switch try engine.buildFormPlan(
+            request, context: build, kept: kept, replacing: before, state: state, progress: progress)
+        {
         case .built(let plan, _, let repairs, let state):
             guard let store else {
                 return .notSaved(message: PlanText.nowhereToSave)
@@ -204,7 +214,7 @@ enum PlanLoader {
                 PlanActivityRow(
                     id: String(record.id), localDate: record.localDate, sport: record.sport,
                     distanceM: record.distanceM, durationSec: record.durationSec,
-                    movingTimeSec: record.movingTimeSec)
+                    movingTimeSec: record.movingTimeSec, race: record.isRaceFlagged ? true : nil)
             }
         }
     }

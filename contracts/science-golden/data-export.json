@@ -578,7 +578,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "I"
+                "danielsPhase": "I",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 2,
@@ -764,7 +765,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "I"
+                "danielsPhase": "I",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 3,
@@ -950,7 +952,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "I"
+                "danielsPhase": "I",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 4,
@@ -1274,7 +1277,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "II"
+                "danielsPhase": "II",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 5,
@@ -1521,7 +1525,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "II"
+                "danielsPhase": "II",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 6,
@@ -1707,7 +1712,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "II"
+                "danielsPhase": "II",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 7,
@@ -1893,7 +1899,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "III"
+                "danielsPhase": "III",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 8,
@@ -2255,7 +2262,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "III"
+                "danielsPhase": "III",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 9,
@@ -2613,7 +2621,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "III"
+                "danielsPhase": "III",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 10,
@@ -2937,7 +2946,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "IV"
+                "danielsPhase": "IV",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 11,
@@ -3299,7 +3309,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "IV"
+                "danielsPhase": "IV",
+                "extraLongRun": null
               },
               {
                 "weekNumber": 12,
@@ -3535,7 +3546,8 @@
                   }
                 ],
                 "allowBackToBackQ": null,
-                "danielsPhase": "IV"
+                "danielsPhase": "IV",
+                "extraLongRun": null
               }
             ],
             "kind": null,

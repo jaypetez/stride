@@ -24,6 +24,7 @@ import org.stride.core.science.wellness.ReadinessSignalId
 import org.stride.core.science.wellness.ReadinessSignalStatus
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.shared.fitness.FitnessRacePrediction
+import org.stride.core.shared.plan.withoutLongRunCause
 import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.readiness.SELF_REPORT_LABEL
 
@@ -285,7 +286,7 @@ fun todayFacts(plan: TrainingPlan, view: TodayAdaptation?, today: String, units:
         weekday = weekdayName(today),
         sessions = adapted,
         plannedBefore = saved.takeIf { it != adapted }?.map { if (held) it.withoutLength() else it },
-        adaptations = view?.reasons.orEmpty()
+        adaptations = view?.reasons.orEmpty().map { it.withoutLongRunCause() }
     )
 }
 

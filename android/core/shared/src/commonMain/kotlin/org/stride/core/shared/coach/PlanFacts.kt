@@ -21,6 +21,7 @@ import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.paceLadder
 import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.shared.plan.withoutLongRunCause
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.KeptCheckIn
 
@@ -202,7 +203,11 @@ fun buildPlanFacts(
     return shown.copy(
         plan = facts.copy(
             plannedToday = planned.takeIf { it != facts.today },
-            todayReasons = (view.reasons.filter { it.isNotBlank() } - facts.adaptations.toSet()).distinct().ifEmpty { null }
+            todayReasons = (
+                view.reasons.map {
+                    it.withoutLongRunCause()
+                }.filter { it.isNotBlank() } - facts.adaptations.toSet()
+                ).distinct().ifEmpty { null }
         )
     )
 }
@@ -286,7 +291,7 @@ private fun shownPlanFacts(
                 PaceFacts(ladder.unit, ladder.lanes.map { PaceFact(it.zone.name, it.label, it.per400Label) })
             },
             today = sessionsOn(plan, today, units),
-            adaptations = (listOfNotNull(plan.replanReason) + adaptations).distinct()
+            adaptations = (listOfNotNull(plan.replanReason) + adaptations).map { it.withoutLongRunCause() }.distinct()
         )
     )
 }
