@@ -513,6 +513,7 @@ export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
+  'after-race.json',
   'run-detail-screen.json',
   'run-feel.json',
   'week-review-screen.json',

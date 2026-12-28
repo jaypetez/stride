@@ -27,10 +27,10 @@ import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.plan.RecoveryDay
-import org.stride.core.science.plan.RecoveryStatus
 import org.stride.core.shared.fuel.RecoveryModel
+import org.stride.core.shared.race.AfterRaceAdvice
+import org.stride.core.shared.race.AfterRaceBlock
+import org.stride.core.shared.race.AfterRaceDay
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RecoveryCard
@@ -73,7 +73,7 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
                 BodyText(stringResource(R.string.race_recovery_professional), muted = false)
             }
 
-            RecoveryCard.BLOCK -> hub.recovery?.let { BlockCard(it, onStop = { actions.onRecovery(false) }) }
+            RecoveryCard.BLOCK -> hub.recovery?.let { BlockCard(AfterRaceBlock.of(it), onStop = { actions.onRecovery(false) }) }
 
             RecoveryCard.REST -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
                 BodyText(stringResource(R.string.race_recovery_rest))
@@ -154,39 +154,31 @@ private fun FinishedHero(hub: RaceHub.Passed) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BlockCard(recovery: RecoveryModel, onStop: () -> Unit) {
-    val block = recovery.block
-    val over = block.status == RecoveryStatus.DONE
+private fun BlockCard(block: AfterRaceBlock, onStop: () -> Unit) {
+    val total = block.days.size
     StrideCard(
         modifier = Modifier.testTag(RaceTags.RECOVERY),
-        title = stringResource(if (over) R.string.race_recovery_done else R.string.race_recovery_title),
-        subtitle = if (over) null else stringResource(R.string.race_recovery_day, recovery.dayNumber, recovery.totalDays)
+        title = stringResource(if (block.done) R.string.race_recovery_done else R.string.race_recovery_title),
+        subtitle = if (block.done) null else stringResource(R.string.race_recovery_day, block.dayNumber, total)
     ) {
-        if (block.seeProfessional ||
-            block.status == RecoveryStatus.HALTED
-        ) {
-            BodyText(stringResource(R.string.race_recovery_professional), muted = false)
-        }
-        val today = recovery.today
-        if (today != null && block.status == RecoveryStatus.ACTIVE) {
-            Text(text = advice(today), style = MaterialTheme.typography.titleLarge)
-        }
-        if (!over) {
-            val rest = block.days.count { it.type == WorkoutType.REST }
-            val spoken = pluralStringResource(R.plurals.race_recovery_spoken, rest, recovery.dayNumber, recovery.totalDays, rest)
+        if (block.seeProfessional) BodyText(stringResource(R.string.race_recovery_professional), muted = false)
+        block.today?.let { Text(text = words(it), style = MaterialTheme.typography.titleLarge) }
+        if (!block.done) {
+            val rest = block.restDays
+            val spoken = pluralStringResource(R.plurals.race_recovery_spoken, rest, block.dayNumber, total, rest)
             FlowRow(
                 modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 maxItemsInEachRow = DAYS_PER_WEEK
-            ) { block.days.forEachIndexed { i, day -> DayDot(day, number = i + 1, today = recovery.dayNumber) } }
+            ) { block.days.forEach { DayDot(it) } }
             Footnote(stringResource(R.string.race_recovery_legend))
         }
         if (block.extendedByDays > 0) {
             BodyText(pluralStringResource(R.plurals.race_recovery_extended, block.extendedByDays, block.extendedByDays))
         }
         Footnote(stringResource(R.string.race_recovery_basis))
-        if (!over) {
+        if (!block.done) {
             LinkButton(
                 text = stringResource(R.string.race_recovery_off),
                 onClick = onStop,
@@ -199,24 +191,24 @@ private fun BlockCard(recovery: RecoveryModel, onStop: () -> Unit) {
 private const val DAYS_PER_WEEK = 7
 
 @Composable
-private fun advice(day: RecoveryDay): String = when {
-    day.held -> stringResource(R.string.race_recovery_held)
-    day.type == WorkoutType.REST -> stringResource(R.string.race_recovery_rest)
-    else -> pluralStringResource(R.plurals.race_recovery_easy, day.maxMinutes, day.maxMinutes)
+private fun words(advice: AfterRaceAdvice): String = when (advice.kind) {
+    AfterRaceAdvice.Kind.HELD -> stringResource(R.string.race_recovery_held)
+    AfterRaceAdvice.Kind.REST -> stringResource(R.string.race_recovery_rest)
+    AfterRaceAdvice.Kind.EASY -> pluralStringResource(R.plurals.race_recovery_easy, advice.maxMinutes, advice.maxMinutes)
 }
 
 /** A day of the block: filled when done, lime today; "R" is rest, a number the longest easy run in minutes. */
 @Composable
-private fun DayDot(day: RecoveryDay, number: Int, today: Int) {
+private fun DayDot(day: AfterRaceDay) {
     val scheme = MaterialTheme.colorScheme
     val colors = StrideTheme.colors
-    val (fill, ink) = when {
-        number == today -> colors.achievement to colors.onAchievement
-        number < today -> scheme.secondaryContainer to scheme.onSecondaryContainer
-        else -> scheme.surfaceContainerHighest to scheme.onSurface
+    val (fill, ink) = when (day.place) {
+        AfterRaceDay.Place.TODAY -> colors.achievement to colors.onAchievement
+        AfterRaceDay.Place.PAST -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        AfterRaceDay.Place.AHEAD -> scheme.surfaceContainerHighest to scheme.onSurface
     }
     Box(modifier = Modifier.size(40.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
-        val text = if (day.type == WorkoutType.REST) stringResource(R.string.race_recovery_rest_letter) else day.maxMinutes.toString()
+        val text = day.maxMinutes?.toString() ?: stringResource(R.string.race_recovery_rest_letter)
         // The dot is fixed, its words are in the row's description: the size stays put at a large font.
         FixedText(text = text, color = ink, sizeDp = 18)
     }
