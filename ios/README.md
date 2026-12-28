@@ -556,6 +556,7 @@ Stride/                the app target
                        cover on iPhone, beside the stats on iPad where both fit (MAP-022)
   Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
                        Season and Paces behind one switch; the engine builds the plan and every page
+    Builder/           the cards of the form and what its plan would be, before it is made (IOS-128)
     Week/              This week: the hero, one week at a time, the notices and the limits
     Season/            the season's bars and parts, and "Changed to keep you safe" (IOS-125)
     Paces/             the paces, the fitness score, the heat and time trials (IOS-127)
@@ -624,8 +625,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanBuilderTests,
-                       PlanAdaptTests
-                       (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
+                       PlanAdaptTests (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
                        plan-calendar.json's bytes; EventKit asks only on use), PlanPageTests, PlanSeasonTests,
                        PlanPacesTests, and snapshots of the form, the pages and the sheets
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
