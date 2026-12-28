@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.rescaleSession
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanWeek
@@ -19,6 +20,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.jsString
 
@@ -606,6 +608,16 @@ private const val MARATHON_PLAN_FROM_M = 30_000.0
 fun isExtraLongRunWeek(plan: TrainingPlan, week: PlanWeek): Boolean = week.extraLongRun == true &&
     plan.methodology == PlanMethodology.DANIELS && plan.kind != PlanKind.BUILD && resolveRaceDistanceM(plan.goal) > MARATHON_PLAN_FROM_M
 
+/**
+ * Whether the longer limits hold for a long run on [day] of [week]: the week is marked ([isExtraLongRunWeek]) and the race is
+ * at least [EXTRA_LONG_RUN_MIN_DAYS_OUT] days later (#1219). Mirrors guardrail-daniels.ts#isExtraLongRunDay.
+ */
+fun isExtraLongRunDay(plan: TrainingPlan, week: PlanWeek, day: PlanDay): Boolean {
+    val race = (plan.goal.date ?: plan.endDate)?.let(DateKeys::toDateKey)
+    return isExtraLongRunWeek(plan, week) &&
+        (race == null || DateKeys.daysBetween(planDayDate(plan, week, day), race) >= EXTRA_LONG_RUN_MIN_DAYS_OUT)
+}
+
 private fun longRunFindings(s: WorkoutSuggestion, limits: LongRunLimits, at: String): List<Pair<String, String>> = buildList {
     val d = sessionDistanceM(s)
     if (d > limits.maxM + CAP_TOLERANCE_M) {
@@ -641,13 +653,13 @@ fun validateDanielsCaps(plan: TrainingPlan): List<GuardrailViolation> {
         before?.let { out += listOfNotNull(recoveryFinding(plan, it, week)) }
         before = week
         var iSessions = 0
-        val runs = week.days.flatMap { d -> d.sessions.filter(::isRun).map { d.day to it } }
+        val runs = week.days.flatMap { d -> d.sessions.filter(::isRun).map { d to it } }
         for ((day, s) in runs) {
-            val at = "Week $n day $day"
+            val at = "Week $n day ${day.day}"
             sessionCapFindings(s, weeklyM).forEach { out += capViolation(it.rule, it.severity, n, "$at: ${it.message}") }
             if (hasIWork(s)) iSessions++
             if (daniels && s.type == WorkoutType.LONG) {
-                longRunFindings(s, longRunLimits(weeklyM, isExtraLongRunWeek(plan, week)), at).forEach { (rule, message) ->
+                longRunFindings(s, longRunLimits(weeklyM, isExtraLongRunDay(plan, week, day)), at).forEach { (rule, message) ->
                     out +=
                         capViolation(rule, ERROR, n, message)
                 }
@@ -723,7 +735,7 @@ private fun CapRepair.trimSessions(wi: Int) {
 private fun slotKey(s: Slot) = "${s.di}:${s.si}"
 
 /** (3) Long-run cap (Daniels plans), the excess moved to easy runs; repeats while capping shrinks the week. */
-private fun CapRepair.capLongRuns(wi: Int, extra: Boolean) {
+private fun CapRepair.capLongRuns(wi: Int, extraOn: (PlanDay) -> Boolean) {
     val n = weeks[wi].weekNumber
     val original = slotsOf(wi)
         .filter { it.session.type == WorkoutType.EASY || it.session.type == WorkoutType.RECOVERY }
@@ -737,6 +749,7 @@ private fun CapRepair.capLongRuns(wi: Int, extra: Boolean) {
         for (slot in slotsOf(wi).filter { it.session.type == WorkoutType.LONG }) {
             val weeklyM = weekVolumeM(weeks[wi])
             val before = sessionDistanceM(slot.session)
+            val extra = extraOn(slot.day)
             // A few metres under the cap, so the easy runs' rounding cannot tip it over.
             val limits = longRunLimits(weeklyM, extra)
             val limit = limits.maxM - LONG_CAP_MARGIN_M
@@ -812,7 +825,7 @@ fun repairDanielsCaps(plan: TrainingPlan): RepairResult {
     for (wi in repair.weeks.indices) {
         repair.tooManyI(wi)
         repair.trimSessions(wi)
-        if (daniels) repair.capLongRuns(wi, isExtraLongRunWeek(plan, repair.weeks[wi]))
+        if (daniels) repair.capLongRuns(wi) { isExtraLongRunDay(plan, repair.weeks[wi], it) }
     }
     val eased = easeWeeksAfterLongRuns(plan.copy(weeks = repair.weeks))
     return RepairResult(eased.plan, repair.fixed + eased.fixed)

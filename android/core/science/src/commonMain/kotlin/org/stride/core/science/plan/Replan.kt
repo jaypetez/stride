@@ -371,9 +371,13 @@ private fun savedWeekdays(before: TrainingPlan, plan: TrainingPlan, asOf: String
  */
 fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
     val asOf = DateKeys.toDateKey(opts.asOf)
-    if (!extraLongRunsPaused(plan, opts, asOf)) return replanFrom(plan, progress, opts, asOf)
-    // #1219: the longer long runs go first, also from the days that stay.
-    val normal = dropExtraLongRuns(plan, progress, asOf).plan
+    // #1219: the longer long runs that cannot stay go first, also from the days that stay.
+    val less = if (extraLongRunsPaused(plan, opts, asOf)) {
+        dropExtraLongRuns(plan, progress, asOf)
+    } else {
+        dropLongRunsNearRace(plan, progress, asOf)
+    }
+    val normal = less.plan
     return replanFrom(normal, progress, opts.copy(before = opts.before?.let { if (it == plan) normal else it }), asOf)
 }
 

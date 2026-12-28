@@ -421,16 +421,16 @@ export function replan(
   opts: ReplanOptions,
 ): ReplanResult {
   const asOf = toDateKey(opts.asOf);
-  if (extraLongRunsPaused(plan, opts, asOf)) {
-    // #1219: the longer long runs go first, also from the days that stay.
-    const { plan: normal } = kit.dropExtraLongRuns(plan, progress, asOf);
-    if (normal !== plan) {
-      const { before } = opts;
-      return replan(normal, progress, {
-        ...opts,
-        ...(before === undefined ? {} : { before: before === plan ? normal : before }),
-      });
-    }
+  // #1219: the longer long runs that cannot stay go first, also from the days that stay.
+  const { plan: normal } = extraLongRunsPaused(plan, opts, asOf)
+    ? kit.dropExtraLongRuns(plan, progress, asOf)
+    : kit.dropLongRunsNearRace(plan, progress, asOf);
+  if (normal !== plan) {
+    const { before } = opts;
+    return replan(normal, progress, {
+      ...opts,
+      ...(before === undefined ? {} : { before: before === plan ? normal : before }),
+    });
   }
   const weeks = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
   const c = Math.max(0, weekIndexOf(plan, asOf));

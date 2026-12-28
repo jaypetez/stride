@@ -25,6 +25,12 @@ export const EXTRA_LONG_RUN_MAX_M = 32_000;
 export const EXTRA_LONG_RUN_WEEKS_OUT: readonly number[] = [10, 7, 4];
 /** Engineering default: weeks to race day whose long run builds up to them; it stays under 28 km. */
 export const EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT: readonly number[] = [16, 13];
+/**
+ * Engineering default: the fewest days from a marked long run to race day. A
+ * Sunday run for a Saturday race is 20 days, about three weeks. A new plan keeps
+ * at least 21; this holds a plan whose race moves nearer.
+ */
+export const EXTRA_LONG_RUN_MIN_DAYS_OUT = 20;
 /** Engineering default: the most a build-up long run may be. */
 export const EXTRA_LONG_RUN_BUILDUP_MAX_M = 27_900;
 /** Engineering default: weeks before a marked run whose real running counts. */
@@ -169,6 +175,9 @@ export const EXTRA_LONG_RUN_STOP = 'Stop after 3 hours, even if you have not rea
 /** Why the longer long runs go after a break, an illness or pain. */
 export const EXTRA_LONG_RUNS_PAUSED =
   'After a break, illness or pain your long runs keep to the normal limits. Re-plan once you run normally again to see if longer ones still fit.';
+
+/** Why a longer long run ahead goes back to the normal limits when the race is near. */
+export const EXTRA_LONG_RUN_NEAR_RACE = `Back to the normal limits: your race is less than ${EXTRA_LONG_RUN_MIN_DAYS_OUT} days after this run.`;
 
 /** Said with the option when it is on: the plan's distances are no promise. */
 export const EXTRA_LONG_RUN_MAY_BE_SHORTER =

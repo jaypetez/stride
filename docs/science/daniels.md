@@ -377,7 +377,10 @@ long run and only in the weeks the plan marks:
 
 At most 3 long runs reach 28 km: 9, 6 and 3 weeks before race day (weeks 10, 7
 and 4 when race week counts as 1). The long runs of weeks 16 and 13 build up to
-them and stay under 28 km. All other limits stay. No run is more than 10%
+them and stay under 28 km. Each of these runs is at least 20 days before race day;
+a Sunday run for a Saturday race counts as 3 weeks. When the race moves nearer than
+that, the run goes back to the normal limits, also after an undo. The check of every
+plan holds this too. All other limits stay. No run is more than 10%
 longer than the longest of the 30 days before it. All other runs are held as if
 the option were off. No hard session is on the day before or after. The taper is the same as without the option.
 
@@ -1274,6 +1277,7 @@ that its value matches the code.
 | `EXTRA_LONG_RUN_MAX_M` | 32,000 m | extra-long-runs.ts | Longest marked marathon long run |
 | `EXTRA_LONG_RUN_WEEKS_OUT` | 10, 7, 4 weeks | extra-long-runs.ts | Weeks to race day that may hold a run of 28 km or more |
 | `EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT` | 16, 13 weeks | extra-long-runs.ts | Weeks to race day that build up to them |
+| `EXTRA_LONG_RUN_MIN_DAYS_OUT` | 20 days | extra-long-runs.ts | Fewest days from a longer long run to race day |
 | `EXTRA_LONG_RUN_BUILDUP_MAX_M` | 27,900 m | extra-long-runs.ts | Longest build-up long run |
 | `EXTRA_LONG_RUN_NEXT_WEEK_FRACTION` | 90% | extra-long-runs.ts | Most the week after a marked week may be, as a share of it |
 | `EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE` | 0.5% | extra-long-runs.ts | How far the check of that week goes above it, for rounding |

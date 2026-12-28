@@ -7010,6 +7010,12 @@ function danielsGuardrailFile(): GoldenFile {
     ['after a longer long run: a full week gets shorter easy runs', thenWeek(56)],
     ['after a longer long run: a taper week is recovery already', thenWeek(48.4, 'taper')],
   );
+  // The long run is on Sunday 2026-07-19.
+  const raceOn = (date: string) => markedPlan(28, 70, { ...marathonGoal, date }, true, 180);
+  markedCases.push(
+    ['marked, 20 days before a Saturday race: passes', raceOn('2026-08-08')],
+    ['marked, 19 days before the race: the normal limits', raceOn('2026-08-07')],
+  );
   for (const [name, plan] of markedCases) {
     run(cases, name, 'validateDanielsCaps', { plan }, (i) => validateDanielsCaps(i.plan));
     run(cases, name, 'repairPlan', { plan, ctx: { recentRuns: history(30) } }, (i) => {
@@ -8414,6 +8420,8 @@ function disruptionsFile(): GoldenFile {
     ['4 days off, no run missed', 'done', undefined, 4],
     ['5 days off', 'done', undefined, 5],
     ['8 days off, no re-plan possible', 'done', undefined, 8, 10],
+    ['the race a day earlier, 20 days after the last one: no change', 'done', undefined, 0, -1],
+    ['the race 2 days earlier: the last one goes', 'done', undefined, 0, -2],
   ] as const) {
     run(
       cases,
@@ -8535,18 +8543,23 @@ function disruptionsFile(): GoldenFile {
     );
   }
   // An undo puts the plan back, not its longer long runs that are too soon or too long.
-  for (const [name, past, asOfDay, easedDaysAgo, paused] of [
+  for (const [name, past, asOfDay, easedDaysAgo, paused, cutWeeks = 0] of [
     ['nothing known: the plan as it was', 'done', 58, undefined, false],
     ['3 days after an easy day', 'done', 58, 3, false],
     ['20 days after an easy day', 'done', 58, 20, false],
     ['the kept answer still eases today', 'done', 58, undefined, true],
     ['the last long runs were cut short', 'partial', 61, undefined, false],
+    ['the race 14 days after this one', 'done', 81, undefined, false, 4],
   ] as const) {
     run(
       cases,
       `longer long runs, undo: ${name}`,
       'restoreLongRuns',
-      { scenario: { ...longer, past, asOfDay }, easedDaysAgo, paused },
+      {
+        scenario: { ...longer, past, asOfDay, ...(cutWeeks ? { cutWeeks } : {}) },
+        easedDaysAgo,
+        paused,
+      },
       (i) => {
         const s = replanScenario(i.scenario);
         const r = restoreLongRuns(s.plan, s.plan, s.progress, {
@@ -9154,6 +9167,8 @@ interface ReplanScenario {
   raceLater?: number;
   /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
   gone?: number;
+  /** The race moved this many weeks nearer: the plan ends there (#1219). */
+  cutWeeks?: number;
 }
 
 /** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
@@ -9189,6 +9204,11 @@ function replanScenario(c: ReplanScenario) {
   }).result.plan;
   if (c.raceLater !== undefined) {
     plan.goal = { ...plan.goal, preferences: { ...old, longRunDay: 7 } };
+  }
+  if (c.cutWeeks) {
+    plan.weeks = plan.weeks.slice(0, -c.cutWeeks);
+    plan.endDate = addDays(REPLAN_START, plan.weeks.length * 7 - 1);
+    plan.goal = { ...plan.goal, date: plan.endDate };
   }
   const asOf = addDays(REPLAN_START, c.asOfDay);
   const entries: PlanProgressEntry[] = [];
@@ -9421,6 +9441,14 @@ function replanFile(): GoldenFile {
     [
       'longer long runs, pain: the normal limits',
       sc(LONGER_GOAL, 18, 75, 50, 52, 'done', { pain: 'mild' }),
+    ],
+    [
+      'longer long runs, the race now 21 days after this one: it stays',
+      sc(LONGER_GOAL, 18, 75, 50, 81, 'done', { cutWeeks: 3 }),
+    ],
+    [
+      'longer long runs, the race now 14 days after this one: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 81, 'done', { cutWeeks: 4 }),
     ],
   );
   for (const [name, scenario] of scenarios) {

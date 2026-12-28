@@ -282,12 +282,14 @@ function settle(
   o: { extra?: Partial<TrainingPlan>; notes?: string[]; breakFrom?: string } = {},
 ): PlanEditResult {
   const applied = { ...kit.applyEdits(c.plan, edits, c.asOf, c.ran), ...o.extra };
-  // #1219: longer long runs go back to the normal limits after a break, or when what was run no longer leads up to them.
-  const less = o.breakFrom
-    ? kit.dropExtraLongRuns(applied, c.progress, o.breakFrom)
+  // #1219: longer long runs go back to the normal limits near the race, after a break, or when what was run no longer leads up to them.
+  const far = kit.dropLongRunsNearRace(applied, c.progress, c.asOf, c.opts.runs);
+  const rest = o.breakFrom
+    ? kit.dropExtraLongRuns(far.plan, c.progress, o.breakFrom)
     : c.opts.runs.length > 0
-      ? kit.fitExtraLongRuns(applied, c.progress, c.asOf, c.opts.runs)
-      : { plan: applied, reasons: new Map<string, string>() };
+      ? kit.fitExtraLongRuns(far.plan, c.progress, c.asOf, c.opts.runs)
+      : { plan: far.plan, reasons: new Map<string, string>() };
+  const less = { plan: rest.plan, reasons: new Map([...far.reasons, ...rest.reasons]) };
   const edited = less.plan;
   const { plan, validation } = kit.finalize(
     c.plan,

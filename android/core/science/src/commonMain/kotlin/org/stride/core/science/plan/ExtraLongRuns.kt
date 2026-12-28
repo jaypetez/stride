@@ -36,6 +36,12 @@ val EXTRA_LONG_RUN_WEEKS_OUT = listOf(10, 7, 4)
 /** Weeks to race day whose long run builds up to them; it stays under 28 km. */
 val EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT = listOf(16, 13)
 
+/**
+ * Engineering default: the fewest days from a marked long run to race day. A Sunday run for a Saturday race is 20 days, about
+ * three weeks. A new plan keeps at least 21; this holds a plan whose race moves nearer.
+ */
+const val EXTRA_LONG_RUN_MIN_DAYS_OUT = 20
+
 /** The most a build-up long run may be. */
 const val EXTRA_LONG_RUN_BUILDUP_MAX_M = 27_900.0
 
@@ -83,6 +89,9 @@ const val EXTRA_LONG_RUN_BREAK_DAYS = 5
 
 /** [ExtraLongRunRefusal.RACE_TOO_CLOSE] in words. */
 const val EXTRA_LONG_RUN_RACE_TOO_CLOSE = "The race is too close. The last of these long runs comes 3 weeks before race day."
+
+/** Why a longer long run ahead goes back to the normal limits when the race is near. */
+const val EXTRA_LONG_RUN_NEAR_RACE = "Back to the normal limits: your race is less than $EXTRA_LONG_RUN_MIN_DAYS_OUT days after this run."
 
 /** Said with the option when it is on: the plan's distances are no promise. */
 const val EXTRA_LONG_RUN_MAY_BE_SHORTER = "They may end up a little shorter, depending on what you really run."

@@ -34,11 +34,12 @@ import type {
   WorkoutStep,
   WorkoutSuggestion,
 } from '@stride/schemas';
-import { daysBetween } from '../science/dates';
+import { addDays, daysBetween, toDateKey } from '../science/dates';
 import {
   EXTRA_LONG_RUN_FRACTION,
   EXTRA_LONG_RUN_MAX_M,
   EXTRA_LONG_RUN_MAX_SEC,
+  EXTRA_LONG_RUN_MIN_DAYS_OUT,
   EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
   EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE,
 } from './extra-long-runs';
@@ -941,6 +942,19 @@ export function isExtraLongRunWeek(
   );
 }
 
+/**
+ * Whether the longer limits hold for a long run on `day` of `week`: the week is
+ * marked ({@link isExtraLongRunWeek}) and the race is at least
+ * {@link EXTRA_LONG_RUN_MIN_DAYS_OUT} days later (#1219).
+ */
+export function isExtraLongRunDay(plan: TrainingPlan, week: PlanWeek, day: PlanDay): boolean {
+  if (!isExtraLongRunWeek(plan, week)) return false;
+  const race = plan.goal.date ?? plan.endDate;
+  if (!race) return true;
+  const date = day.date ?? addDays(plan.startDate, (week.weekNumber - 1) * 7 + day.day - 1);
+  return daysBetween(toDateKey(date), toDateKey(race)) >= EXTRA_LONG_RUN_MIN_DAYS_OUT;
+}
+
 type WorkIntensity = 'M' | 'T' | 'I' | 'R';
 const WORK_INTENSITIES: readonly WorkIntensity[] = ['M', 'T', 'I', 'R'];
 
@@ -1548,7 +1562,7 @@ export function validateDanielsCaps(plan: TrainingPlan): GuardrailViolation[] {
         if (hasIWork(s)) iSessions++;
         if (!daniels || s.type !== 'long') continue;
         const d = sessionDistanceM(s);
-        const limits = longRunLimits(weeklyM, isExtraLongRunWeek(plan, week));
+        const limits = longRunLimits(weeklyM, isExtraLongRunDay(plan, week, day));
         if (d > limits.maxM + CAP_TOLERANCE_M) {
           push(
             CAP_RULES.longCap,
@@ -1663,7 +1677,6 @@ export function repairDanielsCaps(plan: TrainingPlan): {
     // (3) Long-run cap (Daniels plans), the excess moved to easy runs. Capping
     // shrinks the week when the easy runs cannot take it all, so repeat.
     if (!daniels) continue;
-    const extra = isExtraLongRunWeek(plan, weeks[wi]);
     const key = (s: { di: number; si: number }) => `${s.di}:${s.si}`;
     const original = new Map(
       slotsOf(wi)
@@ -1682,6 +1695,7 @@ export function repairDanielsCaps(plan: TrainingPlan): {
         if (slot.session.type !== 'long') continue;
         const weeklyM = weekVolumeM(weeks[wi]);
         const before = sessionDistanceM(slot.session);
+        const extra = isExtraLongRunDay(plan, weeks[wi], slot.day);
         // A few metres under the cap, so the easy runs' rounding cannot tip it over.
         const { maxM, maxSec, over } = longRunLimits(weeklyM, extra);
         const limit = maxM - LONG_CAP_MARGIN_M;

@@ -647,7 +647,7 @@ internal fun fitPass(
                         if (s.type != WorkoutType.LONG) return@map s
                         val d = s.targetDistanceM ?: 0.0
                         // L' <= p * (W - L + L'), p the cap share of the lighter week.
-                        val p = longRunLimits(weekM, isExtraLongRunWeek(plan, week)).maxM / max(1.0, weekM)
+                        val p = longRunLimits(weekM, isExtraLongRunDay(plan, week, target)).maxM / max(1.0, weekM)
                         val fit = p * (weekM - d) / (1 - p) * FIT_MARGIN
                         if (d > 0 && fit < d) scaledSession(s, fit / d, "Shortened: the long run's share of a lighter week.") else s
                     },

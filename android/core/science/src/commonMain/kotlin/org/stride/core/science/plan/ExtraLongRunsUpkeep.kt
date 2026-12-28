@@ -103,6 +103,7 @@ internal data class FittedExtra(val less: LessExtra, val why: String)
 /**
  * Holds the longer long runs still ahead to what the runner really did.
  *
+ * - None stays less than [EXTRA_LONG_RUN_MIN_DAYS_OUT] days before the race.
  * - None stays up to the day the plan waits for ([TrainingPlan.longRunsNotUntil]), or 14 days after
  *   [EXTRA_LONG_RUN_BREAK_DAYS] days without a run. The runs of days off that are not over yet may still be on the watch: they
  *   count from [EXTRA_LONG_RUN_CHECK_DAYS] days before the next one, and take all away.
@@ -116,6 +117,35 @@ internal data class FittedExtra(val less: LessExtra, val why: String)
  * Only shortens. Mirrors disruptions.ts#fitExtraLongRuns.
  */
 internal fun fitExtraLongRuns(plan: TrainingPlan, progress: PlanProgress?, asOf: String, runs: List<PlanHistoryRun>): FittedExtra {
+    val far = dropLongRunsNearRace(plan, progress, asOf, runs)
+    if (far.plan == plan) return fitFarLongRuns(plan, progress, asOf, runs)
+    val (rest, why) = fitFarLongRuns(far.plan, progress, asOf, runs)
+    return FittedExtra(
+        LessExtra(rest.plan, far.reasons + rest.reasons),
+        if (rest.plan == far.plan) EXTRA_LONG_RUN_NEAR_RACE else why
+    )
+}
+
+/**
+ * The longer long runs still ahead that are too near the race go back to the normal limits and lose their mark: the race
+ * moved, or the plan is from before this rule. As [dropExtraLongRuns]. Mirrors disruptions.ts#dropLongRunsNearRace.
+ */
+internal fun dropLongRunsNearRace(
+    plan: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    runs: List<PlanHistoryRun> = emptyList()
+): LessExtra {
+    val race = plan.goal.date ?: plan.endDate
+    val near = markedLongRuns(plan).any { it.date >= asOf && !isExtraLongRunDay(plan, it.week, it.day) }
+    if (race == null || !near) return LessExtra(plan, emptyMap())
+    val from = DateKeys.addDays(DateKeys.toDateKey(race), 1 - EXTRA_LONG_RUN_MIN_DAYS_OUT)
+    // Without any run known there is nothing to measure.
+    return dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUN_NEAR_RACE, runs.ifEmpty { null }, from)
+}
+
+/** [fitExtraLongRuns] without the rule about the race. */
+private fun fitFarLongRuns(plan: TrainingPlan, progress: PlanProgress?, asOf: String, runs: List<PlanHistoryRun>): FittedExtra {
     val yesterday = DateKeys.addDays(asOf, -1)
     val real = realRuns(runs, asOf)
     val ongoing = lastDaysOff(real, yesterday) == yesterday

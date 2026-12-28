@@ -5,6 +5,7 @@
  */
 import {
   AthleteProfile,
+  type PlanDay,
   type PlanProgress,
   type PlanProgressEntry,
   type PlanWeek,
@@ -17,16 +18,22 @@ import {
   adaptForInjury,
   adaptForMissedLongRuns,
   buildAthletePlan,
+  CAP_RULES,
+  CAP_TOLERANCE_M,
   danielsPlanInputs,
   EXTRA_LONG_RUN_FRACTION,
   EXTRA_LONG_RUN_MAX_SEC,
+  EXTRA_LONG_RUN_MIN_DAYS_OUT,
   EXTRA_LONG_RUN_MIN_M,
+  EXTRA_LONG_RUN_NEAR_RACE,
   EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
   EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE,
   EXTRA_LONG_RUNS_PAUSED,
   editPlan,
   gapBand,
+  isExtraLongRunDay,
   isExtraLongRunWeek,
+  longRunLimits,
   neverAddsLoad,
   type PlanHistoryRun,
   painCheckIn,
@@ -34,7 +41,9 @@ import {
   planSessions,
   recoveryWeekMaxM,
   replan,
+  restoreLongRuns,
   singleRunLimitM,
+  validateDanielsCaps,
 } from '../src/coach/index';
 import { addDays, daysBetween, isoWeekday } from '../src/science/index';
 
@@ -52,28 +61,29 @@ const before: PlanHistoryRun[] = Array.from({ length: 42 }, (_, k) => k + 1)
     sportType: 'run',
   }));
 
-function build(on: boolean): TrainingPlan {
+function build(on: boolean, start = START, longRunDay = 7): TrainingPlan {
+  const shift = daysBetween(START, start);
   const inputs = danielsPlanInputs({
     profile,
-    runs: before,
-    asOf: addDays(START, -1),
+    runs: before.map((r) => ({ ...r, date: addDays(r.date, shift) })),
+    asOf: addDays(start, -1),
     currentVdot: vdot,
   });
   return buildAthletePlan(inputs, {
     goal: {
       distance: 'marathon',
       name: 'marathon',
-      date: addDays(START, WEEKS * 7 - 1),
+      date: addDays(start, WEEKS * 7 - 1),
       preferences: {
         runDaysPerWeek: 5,
-        longRunDay: 7,
+        longRunDay,
         units: 'km',
         ...(on ? { extraLongRuns: true } : {}),
       },
     },
-    startDate: START,
+    startDate: start,
     weeks: WEEKS,
-    asOf: START,
+    asOf: start,
     planId: 'p',
   }).result.plan;
 }
@@ -315,5 +325,137 @@ describe('longer long runs in a plan under way (#1219)', () => {
     const r = replan(plan, progress, { asOf, profile, runs, currentVdot: vdot });
     expect(r.extraLongRuns).toBeUndefined();
     expect(JSON.stringify(r.plan)).not.toContain('extraLongRun');
+  });
+});
+
+describe('the last longer long run and race day (#1219)', () => {
+  /** The days from each longer long run ahead to the race. */
+  const daysOut = (plan: TrainingPlan, asOf: string) =>
+    ahead(plan, asOf).map((r) => daysBetween(r.date, plan.goal.date as string));
+  const raceOn = (day: number): TrainingPlan => ({
+    ...PLAN,
+    goal: { ...PLAN.goal, date: addDays(START, day) },
+  });
+  /** The long runs ahead over the normal limits and less than 20 days before the race. */
+  const tooClose = (plan: TrainingPlan, asOf: string, slackM = CAP_TOLERANCE_M) =>
+    plan.weeks.flatMap((w) =>
+      w.days
+        .filter((d) => {
+          const date = planDayDate(plan, w, d);
+          const near = daysBetween(date, plan.goal.date as string) < EXTRA_LONG_RUN_MIN_DAYS_OUT;
+          return date >= asOf && near;
+        })
+        .flatMap((d) => d.sessions.filter((s) => s.type === 'long'))
+        .map((s) => s.targetDistanceM ?? 0)
+        .filter((m) => m > longRunLimits(weekM(w)).maxM + slackM),
+    );
+
+  it.each([0, 1, 2, 3, 4, 5, 6])('a new plan with the race on weekday %i + 1', (k) => {
+    for (const longRunDay of [1, 2, 3, 4, 5, 6, 7]) {
+      const start = addDays(START, k);
+      const plan = build(true, start, longRunDay);
+      const out = daysOut(plan, start);
+      expect(out.length).toBeGreaterThan(0);
+      expect(Math.min(...out)).toBeGreaterThanOrEqual(EXTRA_LONG_RUN_MIN_DAYS_OUT);
+      expect(tooClose(plan, start)).toEqual([]);
+    }
+  });
+
+  it('keeps its limits 20 days before the race and loses them at 19', () => {
+    // The last one is on day 104, a Sunday; the race is on day 125.
+    const capped = (plan: TrainingPlan) =>
+      validateDanielsCaps(plan).filter((v) => v.rule === CAP_RULES.longCap && v.weekNumber === 15);
+    expect(capped(raceOn(124))).toEqual([]);
+    expect(capped(raceOn(123))).toHaveLength(1);
+
+    const asOf = addDays(START, 98);
+    const { runs, progress } = live(PLAN, asOf, 'done');
+    const opts = { asOf, runs, profile, currentVdot: vdot };
+    const kept = adaptForMissedLongRuns(raceOn(124), progress, { asOf, runs });
+    expect(kept.changed).toBe(false);
+    const saturday = restoreLongRuns(raceOn(124), PLAN, progress, { asOf, runs, held: [] });
+    expect(daysOut(saturday.plan, asOf)).toEqual([20]);
+
+    const friday = raceOn(123);
+    const easy = planSessions(PLAN).find((s) => s.date > asOf && s.session.type === 'easy');
+    const skip = { kind: 'skip', date: easy?.date ?? '' } as const;
+    const synced = adaptForMissedLongRuns(friday, progress, { asOf, runs });
+    expect(synced.reasons).toContain(EXTRA_LONG_RUN_NEAR_RACE);
+    const undone = restoreLongRuns(friday, PLAN, progress, { asOf, runs, held: [] });
+    expect(undone.reasons).toEqual([EXTRA_LONG_RUN_NEAR_RACE]);
+    const plans = [
+      synced.plan,
+      undone.plan,
+      editPlan(friday, progress, skip, opts).plan,
+      editPlan(friday, progress, skip, { ...opts, runs: [] }).plan,
+    ];
+    for (const plan of plans) {
+      expect(plan).not.toBeNull();
+      expect(ahead(plan as TrainingPlan, asOf)).toEqual([]);
+      // The lighter week also turns its threshold day into an easy run. A long run that only
+      // became a bigger share that way stays (`shareOfLess`): here 265 m over 25% of the week.
+      expect(tooClose(plan as TrainingPlan, asOf, 300)).toEqual([]);
+      expect(neverAddsLoad(friday, plan as TrainingPlan, progress, asOf)).toBe(true);
+    }
+  });
+
+  // On day 40, a Saturday, the next longer long run is tomorrow.
+  const moved = Array.from({ length: 14 }, (_, k) => 54 + k);
+  it.each(moved)('the race moved to day %i: none is too close', (day) => {
+    const asOf = addDays(START, 40);
+    const { runs, progress } = live(PLAN, asOf, 'done');
+    expect(ahead(PLAN, asOf)[0]?.date).toBe(addDays(START, 41));
+    const opts = { asOf, runs, profile, currentVdot: vdot };
+    const date = addDays(START, day);
+    const r = editPlan(PLAN, progress, { kind: 'goal', date }, opts);
+    expect(r.plan?.goal.date).toBe(date);
+    const plan = r.plan as TrainingPlan;
+    for (const n of daysOut(plan, asOf)) expect(n).toBeGreaterThanOrEqual(20);
+    expect(tooClose(plan, asOf)).toEqual([]);
+    const again = replan(plan, progress, opts).plan;
+    const back = restoreLongRuns(plan, again, progress, { asOf, runs, held: [] }).plan;
+    for (const p of [again, back]) {
+      for (const n of daysOut(p, asOf)) expect(n).toBeGreaterThanOrEqual(20);
+      expect(tooClose(p, asOf)).toEqual([]);
+    }
+  });
+
+  it('the saved run of this week does not stay when the race moves to 16 days after it', () => {
+    const asOf = addDays(START, 40);
+    const { runs, progress } = live(PLAN, asOf, 'done');
+    const sunday = addDays(START, 41);
+    const longOn = (plan: TrainingPlan) =>
+      planSessions(plan).find((s) => s.date === sunday)?.session.targetDistanceM ?? 0;
+    // The saved run has the longer limits, and the check of a plan refuses it with this race.
+    const week = PLAN.weeks[5] as PlanWeek;
+    expect(week.extraLongRun).toBe(true);
+    expect(longOn(PLAN)).toBeGreaterThan(longRunLimits(weekM(week)).maxM + CAP_TOLERANCE_M);
+    const found = (plan: TrainingPlan) =>
+      validateDanielsCaps(plan).filter((v) => v.rule === CAP_RULES.longCap && v.weekNumber === 6);
+    expect(found(PLAN)).toEqual([]);
+    expect(found(raceOn(57))).toHaveLength(1);
+
+    const opts = { asOf, runs, profile, currentVdot: vdot };
+    const request = { kind: 'goal', date: addDays(START, 57) } as const;
+    const plan = editPlan(PLAN, progress, request, opts).plan as TrainingPlan;
+    const kept = plan.weeks.find((w) =>
+      w.days.some((d) => planDayDate(plan, w, d) === sunday),
+    ) as PlanWeek;
+    expect(kept.extraLongRun).toBeUndefined();
+    expect(longOn(plan)).toBeLessThanOrEqual(longRunLimits(weekM(kept)).maxM + CAP_TOLERANCE_M);
+  });
+
+  it('a longer long run already done stays, with an easier week after it', () => {
+    const asOf = addDays(START, 84);
+    const { runs, progress } = live(PLAN, asOf, 'done');
+    const plan = raceOn(97);
+    const done = plan.weeks[11] as PlanWeek;
+    const long = done.days.find((d) => d.sessions.some((s) => s.type === 'long')) as PlanDay;
+    expect(planDayDate(plan, done, long)).toBe(addDays(START, 83));
+    expect(isExtraLongRunDay(plan, done, long)).toBe(false);
+    const r = adaptForMissedLongRuns(plan, progress, { asOf, runs }).plan ?? plan;
+    expect(r.weeks[11]).toEqual(done);
+    expect(recoveryWeekMaxM(r, done)).toBeDefined();
+    expectEasierWeeks(r);
   });
 });
