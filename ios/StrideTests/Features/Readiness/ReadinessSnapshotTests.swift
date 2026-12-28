@@ -19,7 +19,7 @@ struct ReadinessSnapshotTests {
         case loading, error
         case runFeelEmpty, runFeelAnswered, runFeelForm, runFeelFormAnswered
         case runNoteStopped, runNoteOlder, runNoteNotSaved
-        case stopNotSaved, painNotSaved
+        case stopNotSaved, painNotSaved, painFormNotSaved
 
         @MainActor @ViewBuilder
         func view() throws -> some View {
@@ -36,6 +36,7 @@ struct ReadinessSnapshotTests {
             case .runNoteOlder: NoticeSample(notice: .older)
             case .runNoteNotSaved: NoticeSample(notice: .stopped, stopUnsaved: true)
             case .stopNotSaved, .painNotSaved: try notSavedCards()
+            case .painFormNotSaved: PainFormSample()
             default:
                 ReadinessContent(
                     state: try state(), problem: self == .notSaved ? CheckInText.notChanged : nil,
@@ -79,6 +80,23 @@ struct ReadinessSnapshotTests {
             case .stopped: "a cardiac sign"
             case .unreadable: "an answer that cannot be read"
             default: "a normal day"
+            }
+        }
+    }
+
+    /// The pain form after an answer that counts but was not saved, and that no advice could be worked out for.
+    private struct PainFormSample: View {
+        @AccessibilityFocusState private var focus: CheckInCard?
+
+        var body: some View {
+            let state = PlanCheckInState(
+                open: true, topic: .pain, form: PainForm(severity: .mild, area: .knee),
+                pain: PainCheckInState(failed: true))
+            VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
+                PainTopic(
+                    state: state,
+                    actions: CheckInSheetActions(hold: CheckInHoldActions(unsaved: UnsavedAnswers(pain: true))),
+                    focus: $focus)
             }
         }
     }
