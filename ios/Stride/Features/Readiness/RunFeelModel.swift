@@ -144,6 +144,13 @@ struct RunFeelStore: Sendable {
         }
     }
 
+    /// "Try again": saves the stop that could not be saved. False: it still ends when the app closes.
+    func saveStop() -> Bool {
+        guard let mode = store()?.mode else { return false }
+        try? checkIns.saveAnswers(mode)
+        return !checkIns.summary(mode, clock: clock).stopped || checkIns.isStopSaved(mode, clock: clock)
+    }
+
     private func run(_ activityId: Int64, in store: StrideStore) throws -> ActivityRecord? {
         guard let activity = try store.read({ db in try ActivityRecord.fetchOne(db, key: activityId) }),
             engine.isRun(sport: activity.sport)
@@ -182,6 +189,7 @@ final class RunFeelModel {
     private(set) var notice: RunNoteNotice?
     /// The stop holds only until the app closes: it could not be saved.
     private(set) var stopUnsaved = false
+    private(set) var isSavingStop = false
     /// Goes up with everything new to show in place of the form.
     private(set) var news = 0
     /// There is a question to answer or something to read.
@@ -267,6 +275,21 @@ final class RunFeelModel {
             closed()
             return true
         }
+    }
+
+    /// "Try again" for a stop that could not be saved. With a note that waits it is that note again, whose sign stops
+    /// training as the first time, and is asked about again; else the kept answers. True as for ``save(_:effort:note:)``.
+    func saveStop(_ activityId: Int64) async -> Bool {
+        guard stopUnsaved, !isSavingStop else { return false }
+        isSavingStop = true
+        defer { isSavingStop = false }
+        if let unsaved {
+            let isDone = await save(activityId, effort: unsaved.effort, note: unsaved.note)
+            if isDone || !stopUnsaved { return isDone }
+        }
+        let store = store
+        if await Task.detached(operation: { store.saveStop() }).value { stopUnsaved = false }
+        return false
     }
 
     /// The sheet opens on what could not be saved, else on the stored answer. A question or a notice that came after the

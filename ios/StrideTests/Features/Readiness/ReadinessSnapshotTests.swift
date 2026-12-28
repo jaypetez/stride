@@ -79,7 +79,7 @@ struct ReadinessSnapshotTests {
             self.notice = notice
         }
 
-        var body: some View { RunNoteNoticeCard(notice: notice, focus: $focus) {} }
+        var body: some View { RunNoteNoticeCard(notice: notice, focus: $focus, onAction: {}) }
     }
 
     private static func assertPage(

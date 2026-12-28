@@ -135,6 +135,21 @@ final class RunFeelSheets {
         }
     }
 
+    /// "Try again" for the stop of the note.
+    func saveStop() async {
+        guard let run, let model = current else { return }
+        let opening = openings
+        let before = forgotten
+        let isDone = await model.saveStop(run)
+        guard before == forgotten else { return }
+        if model.stopUnsaved { failures += 1 }
+        if isDone {
+            close(opening)
+        } else {
+            show(run)
+        }
+    }
+
     private func close(_ opening: Int) {
         if opening == openings { close() }
     }
@@ -173,6 +188,7 @@ private struct RunFeelSheetHost: ViewModifier {
                         model: model,
                         onSave: { effort, note in Task { await sheets.save(effort: effort, note: note) } },
                         onAnswer: { had in Task { await sheets.answer(had: had) } },
+                        onSaveStop: { Task { await sheets.saveStop() } },
                         onAction: act,
                         onClose: { sheets.close() })
                 }

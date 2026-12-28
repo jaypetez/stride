@@ -1,5 +1,4 @@
 import Foundation
-import GRDB
 import Observation
 import StrideEngine
 import Synchronization
@@ -25,6 +24,13 @@ final class CheckInChanges {
 struct CheckInNotSaved: Error, Equatable {
     /// It holds all the same until the app closes. Otherwise it would end or ease a hold, which stays.
     let counts: Bool
+}
+
+/// Which of the kept answers the file does not have: they are lost when the app closes.
+struct UnsavedAnswers: Equatable, Sendable {
+    var illness = false
+    var pain = false
+    var any: Bool { illness || pain }
 }
 
 /// What the runner answered about illness and pain (#1134, #1135, IOS-121; Android `CheckInStore`): it belongs to the
@@ -88,11 +94,45 @@ final class CheckInStore: Sendable {
         engine.checkInSummary(kept(mode), today: clock.today)
     }
 
-    /// Whether training would still be stopped after the app was closed. Answers that cannot be read stop it then too.
+    /// Whether what stops training now would still stop it after the app was closed. Illness and pain each count alone:
+    /// a stop for pain on file does not keep the one for a warning sign. Answers that cannot be read stop it then too.
     func isStopSaved(_ mode: StoreMode, clock: StrideClock) -> Bool {
         guard mode == .real, file != nil else { return true }
-        let stored = state.withLock { _ in (try? readFiles()) ?? .unreadable }
-        return engine.checkInSummary(stored, today: clock.today).stopped
+        let now = summary(mode, clock: clock)
+        let stored = storedSummary(clock)
+        let keepsSign = !now.needsClearance || stored.needsClearance || stored.unreadable
+        let keepsPain = now.painPhase != .stopped || stored.painPhase == .stopped || stored.painUnreadable
+        return now.stopped && keepsSign && keepsPain
+    }
+
+    /// Some answer is not in the file.
+    var hasUnsaved: Bool { state.withLock { $0.unsaved } }
+
+    /// The answers that count now and are not in the file.
+    func unsavedAnswers(_ mode: StoreMode, clock: StrideClock) -> UnsavedAnswers {
+        guard mode == .real, hasUnsaved else { return UnsavedAnswers() }
+        let now = summary(mode, clock: clock)
+        let stored = storedSummary(clock)
+        let isSameIllness = now.symptom == stored.symptom && now.phase == stored.phase && now.since == stored.since
+        return UnsavedAnswers(
+            illness: now.holdsIllness && !isSameIllness,
+            pain: (now.pain != nil && now.pain != stored.pain)
+                || (now.painPhase == .stopped && stored.painPhase != .stopped))
+    }
+
+    /// "Try again": saves the answers that could not be saved. Throws when that fails again; they count all the same.
+    func saveAnswers(_ mode: StoreMode) throws {
+        defer { announce() }
+        try state.withLock { kept in
+            guard mode == .real, kept.unsaved else { return }
+            let answers = kept.real
+            try replace(answers, mode, &kept)
+        }
+    }
+
+    /// What the answers will mean once the app was closed.
+    private func storedSummary(_ clock: StrideClock) -> CheckInSummary {
+        engine.checkInSummary(state.withLock { _ in (try? readFiles()) ?? .unreadable }, today: clock.today)
     }
 
     /// The "no" to the question about the note on a run. Without an open question nothing changes either.
@@ -353,46 +393,5 @@ final class CheckInStore: Sendable {
     private static func removeFile(_ file: URL) throws {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
         try FileManager.default.removeItem(at: file)
-    }
-}
-
-extension StrideStore {
-    /// Hands the saved plan and the revision an undo brings back to `change`, stores those whose words it changed (a
-    /// plan eased for pain says so until the answer ends) and returns what to keep. `save` keeps it: when that throws,
-    /// the plans stay as they were. A copy that does not read is not shown anywhere, so it is left out.
-    func rewordPlans(
-        _ change: ([KeptPlan]) throws -> CheckInChange, saving save: (KeptCheckIns) throws -> Void
-    ) throws -> KeptCheckIns {
-        try write { db in
-            let copies = try SavedPlanRecord.fetchAll(db).compactMap { record in
-                (try? TrainingPlan(json: record.planJson)).map {
-                    (record: record, plan: KeptPlan(plan: $0, stateJson: record.stateJson))
-                }
-            }
-            let changed = try change(copies.map(\.plan))
-            for (copy, next) in zip(copies, changed.plans)
-            where next.plan.json != copy.plan.plan.json || next.stateJson != copy.plan.stateJson {
-                var record = copy.record
-                record.planJson = next.plan.json
-                record.stateJson = next.stateJson
-                try record.update(db)
-            }
-            try save(changed.kept)
-            return changed.kept
-        }
-    }
-
-    /// Saves `json` as a new revision of `record`, which is kept for one undo; false, with nothing written, when the
-    /// saved plan is no longer `record`.
-    func savePlan(
-        id: String, json: String, state: String?, replacing record: SavedPlanRecord
-    ) throws -> Bool {
-        try write { db in
-            guard try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) == record else { return false }
-            try Self.replacePlan(
-                db, with: SavedPlanRecord(slot: .current, planId: id, planJson: json, stateJson: state),
-                keepingPrevious: true)
-            return true
-        }
     }
 }
