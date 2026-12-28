@@ -83,16 +83,20 @@ internal class PainHolds(
     suspend fun answer(report: PainReport) {
         val before = kept()
         val next = before.answered(report, clock.today().toString()) ?: return
-        keepHeldDays(before)
+        keepHeldDays { CheckInAnswers(pain = before) }
         write(next)
         if (next.answer == null) plans.forgetPain()
     }
 
-    /** Best effort: whatever fails here, the new answer still has to count. */
+    /**
+     * Notes the past days that [before] held in the plan's day log, before another answer takes its place or it is deleted.
+     * Best effort: whatever fails here, the new answer still has to count, and the old one can still be deleted.
+     */
     @Suppress("TooGenericExceptionCaught") // logged by its type alone; cancellation is rethrown
-    private suspend fun keepHeldDays(before: PainAnswers) {
+    suspend fun keepHeldDays(before: suspend () -> CheckInAnswers) {
         try {
-            plans.noteDays { CheckInAnswers(pain = before).heldInto(it, clock.today().toString()) }
+            val answers = before()
+            plans.noteDays { answers.heldInto(it, clock.today().toString()) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
@@ -116,7 +120,7 @@ internal class PainHolds(
     /** There is something for [delete] to delete. */
     suspend fun canDelete(): Boolean = kept().deleted() != null || plans.namesPain.first()
 
-    private suspend fun kept(): PainAnswers =
+    suspend fun kept(): PainAnswers =
         holder.isDemo.let { demo -> store.keptPain(demo).first().with(store.painDays(demo).first()) }
 
     /** Keeps [next]. What ends or eases the hold in force counts only once it is saved; anything else holds at once. */

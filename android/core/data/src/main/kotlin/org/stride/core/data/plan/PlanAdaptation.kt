@@ -66,6 +66,7 @@ import org.stride.core.shared.plan.changes
 import org.stride.core.shared.plan.heldDates
 import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.readiness.RecoveryReadiness
+import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.IllnessSpell
 import org.stride.core.shared.today.PainRedFlag
@@ -402,11 +403,20 @@ class PlanAdaptation @Inject constructor(
     suspend fun denySign(question: SignQuestion, left: IllnessKind = IllnessKind.NONE): Boolean =
         undoAnswer { holds.denied(question, left) }
 
+    /**
+     * Takes the days the answers held out of the plan's day log before one is deleted; only how their weeks went stays. That is
+     * settled for good here, so the days of both answers are noted first: only they know of a day the app was not opened on.
+     */
+    private suspend fun forgetHeldDays() {
+        pains.keepHeldDays { CheckInAnswers(holds.kept(), pains.kept()) }
+        plans.forgetEasedDays(all = true)
+    }
+
     /** Deletes the saved pain answer and any mention of one in the saved plan, whose eased days stay; false without either. */
     suspend fun deletePain(): Boolean = withContext(dispatcher) {
         mutex.withLock {
             // The dates first: an app closed in between, or a write that fails, still leaves an answer to delete them with.
-            if (pains.canDelete()) plans.forgetEasedDays(all = true)
+            if (pains.canDelete()) forgetHeldDays()
             pains.delete().also { deleted -> if (deleted) readToday(note = null) }
         }
     }
@@ -464,7 +474,7 @@ class PlanAdaptation @Inject constructor(
      */
     suspend fun deleteCheckIn(): Boolean = changeHold {
         if (holds.now().deletesIllness) {
-            plans.forgetEasedDays(all = true)
+            forgetHeldDays()
             plans.forgetIllness()
         }
         holds.delete()
