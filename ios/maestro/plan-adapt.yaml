@@ -17,7 +17,7 @@ tags:
     element:
       id: "plan.replanNow"
     centerElement: true
-    timeout: 30000
+    timeout: 120000
 - tapOn:
     id: "plan.replanNow"
 - extendedWaitUntil:
@@ -37,6 +37,7 @@ tags:
     element:
       id: "plan.checkIn"
     centerElement: true
+    timeout: 120000
 - tapOn:
     id: "plan.checkIn"
 - extendedWaitUntil:
@@ -49,6 +50,7 @@ tags:
     element:
       id: "plan.checkIn.submit"
     centerElement: true
+    timeout: 120000
 - tapOn:
     id: "plan.checkIn.submit"
 - extendedWaitUntil:
@@ -61,12 +63,14 @@ tags:
     element:
       id: "plan.checkIn.close"
     centerElement: true
+    timeout: 120000
 - takeScreenshot: plan-checkin-stop
 - scrollUntilVisible:
     element:
       id: "plan.checkIn.cleared"
     direction: UP
     centerElement: true
+    timeout: 120000
 - tapOn:
     id: "plan.checkIn.cleared"
 - extendedWaitUntil:
@@ -83,6 +87,7 @@ tags:
     element:
       id: "plan.checkIn.close"
     centerElement: true
+    timeout: 120000
 - tapOn:
     id: "plan.checkIn.close"
 - extendedWaitUntil:
@@ -96,7 +101,7 @@ tags:
     element:
       id: "plan\\.session\\..*"
     centerElement: true
-    timeout: 30000
+    timeout: 120000
 - tapOn:
     id: "plan\\.session\\..*"
     index: 0

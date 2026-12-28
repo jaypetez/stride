@@ -2,35 +2,12 @@ import Foundation
 import GRDB
 import StrideEngine
 
-/// The reads Today needs (Android's `InsightsRepository.today` and `PlanAdaptation.todayView` queries). Rows only:
-/// every value here was written by the engine or synced from Garmin (ADR 0012).
 extension StrideStore {
-    /// Every stored activity load.
-    func activityLoads() throws -> [TodayActivityLoad] {
-        try read { db in
-            try ActivityMetricsRecord.fetchAll(db).map { TodayActivityLoad(activityId: $0.activityId, load: $0.load) }
-        }
-    }
-
-    /// The stored daily series, oldest first.
-    func todayDailyLoads() throws -> [TodayDailyLoad] {
-        try read { db in
-            try DailyLoadRecord.order(Column("date")).fetchAll(db).map {
-                TodayDailyLoad(date: $0.date, load: $0.load, ctl: $0.ctl, atl: $0.atl, tsb: $0.tsb, acwr: $0.acwr)
-            }
-        }
-    }
-
     /// Every stored wellness day, oldest first.
     func wellnessDays() throws -> [TodayWellnessRow] {
         try read { db in
             try DailyWellnessRecord.order(Column("date")).fetchAll(db).map(TodayWellnessRow.init)
         }
-    }
-
-    /// Every stored race result.
-    func raceResults() throws -> [TodayRaceRow] {
-        try read { db in try RaceResultRecord.order(Column("activity_id")).fetchAll(db).map(TodayRaceRow.init) }
     }
 }
 
@@ -44,17 +21,21 @@ extension TodayWellnessRow {
     }
 }
 
-extension TodayRaceRow {
-    init(_ row: RaceResultRecord) {
-        self.init(
-            activityId: row.activityId, date: row.date, startDate: row.startDate, name: row.name, sport: row.sport,
-            distanceM: row.distanceM, movingTimeSec: row.movingTimeSec, elapsedTimeSec: row.elapsedTimeSec,
-            vdot: row.vdot, score: row.score, isRace: row.isRace, reasons: row.reasons, detectedAt: row.detectedAt)
-    }
+/// What the Today screen shows.
+struct TodayPage: Equatable, Sendable {
+    /// The engine's day: the one answer and everything around it. For this screen only (ADR 0011).
+    let report: DayReport
+    /// The kept check-in, for its card and buttons; nil without a check-in store.
+    var hold: CheckInState?
+    /// A plan is saved but cannot be read. No training is shown then.
+    var planUnreadable = false
 }
 
-/// Loads Today (IOS-041): reads the stored rows and the saved plan, hands them to the shared engine with the week's
-/// streams one at a time, and returns the screen's text. Swift computes nothing (ADR 0012).
+/// Builds today for every surface (IOS-120): reads the stored rows, the saved plan and the kept check-in and hands them
+/// to the shared engine, whose ``EngineDay`` is the one answer. Swift computes nothing (ADR 0012).
+///
+/// ``load()`` is the app's own screen. ``widget()`` and ``morningReport()`` leave the app, so they return only what the
+/// engine lets out: "rest" or "easy", never why (ADR 0011).
 struct TodayLoader: Sendable {
     let store: StrideStore
     let preferences: SyncPreferences
@@ -65,49 +46,100 @@ struct TodayLoader: Sendable {
     /// Where the check-in answer is kept; nil ignores it.
     var checkIns: CheckInStore?
 
-    /// Today's report, in the display units, with the check-in's hold. Blocking: call it off the main thread.
-    func load() throws -> TodayReport {
-        var report = try session().report(imperial: imperial)
-        report.checkIn = checkIns?.state(store.mode, clock: clock)
-        return report
+    /// The Today screen. Blocking: call it off the main thread.
+    func load() throws -> TodayPage {
+        let clock = clock.stopped
+        let today = try day(clock)
+        return TodayPage(
+            report: today.day.report, hold: checkIns?.state(store.mode, clock: clock),
+            planUnreadable: today.planUnreadable)
     }
 
-    /// The morning notification's report for today (IOS-105, MVP-027), from the same session. Blocking.
+    /// The morning notification for today (IOS-105, MVP-027). Blocking.
     func morningReport() throws -> MorningReport {
-        try session().morningReport(imperial: imperial)
+        try day(clock.stopped).day.morningReport()
     }
 
-    /// The Today widget's snapshot and the Siri answer for today (IOS-092), from the same session. Blocking.
+    /// The Today widget's snapshot and the Siri answer for today (IOS-092). Blocking.
     func widget() throws -> TodayWidget {
-        try session().widget(imperial: imperial)
+        try day(clock.stopped).day.widget()
     }
 
-    /// The engine's Today session for the stored rows, with the week's streams added.
-    private func session() throws -> TodayEngineSession {
-        var inputs = TodayInputs(today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier)
-        inputs.activities = try store.activitiesChronological().map(RecordedActivity.init)
-        inputs.loads = try store.activityLoads()
-        inputs.profile = preferences.profile
-        inputs.dailyLoads = try store.todayDailyLoads()
-        inputs.wellness = try store.wellnessDays()
-        inputs.races = try store.raceResults()
-        inputs.raceOverrides = try store.raceVerdicts()
-        // With or without a plan: the answer is the runner's, not the plan's.
-        inputs.checkIn = checkIns?.text(store.mode)
-        var plan: TrainingPlan?
-        if let saved = try store.savedPlan() {
-            plan = try TrainingPlan(json: saved.planJson)
-            let progress = try store.planProgress(planId: saved.planId)
-            inputs.progress = progress.entries
-            inputs.progressOverrides = progress.overrides
-            inputs.planState = saved.stateJson
+    /// Today of the app's open database (demo or real) in the display units. Throws when there is none.
+    static func app() throws -> TodayLoader {
+        guard let holder = AppServices.holder else { throw NoDatabase() }
+        return TodayLoader(
+            store: holder.current, preferences: SyncPreferences(), clock: AppServices.clock,
+            imperial: UnitsSetting().units == .imperial, checkIns: .app)
+    }
+
+    /// The database cannot be opened.
+    struct NoDatabase: Error {}
+
+    /// The widget's snapshot while the database cannot be read, never with a session. The kept check-in is a file of its
+    /// own: a stop, or an answer that cannot be read, gives the engine's stop, without a reason. Without one the runner
+    /// is only told to open Stride, so that a stop always means one.
+    static func unreadWidget(
+        _ checkIns: CheckInStore, mode: StoreMode, clock: StrideClock, engine: StrideEngine = .shared
+    ) throws -> TodayWidget {
+        let clock = clock.stopped
+        guard checkIns.state(mode, clock: clock).stopped else {
+            return TodayWidget(
+                date: clock.today, kind: TodaySnapshot.Kind.unread.rawValue, sessions: [], planned: [], note: nil,
+                week: TodayWidgetWeek(weekNumber: nil, doneText: "", plannedText: nil, fraction: nil),
+                answer: WidgetText.noAnswer)
         }
-        let session = try engine.todaySession(inputs, plan: plan)
-        for id in session.streamIds {
+        // Without the wellness days and loads the engine stops the day.
+        let request = DayRequest(
+            stateJson: nil, rows: PlanAdaptRows(), today: clock.today, now: clock.nowLocalISO,
+            zone: clock.zone.identifier)
+        return try engine.day(request, plan: nil, kept: KeptCheckIns(checkIn: nil), units: .metric).widget()
+    }
+
+    /// The engine's day at the stopped `clock`, with the week's streams added.
+    private func day(_ clock: StrideClock) throws -> (day: EngineDay, planUnreadable: Bool) {
+        let saved = try store.savedPlan()
+        let plan = saved.flatMap { try? TrainingPlan(json: $0.planJson) }
+        let planUnreadable = saved != nil && plan == nil
+        var rows = try PlanAdaptLoader.rows(store, planId: saved?.planId, preferences: preferences)
+        if store.mode == .demo {
+            // The runner's own race is not the demo runner's.
+            rows.profile.raceGoal = nil
+        }
+        if planUnreadable {
+            // It may hold days a pain answer eased or stopped, so nothing may be suggested in its place: without these
+            // rows the engine stops the day.
+            rows.recovery = nil
+        }
+        let request = DayRequest(
+            stateJson: saved?.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
+            zone: clock.zone.identifier, stillToDoFor: preferences.stillToDoFor)
+        // With or without a plan: the check-in is the runner's, not the plan's.
+        let day = engine.day(
+            request, plan: plan, kept: KeptCheckIns(checkIn: checkIns?.text(store.mode)),
+            units: imperial ? .imperial : .metric)
+        for id in day.streamIds {
             if let streams = try store.streams(of: id) {
-                session.addStreams(streams)
+                day.addStreams(streams)
             }
         }
-        return session
+        return (day, planUnreadable)
     }
+
+    /// The page with no data at all: the first start.
+    static func empty(clock: StrideClock, engine: StrideEngine = .shared) -> TodayPage {
+        let clock = clock.stopped
+        var rows = PlanAdaptRows()
+        rows.recovery = []
+        rows.loads = []
+        let request = DayRequest(
+            stateJson: nil, rows: rows, today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier)
+        return TodayPage(
+            report: engine.day(request, plan: nil, kept: KeptCheckIns(checkIn: nil), units: .metric).report)
+    }
+}
+
+extension StrideClock {
+    /// This clock stopped now, so that a day and an instant read from it always agree, also around midnight.
+    var stopped: StrideClock { .pinned(at: now, zone: TimeZone(identifier: zone.identifier) ?? zone) }
 }

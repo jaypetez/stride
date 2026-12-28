@@ -3,6 +3,7 @@ package org.stride.core.shared.today
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -21,10 +22,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
+import org.stride.core.model.RaceGoal
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PAIN_STOP_DAYS
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
@@ -47,6 +50,7 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptWellnessRow
+import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.WatchSession
@@ -82,18 +86,21 @@ class DayGoldenTest {
     private val plan: TrainingPlan = SyncRecomputeGolden.plan
     private val stateJson = json.encodeToString(AdaptState.serializer(), AdaptState())
 
-    private val rows: AdaptRows = run {
+    private val rows: AdaptRows = seasonRows(until = DAY)
+
+    /** What a sync of the demo season stores, without the runs and loads of [until] and later. */
+    private fun seasonRows(until: String = "9999"): AdaptRows {
         val season = DemoDataGenerator.generate(LocalDate.parse(DAY))
         val tables = SyncRecomputeGolden.compute()
-        val before = season.activities.map { it.activity }.filter { it.localDate(TimeZone.UTC).toString() < DAY }
+        val before = season.activities.map { it.activity }.filter { it.localDate(TimeZone.UTC).toString() < until }
         val ids = before.map { it.id }.toSet()
-        AdaptRows(
+        return AdaptRows(
             activities = before,
             profile = TodayGolden.request().profile,
-            entries = tables.progress.filter { it.date < DAY },
+            entries = tables.progress.filter { it.date < until },
             races = tables.races.filter { it.activityId in ids },
             wellness = season.wellness.mapNotNull { w -> w.restingHr?.let { AdaptWellnessRow(w.date, it) } },
-            dailyLoads = tables.dailyLoads.filter { it.date < DAY }.map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) },
+            dailyLoads = tables.dailyLoads.filter { it.date < until }.map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) },
             recovery = season.wellness,
             loads = tables.metrics.filter { it.activityId in ids }.map { AdaptActivityLoad(it.activityId, it.load, it.loadMethod) }
         )
@@ -153,6 +160,30 @@ class DayGoldenTest {
             wellness = rows.wellness.filter { it.date != reading.date } + AdaptWellnessRow(reading.date, assertNotNull(reading.restingHr)),
             selfReports = c.selfReports
         )
+    }
+
+    /** Today after a sync of the whole demo season, today's run too: what an app with these rows in its database shows. */
+    private fun seasonReport(imperial: Boolean): DayReport {
+        val streams = DemoDataGenerator.generate(LocalDate.parse(DAY)).activities
+            .mapNotNull { it.streams?.let(SyncRecomputeGolden::float32) }.associateBy { it.activityId }
+        val request = DayRequest(stateJson, seasonRows(), DAY, SyncRecomputeGolden.NOW, SyncRecomputeGolden.ZONE)
+        val day = DayReader(DAY, plan, CheckInAnswers(), imperial) {
+            DaySession(request, AdaptState(), plan, CheckInAnswers(), imperial)
+        }
+        for (id in day.streamIds) streams[id]?.let(day::addStreams)
+        return day.report()
+    }
+
+    /** The same season through the older session, which today-screen.json holds. */
+    @Test
+    fun theSeasonsLastRunAndReadingsAreTheScreens() {
+        for (imperial in listOf(false, true)) {
+            val shown = seasonReport(imperial)
+            val screen = TodayGolden.session().let { todayScreen(it.data, imperial) }
+            assertEquals(screen.lastRun, assertNotNull(shown.beside.lastRun))
+            assertEquals(screen.wellness, assertNotNull(shown.beside.body))
+            assertNotNull(shown.readiness)
+        }
     }
 
     /** Through the texts, as an app that was closed in between does. */
@@ -220,7 +251,8 @@ class DayGoldenTest {
                             "description",
                             "Today put together from stored rows, a saved plan and the check-ins (IOS-116): the one answer, the " +
                                 "session page, the plan as drawn, and what the widget, the morning report, the calendar, the watch " +
-                                "and the coach get. The rows are the demo season's; every answer and the changed readings are made up."
+                                "and the coach get. The rows are the demo season's; every answer and the changed readings are made up. " +
+                                "`season` is the screen after a sync of the whole season, as an app shows it from its own database."
                         )
                     }
                 )
@@ -230,6 +262,13 @@ class DayGoldenTest {
                         put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), plan))
                         put("stateJson", stateJson)
                         put("rows", json.encodeToJsonElement(AdaptRows.serializer(), rows))
+                    }
+                )
+                put(
+                    "season",
+                    buildJsonObject {
+                        put("metric", tree(DayReport.serializer(), seasonReport(imperial = false)).withoutSource())
+                        put("imperial", tree(DayReport.serializer(), seasonReport(imperial = true)).withoutSource())
                     }
                 )
                 put(
@@ -270,6 +309,80 @@ class DayGoldenTest {
         }
     }
 
+    /** What Today shows around the answer: nothing on a stop, and no countdown to a race that a check-in holds. */
+    @Test
+    fun whatStandsBesideTheAnswer() {
+        val normal = read(cases.getValue("a normal day")).report().beside
+        assertTrue(normal.hasPlan && normal.bodyIsToday && !normal.isEmpty && !normal.ranToday)
+        assertEquals(raceDay, normal.race?.date)
+        assertEquals(DateKeys.daysBetween(DAY, raceDay), normal.race?.daysToGo)
+        assertNotNull(normal.lastRun)
+        assertEquals(0, read(cases.getValue("race day")).report().beside.race?.daysToGo)
+        val held = read(cases.getValue("race day with a head cold")).report().beside
+        assertTrue(held.race == null && held.raceHeldToday)
+        assertFalse(read(cases.getValue("no plan")).report().beside.hasPlan)
+        for ((name, c) in cases) {
+            val report = read(c).report()
+            if (report.answer.kind == TodayAnswerKind.HALTED) assertEquals(TodayBeside.NOTHING, report.beside, name)
+            if (report.raceHeld) assertNull(report.beside.race, name)
+            assertEquals(report.noRacing, report.beside.raceHeldToday, name)
+        }
+    }
+
+    /** The profile's race counts without a plan, a check-in holds that one too, and one that does not read stops nothing. */
+    @Test
+    fun theProfilesRaceIsCountedAndHeldToo() {
+        fun report(date: String, steps: List<CheckInStep> = emptyList()): DayReport {
+            val goal = rows.copy(profile = rows.profile.copy(raceGoal = RaceGoal(10_000.0, date)))
+            val answers = kept(steps)
+            return DayReader(DAY, null, answers, imperial = false) {
+                DaySession(DayRequest(null, goal, DAY, NOW, "UTC"), AdaptState(), null, answers, imperial = false)
+            }.report()
+        }
+        assertEquals(TodayRace(day(9), 9), report(day(9)).beside.race)
+        assertNull(report(day(-1)).beside.race, "over")
+        val fever = listOf(ill(IllnessKind.SYSTEMIC))
+        val before = report(day(1), fever).beside
+        assertTrue(before.race == null && !before.raceHeldToday, "a fever holds it")
+        val today = report(DAY, fever).beside
+        assertTrue(today.race == null && today.raceHeldToday, "no racing today")
+        assertFalse(report(DAY).beside.raceHeldToday, "nothing holds it")
+        assertFalse(report(DAY, listOf(ill(IllnessKind.CARDIAC))).beside.raceHeldToday, "a stop says only that")
+        assertNull(report(day(9), listOf(ill(IllnessKind.CARDIAC))).beside.race, "a stop")
+        val odd = report("soon")
+        assertNull(odd.beside.race)
+        assertEquals(TodayAnswerKind.SUGGESTED, odd.answer.kind)
+    }
+
+    /** Readings that are not in have no tile, and never a zero; yesterday's are not called today's. */
+    @Test
+    fun missingReadingsAreNotShown() {
+        fun beside(recovery: List<DailyWellness>) = DayReader(DAY, plan, CheckInAnswers(), imperial = false) {
+            DaySession(DayRequest(stateJson, rows.copy(recovery = recovery), DAY, NOW, "UTC"), AdaptState(), plan, CheckInAnswers(), false)
+        }.report().beside
+        val before = rows.recovery.orEmpty().filter { it.date < DAY }
+        assertNull(beside(emptyList()).body)
+        assertFalse(beside(before).bodyIsToday)
+        assertEquals(day(-1), beside(before).body?.date)
+        val noSleep = beside(before + DailyWellness(DAY, restingHr = 48))
+        assertTrue(noSleep.bodyIsToday)
+        assertEquals(listOf("restingHr"), noSleep.body?.tiles?.map { it.kind })
+    }
+
+    /** The first start: no run and no plan. With either, or a stop, it is not. */
+    @Test
+    fun theFirstStartIsEmpty() {
+        fun beside(saved: TrainingPlan?, steps: List<CheckInStep> = emptyList()) = kept(steps).let { answers ->
+            DayReader(DAY, saved, answers, imperial = false) {
+                val none = AdaptRows(recovery = emptyList(), loads = emptyList())
+                DaySession(DayRequest(null, none, DAY, NOW, "UTC"), AdaptState(), saved, answers, imperial = false)
+            }.report().beside
+        }
+        assertTrue(beside(null).isEmpty)
+        assertFalse(beside(plan).isEmpty)
+        assertFalse(beside(null, listOf(ill(IllnessKind.CARDIAC))).isEmpty)
+    }
+
     /** No plan ahead, no workout and no advice anywhere. */
     private fun assertStopped(day: DayReader, at: String, today: String = DAY) {
         assertNull(day.planWeek(null), at)
@@ -301,6 +414,42 @@ class DayGoldenTest {
                     assertEquals(TodayAnswerKind.HALTED, day.report().answer.kind, "$steps, ${saved?.id}, $n days on")
                     assertStopped(day, "$steps, ${saved?.id}, $n days on", day(n))
                 }
+            }
+        }
+    }
+
+    /**
+     * "Re-plan now" under a pain answer: the saved plan gets nothing longer or hard on a held day, and the answer goes on
+     * resting and easing the days of the new plan wherever it is drawn, for as long as it counts.
+     */
+    @Test
+    fun aNewPlanEndsNoPainAnswer() {
+        for (severity in listOf(PainSeverity.MILD, PainSeverity.MODERATE, PainSeverity.SEVERE)) {
+            val kept = CheckInAnswers.read(kept(listOf(sore(severity))).stored)
+            val stored = AdaptPlan(plan, PlanGuardrailContext())
+            val inputs = PlanAdapt.inputs(plan, rows.sources(plan, DAY, TimeZone.UTC), DAY, "${DAY}T07:00:00Z")
+            val held = kept.heldDays(DAY, plan)
+            val new = assertIs<ManualReplan.Replanned>(PlanAdapt.replanNow(stored, inputs, null, DAY, held), "$severity").next
+            val state = AdaptState(new.context, new.log)
+            val day = DayReader(DAY, new.plan, kept, imperial = false) {
+                DaySession(DayRequest(stateJson, rows, DAY, "${DAY}T07:00:00Z", "UTC"), state, new.plan, kept, imperial = false)
+            }
+            val was = sessions(plan)
+            val heldDates = was.keys.filter { date -> held.any { date in it.from..it.to } }
+            assertTrue(heldDates.isNotEmpty(), "$severity")
+            fun List<WorkoutSuggestion>.length() = sumOf { it.targetDurationSec ?: 0.0 }
+            for (p in listOf(new.plan, day.plan, day.exportedPlan())) {
+                val now = sessions(assertNotNull(p, "$severity"))
+                for (date in heldDates) {
+                    assertTrue(now.getValue(date).none(::isPlannedQuality), "$severity: $date")
+                    assertTrue(now.getValue(date).length() <= was.getValue(date).length(), "$severity: $date")
+                }
+            }
+            if (severity != PainSeverity.SEVERE) continue
+            assertEquals(TodayAnswerKind.REST, day.report().answer.kind)
+            for (p in listOf(day.plan, day.exportedPlan())) {
+                val now = sessions(assertNotNull(p))
+                for (n in 0 until PAIN_STOP_DAYS) assertTrue(now.getValue(day(n)).all { it.type == WorkoutType.REST }, day(n))
             }
         }
     }

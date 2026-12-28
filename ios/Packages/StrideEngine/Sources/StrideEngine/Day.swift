@@ -193,6 +193,72 @@ public struct ReadinessScreenModel: Codable, Sendable, Equatable {
     public let waitingForToday: Bool
 }
 
+extension ReadinessScreenModel {
+    /// Where the normal part of a signal's lane starts and ends, 0 to 1, for ``ReadinessSignalModel/trackPosition``.
+    public static let normalBand: ClosedRange<Double> = {
+        let band = DayBridge.shared.readinessBand().map(\.doubleValue)
+        guard let low = band.first, let high = band.last, low <= high else { return 0...1 }
+        return low...high
+    }()
+}
+
+// MARK: - Beside the answer
+
+/// The last run, as text. The app formats `startEpochSec` in `timeZone` as a day and time.
+public struct TodayRun: Codable, Sendable, Equatable {
+    public let activityId: Int64
+    public let name: String
+    public let startEpochSec: Int64
+    public let timeZone: String?
+    public let distance: String
+    public let time: String
+    public let pace: String
+    public let runLoad: String?
+}
+
+/// The newest day with readings.
+public struct TodayBody: Codable, Sendable, Equatable {
+    /// One reading; there is none for what was not measured. `caption` is the HRV status, the sleep score or Body
+    /// Battery's low.
+    public struct Tile: Codable, Sendable, Equatable {
+        /// "restingHr", "hrv", "sleep", "bodyBattery" or "stress".
+        public let kind: String
+        public let value: String
+        public let caption: String?
+    }
+
+    public let date: String
+    public let tiles: [Tile]
+}
+
+/// The race Today counts down to.
+public struct TodayRace: Codable, Sendable, Equatable {
+    public let date: String
+    /// Whole days left; 0 on race day.
+    public let daysToGo: Int
+}
+
+/// What Today shows around the answer; all empty while training is stopped.
+public struct TodayBeside: Codable, Sendable, Equatable {
+    /// Nothing is stored yet, no run and no plan: the first start.
+    public let isEmpty: Bool
+    public let hasPlan: Bool
+    /// There is a run today already: a suggestion is for the next one.
+    public let ranToday: Bool
+    public let lastRun: TodayRun?
+    public let body: TodayBody?
+    /// `body` is today's: last night is in.
+    public let bodyIsToday: Bool
+    /// Nil without a race ahead, and when a check-in holds it.
+    public let race: TodayRace?
+    /// The race, of the plan or the profile, is today and a check-in holds it: say so in place of a countdown.
+    public let raceHeldToday: Bool
+
+    fileprivate static let nothing = TodayBeside(
+        isEmpty: false, hasPlan: false, ranToday: false, lastRun: nil, body: nil, bodyIsToday: false, race: nil,
+        raceHeldToday: false)
+}
+
 /// Today, for the app's own screens only: it says what was answered.
 public struct DayReport: Codable, Sendable, Equatable {
     public let answer: TodayAnswer
@@ -208,6 +274,8 @@ public struct DayReport: Codable, Sendable, Equatable {
     public let raceHeld: Bool
     /// The plan's race was run.
     public let raceRun: Bool
+    /// The last run, the newest readings, the race ahead, and what is stored at all.
+    public let beside: TodayBeside
 }
 
 // MARK: - The plan's week and a session
@@ -484,7 +552,8 @@ extension DayReport {
             week: TodayWeekProgress(
                 weekNumber: nil, weekCount: nil, doneText: "", plannedText: nil, fraction: nil, days: [],
                 lastWeekText: ""),
-            readiness: nil, checkIn: .stoppedForNow, askIfDone: false, noRacing: true, raceHeld: true, raceRun: false)
+            readiness: nil, checkIn: .stoppedForNow, askIfDone: false, noRacing: true, raceHeld: true, raceRun: false,
+            beside: .nothing)
     }
 }
 

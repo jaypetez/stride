@@ -36,12 +36,24 @@ enum PlanAdaptLoader {
         _ store: StrideStore, record: SavedPlanRecord, preferences: SyncPreferences, clock: StrideClock,
         checkIns: CheckInStore? = nil
     ) throws -> PlanAdaptRequest {
+        let rows = try rows(store, planId: record.planId, preferences: preferences)
+        return PlanAdaptRequest(
+            stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
+            zone: clock.zone.identifier, checkIn: checkIns?.text(store.mode))
+    }
+
+    /// Every row the day is worked out from, for the plan and for Today; without a plan there is no progress.
+    static func rows(
+        _ store: StrideStore, planId: String?, preferences: SyncPreferences
+    ) throws -> PlanAdaptRows {
         var rows = PlanAdaptRows()
         rows.activities = try store.activitiesChronological().map(RecordedActivity.init)
         rows.profile = preferences.profile
-        let progress = try store.planProgress(planId: record.planId)
-        rows.entries = progress.entries
-        rows.overrides = progress.overrides
+        if let planId {
+            let progress = try store.planProgress(planId: planId)
+            rows.entries = progress.entries
+            rows.overrides = progress.overrides
+        }
         rows.raceOverrides = try store.raceVerdicts()
         rows.races = try store.read { db in try RaceResultRecord.fetchAll(db) }.map { RaceResultRow($0) }
         rows.wellness = try store.read { db in try DailyWellnessRecord.order(Column("date")).fetchAll(db) }
@@ -51,9 +63,7 @@ enum PlanAdaptLoader {
         rows.recovery = try store.wellnessDays()
         rows.loads = try store.read { db in try ActivityMetricsRecord.fetchAll(db) }
             .map { AdaptActivityLoad(activityId: $0.activityId, load: $0.load, method: $0.loadMethod) }
-        return PlanAdaptRequest(
-            stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
-            zone: clock.zone.identifier, checkIn: checkIns?.text(store.mode))
+        return rows
     }
 
     /// The banner's facts for the saved plan.

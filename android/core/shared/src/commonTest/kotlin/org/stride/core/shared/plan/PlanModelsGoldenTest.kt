@@ -35,6 +35,10 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.golden.checkKotlinGolden
 import org.stride.core.shared.metrics.PlanMatcher
+import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.today.DayReader
+import org.stride.core.shared.today.DayRequest
+import org.stride.core.shared.today.DaySession
 
 /**
  * `plan-models.json`: the week, session, edit-preview and pain check-in models every screen draws, Kotlin-generated
@@ -174,6 +178,23 @@ class PlanModelsGoldenTest {
                 put("cases", JsonArray(cases))
             }
         )
+    }
+
+    /** Today put together from the same rows draws the golden's weeks and sessions, as the iOS facade reads them. */
+    @Test
+    fun theDayDrawsTheSameWeeksAndSessions() {
+        val request = DayRequest(null, rows.copy(recovery = emptyList(), loads = emptyList()), TODAY, NOW, "UTC")
+        for (imperial in listOf(false, true)) {
+            val day = DayReader(TODAY, plan, CheckInAnswers(), imperial) {
+                DaySession(request, AdaptState(context = built.context), plan, CheckInAnswers(), imperial)
+            }
+            for (week in listOf(null) + plan.weeks.map { it.weekNumber }) {
+                assertEquals(PlanModels.week(plan, inputs.progress, TODAY, imperial, week), assertNotNull(day.planWeek(week)))
+            }
+            for (key in sessions.map { it.date + ".0" }) {
+                assertEquals(PlanModels.session(plan, inputs.progress, key, TODAY, imperial), assertNotNull(day.planSession(key)))
+            }
+        }
     }
 
     @Test

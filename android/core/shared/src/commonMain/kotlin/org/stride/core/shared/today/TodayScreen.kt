@@ -1,5 +1,6 @@
 package org.stride.core.shared.today
 
+import kotlinx.serialization.Serializable
 import org.stride.core.model.DailyWellness
 import org.stride.core.science.model.WorkoutSuggestion
 
@@ -56,6 +57,7 @@ data class TodayPlanCard(
 )
 
 /** The last run: the app formats [startEpochSec] in [timeZone] as a day and time. */
+@Serializable
 data class TodayRunCard(
     val activityId: Long,
     val name: String,
@@ -86,9 +88,11 @@ data class TodayWeekCard(
  * One wellness tile: [kind] is restingHr, hrv, sleep, bodyBattery or stress. [caption] is the HRV status ("Balanced"),
  * the sleep score or Body Battery's low, as a number the app puts in its own words.
  */
+@Serializable
 data class TodayWellnessTile(val kind: String, val value: String, val caption: String?)
 
 /** The newest wellness day's tiles. */
+@Serializable
 data class TodayWellnessSection(val date: String, val tiles: List<TodayWellnessTile>)
 
 /** Everything Today shows, as text (IOS-041). */

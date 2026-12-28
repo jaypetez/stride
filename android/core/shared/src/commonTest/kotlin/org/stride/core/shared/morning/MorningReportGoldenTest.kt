@@ -51,6 +51,8 @@ class MorningReportGoldenTest {
         put("sleepArrived", report.sleepArrived)
         put("title", report.title)
         put("body", report.body)
+        put("planSession", report.planSession)
+        put("halted", report.halted)
     }
 
     /** Race day with a fever answered that morning; the demo's last night is weeks ago by then. */

@@ -79,6 +79,9 @@ concurrency:
 # values and ios/README.md together.
 env:
   XCODE_APP: /Applications/Xcode_26.6.app
+  # Seconds xcodebuild looks for the simulator before it gives up (its own default is 30). On a busy Mac it saw none
+  # although simctl had listed and booted it minutes before (#1270, run 52088261508). No test has started then.
+  DESTINATION_TIMEOUT: 300
   IPHONE_SIMULATOR: iPhone 17 Pro
   IPAD_SIMULATOR: iPad Pro 13-inch (M5)
   # The App Store screenshot sizes (IOS-083): 1320×2868 and 2064×2752.
@@ -165,6 +168,8 @@ jobs:
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
           swift --version
+          # Here, not an hour later: a Mac without this simulator fails before it builds anything (#1270).
+          ./settle-simulator.sh --listed-only "$simulator"
           xcrun simctl list devices available
           {
             echo "SIMULATOR=$simulator"
@@ -271,7 +276,7 @@ jobs:
           start=$(date +%s)
           status=0
           xcodebuild test -scheme StrideEngine \
-            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -resultBundlePath "$RUNNER_TEMP/engine.xcresult" > "$RUNNER_TEMP/engine-test.log" 2>&1 || status=$?
           grep -E "\[bridge\]|Test |error:|failed|passed|TEST |issue" "$RUNNER_TEMP/engine-test.log" | head -400 || true
           if [ "$status" -ne 0 ]; then tail -80 "$RUNNER_TEMP/engine-test.log"; exit "$status"; fi
@@ -324,7 +329,7 @@ jobs:
         run: |
           xcodebuild build-for-testing \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
@@ -371,7 +376,7 @@ jobs:
           touch "$RUNNER_TEMP/tests-started"
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
@@ -397,23 +402,26 @@ jobs:
           trap 'kill "$sampler" || true; echo "::group::What the Mac was busy with"; cat "$load_log"; echo "::endgroup::"' EXIT
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
             -only-testing:StrideUITests \
             -resultBundlePath "$RUNNER_TEMP/$DEVICE-ui.xcresult"
+      # Its own step, so that a failed download reads as one and is tried again, never the journey.
+      - name: Install Maestro
+        id: maestro
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        working-directory: .
+        run: bash ios/maestro/install.sh
       # The Maestro demo-smoke journey (IOS-070), offline and in demo mode, on the
       # simulator that is already up (IOS-106): as its own job it waited for a third
       # macOS runner and for another simulator to start. Its flow reinstalls the app
       # (`clearState`), so nothing the tests left behind reaches it.
       - name: Maestro demo smoke on the iPhone simulator
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && steps.maestro.outcome == 'success' }}
         working-directory: .
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" -o "$RUNNER_TEMP/install-maestro.sh"
-          bash "$RUNNER_TEMP/install-maestro.sh"
-          export PATH="$HOME/.maestro/bin:$PATH"
           bash ios/maestro/run.sh "$SIMULATOR" "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app" \
             ios/maestro/demo-smoke.yaml \
             --format junit --output maestro-report.xml --test-output-dir maestro-output
@@ -447,7 +455,7 @@ jobs:
             slug=$(echo "$sim" | tr -c 'A-Za-z0-9\n' '-')
             xcodebuild test-without-building \
               -project Stride.xcodeproj -scheme Stride \
-              -destination "platform=iOS Simulator,name=$sim" \
+              -destination "platform=iOS Simulator,name=$sim" -destination-timeout "$DESTINATION_TIMEOUT" \
               -derivedDataPath "$DERIVED_DATA" \
               -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
               -only-testing:StrideUITests/AppStoreScreenshots \

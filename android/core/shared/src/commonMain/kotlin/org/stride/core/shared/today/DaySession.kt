@@ -6,6 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyLoadPoint
+import org.stride.core.model.RaceGoal
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
@@ -50,6 +51,7 @@ import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.shared.widget.TodayWidget
 import org.stride.core.shared.widget.TodayWidgets
 
@@ -73,6 +75,70 @@ data class DayRequest(
     val stillToDoFor: Long? = null
 )
 
+/** The race Today counts down to. */
+@Serializable
+data class TodayRace(
+    /** YYYY-MM-DD. */
+    val date: String,
+    /** Whole days left; 0 on race day. */
+    val daysToGo: Int
+)
+
+/**
+ * What Today shows around the answer. For the app's own screen only, and empty ([NOTHING]) while training is stopped or today
+ * could not be worked out.
+ */
+@Serializable
+data class TodayBeside(
+    /** Nothing is stored yet, no run and no plan: the first start. */
+    val isEmpty: Boolean,
+    val hasPlan: Boolean,
+    /** There is a run today already: a suggestion is for the next one. */
+    val ranToday: Boolean,
+    val lastRun: TodayRunCard?,
+    /** The newest day with readings; what was not measured has no tile, never a zero. */
+    val body: TodayWellnessSection?,
+    /** [body] is today's: last night is in. */
+    val bodyIsToday: Boolean,
+    /** Null without a race ahead, and when a check-in holds it. */
+    val race: TodayRace?,
+    /** The race, of the plan or the profile, is today and a check-in holds it: the page says so in place of a countdown. */
+    val raceHeldToday: Boolean
+) {
+    companion object {
+        val NOTHING = TodayBeside(
+            isEmpty = false,
+            hasPlan = false,
+            ranToday = false,
+            lastRun = null,
+            body = null,
+            bodyIsToday = false,
+            race = null,
+            raceHeldToday = false
+        )
+    }
+}
+
+/** What Today shows around [DayPicture.answer]. [profileGoal] is the race of the profile, for a plan without one ahead. */
+internal fun DayPicture.beside(profileGoal: RaceGoal?): TodayBeside {
+    if (hold.stopped || answer.kind == TodayAnswerKind.HALTED) return TodayBeside.NOTHING
+    val screen = todayScreen(data, imperial)
+    // A race date that does not read is no reason to stop training: there is nothing to count down to.
+    val race = runCatching {
+        RaceCountdowns.build(data.today, plan, profileGoal, imperial, halted = false, held = ::raceHeld)
+    }.getOrNull()
+    return TodayBeside(
+        isEmpty = data.isEmpty && plan == null,
+        hasPlan = plan != null,
+        ranToday = data.ranToday,
+        lastRun = screen.lastRun,
+        body = screen.wellness,
+        bodyIsToday = screen.wellness?.date == data.today,
+        race = race?.takeIf { !it.held }?.let { TodayRace(it.raceDate, it.daysToGo) },
+        raceHeldToday = race?.let { it.held && it.daysToGo == 0 } == true
+    )
+}
+
 /** Today for the app's own screens. It says what was answered, which leaves the phone nowhere (ADR 0011). */
 @Serializable
 data class DayReport(
@@ -88,7 +154,8 @@ data class DayReport(
     /** A check-in holds the plan's race, still to be run, or training is stopped: no countdown, target or splits for it. */
     val raceHeld: Boolean,
     /** The plan's race was run. */
-    val raceRun: Boolean
+    val raceRun: Boolean,
+    val beside: TodayBeside
 )
 
 /** [SessionScreenState] as one flat model. */
@@ -163,6 +230,9 @@ class DaySession(
 
     /** Activities whose streams the week's intensity split reads: started in the last 7 days, with streams. */
     val streamIds: List<Long> = rows.activities.filter { it.startEpochSec >= nowEpochSec - TODAY_WEEK_SEC && it.hasStreams }.map { it.id }
+
+    /** The race in the runner's profile. An app leaves it out of its demo: it is not the demo's. */
+    internal val profileGoal: RaceGoal? get() = rows.profile.raceGoal
 
     /** The plan's resolved VDOT, for the coach's facts. */
     internal val vdot: VdotResolution? get() = inputs?.resolved
@@ -280,7 +350,8 @@ class DayReader(
         askIfDone = day.askIfDone,
         noRacing = day.answer.noRacing,
         raceHeld = day.plan?.raceDate()?.let { (day.hold.stopped && !day.raceRun) || day.raceHeld(it) } == true,
-        raceRun = day.raceRun
+        raceRun = day.raceRun,
+        beside = if (unread) TodayBeside.NOTHING else day.beside(session?.profileGoal)
     )
 
     /** The page of session [index] on [date]. */

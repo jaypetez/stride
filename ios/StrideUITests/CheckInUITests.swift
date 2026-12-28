@@ -24,7 +24,7 @@ final class CheckInUITests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Today")
             row.tap()
         }
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
         return app
     }
 
@@ -50,7 +50,7 @@ final class CheckInUITests: XCTestCase {
     @MainActor
     func testAWarningSignPausesTrainingUntilCleared() throws {
         let app = launchToday()
-        let open = element("today.checkIn", in: app)
+        let open = element("today.checkin", in: app)
         scroll(to: open, in: app)
         settle()
         open.tap()
@@ -70,7 +70,7 @@ final class CheckInUITests: XCTestCase {
 
         // Today says so first, and a clinician's clearance ends it.
         let cleared = element("plan.checkIn.cleared", in: app)
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: 30))
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: 30))
         scroll(to: cleared, in: app, upwards: true)
         settle()
         cleared.tap()

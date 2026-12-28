@@ -93,6 +93,8 @@ final class PlanModel {
         }.value
         guard let result else {
             phase = .failed
+            // The widget knows a stop without the plan.
+            await TodayWidgetPublisher.refresh()
             return
         }
         if !formStarted {

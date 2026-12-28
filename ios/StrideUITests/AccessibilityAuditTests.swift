@@ -75,7 +75,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testTodayInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
         app.openDestination("Today", id: "today", timeout: Self.timeout)
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
         try auditDark(app)
     }
 

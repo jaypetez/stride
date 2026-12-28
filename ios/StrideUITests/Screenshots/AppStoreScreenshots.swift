@@ -66,7 +66,7 @@ final class AppStoreScreenshots: XCTestCase {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
         app.openDestination("Today", id: "today", timeout: Self.timeout)
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
         try shoot("01-today")
 
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)

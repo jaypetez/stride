@@ -21,13 +21,17 @@
           "date": "2026-12-10",
           "sleepArrived": true,
           "title": "Readiness 100 · High",
-          "body": "7h 3m sleep. Today: 7-8 × 2 min H w/1 min jg."
+          "body": "7h 3m sleep. Today: 7-8 × 2 min H w/1 min jg.",
+          "planSession": true,
+          "halted": false
         },
         "imperial": {
           "date": "2026-12-10",
           "sleepArrived": true,
           "title": "Readiness 100 · High",
-          "body": "7h 3m sleep. Today: 7-8 × 2 min H w/1 min jg."
+          "body": "7h 3m sleep. Today: 7-8 × 2 min H w/1 min jg.",
+          "planSession": true,
+          "halted": false
         }
       }
     },
@@ -47,13 +51,17 @@
           "date": "2026-12-10",
           "sleepArrived": false,
           "title": "Readiness 100 · High",
-          "body": "Last night's sleep isn't in yet. Today: 7-8 × 2 min H w/1 min jg."
+          "body": "Last night's sleep isn't in yet. Today: 7-8 × 2 min H w/1 min jg.",
+          "planSession": true,
+          "halted": false
         },
         "imperial": {
           "date": "2026-12-10",
           "sleepArrived": false,
           "title": "Readiness 100 · High",
-          "body": "Last night's sleep isn't in yet. Today: 7-8 × 2 min H w/1 min jg."
+          "body": "Last night's sleep isn't in yet. Today: 7-8 × 2 min H w/1 min jg.",
+          "planSession": true,
+          "halted": false
         }
       }
     },
@@ -73,13 +81,17 @@
           "date": "2026-12-10",
           "sleepArrived": true,
           "title": "Readiness 100 · High",
-          "body": "7h 3m sleep. Today: Easy run (45 min)."
+          "body": "7h 3m sleep. Today: Easy run (45 min).",
+          "planSession": false,
+          "halted": false
         },
         "imperial": {
           "date": "2026-12-10",
           "sleepArrived": true,
           "title": "Readiness 100 · High",
-          "body": "7h 3m sleep. Today: Easy run (45 min)."
+          "body": "7h 3m sleep. Today: Easy run (45 min).",
+          "planSession": false,
+          "halted": false
         }
       }
     },
@@ -100,13 +112,17 @@
           "date": "2027-01-31",
           "sleepArrived": false,
           "title": "Your morning report is ready",
-          "body": "Last night's sleep isn't in yet. Today: rest day. Do not race while you are recovering."
+          "body": "Last night's sleep isn't in yet. Today: rest day. Do not race while you are recovering.",
+          "planSession": false,
+          "halted": false
         },
         "imperial": {
           "date": "2027-01-31",
           "sleepArrived": false,
           "title": "Your morning report is ready",
-          "body": "Last night's sleep isn't in yet. Today: rest day. Do not race while you are recovering."
+          "body": "Last night's sleep isn't in yet. Today: rest day. Do not race while you are recovering.",
+          "planSession": false,
+          "halted": false
         }
       }
     },
@@ -127,13 +143,17 @@
           "date": "2026-12-10",
           "sleepArrived": true,
           "title": "Your morning report is ready",
-          "body": "7h 3m sleep. Already run today: Interval run."
+          "body": "7h 3m sleep. Already run today: Interval run.",
+          "planSession": false,
+          "halted": false
         },
         "imperial": {
           "date": "2026-12-10",
           "sleepArrived": true,
           "title": "Your morning report is ready",
-          "body": "7h 3m sleep. Already run today: Interval run."
+          "body": "7h 3m sleep. Already run today: Interval run.",
+          "planSession": false,
+          "halted": false
         }
       }
     }
