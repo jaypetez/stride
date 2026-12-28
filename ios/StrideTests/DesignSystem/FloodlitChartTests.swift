@@ -70,9 +70,11 @@ struct FloodlitChartTests {
         #expect(PickedMoment.barColor(of: 1, in: bars.model) == ChartColors.fitness)
     }
 
-    @Test("A picked week with only running looks picked: the bar in front covers the one behind", arguments: [
-        ColorScheme.light, .dark,
-    ])
+    @Test(
+        "A picked week with only running looks picked: the bar in front covers the one behind",
+        arguments: [
+            ColorScheme.light, .dark,
+        ])
     func pickedBarThatIsCovered(scheme: ColorScheme) throws {
         let bars = LineChart(
             series: [
@@ -87,7 +89,7 @@ struct FloodlitChartTests {
         let text = try Self.pixels(FloodlitColors.text.color, CGSize(width: 1, height: 1), scheme)
         let picked = try Self.pixels(PickedMoment(model: model, index: 0), size, scheme)
         // Two points round a bar as high as the plot; at the edges of a covered bar there would only be a blend.
-        #expect(picked.count { $0 == text.first } > 200)
+        #expect(picked.count(where: { $0 == text.first }) > 200)
     }
 
     /// The colours of `view` at one pixel a point.

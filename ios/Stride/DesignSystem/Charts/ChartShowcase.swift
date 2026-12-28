@@ -305,7 +305,8 @@ struct TrendSamples: View {
                         name: "All sports", values: Self.load, color: ChartColors.formBandNeutral,
                         text: Self.text(Self.load)),
                     LineSeries(
-                        name: "Running", values: Self.running, color: ChartColors.fitness, text: Self.text(Self.running)),
+                        name: "Running", values: Self.running, color: ChartColors.fitness, text: Self.text(Self.running)
+                    ),
                 ],
                 summary: "Load over 8 weeks", valueLabels: Self.ticks, hasBars: true, showsPickedWords: false,
                 height: 120, scrubber: coveredWeek
