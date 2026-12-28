@@ -428,7 +428,7 @@ class RaceScreenshotTest {
     fun raceDaySigns() = signs()
 
     @Test
-    @Config(qualifiers = TALL_LARGE_TEXT)
+    @Config(qualifiers = "en-rGB-w411dp-h1700dp-hdpi")
     fun raceDaySignsFont200() = signs(ScreenshotVariant.FONT_200)
 
     @Test
