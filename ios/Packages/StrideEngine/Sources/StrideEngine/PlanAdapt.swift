@@ -329,6 +329,13 @@ extension StrideEngine {
         return (TrainingPlan(next), state)
     }
 
+    /// False once a run was done on a day the last change of `plan`, one of single sessions, is about (#1330): its undo
+    /// is then refused, so it is not offered. `previous` is the kept revision, `state` the saved plan's own.
+    public func mayUndo(_ plan: TrainingPlan, state: String?, previous: TrainingPlan, progress: PlanProgress) -> Bool {
+        Self.adapt.mayUndo(
+            plan: plan.ref.value, stateJson: state, previous: previous.ref.value, progress: progress.ref.value)
+    }
+
     /// The banner's facts from a stored state.
     public func adaptBanner(stateJson: String?) throws -> PlanAdaptBanner {
         let k = try Bridge.call { try Self.adapt.banner(stateJson: stateJson) }

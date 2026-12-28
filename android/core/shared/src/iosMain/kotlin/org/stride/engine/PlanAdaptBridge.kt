@@ -208,6 +208,15 @@ object PlanAdaptBridge {
     }
 
     /**
+     * False once a run was done on a day the last change of [plan] is about ([PlanAdapt.ranSince]): its undo is then refused,
+     * so the app does not offer it. [previous] is the kept revision, [progress] what was run of [plan].
+     */
+    fun mayUndo(plan: TrainingPlan, stateJson: String?, previous: TrainingPlan, progress: PlanProgress?): Boolean {
+        val stored = AdaptPlan(plan, PlanGuardrailContext(), adaptationLogOrNull(stateJson))
+        return PlanAdapt.ranSince(stored, previous, progress) == null
+    }
+
+    /**
      * The deleted [plan] as it may come back ([PlanAdapt.broughtBack]): what to store in place of it, or no plan when it comes
      * back as it was. The request has the state and the progress kept with it.
      */

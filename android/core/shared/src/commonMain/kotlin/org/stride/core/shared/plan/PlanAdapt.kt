@@ -60,6 +60,7 @@ import org.stride.core.science.plan.heldAfterGap
 import org.stride.core.science.plan.illnessFlags
 import org.stride.core.science.plan.illnessHeld
 import org.stride.core.science.plan.painHoldAhead
+import org.stride.core.science.plan.plainDate
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.raiseWaitsForReturn
 import org.stride.core.science.plan.readinessFlags
@@ -415,6 +416,8 @@ object PlanAdapt {
      * hard. A move, swap, skip or cut of single sessions is undone whole or not at all: when a held day may not have its run
      * back, the plan stays as it is, so no run gets lost between two days. The days saved for pain only come back while the
      * kept answer [pain] holds the very same ones, or once no answer is left. No plan and no reason: nothing can be undone.
+     *
+     * A change of single sessions stays once one of its days was run ([ranSince]), whatever is held.
      */
     @Suppress("ReturnCount") // single sessions are their own case
     fun undo(
@@ -425,6 +428,9 @@ object PlanAdapt {
         held: List<HeldDays>,
         pain: PainToday?
     ): UndoDecision {
+        ranSince(stored, previous.plan, inputs.progress)?.let { day ->
+            return UndoDecision(null, listOf("You already ran on ${plainDate(day)}, one of the days this change is about."))
+        }
         val stays = UndoDecision(null, listOf(DAYS_HELD))
         val rebuilt = stored.log?.lastChange?.rebuilt == true
         // Pain days saved in the plan by that change: the answer that asked for them eases them again by itself, and twice is
@@ -450,6 +456,17 @@ object PlanAdapt {
             else -> withoutLongRuns(stored, before, inputs, today, held)
                 .holding(easedAgain || before.plan.asksOtherwise(previous.plan, held, today))
         }
+    }
+
+    /**
+     * The first day of [stored] with a run matched to it, of those that its last change, one of single sessions, made different
+     * from [previous] (#1330): an undo would plan a run again that is done, as when a long run was moved and run on its new
+     * day. Null when there is none, and for any other change: a rebuild, time off, a tune-up race or a pain check-in.
+     */
+    fun ranSince(stored: AdaptPlan, previous: TrainingPlan, progress: PlanProgress?): String? {
+        if (stored.log?.lastChange?.rebuilt == true || !previous.hasTermsOf(stored.plan)) return null
+        val ran = ranKeys(stored.plan, progress)
+        return stored.plan.changedFrom(previous).firstOrNull { day -> ran.any { it.startsWith("$day.") } }.takeIf { false }
     }
 
     /** This decision, saying whether the plan it brings back has easier held days than it had ([eased]). */
