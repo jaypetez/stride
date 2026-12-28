@@ -555,7 +555,11 @@ class CheckInSurfacesTest {
         val app = openOnAHardDay(low = false)
         val fx = app.fx
         val feels = RunFeelCheckIn(
-            RunFeelRepository(fx.holder, fx.clock, fx.dispatcher), app.adaptation, fx.holder, fx.clock, fx.dispatcher
+            RunFeelRepository(fx.holder, fx.clock, fx.dispatcher),
+            app.adaptation,
+            fx.holder,
+            fx.clock,
+            fx.dispatcher
         )
         val run = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
         for ((note, name) in listOf("chest pain, nearly passed out" to "a sign", "severe pain in my knee" to "severe pain")) {
