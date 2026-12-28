@@ -95,6 +95,47 @@ struct BackgroundSyncTests {
         #expect(scheduler.requests.count == 2)
     }
 
+    @Test("Before the first start is finished nothing syncs or reports by itself (IOS-135)")
+    func beforeTheFirstStartIsFinished() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let store = MorningFixture.Defaults()
+        defer { store.remove() }
+        store.setting.isOn = true
+        store.setting.minuteOfDay = 11 * 60
+        let notifier = FakeMorningNotifier()
+        func controller(_ gate: SyncGate, _ scheduler: RecordingScheduler) -> SyncController {
+            SyncController(
+                status: harness.status, syncer: harness.syncer,
+                background: BackgroundSync(
+                    syncer: harness.syncer, scheduler: scheduler, clock: harness.clock,
+                    morning: MorningReporter(
+                        setting: store.setting, notifier: notifier,
+                        reports: FakeMorningReports(MorningFixture.report(sleep: true)), clock: harness.clock),
+                    gate: gate),
+                preferences: harness.preferences)
+        }
+
+        let scheduler = RecordingScheduler()
+        let closed = controller(SyncGate(maySync: { false }, maySuggest: { false }), scheduler)
+        await closed.appLaunched()
+        await closed.checkMorningReportOnResume()
+        #expect(await closed.handleAppRefresh() == nil)
+        #expect(closed.lastSyncEpochSec == nil && closed.progress == .idle)
+        #expect(scheduler.requests.isEmpty && notifier.posts.isEmpty)
+        // Its end asks for the daily refresh a launch did not ask for.
+        closed.scheduleDaily()
+        #expect(scheduler.requests.count == 1)
+
+        // Connected on its last step: runs come in, but nothing suggests a run yet.
+        let connected = controller(SyncGate(maySuggest: { false }), RecordingScheduler())
+        await connected.appLaunched()
+        #expect(connected.lastSyncEpochSec != nil && notifier.posts.isEmpty)
+        // Finished: as always.
+        await controller(SyncGate(), RecordingScheduler()).appLaunched()
+        #expect(notifier.posts.count == 1)
+    }
+
     @Test("The sync status card renders for a live controller")
     func statusCardRenders() async throws {
         let harness = try SyncHarness()

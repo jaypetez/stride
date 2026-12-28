@@ -13,6 +13,9 @@ struct TodayWidgetPublisher: Sendable {
     let file: TodaySnapshotFile
     /// Reloads the widget's timelines.
     var reload: @Sendable () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
+    /// Whether the runner has finished the first start. Before that Stride suggests no run (IOS-135): the health
+    /// questions and the disclaimer may still be open.
+    var isReady: @Sendable () -> Bool = { true }
 
     /// What a publish did.
     enum Outcome: Equatable, Sendable {
@@ -22,11 +25,17 @@ struct TodayWidgetPublisher: Sendable {
         case unchanged
         /// The database could not be read or the file could not be written: the widget keeps the last snapshot.
         case failed
+        /// The first start is not finished: nothing written, and an older snapshot removed.
+        case withheld
     }
 
     /// Builds today's snapshot and writes it when it changed. Blocking: call it off the main thread.
     @discardableResult
     func publish() -> Outcome {
+        guard isReady() else {
+            if file.data() != nil { clear() }
+            return .withheld
+        }
         let data: Data
         do {
             let encoder = JSONEncoder()
@@ -65,7 +74,7 @@ struct TodayWidgetPublisher: Sendable {
                     imperial: UnitsSetting().units == .imperial, checkIns: .app
                 ).widget()
             },
-            file: file)
+            file: file, isReady: { OnboardingStore().onboardingComplete })
     }
 
     /// Publishes the app's snapshot off the main thread; does nothing without a database or an app group.

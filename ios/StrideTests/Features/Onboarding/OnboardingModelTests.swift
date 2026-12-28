@@ -181,6 +181,18 @@ struct OnboardingModelTests {
         #expect(harness.draft == nil, "the answers themselves are gone")
     }
 
+    @Test("With a yes the end says to connect a source, not to make a plan")
+    func flaggedEnd() throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.walk(to: .finish)
+        #expect(OnboardingText.finishEmpty(harness.model.screening).contains("make a plan"))
+        harness.model.answer(0, yes: true)
+        #expect(
+            OnboardingText.finishEmpty(harness.model.screening)
+                == "Stride starts empty. Connect a source in You when you're ready.")
+    }
+
     @Test("The demo is loaded first and opens Today; one that fails leaves the first start open and says so")
     func finishDemo() async throws {
         let harness = try OnboardingHarness()

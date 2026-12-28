@@ -45,6 +45,8 @@ struct OnboardingDraft: Codable, Equatable, Sendable {
     /// One answer per question: true = yes, false = no, nil = unanswered.
     var parqAnswers: [Bool?] = []
     var disclaimerAccepted = false
+    /// "Connect Garmin" was tapped on the last step: from then on Stride may sync by itself.
+    var askedForGarmin = false
 
     /// The draft to go on with. Answers to other questions than today's `questions` count for nothing, and nobody
     /// comes back to a step behind a health question or a disclaimer that is still open.

@@ -629,6 +629,17 @@
         }
       }
     },
+    "Stride starts empty. Connect a source in You when you're ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride starts empty. Connect a source in You when you're ready."
+          }
+        }
+      }
+    },
     "Stride uses this to set your heart-rate zones and training load. It stays on this device.": {
       "extractionState": "manual",
       "localizations": {

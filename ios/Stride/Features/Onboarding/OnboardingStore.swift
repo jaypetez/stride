@@ -21,12 +21,21 @@ final class OnboardingStore: @unchecked Sendable {
     /// The saved profile (the engine's stored format), if onboarding has finished.
     var profileJSON: String? { defaults.string(forKey: Key.profile) }
 
-    /// True when any PAR-Q answer was "yes": the app shows see-a-professional guidance.
+    /// True when any PAR-Q answer was "yes". The first start itself shows the see-a-professional guidance, from the
+    /// answers; nothing reads this flag after it.
     var parqFlagged: Bool { defaults.bool(forKey: Key.parqFlagged) }
 
     var disclaimerAccepted: Bool { defaults.bool(forKey: Key.disclaimerAccepted) }
 
     var onboardingComplete: Bool { defaults.bool(forKey: PreferenceKey.onboardingComplete) }
+
+    /// Whether Stride may sync with Garmin on its own: once the first start is finished, or once its Connect button was
+    /// tapped for Garmin. A key left in the Keychain by an earlier install is not enough.
+    func maySync(drafts: OnboardingDraftStore) -> Bool {
+        if onboardingComplete { return true }
+        guard let draft = drafts.load() else { return false }
+        return draft.source == .garmin && draft.askedForGarmin
+    }
 
     /// Saves the profile and the screening, then marks onboarding done (Android `completeOnboarding`). The flag is
     /// written last: it swaps onboarding for the shell. The profile goes where every screen reads it
@@ -49,7 +58,7 @@ final class OnboardingStore: @unchecked Sendable {
     }
 
     /// Decodes the engine's stored profile into the app's profile and, unless told not to, its display units.
-    private func save(profileJSON: String, units: Bool = true) {
+    func save(profileJSON: String, units: Bool = true) {
         guard let profile = try? JSONDecoder().decode(RunnerProfile.self, from: Data(profileJSON.utf8)) else {
             return
         }

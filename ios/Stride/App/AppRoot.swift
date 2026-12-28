@@ -22,6 +22,7 @@ struct AppRoot: View {
     @SceneStorage(SceneStorageKey.windowID) private var windowID = ""
     /// This window's phase, not the app's.
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(SyncController.self) private var sync: SyncController?
     @State private var navigation = AppNavigation()
     @State private var hasRestored = false
     /// FIT files picked in Runs, shared to Stride or opened in it (IOS-034).
@@ -62,7 +63,13 @@ struct AppRoot: View {
         }
         // "Delete all data" leads back to onboarding: the next runner starts on Today, not on the page it was tapped on.
         .onChange(of: onboardingComplete) { _, isComplete in
-            if !isComplete { navigation.restore(NavigationState()) }
+            if isComplete {
+                sync?.scheduleDaily()
+            } else {
+                navigation.restore(NavigationState())
+            }
+            // The widget suggests a run only once the first start is finished (IOS-135).
+            Task { await TodayWidgetPublisher.refresh() }
         }
         // The Today widget's snapshot (IOS-092): at launch, after a sync or an import, back in front and on a new day.
         .task { await TodayWidgetPublisher.refresh() }

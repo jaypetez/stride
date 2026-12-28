@@ -48,6 +48,16 @@ struct TodayRunIntentTests {
         #expect(await TodayRunAnswer(live: nil, file: nil, today: { "2026-12-10" }).text() == WidgetText.noAnswer)
     }
 
+    @Test("Until the first start is finished Siri says to open Stride, whatever is stored (IOS-135)")
+    func beforeTheFirstStartIsFinished() async throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        let widget = try TodayWidgetFixture.demoWidget()
+        try file.write(try JSONEncoder().encode(widget))
+        let answer = TodayRunAnswer(live: { widget }, file: file, today: { widget.date }, isReady: { false })
+        #expect(await answer.text() == WidgetText.noAnswer)
+    }
+
     @Test("The shortcut offers the intent")
     func shortcut() {
         #expect(StrideShortcuts.appShortcuts.count == 1)

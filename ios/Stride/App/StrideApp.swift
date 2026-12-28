@@ -38,7 +38,7 @@ struct StrideApp: App {
                 // Today's sync status, pull-to-refresh and "Sync now" (IOS-041).
                 .environment(sync)
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.
-                .task { _ = await sync?.syncOnLaunch() }
+                .task { await sync?.appLaunched() }
         }
         // Back in front in the morning: the same morning report check as at launch (IOS-105). Only while one is due,
         // and a sync already running (the launch's) refuses it.

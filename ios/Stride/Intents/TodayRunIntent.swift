@@ -38,9 +38,12 @@ struct TodayRunAnswer: Sendable {
     let file: TodaySnapshotFile?
     /// Today, YYYY-MM-DD, to tell a snapshot from an earlier day.
     let today: @Sendable () -> String
+    /// Whether the runner has finished the first start; before that there is no run to suggest (IOS-135).
+    var isReady: @Sendable () -> Bool = { true }
 
     /// The answer, or what to do when there is none.
     func text() async -> String {
+        guard isReady() else { return WidgetText.noAnswer }
         let live = live
         if let live, let widget = await Task.detached(operation: { try? live() }).value {
             return widget.answer
@@ -63,6 +66,8 @@ struct TodayRunAnswer: Sendable {
                 return try loader.widget()
             }
         }
-        return TodayRunAnswer(live: live, file: TodaySnapshotFile.appGroupFile(), today: { clock.today })
+        return TodayRunAnswer(
+            live: live, file: TodaySnapshotFile.appGroupFile(), today: { clock.today },
+            isReady: { OnboardingStore().onboardingComplete })
     }
 }

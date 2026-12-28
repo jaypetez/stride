@@ -48,6 +48,7 @@
     <string name="onboarding_all_set_name">You\'re all set, %1$s</string>
     <string name="onboarding_finish_demo">The demo opens with a made-up runner\'s training. Leave it any time from the bar at the top or in You.</string>
     <string name="onboarding_finish_none">Stride starts empty. Connect a source in You when you\'re ready, or make a plan that starts gently.</string>
+    <string name="onboarding_finish_none_flagged">Stride starts empty. Connect a source in You when you\'re ready.</string>
     <string name="onboarding_finish_connect_title">One last thing: your runs</string>
     <string name="onboarding_finish_connect_garmin">Connect your Garmin account with a key. The next page shows you how. Your runs then come in on their own.</string>
     <string name="onboarding_finish_connect_health">Choose what Stride may read from Health Connect. Your runs then come in on their own.</string>

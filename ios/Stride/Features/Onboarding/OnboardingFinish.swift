@@ -97,7 +97,7 @@ struct OnboardingFinish: View {
         } else {
             OnboardingTitle(
                 title: OnboardingText.ready(model.profile.form.name.trimmingCharacters(in: .whitespaces)),
-                subtitle: source == .demo ? OnboardingText.finishDemo : OnboardingText.finishEmpty)
+                subtitle: source == .demo ? OnboardingText.finishDemo : OnboardingText.finishEmpty(model.screening))
         }
     }
 

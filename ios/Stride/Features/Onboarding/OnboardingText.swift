@@ -120,8 +120,12 @@ enum OnboardingText {
     static var finishDemo: String {
         text("The demo opens with a made-up runner's training. Leave it any time in You.")
     }
-    static var finishEmpty: String {
-        text(
+    /// Someone who should see a professional first is not told to make a plan.
+    static func finishEmpty(_ screening: ReadinessScreening) -> String {
+        guard screening.cleared else {
+            return text("Stride starts empty. Connect a source in You when you're ready.")
+        }
+        return text(
             joining: "Stride starts empty. Connect a source in You when you're ready, or make a plan that starts ",
             "gently.")
     }

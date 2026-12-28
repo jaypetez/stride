@@ -371,7 +371,9 @@ internal fun ColumnScope.FinishStep(state: OnboardingUiState) {
 
         OnboardingSource.NONE, null -> {
             TrackScene(TrackSceneKind.StartLine)
-            StepTitle(ready(name), stringResource(R.string.onboarding_finish_none))
+            // Someone who should see a professional first is not told to make a plan.
+            val hint = if (state.screening.cleared) R.string.onboarding_finish_none else R.string.onboarding_finish_none_flagged
+            StepTitle(ready(name), stringResource(hint))
         }
 
         OnboardingSource.GARMIN, OnboardingSource.HEALTH_CONNECT -> if (import == ImportState.NotConnected) {

@@ -47,6 +47,28 @@ struct OnboardingImportTests {
         #expect(harness.model.path == OnboardingPage.path(to: .finish))
     }
 
+    @Test("Stride syncs by itself only once Connect Garmin was tapped, or the first start is finished")
+    func syncsByItself() async throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        let drafts = harness.services.you.drafts
+        #expect(!harness.store.maySync(drafts: drafts), "nothing entered yet")
+        harness.walk(to: .finish, source: .files)
+        await harness.model.connect {}
+        #expect(!harness.store.maySync(drafts: drafts), "a file is not Garmin")
+        harness.model.source = .garmin
+        #expect(!harness.store.maySync(drafts: drafts), "picked, not connected")
+        await harness.model.connect()
+        #expect(harness.store.maySync(drafts: drafts))
+        harness.relaunch()
+        harness.model.disclaimerAccepted = true
+        #expect(harness.store.maySync(drafts: drafts), "after Stride was opened again")
+        harness.model.source = .later
+        #expect(!harness.store.maySync(drafts: drafts), "another source since")
+        #expect(await harness.model.finish(.today) == .today)
+        #expect(harness.store.maySync(drafts: drafts))
+    }
+
     @Test("Apple Health asks for reading once its button is tapped, reads, and says what it found")
     func connectAppleHealth() async throws {
         let harness = try OnboardingHarness(health: FakeHealthStore(workouts: [HealthFixtures.run()]))

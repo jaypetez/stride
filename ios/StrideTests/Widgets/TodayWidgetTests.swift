@@ -89,6 +89,22 @@ struct TodayWidgetTests {
         #expect(reloads.count == 2)
     }
 
+    @Test("Until the first start is finished nothing is suggested, and an older snapshot goes (IOS-135)")
+    func nothingBeforeTheFirstStartIsFinished() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        let widget = try TodayWidgetFixture.demoWidget()
+        let reloads = ReloadCounter()
+        _ = TodayWidgetPublisher(snapshot: { widget }, file: file, reload: reloads.reload).publish()
+
+        let early = TodayWidgetPublisher(
+            snapshot: { widget }, file: file, reload: reloads.reload, isReady: { false })
+        #expect(early.publish() == .withheld)
+        #expect(file.read() == nil && reloads.count == 2)
+        #expect(early.publish() == .withheld)
+        #expect(reloads.count == 2, "nothing to remove any more")
+    }
+
     @Test("A file the widget cannot read is no snapshot")
     func unreadableFile() throws {
         let file = try TodayWidgetFixture.scratchFile()

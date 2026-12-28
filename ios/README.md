@@ -250,6 +250,13 @@ step. It is one `NavigationStack`, so the system's back button and swipe work.
   next to the databases (`OnboardingDraftStore`): protected, out of backups, and
   deleted when the first start is finished or with "Delete all data". The answers
   are never in the preferences; those keep only whether any was "yes".
+- **Nothing suggests a run before it is finished.** A file opened from Mail can
+  store runs earlier, and a Garmin key can outlive the app in the Keychain.
+  Until then the Today widget and Siri say to open Stride, no morning report is
+  posted, and Stride syncs by itself only once "Connect Garmin" was tapped
+  (`SyncGate`).
+- **Runs stored before the profile** (the demo, such a file) are scored again
+  with the heart rates just typed, before the app opens.
 - **What the import found** is counted by core:shared's `ImportedRuns`
   (`ImportedRunsBridge.kt`, `ImportedRuns.swift`), as on Android.
 - The profile and goal fields are You's (`YouAboutFields`, `YouHeartRateFields`,

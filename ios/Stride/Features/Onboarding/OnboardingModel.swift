@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import StrideEngine
+import SwiftUI
 
 /// Where the app opens once the first start is done.
 enum OnboardingDestination: Equatable, Sendable {
@@ -85,6 +86,8 @@ final class OnboardingModel {
     let disclaimer: String
 
     private let services: OnboardingServices
+    /// "Connect Garmin" was tapped (``OnboardingDraft/askedForGarmin``).
+    private var askedForGarmin: Bool
     /// The first start is over: nothing is kept any more.
     private var isDone = false
 
@@ -99,6 +102,7 @@ final class OnboardingModel {
         source = draft.source
         parqAnswers = draft.parqAnswers
         disclaimerAccepted = draft.disclaimerAccepted
+        askedForGarmin = draft.askedForGarmin
         profile = YouProfileModel(services: services.you, form: draft.profile)
     }
 
@@ -186,11 +190,13 @@ final class OnboardingModel {
     func connect(pickFiles: () -> Void = {}) async {
         guard canLeave() else { return }
         guard profile.save() else {
-            failure = OnboardingText.finishFailed
+            fail(OnboardingText.finishFailed)
             return
         }
         switch source {
-        case .garmin: path.append(.connectGarmin)
+        case .garmin:
+            askedForGarmin = true
+            path.append(.connectGarmin)
         case .appleHealth: await turnOnHealth()
         case .files: pickFiles()
         case .demo, .later, nil: break
@@ -204,7 +210,7 @@ final class OnboardingModel {
             _ = try await services.you.turnOnHealth()
         } catch {
             working = false
-            failure = YouText.healthNotAllowed
+            fail(YouText.healthNotAllowed)
             return
         }
         working = false
@@ -256,26 +262,31 @@ final class OnboardingModel {
             do {
                 try await Task.detached { try enterDemo() }.value
             } catch {
-                failure = OnboardingText.finishFailed
+                fail(OnboardingText.finishFailed)
                 return nil
             }
         }
-        // Checked again with the profile as it is now: an import may have added to it meanwhile.
+        await scoreWithProfile()
+        // Checked with the profile as it is now: an import may have added to it meanwhile.
         guard let profileJSON = try? profile.check().profileJSON else {
-            failure = OnboardingText.finishFailed
+            fail(OnboardingText.finishFailed)
             return nil
         }
-        let preferences = services.you.syncPreferences
-        let before = preferences.hasProfile ? preferences.profile : nil
         isDone = true
         services.store.complete(profileJSON: profileJSON, parqFlagged: !screening.cleared)
         try? services.you.drafts.remove()
-        // Changed after the import began: its zones and loads are from the old heart rates.
-        if let before, before != preferences.profile {
-            let you = services.you
-            Task.detached(priority: .utility) { YouProfileRecompute.run(you) }
-        }
         return destination
+    }
+
+    /// Runs stored before the profile was (the demo, a file opened during the first start) or before its last change
+    /// have zones and loads from other heart rates. Saves the profile and scores them again before the app opens.
+    private func scoreWithProfile() async {
+        let you = services.you
+        let before = you.syncPreferences.profile
+        guard let profileJSON = try? profile.check().profileJSON else { return }
+        services.store.save(profileJSON: profileJSON)
+        guard before != you.syncPreferences.profile else { return }
+        await Task.detached { YouProfileRecompute.run(you) }.value
     }
 
     private func save() {
@@ -284,6 +295,12 @@ final class OnboardingModel {
         services.you.drafts.save(
             OnboardingDraft(
                 step: step, source: source, profile: profile.form, parqAnswers: parqAnswers,
-                disclaimerAccepted: disclaimerAccepted))
+                disclaimerAccepted: disclaimerAccepted, askedForGarmin: askedForGarmin))
+    }
+
+    /// Says why something did not work, on the page and to VoiceOver.
+    private func fail(_ message: String) {
+        failure = message
+        AccessibilityNotification.Announcement(message).post()
     }
 }
