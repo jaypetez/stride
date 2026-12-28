@@ -108,8 +108,10 @@ class AskedSign private constructor(
     internal fun notSaved(): AskedSign = AskedSign(before, stop, words, unsaved = true)
 
     /** The question once more, for the same [words] beside a stop that is [kept] already; null when that stop had been saved. */
-    internal fun again(words: String?, kept: IllnessAnswers): AskedSign? =
-        if (unsaved && words != null && words == this.words && denied(kept) != null) AskedSign(before, stop, words) else null
+    internal fun again(words: String?, kept: IllnessAnswers): AskedSign? {
+        val sameWords = words != null && words == this.words
+        return if (unsaved && sameWords && denied(kept) != null) AskedSign(before, stop, words) else null
+    }
 
     companion object {
         /** The question for [stop], kept in place of [before]; null when training was already stopped: that one is not asked about. */
