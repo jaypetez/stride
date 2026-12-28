@@ -145,9 +145,10 @@ private const val DAYS_HELD = "The days it changed are held to easier running or
 
 /**
  * What an undo puts back ([PlanAdapt.undo]): the caller saves [next] in place of the plan. Null: the limits still hold, so
- * the plan stays as it is. [reasons] says in plain words why nothing comes back, or not some longer long runs.
+ * the plan stays as it is. [reasons] says in plain words why nothing comes back, or not some longer long runs. [daysHeld]:
+ * [next] is back, but a day a kept check-in holds stays easier than it was, so the plan is not "as it was".
  */
-class UndoDecision(val next: AdaptPlan?, val reasons: List<String> = emptyList())
+class UndoDecision(val next: AdaptPlan?, val reasons: List<String> = emptyList(), val daysHeld: Boolean = false)
 
 /**
  * What one run of the loop decided. The caller saves [next] as a new revision (keeping the saved one for one undo)
@@ -410,12 +411,14 @@ object PlanAdapt {
     fun undo(stored: AdaptPlan, previous: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): UndoDecision {
         // Pain days saved in the plan by that change: the kept answer eases them again by itself, and twice is too much.
         val savedPain = stored.plan.holds.orEmpty() - previous.plan.holds.orEmpty().toSet()
-        val still = savedPain.any { it.cause == PlanHoldCause.PAIN && it.unnamed != true }
+        val sore = savedPain.filter { it.cause == PlanHoldCause.PAIN && it.unnamed != true }.map { HeldDays(it.from, it.to, stop = false) }
+        val still = sore.isNotEmpty()
+        val easedAgain = previous.plan.asksOtherwise(stored.plan, sore, today)
         val rebuilt = stored.log?.lastChange?.rebuilt == true
         val stays = UndoDecision(null, listOf(DAYS_HELD))
         if (!rebuilt && (still || previous.plan.hasTermsOf(stored.plan))) {
             val whole = still || previous.plan.fits(held, stored.plan, inputs.progress, today)
-            return if (whole) withoutLongRuns(stored, previous, inputs, today, held) else stays
+            return if (whole) withoutLongRuns(stored, previous, inputs, today, held).holding(easedAgain) else stays
         }
         val changed = previous.plan.changedFrom(stored.plan)
         val days = if (rebuilt) held else held.on(changed)
@@ -424,8 +427,19 @@ object PlanAdapt {
             before == null -> UndoDecision(null)
             before != previous && before.plan.asksAs(stored.plan, changed) -> stays
             else -> withoutLongRuns(stored, before, inputs, today, held)
+                .holding(easedAgain || before.plan.asksOtherwise(previous.plan, held, today))
         }
     }
+
+    /** This decision, saying whether the plan it brings back has easier held days than it had ([eased]). */
+    private fun UndoDecision.holding(eased: Boolean) = UndoDecision(next, reasons, daysHeld = eased && next != null)
+
+    /** A day of [held] still ahead has other runs here than in [other]. */
+    private fun TrainingPlan.asksOtherwise(other: TrainingPlan, held: List<HeldDays>, today: String): Boolean =
+        weeks.flatMap { it.days }.any { d ->
+            val date = d.date.orEmpty()
+            date >= today && held.any { date in it.from..it.to } && runsOf(d) != other.weeks.runsOn(date)
+        }
 
     /** [before] in place of [stored], without a longer long run that may not come back. */
     @Suppress("ReturnCount") // one early return per refusal

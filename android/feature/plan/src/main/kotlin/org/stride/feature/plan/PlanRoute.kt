@@ -164,7 +164,9 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
 
         PlanEffect.Undone -> showSnackbar(context.getString(R.string.plan_undone))
 
-        is PlanEffect.UndoneLess -> showSnackbar(context.getString(R.string.plan_undone_less, effect.why))
+        PlanEffect.UndoneHeld -> showSnackbar(context.getString(R.string.plan_undone_held))
+
+        is PlanEffect.UndoneLess -> showSnackbar(context.getString(undoneLess(effect.daysHeld), effect.why))
 
         is PlanEffect.UndoStays -> showSnackbar(context.getString(R.string.plan_undo_stays, effect.why))
 

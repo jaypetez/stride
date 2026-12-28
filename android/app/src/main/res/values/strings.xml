@@ -44,6 +44,7 @@
     <string name="plan_undo_done">Change undone</string>
     <string name="plan_undo_done_text">Your plan is back to how it was.</string>
     <string name="plan_undo_already_text">This change is already undone. Open Stride to see your plan.</string>
+    <string name="plan_undo_held_text">Your earlier plan is back, with easier days for now. Open Stride to see it.</string>
     <string name="plan_undo_less_text">Your plan is back, with shorter long runs. Open Stride to see it.</string>
     <string name="plan_undo_stays_text">Your long runs keep to their limits for now. Open Stride to see your plan.</string>
     <string name="plan_undo_refused">Nothing was undone</string>

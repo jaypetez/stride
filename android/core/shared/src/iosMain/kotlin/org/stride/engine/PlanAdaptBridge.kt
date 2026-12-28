@@ -101,8 +101,11 @@ class EngineManualReplan(
     val code: String?
 )
 
-/** What an undo decided: store [plan] with [stateJson], or keep the saved plan when it is null; [reasons] says why. */
-class EngineUndo(val plan: TrainingPlan?, val stateJson: String?, val reasons: List<String>)
+/**
+ * What an undo decided: store [plan] with [stateJson], or keep the saved plan when it is null; [reasons] says why. [daysHeld]:
+ * a day a kept check-in holds stays easier than it was in the plan brought back.
+ */
+class EngineUndo(val plan: TrainingPlan?, val stateJson: String?, val reasons: List<String>, val daysHeld: Boolean)
 
 /**
  * What the plan-changes banner shows: the change behind this revision (if any) and what waits for a later day; and the
@@ -199,7 +202,8 @@ object PlanAdaptBridge {
             val changed = back.reasons.isNotEmpty() || next.context != before.context
             AdaptState(next.context.takeIf { context != null || changed }, next.log, stored.safety)
         }
-        return EngineUndo(back.next?.plan, state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }, back.reasons)
+        val stateJson = state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }
+        return EngineUndo(back.next?.plan, stateJson, back.reasons, back.daysHeld)
     }
 
     /**

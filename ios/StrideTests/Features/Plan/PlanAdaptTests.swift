@@ -94,7 +94,8 @@ struct PlanAdaptTests {
         await model.replanNow()
         let replanned = try Self.minutes(try #require(try store.savedPlan()).planJson)
         await model.undo()
-        #expect(model.adaptMessage == PlanAdaptText.undone)
+        // Not "as it was": the held days stay easier.
+        #expect(try #require(model.adaptMessage).hasSuffix("The days your check-in holds stay easy or off."))
         let after = try #require(try store.savedPlan()).planJson
         #expect(after != before, "the plan as it was saved asks more of a held day")
         // Tomorrow is held by both answers; the plan's last week by neither.

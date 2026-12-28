@@ -78,6 +78,9 @@ class UndoPlanReceiver : BroadcastReceiver() {
 internal enum class UndoneFromNotification(@param:StringRes val title: Int, @param:StringRes val text: Int) {
     DONE(R.string.plan_undo_done, R.string.plan_undo_done_text),
 
+    /** The days a kept check-in holds stay easier (#1277): said without naming the check-in. */
+    HELD(R.string.plan_undo_done, R.string.plan_undo_held_text),
+
     /** Not all longer long runs (#1219) came back. */
     LESS(R.string.plan_undo_done, R.string.plan_undo_less_text),
 
@@ -103,9 +106,16 @@ internal suspend fun undoFromNotification(
     val undone = if (settings == null || settings.demoMode) null else adaptation.undo(change)
     when {
         undone == null -> UndoneFromNotification.REFUSED
+
+        // "Easier days" is true of shorter long runs too.
+        undone is UndoResult.Restored && undone.daysHeld -> UndoneFromNotification.HELD
+
         undone is UndoResult.Restored -> if (undone.less == null) UndoneFromNotification.DONE else UndoneFromNotification.LESS
+
         undone is UndoResult.Stays -> UndoneFromNotification.STAYS
+
         plans.current()?.hasUndone(change) == true -> UndoneFromNotification.ALREADY
+
         else -> UndoneFromNotification.REFUSED
     }
 } catch (e: IOException) {

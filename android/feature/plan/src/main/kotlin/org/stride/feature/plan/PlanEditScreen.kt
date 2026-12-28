@@ -1,5 +1,6 @@
 package org.stride.feature.plan
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +121,10 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
 
                     PlanEditEffect.Undone -> snackbar.showSnackbar(res.getString(R.string.plan_undone))
 
-                    is PlanEditEffect.UndoneLess -> snackbar.showSnackbar(res.getString(R.string.plan_undone_less, effect.why))
+                    PlanEditEffect.UndoneHeld -> snackbar.showSnackbar(res.getString(R.string.plan_undone_held))
+
+                    is PlanEditEffect.UndoneLess ->
+                        snackbar.showSnackbar(res.getString(undoneLess(effect.daysHeld), effect.why))
 
                     is PlanEditEffect.UndoStays -> snackbar.showSnackbar(res.getString(R.string.plan_undo_stays, effect.why))
 
@@ -509,3 +513,7 @@ private fun TuneUpLine(race: TuneUpRow, earliest: LocalDate, latest: LocalDate?,
         )
     }
 }
+
+/** What an undo without some longer long runs (#1219) says; [daysHeld]: the days a check-in holds stay easier too (#1277). */
+@StringRes
+internal fun undoneLess(daysHeld: Boolean): Int = if (daysHeld) R.string.plan_undone_less_held else R.string.plan_undone_less

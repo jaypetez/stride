@@ -3,6 +3,7 @@ package org.stride.core.data
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -336,7 +337,7 @@ class HeldDaysRebuildTest : PainAppCase() {
                 val back = app.saved()
                 when {
                     change.name == "new days" -> {
-                        assertIs<UndoResult.Restored>(undone, case)
+                        assertTrue(assertIs<UndoResult.Restored>(undone, case).daysHeld, "$case: a hard run tomorrow stays out")
                         generateSequence(today) { it.plusDays(1) }.takeWhile { it <= until }.forEach { d ->
                             val (was, now) = changed.minutes(d) to back.minutes(d)
                             assertTrue(now <= was + 0.01, "$case, $d: $now of $was")
@@ -346,7 +347,7 @@ class HeldDaysRebuildTest : PainAppCase() {
 
                     // Both allow easy running that day; moderate pain only rests the two days before it.
                     change.name == EASY_MOVE && answer.name in listOf("${PainSeverity.MILD} pain", "${PainSeverity.MODERATE} pain") -> {
-                        assertIs<UndoResult.Restored>(undone, case)
+                        assertFalse(assertIs<UndoResult.Restored>(undone, case).daysHeld, case)
                         assertEquals(plan, back, case)
                     }
 

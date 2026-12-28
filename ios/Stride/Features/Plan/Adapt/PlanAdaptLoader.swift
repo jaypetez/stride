@@ -172,12 +172,12 @@ enum PlanAdaptLoader {
             return .nothing
         case .stays(let reasons):
             return .stays(message: PlanAdaptText.undoStays(reasons.joined(separator: " ")))
-        case .restored(let plan, let state, let reasons):
+        case .restored(let plan, let state, let reasons, let daysHeld):
             checkIns?.keepPastDays(store, clock: clock)
             // Unchanged, it comes back exactly as it was stored.
             try store.restorePreviousPlan(json: plan.json == before.json ? nil : plan.json, state: state)
             try refreshProgress(store, preferences: preferences, clock: clock)
-            return .restored(message: reasons.first.map(PlanAdaptText.undoneLess) ?? PlanAdaptText.undone)
+            return .restored(message: PlanAdaptText.undone(less: reasons.first, daysHeld: daysHeld))
         }
     }
 
