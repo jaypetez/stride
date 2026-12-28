@@ -167,13 +167,16 @@ enum PlanLoader {
             let rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
             build.currentVdot = try engine.planVdot(rows, today: today, zone: context.clock.zone.identifier)
             kept = context.checkIns.kept(store.mode)
-            // A plan deleted a moment ago still says how much its held days had on them, and what longer long runs wait for.
-            let saved = try store.savedPlan()
-            if let old = try saved ?? store.deletedPlan() {
+            if let old = try store.savedPlan() {
                 before = try TrainingPlan(json: old.planJson)
                 state = old.stateJson
-                let rows = try saved == nil ? store.deletedProgress() : store.planProgress(planId: old.planId)
-                progress = try engine.planProgress(planId: old.planId, rows: rows)
+                progress = try engine.planProgress(planId: old.planId, rows: store.planProgress(planId: old.planId))
+            } else if let old = try store.deletedPlan(), let plan = try? TrainingPlan(json: old.planJson) {
+                // A plan deleted a moment ago still says how much its held days had on them, and what longer long
+                // runs wait for. One that cannot be read never blocks a new one.
+                before = plan
+                state = old.stateJson
+                progress = try engine.planProgress(planId: old.planId, rows: store.deletedProgress())
             }
         }
         switch try engine.buildFormPlan(
@@ -197,9 +200,19 @@ enum PlanLoader {
         try context.store()?.deletePlanForUndo()
     }
 
-    /// Brings the deleted plan back and matches the runs since. False when there is none to bring back.
-    static func restore(context: PlanContext) throws -> Bool {
-        guard let store = context.store(), try store.restoreDeletedPlan() else { return false }
+    /// Brings the deleted plan back and matches the runs since. False when there is none to bring back. No longer long
+    /// run comes back too soon after a break, an illness or pain (#1219).
+    static func restore(context: PlanContext, engine: StrideEngine = .shared) throws -> Bool {
+        guard let store = context.store(), let deleted = try store.deletedPlan() else { return false }
+        var rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
+        let progress = try store.deletedProgress()
+        rows.entries = progress.entries
+        rows.overrides = progress.overrides
+        let request = PlanAdaptRequest(
+            stateJson: deleted.stateJson, rows: rows, today: context.clock.today, now: context.clock.nowLocalISO,
+            zone: context.clock.zone.identifier, kept: context.checkIns.kept(store.mode))
+        let back = try engine.broughtBack(try TrainingPlan(json: deleted.planJson), request: request)
+        guard try store.restoreDeletedPlan(json: back?.plan.json, state: back?.stateJson) else { return false }
         try PlanAdaptLoader.refreshProgress(store, preferences: context.preferences, clock: context.clock)
         return true
     }

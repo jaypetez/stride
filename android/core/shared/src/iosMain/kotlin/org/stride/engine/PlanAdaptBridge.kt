@@ -201,6 +201,19 @@ object PlanAdaptBridge {
         return EngineUndo(back.next?.plan, state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }, back.reasons)
     }
 
+    /**
+     * The deleted [plan] as it may come back ([PlanAdapt.broughtBack]): what to store in place of it, or no plan when it comes
+     * back as it was. The request has the state and the progress kept with it.
+     */
+    @Throws(Throwable::class)
+    fun broughtBack(plan: TrainingPlan, requestJson: String): EngineUndo {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val known = stored.heldTo(r.answers.lastHeldDay(r.today))
+        val back = PlanAdapt.broughtBack(known, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
+        if (back.plan == stored.plan) return EngineUndo(null, null, emptyList())
+        return EngineUndo(back.plan, encodeState(back.copy(log = stored.log), stored), emptyList())
+    }
+
     /** The banner's facts from a stored state. */
     @Throws(Throwable::class)
     fun banner(stateJson: String?): EngineAdaptBanner {

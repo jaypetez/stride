@@ -401,6 +401,17 @@ object PlanAdapt {
     }
 
     /**
+     * A deleted plan brought back: [stored], without a longer long run (#1219) that is too soon after [held] days, after the last
+     * held day its log knows of, or after a break. Its [inputs] have the progress deleted with it. Both apps ask here.
+     */
+    fun broughtBack(stored: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): AdaptPlan {
+        // Nothing is undone here, so the last change is no reason to leave the plan as it is.
+        val known = stored.copy(log = stored.log?.copy(lastChange = null))
+        val back = undo(known, AdaptPlan(stored.plan, stored.context), inputs, today, held).next ?: return stored
+        return stored.copy(plan = back.plan, context = back.context)
+    }
+
+    /**
      * Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). Nothing is saved. [hold] is
      * the kept check-in [note] stands for: with it the illness days count from the answer, not from [today] (#1134).
      */

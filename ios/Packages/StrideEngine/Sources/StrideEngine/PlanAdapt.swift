@@ -316,6 +316,17 @@ extension StrideEngine {
         return .restored(plan: TrainingPlan(next), stateJson: state, reasons: k.reasons)
     }
 
+    /// The deleted `plan` and its state as they may come back: no longer long run comes back too soon after a break, an
+    /// illness or pain (#1219). Nil when it comes back as it was. The request has the state and progress kept with it.
+    public func broughtBack(_ plan: TrainingPlan, request: PlanAdaptRequest) throws
+        -> (plan: TrainingPlan, stateJson: String)?
+    {
+        let json = try Bridge.json(request)
+        let k = try Bridge.call { try Self.adapt.broughtBack(plan: plan.ref.value, requestJson: json) }
+        guard let next = k.plan, let state = k.stateJson else { return nil }
+        return (TrainingPlan(next), state)
+    }
+
     /// The banner's facts from a stored state.
     public func adaptBanner(stateJson: String?) throws -> PlanAdaptBanner {
         let k = try Bridge.call { try Self.adapt.banner(stateJson: stateJson) }
