@@ -93,9 +93,8 @@ struct CheckInNotSavedTests {
     func likeWithLike() throws {
         let folder = Folder()
         defer { folder.remove() }
-        let plans = try StrideStore.inMemory(.real)
         let store = CheckInStore(directory: folder.url)
-        try store.answer(Self.knee(.severe), in: plans, clock: Self.clock())
+        try store.stop(forRunNote: "severe pain in my shin", .real, clock: Self.clock())
         #expect(store.isStopSaved(.real, clock: Self.clock()))
         try folder.setWritable(false)
         #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.cardiac, .real, clock: Self.clock()) }

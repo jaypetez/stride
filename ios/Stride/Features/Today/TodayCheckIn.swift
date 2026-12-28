@@ -26,13 +26,6 @@ struct CheckInNotSaved: Error, Equatable {
     let counts: Bool
 }
 
-/// Which of the kept answers the file does not have: they are lost when the app closes.
-struct UnsavedAnswers: Equatable, Sendable {
-    var illness = false
-    var pain = false
-    var any: Bool { illness || pain }
-}
-
 /// What the runner answered about illness and pain (#1134, #1135, IOS-121; Android `CheckInStore`): it belongs to the
 /// runner, not to a plan, and holds until the engine says it is over, or for a cardiac answer until the runner confirms
 /// that a clinician has cleared them. The kept text is the engine's: Swift stores it and never reads it (ADR 0012).
@@ -92,47 +85,6 @@ final class CheckInStore: Sendable {
     /// What the answers mean on the clock's today without a plan.
     func summary(_ mode: StoreMode, clock: StrideClock) -> CheckInSummary {
         engine.checkInSummary(kept(mode), today: clock.today)
-    }
-
-    /// Whether what stops training now would still stop it after the app was closed. Illness and pain each count alone:
-    /// a stop for pain on file does not keep the one for a warning sign. Answers that cannot be read stop it then too.
-    func isStopSaved(_ mode: StoreMode, clock: StrideClock) -> Bool {
-        guard mode == .real, file != nil else { return true }
-        let now = summary(mode, clock: clock)
-        let stored = storedSummary(clock)
-        let keepsSign = !now.needsClearance || stored.needsClearance || stored.unreadable
-        let keepsPain = now.painPhase != .stopped || stored.painPhase == .stopped || stored.painUnreadable
-        return now.stopped && keepsSign && keepsPain
-    }
-
-    /// Some answer is not in the file.
-    var hasUnsaved: Bool { state.withLock { $0.unsaved } }
-
-    /// The answers that count now and are not in the file.
-    func unsavedAnswers(_ mode: StoreMode, clock: StrideClock) -> UnsavedAnswers {
-        guard mode == .real, hasUnsaved else { return UnsavedAnswers() }
-        let now = summary(mode, clock: clock)
-        let stored = storedSummary(clock)
-        let isSameIllness = now.symptom == stored.symptom && now.phase == stored.phase && now.since == stored.since
-        return UnsavedAnswers(
-            illness: now.holdsIllness && !isSameIllness,
-            pain: (now.pain != nil && now.pain != stored.pain)
-                || (now.painPhase == .stopped && stored.painPhase != .stopped))
-    }
-
-    /// "Try again": saves the answers that could not be saved. Throws when that fails again; they count all the same.
-    func saveAnswers(_ mode: StoreMode) throws {
-        defer { announce() }
-        try state.withLock { kept in
-            guard mode == .real, kept.unsaved else { return }
-            let answers = kept.real
-            try replace(answers, mode, &kept)
-        }
-    }
-
-    /// What the answers will mean once the app was closed.
-    private func storedSummary(_ clock: StrideClock) -> CheckInSummary {
-        engine.checkInSummary(state.withLock { _ in (try? readFiles()) ?? .unreadable }, today: clock.today)
     }
 
     /// The "no" to the question about the note on a run. Without an open question nothing changes either.
@@ -393,5 +345,50 @@ final class CheckInStore: Sendable {
     private static func removeFile(_ file: URL) throws {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
         try FileManager.default.removeItem(at: file)
+    }
+}
+
+// MARK: - What the file does not have
+
+extension CheckInStore {
+    /// Whether what stops training now would still stop it after the app was closed. Illness and pain each count alone:
+    /// a stop for pain on file does not keep the one for a warning sign. Answers that cannot be read stop it then too.
+    func isStopSaved(_ mode: StoreMode, clock: StrideClock) -> Bool {
+        guard mode == .real, file != nil else { return true }
+        let now = summary(mode, clock: clock)
+        let stored = storedSummary(clock)
+        let keepsSign = !now.needsClearance || stored.needsClearance || stored.unreadable
+        let keepsPain = now.painPhase != .stopped || stored.painPhase == .stopped || stored.painUnreadable
+        return now.stopped && keepsSign && keepsPain
+    }
+
+    /// Some answer is not in the file.
+    var hasUnsaved: Bool { state.withLock { $0.unsaved } }
+
+    /// The answers that count now and are not in the file.
+    func unsavedAnswers(_ mode: StoreMode, clock: StrideClock) -> UnsavedAnswers {
+        guard mode == .real, hasUnsaved else { return UnsavedAnswers() }
+        let now = summary(mode, clock: clock)
+        let stored = storedSummary(clock)
+        let isSameIllness = now.symptom == stored.symptom && now.phase == stored.phase && now.since == stored.since
+        return UnsavedAnswers(
+            illness: now.holdsIllness && !isSameIllness,
+            pain: (now.pain != nil && now.pain != stored.pain)
+                || (now.painPhase == .stopped && stored.painPhase != .stopped))
+    }
+
+    /// "Try again": saves the answers that could not be saved. Throws when that fails again; they count all the same.
+    func saveAnswers(_ mode: StoreMode) throws {
+        defer { announce() }
+        try state.withLock { kept in
+            guard mode == .real, kept.unsaved else { return }
+            let answers = kept.real
+            try replace(answers, mode, &kept)
+        }
+    }
+
+    /// What the answers will mean once the app was closed.
+    private func storedSummary(_ clock: StrideClock) -> CheckInSummary {
+        engine.checkInSummary(state.withLock { _ in (try? readFiles()) ?? .unreadable }, today: clock.today)
     }
 }
