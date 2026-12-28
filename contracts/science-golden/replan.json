@@ -9320,13 +9320,747 @@
       },
       "name": "a day dated from the plan start",
       "output": "2026-03-19"
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "a",
+              "actualDistanceM": 10000,
+              "date": "2026-03-07",
+              "index": 0,
+              "key": "2026-03-07.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-07", "distanceM": 10000},
+          {"date": "2026-03-08", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: on their days",
+      "output": {
+        "byDay": {"2026-03-07": 10000, "2026-03-08": 25000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-09", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: the long run a day late",
+      "output": {
+        "byDay": {"2026-03-09": 25000},
+        "doneElsewhere": ["2026-03-08.0"]
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-07", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: the long run a day early, on the day of a missed one",
+      "output": {
+        "byDay": {"2026-03-07": 25000},
+        "doneElsewhere": ["2026-03-08.0"]
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-09", "distanceM": 25001}
+        ]
+      },
+      "name": "run by day: rounded another way",
+      "output": {
+        "byDay": {"2026-03-09": 25001},
+        "doneElsewhere": ["2026-03-08.0"]
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-10", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: two days late is another run",
+      "output": {
+        "byDay": {"2026-03-08": 25000, "2026-03-10": 25000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-09", "distanceM": 8000}
+        ]
+      },
+      "name": "run by day: another run the day after",
+      "output": {
+        "byDay": {"2026-03-08": 25000, "2026-03-09": 8000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": []
+      },
+      "name": "run by day: its run is not known",
+      "output": {
+        "byDay": {"2026-03-08": 25000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": []
+      },
+      "name": "run by day: marked done by hand",
+      "output": {
+        "byDay": {"2026-03-08": 7776},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "a",
+              "actualDistanceM": 25000,
+              "date": "2026-03-07",
+              "index": 0,
+              "key": "2026-03-07.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-08", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: one run never does two sessions",
+      "output": {
+        "byDay": {"2026-03-07": 25000, "2026-03-08": 25000},
+        "doneElsewhere": []
+      }
     }
   ],
   "meta": {
-    "caseCount": 51,
+    "caseCount": 60,
     "description": "Re-plan the rest of a season without rewriting the past (PLAN-031); ported to Kotlin in PLAN-060.",
     "formatVersion": 1,
     "functions": {
+      "metresRunByDay": "packages/core/src/coach/replan.ts",
       "planDayDate": "packages/core/src/coach/replan.ts",
       "replan": "packages/core/src/coach/replan.ts",
       "replanEntryOptions": "packages/core/src/coach/replan.ts",
