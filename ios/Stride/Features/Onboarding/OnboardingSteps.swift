@@ -5,15 +5,14 @@ import SwiftUI
 struct OnboardingWelcome: View {
     let onStart: () -> Void
 
-    @ScaledMetric private var markSize: CGFloat = 144
-
     var body: some View {
         FloodlitPage(maxWidth: 480) {
             VStack(spacing: FloodlitSpacing.large) {
                 Image("LaunchMark")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: markSize, height: markSize)
+                    // Not with the text size: at the largest it would be wider than an iPhone.
+                    .frame(width: 144, height: 144)
                     .padding(.vertical, Spacing.step9)
                     .accessibilityHidden(true)
                 Text(OnboardingText.welcomeTitle)
