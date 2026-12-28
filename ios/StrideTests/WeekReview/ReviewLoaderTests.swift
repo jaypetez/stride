@@ -109,7 +109,7 @@ struct ReviewLoaderTests {
         #expect(plain.review.keptText != nil)
         #expect(held.review.keptText == nil && held.share.keptText == nil)
         #expect(held.share.figures == plain.share.figures)
-        let words = try MetricTilesGolden.tree(held).description
+        let words = String(describing: held)
         #expect(!words.contains(#/(?i)\b(pain|ill|illness|sick|fever|injur\w*|symptoms?)\b/#))
     }
 
