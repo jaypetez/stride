@@ -149,11 +149,18 @@ class PlanAdaptScreenTest {
         val done = AdaptSamples.progress.entries.map {
             if (it.status == PlanSessionStatus.PARTIAL) it.copy(activityId = "7", unmarked = true) else it
         }
-        show(PlanActions(), screenState(AdaptSamples.plan, AdaptSamples.TODAY, AdaptSamples.progress.copy(entries = done)))
+        val marks = mutableListOf<Pair<String, PlanProgressAction>>()
+        val screen = screenState(AdaptSamples.plan, AdaptSamples.TODAY, AdaptSamples.progress.copy(entries = done))
+        show(PlanActions(onMark = { k, a -> marks += k to a }), screen)
         for (word in listOf("Partly done", "Not matched yet")) {
             assertTrue(compose.onAllNodesWithText(word).fetchSemanticsNodes().isEmpty(), word)
         }
         assertEquals(1, compose.onAllNodesWithText("Done").fetchSemanticsNodes().size)
+        // The run may be the wrong one all the same.
+        val old = done.first { it.unmarked }
+        compose.onNodeWithTag(TestTags.sessionActions(old.date)).performScrollTo().performClick()
+        compose.onNodeWithText("Not this run").performClick()
+        assertEquals(listOf(old.key to PlanProgressAction.UNLINK), marks)
     }
 
     /** A rebuild does not keep moved runs, so it asks first when there are some. */

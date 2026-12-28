@@ -183,7 +183,7 @@ class WeekReviewHoldsTest : PainAppCase() {
         val short = run.copy(
             distanceM = run.distanceM * CUT_SHORT,
             durationSec = run.durationSec * CUT_SHORT,
-            movingTimeSec = run.movingTimeSec * CUT_SHORT
+            movingTimeSec = run.durationSec * CUT_SHORT
         )
         app.env.db.activityDao().upsert(listOf(short.toEntity(ZoneOffset.UTC)))
         app.at(day.plusDays(1))
