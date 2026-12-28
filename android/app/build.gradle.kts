@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonSlurper
+import java.time.Duration
 import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
@@ -138,7 +139,11 @@ androidComponents {
         releaseManifest.manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
     }
 }
-tasks.withType<Test>().configureEach { jvmArgumentProviders.add(releaseManifest) }
+tasks.withType<Test>().configureEach {
+    jvmArgumentProviders.add(releaseManifest)
+    // Slow, not hung: in a full check these took 11 to 17 minutes, and once more than the default limit of 20.
+    timeout.set(Duration.ofMinutes(30))
+}
 
 tasks.register("printVersion") {
     val name = appVersion["versionName"]

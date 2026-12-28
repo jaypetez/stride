@@ -163,6 +163,8 @@ export async function buildProvider(
     getVdotInputs: () => (demo ? demoVdotInputs(asOf) : loadVdotInputs(state.store, asOf)),
     getPlan: async () =>
       demo ? demoDanielsPlan(asOf) : ((await loadPlanAsHeld(state.store, asOf))?.plan ?? null),
+    getPlanProgress: async () =>
+      demo ? null : ((await loadPlanAsHeld(state.store, asOf))?.progress ?? null),
   };
 }
 

@@ -73,7 +73,7 @@ internal object SessionSamples {
     fun done() = edit {
         it.copy(
             status = PlanSessionStatus.COMPLETED,
-            session = it.session.copy(done = true, runId = 7),
+            session = it.session.copy(done = true, runId = 7, paceText = null, workText = null),
             moveDays = emptyList(),
             shorterMinutes = emptyList()
         )

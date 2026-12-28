@@ -4,6 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RepeatStep
 import org.stride.core.science.model.SimpleStep
 import org.stride.core.science.model.StepKind
@@ -11,6 +12,7 @@ import org.stride.core.science.model.StepPaceRange
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.sessionDateKey
 import org.stride.core.science.plan.sessionKey
 import org.stride.core.science.util.DateKeys
@@ -140,10 +142,10 @@ object WatchWorkouts {
     }
 
     /** The sessions with a watch workout from [today] through the next [WEEK_DAYS] − 1 days, in plan order. */
-    fun week(plan: TrainingPlan, today: String): List<WatchSession> {
+    fun week(plan: TrainingPlan, today: String, progress: PlanProgress? = null): List<WatchSession> {
         val first = DateKeys.toDateKey(today)
         val last = DateKeys.addDays(first, WEEK_DAYS - 1)
-        return plan.weeks.flatMap { week ->
+        return plan.asShown(progress).weeks.flatMap { week ->
             week.days.flatMap { day ->
                 day.sessions.mapIndexedNotNull { index, session ->
                     val date = sessionDateKey(plan, week, day, session)

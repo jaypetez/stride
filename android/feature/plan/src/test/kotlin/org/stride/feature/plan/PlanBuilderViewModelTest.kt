@@ -102,7 +102,9 @@ class PlanBuilderViewModelTest {
         main.closing(fx.planViewModel()).uiState.test {
             var state = awaitItem()
             while (state.plan == null) state = awaitItem()
-            assertTrue(state.safety.any { it.before.orEmpty().startsWith("Long run, ") && it.after.orEmpty().startsWith("Long run, ") })
+            // Cut below the easy runs of its week, a long run is shown as an easy one (#1223).
+            val after = Regex("(Long|Easy) run, .*")
+            assertTrue(state.safety.any { it.before.orEmpty().startsWith("Long run, ") && after.matches(it.after.orEmpty()) })
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -27,7 +27,7 @@ struct SessionPageTests {
     func states() throws {
         let done = SessionHeroContent(try SessionFixture.marked("completed"))
         #expect(done.tag == SessionText.tagDone && done.run == 7 && !done.marks)
-        #expect(done.supporting == "39m, 4:16 /km")
+        #expect(done.supporting == "39m")
         #expect(try SessionFixture.marked("completed").canClear)
 
         let skipped = SessionHeroContent(try SessionFixture.marked("skipped"))
@@ -71,6 +71,12 @@ struct SessionPageTests {
         #expect(model.isHeldRace && model.detail.steps.isEmpty)
         #expect(hero.words.allSatisfy { $0.range(of: #"\d:\d\d"#, options: .regularExpression) == nil })
         #expect(hero.change == "Do not race while you are recovering.")
+        // A day without the race, as on Today: no distance, and no mark.
+        let today = TodayHeroContent(try TodayFixture.page("race day with a head cold"))
+        #expect(hero.title == today.title && hero.number == today.number && hero.tone == today.tone)
+        #expect(hero.number == TodayText.rest && hero.unit == nil && hero.supporting == nil)
+        #expect(!hero.words.contains { $0.contains("21.1") })
+        #expect(!hero.marks && !model.skipsAhead && !model.canClear && model.key == nil)
     }
 
     nonisolated private static let stops = [

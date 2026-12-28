@@ -14,9 +14,9 @@ enum ProgressText {
     static var importingHistory: String {
         text("Still importing your history — fitness will fill in as older runs arrive.")
     }
+    static var today: String { text("Today") }
     static var failedTitle: String { text("Couldn't load this screen") }
     static var failedMessage: String { text("Stride couldn't read your data. It is still on this device; try again.") }
-    static var tryAgain: String { text("Try again") }
     static var noData: String { text("no data yet") }
     static var opensDetails: String { text("Opens details") }
     static var rangeLabel: String { text("Range") }
@@ -40,10 +40,10 @@ enum ProgressText {
 
     static func group(_ group: MetricGroup) -> String {
         switch group {
-        case .formLoad: text("Form and load")
+        case .formLoad: text("Load")
         case .body: text("Body")
-        case .performance: text("Performance")
-        case .history: text("History")
+        case .performance: text("Race fitness")
+        case .history: text("Consistency")
         }
     }
 
@@ -56,9 +56,9 @@ enum ProgressText {
     /// The range switch's label and its spoken form.
     static func range(_ range: MetricRange) -> (label: String, spoken: String) {
         switch range {
-        case .fourWeeks: (text("4w"), text("4 weeks"))
-        case .threeMonths: (text("3m"), text("3 months"))
-        case .oneYear: (text("1y"), text("1 year"))
+        case .fourWeeks: (text("4 wk"), text("4 weeks"))
+        case .threeMonths: (text("3 mo"), text("3 months"))
+        case .oneYear: (text("1 yr"), text("1 year"))
         case .all: (text("All"), text("All time"))
         }
     }
@@ -68,6 +68,28 @@ enum ProgressText {
         points == 1 ? text("\(name) over \(range): 1 point.") : text("\(name) over \(range): \(points) points.")
     }
 
+    // MARK: The metric pages' chart
+
+    static var trend: String { text("7-day average") }
+    static var eachDay: String { text("Each day") }
+    static var latestDay: String { text("Latest day") }
+    static var pickedDay: String { text("On this day. Tap the chart again to go back.") }
+    static func span(_ low: String, _ high: String) -> String { text("\(low) to \(high)") }
+
+    /// The name of the lane of what is normal for the runner.
+    static func normalBand(_ id: MetricId) -> String {
+        id == .loadRatio ? text("Usual range") : text("Your normal")
+    }
+
+    /// The name of a dashed value, by the engine's key.
+    static func limit(_ key: String) -> String {
+        switch key {
+        case "spike": text("Very high")
+        case "baseline": text("Your average")
+        default: text("Target")
+        }
+    }
+
     // MARK: Units and change, around the engine's text
 
     static var unitBpm: String { text("bpm") }
@@ -75,6 +97,7 @@ enum ProgressText {
     static var unitHours: String { text("h") }
     static var unitPercent: String { text("%") }
     static func unitWeeks(_ count: Int) -> String { count == 1 ? text("week") : text("weeks") }
+    static func spokenMinus(_ number: String) -> String { text("minus \(number)") }
     static func spokenBpm(_ number: String) -> String { text("\(number) beats per minute") }
     static func spokenMs(_ number: String) -> String { text("\(number) milliseconds") }
     static func spokenHours(_ number: String) -> String { text("\(number) hours") }
@@ -121,6 +144,135 @@ extension MetricId {
         case .intensity: progressString("Easy running")
         case .streak: progressString("Week streak")
         }
+    }
+}
+
+/// The hero's words (Android's `hero_*` strings).
+enum HeroText {
+    /// What form's status means for the runner: a headline and one sentence, which on a day a check-in rests is
+    /// without advice. Nil without a status.
+    static func meaning(_ statusKey: String?, resting: Bool) -> (title: String, sentence: String)? {
+        switch statusKey {
+        case "fresh":
+            (progressString("You are fresh"), fresh(resting))
+        case "neutral":
+            (progressString("You are in balance"), balance(resting))
+        case "optimal":
+            (progressString("You are building fitness"), building(resting))
+        case "overreaching":
+            (progressString("You are carrying a lot of fatigue"), tired(resting))
+        default: nil
+        }
+    }
+
+    static var empty: String { progressString("Your fitness will show here") }
+
+    /// The chart in words; every number is already text.
+    static func chart(from: String, until: String, fitness: (first: String, now: String), fatigue: String) -> String {
+        progressString(
+            """
+            Fitness and fatigue from \(from) to \(until). Fitness went from \(fitness.first) to \(fitness.now). \
+            Fatigue is \(fatigue) now.
+            """)
+    }
+
+    static func day(_ date: String, fitness: String, fatigue: String, form: String) -> String {
+        progressString("\(date): fitness \(fitness), fatigue \(fatigue), form \(form)")
+    }
+
+    private static func fresh(_ resting: Bool) -> String {
+        resting
+            ? progressString("Your fitness is above your fatigue.")
+            : progressString("Your fitness is above your fatigue: a good time for a race or a hard session.")
+    }
+
+    private static func balance(_ resting: Bool) -> String {
+        resting
+            ? progressString("You started today neither rested nor worn down.")
+            : progressString("You started today neither rested nor worn down. Train as planned.")
+    }
+
+    private static func building(_ resting: Bool) -> String {
+        resting
+            ? progressString("Fatigue is above your fitness.")
+            : progressString("Fatigue is above your fitness, as it should be in the middle of training.")
+    }
+
+    private static func tired(_ resting: Bool) -> String {
+        resting
+            ? progressString("Fatigue is far above your fitness.")
+            : progressString("Fatigue is far above your fitness. Easy days and rest help most now.")
+    }
+}
+
+/// The words of the cards a metric page reuses (Android's `fitness_*` strings).
+enum FitnessText {
+    static var intensityTitle: String { progressString("Intensity distribution") }
+    static func intensitySubtitle(easy: String, target: String) -> String {
+        progressString("Easy share this week \(easy) % · target ~\(target) %")
+    }
+    static var easy: String { progressString("Easy") }
+    static var moderate: String { progressString("Moderate") }
+    static var hard: String { progressString("Hard") }
+    static func target(_ easy: String) -> String { progressString("\(easy)/20 target") }
+    static func share(_ name: String, _ percent: String) -> String { progressString("\(name) \(percent) %") }
+    static func percent(_ number: String) -> String { progressString("\(number) percent") }
+    static var week: String { progressString("Week") }
+    static var shareOfTime: String { progressString("Share of running time") }
+
+    static func intensitySummary(_ card: IntensityCardModel) -> String {
+        let weeks = card.weeks.count
+        let over =
+            weeks == 1
+            ? progressString("Weekly easy, moderate and hard running time over 1 week.")
+            : progressString("Weekly easy, moderate and hard running time over \(weeks) weeks.")
+        let now = progressString(
+            """
+            This week \(card.latestEasy) percent easy, \(card.latestModerate) moderate, \(card.latestHard) hard; \
+            target \(card.targetText) percent easy.
+            """)
+        return "\(over) \(now)"
+    }
+
+    /// The words a chart's axes show, for its accessibility label.
+    static func axes(dates: String, values: String) -> String {
+        progressString("Axis dates: \(dates). Axis values: \(values).")
+    }
+
+    static var zonesTitle: String { progressString("Your zones") }
+    static var heartRateZones: String { progressString("Heart rate (bpm)") }
+    static func paceZones(_ unit: String) -> String { progressString("Pace (\(unit))") }
+    static func slowerThan(_ pace: String) -> String { progressString("slower than \(pace)") }
+
+    static var calendarTitle: String { progressString("Training calendar") }
+    static func calendarSubtitle(active: Int, weeks: Int) -> String {
+        active == 1
+            ? progressString("1 active day in the last \(weeks) weeks")
+            : progressString("\(active) active days in the last \(weeks) weeks")
+    }
+    static func calendar(_ card: CalendarCardModel, from: String, until: String) -> String {
+        let days = progressString(
+            """
+            Training calendar heatmap from \(from) to \(until); darker means more load. Days trained: \
+            \(card.activeDays).
+            """)
+        let streaks = progressString(
+            """
+            Day streak: \(card.currentDays), longest \(card.longestDays). Week streak: \(card.currentWeeks), longest \
+            \(card.longestWeeks).
+            """)
+        return "\(days) \(streaks)"
+    }
+    static func calendarGrid(months: String, days: String) -> String {
+        progressString("Columns are weeks, marked \(months). Rows are days, marked \(days).")
+    }
+    static var dayStreak: String { progressString("Day streak") }
+    static var weekStreak: String { progressString("Week streak") }
+    static func longest(_ count: Int) -> String { progressString("Longest \(count)") }
+    static var less: String { progressString("Less") }
+    static var more: String { progressString("More") }
+    static var calendarKey: String {
+        progressString("Colour key: from less load (lighter cells) to more load (darker cells).")
     }
 }
 

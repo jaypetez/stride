@@ -7,6 +7,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.Units
 import org.stride.core.science.plan.SeasonStrip
 import org.stride.core.science.plan.StripProgressEntry
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.planA11ySummary
 import org.stride.core.science.plan.seasonStrip
 import org.stride.core.shared.today.CheckInHoldState
@@ -101,12 +102,14 @@ data class PlanSeason(
             if (weeks.isEmpty()) return null
             val entries = progress?.takeIf { it.planId == plan.id }?.entries
                 ?.map { StripProgressEntry(it.date, it.status.name.lowercase(), it.actualDistanceM) }
-            val strip = seasonStrip(plan, entries, today)
+            // Sessions by the names every other page shows.
+            val shown = plan.asShown(progress)
+            val strip = seasonStrip(shown, entries, today)
             val size = seasonSize(plan, progress)
             val text = { km: Double, decimals: Int -> PlanViews.distanceWithUnit(km * METRES_PER_KM, imperial, decimals) }
             return PlanSeason(
                 bars = bars(strip, size.race),
-                summary = planA11ySummary(plan, entries, today, if (imperial) Units.IMPERIAL else Units.METRIC),
+                summary = planA11ySummary(shown, entries, today, if (imperial) Units.IMPERIAL else Units.METRIC),
                 doneText = text(strip.weeks.sumOf { it.completedKm }, 0),
                 plannedText = text(strip.weeks.sumOf { it.plannedKm }, 0),
                 biggest = size.biggestWeek?.let { SeasonBiggest(it, text(size.biggestKm, 0)) },
@@ -117,7 +120,7 @@ data class PlanSeason(
                     SeasonPart(block.phase.name.lowercase(), name, block.weeks.map { it.weekNumber })
                 },
                 paceChanges = PlanViews.paceChanges(plan, strip),
-                safety = PlanSafety.lines(changes.orEmpty(), plan, imperial),
+                safety = PlanSafety.lines(changes.orEmpty(), plan, imperial, progress),
                 nothingChanged = changes?.isEmpty() == true
             )
         }

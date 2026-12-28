@@ -1046,7 +1046,11 @@ function checked(
   // The last steps can rest a day, and so change what the week's findings are.
   const finish = (p: TrainingPlan) => {
     const free = restNewDaysOff(p, before, progress, asOf, chosen.fromWeek, ctx);
-    return restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf);
+    const rested = restAfterLongRun(free, before, progress, asOf, ctx, chosen.overHistory);
+    return {
+      plan: restOwnDays(restGoneRuns(rested.plan, progress, asOf), progress, asOf),
+      validation: rested.validation,
+    };
   };
   if (
     puts === 'all' &&
@@ -1067,7 +1071,7 @@ function checked(
       chosen.overHistory(back.plan).length === 0 &&
       !kit.asksMore(before, back.plan, asOf) &&
       !mixesPaces(before, chosen.plan, back.plan) &&
-      !kit.addsFindings(finish(now), finish(back.plan), ctx)
+      !kit.addsFindings(finish(now).plan, finish(back.plan).plan, ctx)
     ) {
       kept = back;
     }
@@ -1082,11 +1086,12 @@ function checked(
   }
   const stayed = limit.most === 'planned' && kept ? stayedDays(before, chosen.plan, kept.plan) : [];
   const regenerated = new Set([...chosen.regenerated].filter((d) => !stayed.includes(d)));
+  const last = finish(kept?.plan ?? chosen.plan);
   return {
-    plan: finish(kept?.plan ?? chosen.plan),
+    plan: last.plan,
     progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
-      ...(kept?.validation ?? chosen.validation),
+      ...(last.validation ?? kept?.validation ?? chosen.validation),
       repaired: chosen.repairs.length > 0,
     },
     inputs: chosen.inputs,
@@ -1149,6 +1154,187 @@ function restNewDaysOff(
   if (rested === plan) return plan;
   const next = kit.easeAfterLongRuns(rested, asOf, ranKeys(rested, progress));
   return acceptedFindings(next, progress, asOf, ctx, undefined, before) ? next : plan;
+}
+
+/** Engineering default: the days after a long run on which a rest day of the saved plan stays one (#1314). */
+export const REPLAN_REST_AFTER_LONG_DAYS = 7;
+
+/** The day of the last long run of `plan` that was run, on that day or one near it, up to `asOf`. */
+function lastLongRunDone(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  runs: readonly RecentRun[],
+  asOf: string,
+): string | undefined {
+  const ran = ranKeys(plan, progress);
+  const { byDay, doneElsewhere } = metresRunByDay(plan, progress, runs);
+  const done = [...sessionsByDate(plan)].flatMap(([date, ss]) =>
+    ss.flatMap((s, i) => {
+      if (s.type !== 'long') return [];
+      const key = sessionKey(date, i);
+      if (ran.has(key)) return [doneElsewhere.get(key) ?? date];
+      // Not matched to its session: the longest run of its day or the days beside it, when that is long enough.
+      const near = Array.from({ length: 2 * MATCH_WINDOW_DAYS + 1 }, (_, k) =>
+        addDays(date, k - MATCH_WINDOW_DAYS),
+      ).sort((a, b) => (byDay.get(b) ?? 0) - (byDay.get(a) ?? 0))[0] as string;
+      return (byDay.get(near) ?? 0) >= (s.targetDistanceM ?? Infinity) / 2 ? [near] : [];
+    }),
+  );
+  return done
+    .filter((d) => d <= asOf)
+    .sort()
+    .at(-1);
+}
+
+/** True when `next` runs on other days than `goal`: another number of them, long-run day or days off. */
+function choseOtherDays(goal: RaceGoal, next: RaceGoal): boolean {
+  const days = (g: RaceGoal) => {
+    const p = PlanPreferences.parse(g.preferences ?? {});
+    return JSON.stringify([p.runDaysPerWeek, p.longRunDay, [...(p.unavailableDays ?? [])].sort()]);
+  };
+  return days(goal) !== days(next);
+}
+
+/**
+ * Engineering default: a run on a rest day of the saved plan goes when, with it, some 7 days that hold it
+ * have more than this many times the most run in any 7 of the last {@link REPLAN_REST_LOOKBACK_DAYS} days
+ * (#1314). A choice, not a measured limit: the common rule of thumb of 10% more in a week.
+ */
+export const REPLAN_REST_OVER = 1.1;
+
+/** Engineering default: the days whose biggest 7 days {@link REPLAN_REST_OVER} is held against, four weeks. */
+export const REPLAN_REST_LOOKBACK_DAYS = 28;
+
+/** Engineering default: in this many days before the race no rest day is forced; the taper is as it was built (#1314). */
+export const REPLAN_REST_BEFORE_RACE_DAYS = 7;
+
+/**
+ * Why a run stays on a day the saved plan had rest: it is close to the race, it is the long run of its week,
+ * no 7 days are too heavy with it, the plan without it breaks a limit, leaves {@link REPLAN_LONG_REST_DAYS}
+ * days in a row without a run, or makes another week shorter.
+ */
+export type RunStays =
+  'race-week' | 'long-run' | 'not-heavy' | 'limit' | 'week-without-run' | 'other-week';
+
+/** True when some 7 days that hold `day` are over {@link REPLAN_REST_OVER} times what was run lately. */
+function heavyAround(
+  plan: TrainingPlan,
+  day: string,
+  progress: PlanProgress | null,
+  asOf: string,
+  runs: readonly RecentRun[],
+): boolean {
+  const { byDay, doneElsewhere } = metresRunByDay(plan, progress, runs);
+  const ahead = sessionsByDate(plan);
+  // A session of today or tomorrow that was run yesterday is not still ahead.
+  const left = (date: string) =>
+    (ahead.get(date) ?? []).filter(
+      (s, i) => kit.isRun(s) && !doneElsewhere.has(sessionKey(date, i)),
+    );
+  const dayM = (date: string) =>
+    date < asOf
+      ? (byDay.get(date) ?? 0)
+      : left(date).reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
+  /** The metres of the 7 days up to `last`. */
+  const sevenM = (last: string) =>
+    [0, 1, 2, 3, 4, 5, 6].reduce((t, k) => t + dayM(addDays(last, -k)), 0);
+  let most = 0;
+  for (let k = 1; k <= REPLAN_REST_LOOKBACK_DAYS; k++) {
+    most = Math.max(most, sevenM(addDays(asOf, -k)));
+  }
+  return [0, 1, 2, 3, 4, 5, 6].some((k) => sevenM(addDays(day, k)) > REPLAN_REST_OVER * most);
+}
+
+/** True when every week of `plan` but that of `day` has all its running in `next`, from `asOf` on. */
+function sparesOtherWeeks(
+  plan: TrainingPlan,
+  next: TrainingPlan,
+  day: string,
+  asOf: string,
+): boolean {
+  const now = sessionsByDate(next);
+  return plan.weeks.every((w) => {
+    const dates = w.days.map((d) => planDayDate(plan, w, d));
+    if (dates.includes(day)) return true;
+    return w.days.every((d, i) => {
+      const date = dates[i] as string;
+      if (date < asOf) return true;
+      return d.sessions.every((s, n) => {
+        const after = now.get(date)?.[n];
+        const m = s.targetDistanceM ?? 0;
+        if (!kit.isRun(s) || m < REPLAN_GONE_RUN_M) return true;
+        return after?.type === s.type && (after.targetDistanceM ?? 0) >= m - SAME_RUN_M;
+      });
+    });
+  });
+}
+
+/**
+ * `plan` with rest on `day`, when its run makes some 7 days too heavy: its running goes nowhere else, and
+ * other runs of its week may get shorter or go. `stays` says why the run has to stay instead; null when
+ * `day` has no run to rest.
+ */
+export function restOneDay(
+  plan: TrainingPlan,
+  day: string,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+  overHistory: (p: TrainingPlan) => GuardrailViolation[] = () => [],
+): { plan: TrainingPlan; validation: PlanValidation | null; stays?: RunStays } | null {
+  const why = 'Rest: your plan had a rest day here, after your long run.';
+  const rested = restRuns(plan, progress, asOf, why, (_, date) => date === day);
+  if (rested === plan) return null;
+  const as = (stays: RunStays) => ({ plan, validation: null, stays });
+  const race = plan.goal.date ? daysBetween(day, toDateKey(plan.goal.date)) : Infinity;
+  if (race >= 0 && race <= REPLAN_REST_BEFORE_RACE_DAYS) return as('race-week');
+  if (
+    sessionsByDate(plan)
+      .get(day)
+      ?.some((s) => s.type === 'long')
+  )
+    return as('long-run');
+  if (!heavyAround(plan, day, progress, asOf, ctx.recentRuns ?? [])) return as('not-heavy');
+  const { plan: next, validation } = kit.finalize(plan, rested, progress, asOf, ctx);
+  const done = { plan: next, validation };
+  if (!validation.valid || overHistory(next).length > overHistory(plan).length) {
+    return { ...done, stays: 'limit' };
+  }
+  const resting = longestRest(next, asOf);
+  if (resting >= REPLAN_LONG_REST_DAYS && resting > longestRest(plan, asOf)) {
+    return { ...done, stays: 'week-without-run' };
+  }
+  return sparesOtherWeeks(plan, next, day, asOf) ? done : { ...done, stays: 'other-week' };
+}
+
+/**
+ * `plan` with the rest days of `before`, the plan the athlete had, in the
+ * {@link REPLAN_REST_AFTER_LONG_DAYS} days after the long run they did last (#1314): a rebuilt week
+ * lies on other days and could take them. Only a day that makes some 7 days too heavy goes back to rest, and
+ * not when {@link restOneDay} says its run has to stay. None does when the athlete chose other days.
+ * `validation` is that of the plan with them, null when no day changed.
+ */
+function restAfterLongRun(
+  plan: TrainingPlan,
+  before: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+  overHistory: Attempt['overHistory'],
+): { plan: TrainingPlan; validation: PlanValidation | null } {
+  let done: { plan: TrainingPlan; validation: PlanValidation | null } = { plan, validation: null };
+  if (choseOtherDays(before.goal, plan.goal)) return done;
+  const last = lastLongRunDone(before, progress, ctx.recentRuns ?? [], asOf);
+  if (last === undefined) return done;
+  const was = sessionsByDate(before);
+  for (let k = 1; k <= REPLAN_REST_AFTER_LONG_DAYS; k++) {
+    const day = addDays(last, k);
+    const had = was.get(day);
+    if (day < asOf || !had || had.some((s) => kit.isRun(s) || s.type === 'race')) continue;
+    const next = restOneDay(done.plan, day, progress, asOf, ctx, overHistory);
+    if (next && !next.stays) done = next;
+  }
+  return done;
 }
 
 /**
@@ -1330,7 +1516,8 @@ const SAME_RUN_M = 1;
 /**
  * What was run on each day (m), for {@link joinLoad}. Every run counts once, on the
  * day it was run. The progress of a session is saved under its planned day, so one
- * done a day early or late is not counted there as well (`doneElsewhere`, its key).
+ * done a day early or late is not counted there as well (`doneElsewhere`: its key and the
+ * day of its run).
  * A session without its run in `runs` counts as its progress says; one marked done
  * by hand, as planned.
  */
@@ -1338,7 +1525,7 @@ export function metresRunByDay(
   plan: TrainingPlan,
   progress: PlanProgress | null,
   runs: readonly RecentRun[],
-): { byDay: Map<string, number>; doneElsewhere: Set<string> } {
+): { byDay: Map<string, number>; doneElsewhere: Map<string, string> } {
   const ran = ranKeys(plan, progress);
   const sessions = [...sessionsByDate(plan)].flatMap(([date, ss]) =>
     ss.flatMap((s, i) => {
@@ -1352,20 +1539,20 @@ export function metresRunByDay(
   const daysWithRun = new Set(byDay.keys());
   const free = [...runs];
   /** Takes the run that did a session, at most `days` from its day, so no other session has it too. */
-  const take = ({ date, doneM }: (typeof sessions)[number], days: number): boolean => {
-    if (doneM === undefined) return false;
+  const take = ({ date, doneM }: (typeof sessions)[number], days: number) => {
+    if (doneM === undefined) return undefined;
     const at = free.findIndex(
       (r) =>
         Math.abs(daysBetween(date, r.date)) <= days && Math.abs(r.distanceM - doneM) <= SAME_RUN_M,
     );
-    if (at >= 0) free.splice(at, 1);
-    return at >= 0;
+    return at < 0 ? undefined : free.splice(at, 1)[0];
   };
   for (const s of sessions) take(s, 0);
-  const doneElsewhere = new Set<string>();
+  const doneElsewhere = new Map<string, string>();
   for (const s of sessions) {
     if (daysWithRun.has(s.date)) continue;
-    if (take(s, MATCH_WINDOW_DAYS)) doneElsewhere.add(s.key);
+    const run = take(s, MATCH_WINDOW_DAYS);
+    if (run) doneElsewhere.set(s.key, run.date);
     else {
       const m = s.doneM ?? s.session.targetDistanceM ?? 0;
       byDay.set(s.date, (byDay.get(s.date) ?? 0) + m);
@@ -1972,7 +2159,7 @@ function attemptReplan(
     const view = slice(joined, c, 'real');
     const real = actionable(realHistoryErrors(validatePlan(view, viewCtx), seeded), c);
     if (real.some((v) => v.rule === LOAD_RULES.singleRunSpike)) {
-      const r = repairDanielsLoad(view, viewCtx);
+      const r = repairDanielsLoad(view, viewCtx, undefined, freeIn(view));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     } else if (real.length > 0) {

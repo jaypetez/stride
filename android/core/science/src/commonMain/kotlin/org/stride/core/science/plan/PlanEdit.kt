@@ -325,8 +325,14 @@ private class PlanEditor(
 ) {
     val asOf = DateKeys.toDateKey(opts.asOf)
     val days = daysByDate(plan)
+
+    /** [days] as the screens show them ([asShown]): for words only. */
+    private val shown = daysByDate(plan.asShown(progress))
     private val ctx = guardCtx(opts.disruption, asOf)
     private val goalDate = goalDateOf(plan)
+
+    /** The runs of [date] in words, as the screens name them. */
+    private fun nameOf(date: String) = titleOf(shown[date]?.day)
 
     /** Limits [edited] breaks that the plan did not, in weeks that are not over. */
     private fun newlyBroken(edited: TrainingPlan): List<BrokenRule> {
@@ -434,9 +440,9 @@ private class PlanEditor(
         val da = days[a]?.day
         val db = days[b]?.day
         val summary = when {
-            swap -> "Swap ${titleOf(da)} on ${plainDate(a)} with ${titleOf(db)} on ${plainDate(b)}"
-            restsOn(db) -> "Move ${titleOf(da)} from ${plainDate(a)} to ${plainDate(b)}"
-            else -> "Move ${titleOf(da)} from ${plainDate(a)} to ${plainDate(b)}, and ${titleOf(db)} to ${plainDate(a)}"
+            swap -> "Swap ${nameOf(a)} on ${plainDate(a)} with ${nameOf(b)} on ${plainDate(b)}"
+            restsOn(db) -> "Move ${nameOf(a)} from ${plainDate(a)} to ${plainDate(b)}"
+            else -> "Move ${nameOf(a)} from ${plainDate(a)} to ${plainDate(b)}, and ${nameOf(b)} to ${plainDate(a)}"
         }
         if (a == b) return refused(summary, "That is the same day.")
         if (da != null && restsOn(da)) return refused(summary, "There is no run on ${plainDate(a)}.")
@@ -485,7 +491,7 @@ private class PlanEditor(
 
     fun skip(date: String): PlanEditResult {
         val day = days[date]?.day
-        val summary = "Skip ${titleOf(day)} on ${plainDate(date)}"
+        val summary = "Skip ${nameOf(date)} on ${plainDate(date)}"
         locked(date)?.let { return refused(summary, it) }
         if (day == null || restsOn(day)) return refused(summary, "There is no run on ${plainDate(date)}.")
         if (racesOn(day)) {

@@ -292,7 +292,9 @@ Some names differ from Android, because the older iOS component with that name s
 | `StepBars`, `RangeLane`, `SeasonBars`, `SplitBars` | the same names; `contentDescription` is `summary`, and each bar has a `label` that VoiceOver reads |
 | `LineChart` with `HorizontalBand`, `ThresholdLine`, `ChartMarker`, `AxisLabel` | `LineChart` with `ValueBand`, `ValueLine`, `SampleMark`, `SampleLabel` and `ValueLabel` |
 | `selectedIndex`, `onSelectedIndexChange` | one `ChartScrubber` for every chart that moves together |
-| `StackedBarChart`, `Sparkline`, `SeasonStripChart` | not there yet: a screen that needs one adds it |
+| `StackedBarChart` with one segment | `LineChart(hasBars: true)` |
+| `Sparkline` | the same name, with the runner's `normal` range behind the line |
+| `StackedBarChart` with several segments, `SeasonStripChart` | not there yet: a screen that needs one adds it |
 
 ```swift
 FloodlitPage(subtitle: "Thursday 24 December, week 9 of 17") {
@@ -340,6 +342,9 @@ LineChart(
 - Charts with one `ChartScrubber` must have the same samples. Read `scrubber.index` to move a map marker or a header.
 - Drag sideways or tap to pick; tap the picked moment to let it go. On an iPad's keyboard the left and right arrows move it and Escape lets go. VoiceOver's swipe up and down moves it too. In a long series one step is a hundredth of it, but a step stops at a mark. Before anything is picked a step starts at the latest value.
 - Lines are whole, dashed, dotted, and dash and dot, in turn, so give a chart at most four (the faint ones do not count); a mark is a triangle, and the key draws each as it is on the plot.
+- For a trend over its raw days, give the days first with `isFaint: true` and `isFaintRead: true`: VoiceOver then reads both.
+- When the page's headline shows the picked moment, pass `showsPickedWords: false` so that the chart does not say it again.
+- `hasBars` needs 0 among its `valueLabels`: bars start at the lower edge.
 - `height` is the plot's; the labels come on top of it, so a chart gets higher with the text size. Do not put one in a fixed height.
 - Every chart takes no values, or one. It then says "Nothing to show yet", or shows one dot.
 - `StepBars` and `SeasonBars` also work on a hero.
