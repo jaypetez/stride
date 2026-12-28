@@ -179,7 +179,7 @@ final class PlanEditModel {
 
     /// Shows the day's run on another day; onto another run they change places.
     func move(from day: String, to target: String) async {
-        guard from != to else { return }
+        guard day != target else { return }
         let engine = engine
         await change.preview { try engine.planMove($0, from: day, to: target) }
     }
