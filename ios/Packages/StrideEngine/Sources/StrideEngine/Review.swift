@@ -181,6 +181,8 @@ public struct RunningLoadPage: Codable, Sendable, Equatable {
     public struct Spike: Codable, Sendable, Equatable {
         public let word: String
         public let sentence: String
+        /// False when there is nothing to compare the run with yet: that is no jump, and no all-clear either.
+        public let jumped: Bool
     }
 
     /// Nil without any load: ``emptyText`` says why.
@@ -192,6 +194,7 @@ public struct RunningLoadPage: Codable, Sendable, Equatable {
     public let sentence: String?
     /// This week's running against the usual, "1.12"; nil with too few weeks.
     public let ratioText: String?
+    /// Nil only when no run was longer than usual.
     public let spike: Spike?
     public let spikeEvidence: String
     public let method: String

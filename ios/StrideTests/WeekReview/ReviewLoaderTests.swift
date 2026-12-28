@@ -27,7 +27,9 @@ struct ReviewLoaderTests {
 
     @Test("The synced demo season gives the pages the goldens pin")
     func pagesMatchTheGoldens() throws {
-        let weeks = [("a finished week", ReviewFixture.lastWeek), ("the week in progress", nil)]
+        let weeks: [(String, String?)] = [
+            ("a finished week", ReviewFixture.lastWeek), ("the week in progress", nil),
+        ]
         for (name, monday) in weeks {
             let page = try #require(try ReviewFixture.week(monday).page).page
             try expectSame(try Self.golden("week-review-screen.json", name, "weekReviewPage"), page, name)
@@ -152,6 +154,15 @@ struct ReviewLoaderTests {
         async let second: Void = loader.load()
         _ = await (first, second)
         #expect(loader.reads == 1 && loader.phase == .ready)
+    }
+
+    @Test("Back a week and forward again follows today")
+    func backAndForwardFollowsToday() throws {
+        let last = try #require(try ReviewFixture.week().page)
+        let next = try #require(last.next)
+        #expect(last.target(next) == nil, "this week's Monday is not kept, so the page turns with the week")
+        let previous = try #require(last.previous)
+        #expect(last.target(previous) == previous)
     }
 
     @Test("Without any rows each page says why it is empty")

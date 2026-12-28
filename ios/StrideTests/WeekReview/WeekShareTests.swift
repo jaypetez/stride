@@ -16,8 +16,10 @@ struct WeekShareTests {
             "clinician", "paused", "stopped", "slept", "sleep", "heart", "load", "changed",
         ]
         let forbidden = try Regex("(?i)\\b(\(words.joined(separator: "|")))\\b")
-        for symptom in [nil, CheckInSymptom.systemic, .cardiac] {
-            for monday in [nil, ReviewFixture.lastWeek] {
+        let symptoms: [CheckInSymptom?] = [nil, .systemic, .cardiac]
+        let mondays: [String?] = [nil, ReviewFixture.lastWeek]
+        for symptom in symptoms {
+            for monday in mondays {
                 let page = try #require(try ReviewFixture.week(monday, checkIn: symptom).page?.page)
                 let spoken = WeekText.spoken(page.share)
                 #expect(!spoken.contains(forbidden), "\(spoken)")

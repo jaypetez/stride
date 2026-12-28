@@ -34,6 +34,8 @@ internal data class PageCase(
     val plan: Boolean = true,
     /** Nothing is stored at all. */
     val empty: Boolean = false,
+    /** Only this many activities are stored, the newest. */
+    val newest: Int? = null,
     val imperial: Boolean = false
 )
 
@@ -59,7 +61,11 @@ internal object ReviewPages {
     fun request(c: PageCase) = ReviewRequest(
         day = DayRequest(
             stateJson = null,
-            rows = if (c.empty) AdaptRows(recovery = emptyList(), loads = emptyList()) else rows,
+            rows = when {
+                c.empty -> AdaptRows(recovery = emptyList(), loads = emptyList())
+                c.newest != null -> rows.copy(activities = rows.activities.sortedBy { it.startEpochSec }.takeLast(c.newest))
+                else -> rows
+            },
             today = TODAY,
             now = SyncRecomputeGolden.NOW,
             zone = SyncRecomputeGolden.ZONE

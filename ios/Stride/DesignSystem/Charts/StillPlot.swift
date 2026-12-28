@@ -107,16 +107,23 @@ struct StillPlot: View, Equatable {
     }
 }
 
-/// The picked moment on the plot: a line down it and a larger dot on each series, or its bar in the text's colour.
+/// The picked moment on the plot: a line down it and a larger dot on each series, or its bar in the text's
+/// colour.
 struct PickedMoment: View {
     let model: PlotModel
     let index: Int
 
+    /// A bar in front of another one keeps its own colour, or the part of the whole it shows would be gone.
+    static func barColor(of series: Int, in model: PlotModel) -> ColorToken {
+        series == 0 ? FloodlitColors.text : model.lines[series].color
+    }
+
     var body: some View {
         ZStack {
             if model.hasBars {
-                ForEach(Array(model.lines.enumerated()), id: \.offset) { _, line in
-                    SampleBars(places: line.places, share: 1, only: index).fill(FloodlitColors.text.color)
+                ForEach(Array(model.lines.enumerated()), id: \.offset) { series, line in
+                    SampleBars(places: line.places, share: 1, only: index)
+                        .fill(Self.barColor(of: series, in: model).color)
                 }
             } else {
                 moment(along: model.along(index))

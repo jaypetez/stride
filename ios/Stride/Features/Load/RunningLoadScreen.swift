@@ -124,7 +124,8 @@ struct RunningLoadChart: View {
     }
 }
 
-/// The longest-run check of the last week: what jumped, or that nothing did, and what the evidence is worth.
+/// The longest-run check of the last week: what jumped, that nothing did, or that it is too early to
+/// say, and what the evidence is worth.
 private struct LongestRunCard: View {
     let page: RunningLoadPage
 
@@ -133,7 +134,7 @@ private struct LongestRunCard: View {
             VStack(alignment: .leading, spacing: FloodlitSpacing.xSmall) {
                 Text(page.spike?.word ?? RunningLoadText.noSpike)
                     .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                    .foregroundStyle((page.spike == nil ? FloodlitColors.text : StrideTone.caution.textColor).color)
+                    .foregroundStyle((page.spike?.jumped == true ? StrideTone.caution.textColor : FloodlitColors.text).color)
                 Text(page.spike?.sentence ?? RunningLoadText.noSpikeMeans)
                     .font(StrideFont.body(TypeScale.small))
                 Text(page.spikeEvidence)

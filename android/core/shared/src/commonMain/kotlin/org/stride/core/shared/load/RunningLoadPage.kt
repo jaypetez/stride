@@ -6,7 +6,7 @@ import org.stride.core.science.model.Units
 import org.stride.core.science.plan.RUN_SPIKE_EVIDENCE
 import org.stride.core.science.plan.RunDistance
 import org.stride.core.science.plan.RunSpike
-import org.stride.core.science.plan.recentRunSpike
+import org.stride.core.science.plan.longestRunCheck
 import org.stride.core.science.pmc.LoadOverview
 import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.pmc.RUNNING_LOAD_TEXT
@@ -56,9 +56,9 @@ data class RunningLoadWeek(
     val totalText: String
 )
 
-/** The biggest single-run jump of the last week. */
+/** What the longest-run check of the last week found: the biggest jump, or with [jumped] false a run nothing can be compared with yet. */
 @Serializable
-data class RunningLoadSpike(val word: String, val sentence: String)
+data class RunningLoadSpike(val word: String, val sentence: String, val jumped: Boolean)
 
 /** The running-load tile of the Progress hub. */
 @Serializable
@@ -83,6 +83,7 @@ data class RunningLoadPage(
     val sentence: String? = null,
     /** This week's running against the usual, "1.12"; null with too few weeks. */
     val ratioText: String? = null,
+    /** Null only when no run was longer than usual. */
     val spike: RunningLoadSpike? = null,
     val spikeEvidence: String = RUN_SPIKE_EVIDENCE,
     val method: String = RUNNING_LOAD_METHOD
@@ -100,8 +101,11 @@ object RunningLoads {
         return (days + METRIC_WEEK_DAYS - 1) / METRIC_WEEK_DAYS
     }
 
-    /** The biggest single-run jump of the last week, without advice when a check-in leaves today [resting]; null without one. */
-    fun spike(loads: List<SportLoad>, today: String, units: UnitSystem, resting: Boolean): RunSpike? = recentRunSpike(
+    /**
+     * The [longestRunCheck] of the last week, without advice when a check-in leaves today [resting]. Without a jump it can still be
+     * a run with nothing to compare it with yet; null only when no run was longer than usual.
+     */
+    fun spike(loads: List<SportLoad>, today: String, units: UnitSystem, resting: Boolean): RunSpike? = longestRunCheck(
         loads.filter { it.sportType in RUNNING_LOAD_SPORTS }.map { RunDistance(it.date, it.distanceM) },
         today,
         if (units == UnitSystem.IMPERIAL) Units.IMPERIAL else Units.METRIC,
@@ -123,7 +127,7 @@ object RunningLoads {
             ticks = if (weeks.isEmpty()) emptyList() else FitnessFormat.ticks(0.0, weeks.maxOf { it.total }, AXIS_STEPS),
             sentence = overview.sentence,
             ratioText = overview.runningRatio?.acwr?.takeIf { headline.statusWord != null }?.let { FitnessFormat.number(it, 2) },
-            spike = spike(loads, today, units, resting)?.let { RunningLoadSpike(it.word, it.sentence) }
+            spike = spike(loads, today, units, resting)?.let { RunningLoadSpike(it.word, it.sentence, it.status.isSpike) }
         )
     }
 
