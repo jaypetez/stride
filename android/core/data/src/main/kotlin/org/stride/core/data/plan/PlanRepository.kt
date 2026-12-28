@@ -540,7 +540,7 @@ class PlanRepository @Inject constructor(
         val undone = now?.adaptation?.lastChange
         val prev = now?.previous
         return when {
-            now != null && saved != null && saved.revision != now.plan.revision -> UndoResult.TooLate
+            now != null && saved != null && !now.isSaved(saved) -> UndoResult.TooLate
 
             now == null || prev == null -> UndoResult.NothingToUndo
 
@@ -559,6 +559,9 @@ class PlanRepository @Inject constructor(
             }
         }
     }
+
+    /** This is still [saved], also when its pain answer was deleted since: that only takes words out of the plan. */
+    private fun StoredPlan.isSaved(saved: TrainingPlan): Boolean = plan == saved || plan == saved.withPainForgotten()
 
     private suspend fun restore(now: StoredPlan, back: AdaptPlan, how: UndoDecision): UndoResult {
         write(
