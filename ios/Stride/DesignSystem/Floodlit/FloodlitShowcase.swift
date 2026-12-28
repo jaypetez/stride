@@ -219,6 +219,8 @@ private struct RowSamples: View {
                     Text("Sam Rivers")
                         .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
                 }
+                // The element takes in the avatar, which is a picture and has no place of its own for VoiceOver.
+                .contentShape([.interaction, .accessibility], Rectangle())
                 .accessibilityElement(children: .combine)
             }
             LinkRow("Appearance", subtitle: "Follows the phone", icon: .system("moon"), isSelected: true) {}
