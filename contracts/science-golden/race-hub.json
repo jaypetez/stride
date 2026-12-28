@@ -1831,6 +1831,22 @@
           "practice": {
             "done": 0,
             "total": 5
+          },
+          "range": {
+            "low": 0.45280764635603343,
+            "median": 0.6738351254480287,
+            "high": 0.9032258064516129,
+            "goal": 0.0967741935483871
+          },
+          "bars": {
+            "longRuns": 0.6,
+            "marathonPace": 0.0,
+            "marathonPaceDoneText": "0 min",
+            "practice": 0.0,
+            "taper": [
+              0.5999403828956604,
+              0.42560843101243306
+            ]
           }
         }
       }
