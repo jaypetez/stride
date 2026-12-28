@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { paceLadder } from '../src/coach/plan-visuals';
 import { DEMO_NOW_ISO } from '../src/fixtures';
 import {
   demoMetricInput,
@@ -15,6 +16,7 @@ import {
   predictionName,
 } from '../src/metrics/index';
 import { demoMetricDetail, demoMetricHub } from '../src/metrics-view';
+import { formatFinishTime } from '../src/science/util';
 
 const NOW = DEMO_NOW_ISO;
 const DEMO = demoMetricInput(NOW);
@@ -103,6 +105,28 @@ describe('metric tile text (NAV-011)', () => {
     expect(predictionName(21_097.5)).toBe('Half marathon');
     expect(predictionName(12_000)).toBe('12.0 km');
     expect(predictionName(12_000, 'imperial')).toBe('7.5 mi');
+  });
+
+  it('shows the same paces as the pace ladder, in miles too', () => {
+    // Whole seconds per km turned into miles were often a second off.
+    for (let vdot = 30; vdot <= 70; vdot += 0.5) {
+      const input = { ...DEMO, vdotSteps: [{ date: '2026-01-01', vdot }] };
+      const detail = metricDetail('trainingPaces', '3m', input, NOW);
+      for (const units of ['metric', 'imperial'] as const) {
+        const ladder = paceLadder(vdot, units);
+        const [easy, threshold] = ['E', 'T'].map((z) => ladder.lanes.find((l) => l.zone === z));
+        const view = metricDetailView(detail, [], units);
+        const clock = (sec: number | undefined) => formatFinishTime(sec);
+        expect(view.explanation, `${vdot} ${units}`).toContain(
+          `Threshold pace ${clock(threshold?.fastSec)}${ladder.unit}, easy ` +
+            `${clock(easy?.slowSec)}-${clock(easy?.fastSec)}${ladder.unit},`,
+        );
+        expect(view.headline.valueText, `${vdot} ${units}`).toBe(
+          `${clock(threshold?.fastSec)}${ladder.unit}`,
+        );
+        expect(view.series.at(-1)?.value).toBe(threshold?.fastSec);
+      }
+    }
   });
 
   it('writes the explanation in the runner units, never in the engine ones', () => {

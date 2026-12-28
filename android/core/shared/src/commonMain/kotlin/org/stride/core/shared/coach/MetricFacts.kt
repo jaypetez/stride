@@ -79,7 +79,7 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
     /** An engine value in the runner's unit (the engine's own number for every other unit). */
     fun inUnits(v: Double): Double = when {
         imperial && def.unit == MetricUnit.KM -> jsToFixed(v / KM_PER_MILE, decimals) + 0.0
-        imperial && def.unit == MetricUnit.SEC_PER_KM -> jsToFixed(v * KM_PER_MILE, 0) + 0.0
+        def.unit == MetricUnit.SEC_PER_KM -> jsToFixed(if (imperial) v * KM_PER_MILE else v, 0) + 0.0
         else -> v
     }
     val value = tile.value?.let(::inUnits)
@@ -103,7 +103,8 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
             },
             noDataReason = tile.emptyReason?.wire,
             explanation = metricExplanation(detail, units),
-            explanationValues = detail.explanationValues,
+            // A pace keeps decimals only until it is printed.
+            explanationValues = detail.explanationValues.mapValues { (name, v) -> if (name.endsWith("SecPerKm")) jsToFixed(v, 0) else v },
             series = detail.from?.let { from ->
                 MetricSeriesFacts(
                     range = detail.range.wire,

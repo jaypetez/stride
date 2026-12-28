@@ -1,4 +1,5 @@
-import type { RaceGoal } from '@stride/schemas';
+import type { RaceGoal, Units } from '@stride/schemas';
+import { DEMO_PROFILE } from './fixtures';
 import { demoRacePredictionsView, loadRacePredictionsView } from './predictions-view';
 import { goalDistanceM, predictionRangeAt, type RacePredictions } from './science/predictions';
 import { type VdotHistory, type VdotHistoryInput, vdotHistory } from './science/vdot-history';
@@ -11,6 +12,12 @@ import { demoVdotInputs, loadVdotInputs } from './time-trials';
  * web chart, CLI `stride predict`). It only gathers inputs; the series, band
  * and axis come from `science/vdot-history.ts`.
  */
+
+/** A {@link VdotHistory} with what a surface needs to print it. */
+export interface VdotHistoryView extends VdotHistory {
+  /** The runner's units, for the races and time trials behind each step. */
+  units: Units;
+}
 
 /** Combine the resolver inputs, the goal and the fused predictions into a history. */
 export function vdotHistoryView(
@@ -39,9 +46,10 @@ export function vdotHistoryView(
 }
 
 /** Demo: the bundled history, the demo goal (with its demo goal time) and its predictions. */
-export function demoVdotHistoryView(nowIso: string, weeks?: number): VdotHistory {
+export function demoVdotHistoryView(nowIso: string, weeks?: number): VdotHistoryView {
   const predictions = demoRacePredictionsView(nowIso);
-  return vdotHistoryView(demoVdotInputs(nowIso), predictions.goal, predictions, weeks);
+  const history = vdotHistoryView(demoVdotInputs(nowIso), predictions.goal, predictions, weeks);
+  return { ...history, units: DEMO_PROFILE.units };
 }
 
 /**
@@ -52,11 +60,19 @@ export async function loadVdotHistoryView(
   store: LocalStore,
   nowIso: string,
   weeks?: number,
-): Promise<VdotHistory> {
-  const [inputs, predictions, plan] = await Promise.all([
+): Promise<VdotHistoryView> {
+  const [inputs, predictions, plan, profile] = await Promise.all([
     loadVdotInputs(store, nowIso),
     loadRacePredictionsView(store, nowIso),
     store.loadPlan(),
+    store.loadProfile(),
   ]);
-  return vdotHistoryView(inputs, predictions.goal, predictions, weeks, plan?.checkpoints);
+  const history = vdotHistoryView(
+    inputs,
+    predictions.goal,
+    predictions,
+    weeks,
+    plan?.checkpoints,
+  );
+  return { ...history, units: profile?.units ?? 'metric' };
 }
