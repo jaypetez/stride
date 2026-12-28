@@ -400,7 +400,8 @@ private fun HeldDay.words(index: Int): String? {
     val cutFrom = cutFrom(index)
     val most = maxMin
     return when {
-        s.type == WorkoutType.RACE -> stringResource(R.string.plan_held_race)
+        // After a break the race is still run, only slower: nothing holds it.
+        s.type == WorkoutType.RACE -> if (byCheckIn) stringResource(R.string.plan_held_race) else null
         s.type == WorkoutType.REST -> stringResource(R.string.plan_held_rest, title)
         cutFrom != null && most != null -> pluralStringResource(R.plurals.plan_held_shorter, most, title, cutFrom, most)
         else -> stringResource(R.string.plan_held_easy, title)
