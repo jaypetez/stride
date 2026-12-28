@@ -22,7 +22,10 @@ data class FuelHub(
     val hold: RaceHold? = null
 )
 
-/** Fuel on one run's page: what was logged for it, or the log to fill in. Both null when there is nothing to say. */
+/**
+ * Fuel on one run's page: what was logged for it, or the log to fill in. Both null when there is nothing to say. While a check-in
+ * holds the race the planned amount of [draft] is marked as hidden.
+ */
 data class RunFuel(val logged: FuelLogEntry?, val draft: FuelLogDraft?)
 
 /** Puts the Fuel page together. The one copy both apps use. */
@@ -45,7 +48,8 @@ object FuelHubs {
     /** The fuel log of the run [activityId], for its own page. */
     fun run(inputs: FuelInputs, runs: List<FuelledRun>, activityId: Long): RunFuel {
         val logged = inputs.logs.firstOrNull { it.activityId == activityId }
-        return RunFuel(logged, if (logged == null) FuelLogs.draftFor(inputs, runs, activityId) else null)
+        val draft = if (logged == null) FuelLogs.draftFor(inputs, runs, activityId) else null
+        return RunFuel(logged, draft?.copy(plannedHidden = inputs.hold?.coversRace == true))
     }
 
     /** The first day whose runs can still be logged on [today]. */

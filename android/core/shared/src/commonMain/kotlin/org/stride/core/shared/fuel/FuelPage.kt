@@ -131,6 +131,6 @@ data class RunFuelPage(
     val draft: FuelLogDraft? = null
 ) {
     companion object {
-        fun of(fuel: RunFuel, held: Boolean) = RunFuelPage(fuel.logged, if (held) fuel.draft?.copy(plannedHidden = true) else fuel.draft)
+        fun of(fuel: RunFuel) = RunFuelPage(fuel.logged, fuel.draft)
     }
 }
