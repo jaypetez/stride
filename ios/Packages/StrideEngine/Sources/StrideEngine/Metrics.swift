@@ -125,7 +125,7 @@ public struct MetricDetail: Codable, Sendable, Equatable {
     public let headline: MetricTile
     /// `<id>.<statusKey>`; nil when empty or without a status.
     public let explanationKey: String?
-    /// The numbers the explanation reads (``MetricTilesSession/explanation(of:)`` fills them in).
+    /// The numbers the explanation reads (``MetricTilesSession/explanation(of:units:)`` fills them in).
     public let explanationValues: [String: Double]
     /// "How Stride works it out": the metric's method template (``MetricTilesSession/method(of:)`` fills it in).
     public let methodKey: MetricId
@@ -239,11 +239,15 @@ public struct MetricTilesSession: Sendable {
         }
     }
 
-    /// The detail's explanation with its numbers filled in; nil when the detail has none.
-    public func explanation(of detail: MetricDetail) throws -> String? {
+    /// The detail's explanation with its numbers filled in, distances and paces in `units`; nil when the detail
+    /// has none.
+    public func explanation(of detail: MetricDetail, units: Units) throws -> String? {
         guard let key = detail.explanationKey else { return nil }
         let values = try Bridge.json(detail.explanationValues)
-        return try Bridge.call { try MetricsBridge.shared.explanation(explanationKey: key, valuesJson: values) }
+        return try Bridge.call {
+            try MetricsBridge.shared.explanation(
+                explanationKey: key, valuesJson: values, imperial: units == .imperial)
+        }
     }
 
     /// The detail's "How Stride works it out" sentence with its numbers filled in (NAV-004).

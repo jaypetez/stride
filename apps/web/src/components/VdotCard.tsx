@@ -49,7 +49,7 @@ export function VdotCard({ demo }: { demo: boolean }) {
             </StatGrid>
           )}
           {data.steps.length > 0 ? (
-            <VdotChart history={data} />
+            <VdotChart history={data} units={data.units} />
           ) : (
             // No history: core's reason, without loading the chart chunk.
             <p className="muted">{data.reason}</p>

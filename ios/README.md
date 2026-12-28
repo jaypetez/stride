@@ -516,12 +516,13 @@ Stride/                the app target
                        after a sync, a plan change, a return to the foreground and a new day, then reloads the widget
   Intents/             "What's my run today?" for Siri and Shortcuts (IOS-092): the engine's answer in the plan
                        screen's words, from the database; when that cannot be read, to open Stride
-  Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (NAV-031):
-                       the engine's metric tiles in four groups and a page
+  Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (IOS-132):
+                       the hero (fitness, fatigue, form), the engine's metric tiles in four groups and a page
                        per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
-                       its words in Progress.xcstrings; the pages reuse the IOS-044 cards (PMC, ACWR, resting HR,
-                       intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
-                       (IOS-045): the VDOT progression chart, its table and the race estimates; Vdot.xcstrings
+                       its words in Progress.xcstrings. FitnessSource reads the kept check-ins, pain too: while they stop
+                       training no pace or race time is shown. The pages reuse cards (intensity split, calendar
+                       heatmap, zones) over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT progression
+                       chart, its table and the race estimates; Vdot.xcstrings
   Features/Today/      Today (IOS-120): loader, model, hero, cards and the `Today` String Catalog
   Features/Session/    the session page (IOS-122): loader, model, hero, cards and the `Session` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
@@ -548,7 +549,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
-                       ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
+                       ranges, related pages, every state), ProgressScreenTests (progress-screen.json parity, the
+                       check-in's hold, picking a day), VdotCardTests, snapshots in __Snapshots__/
   Features/Today/      TodayParityTests (today-answer.json), the hero, the model, snapshots in __Snapshots__/
   Features/Session/    the session page's words, stops, watch workout and marks, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
@@ -576,7 +578,7 @@ lint.sh                runs both on Linux (Docker); lint-check.txt has the viola
 
 The shell (IOS-023, NAV-032) mirrors Android's `TopLevelDestination.kt`: **Today, Plan,
 Progress, You**, with the same labels and Phosphor icons (the fill weight when selected).
-Progress has an **Overview / Runs / Records** switch (`ProgressScreen`, `SegmentedSwitch`):
+Progress has an **Overview / Runs / Records** switch (`ProgressScreen`, `FloodlitSwitch`):
 the metric hub, the runs list and races and records, the screens of the five-tab app's
 Fitness and Runs tabs and its Races & records page (docs/design/progress.md §5). You has a
 Methods row. Onboarding is its own flow before them (`AppRoot` checks the
