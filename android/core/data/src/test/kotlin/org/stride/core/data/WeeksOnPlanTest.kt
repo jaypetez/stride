@@ -530,6 +530,7 @@ class WeeksOnPlanTest {
         days.full = true
         assertFailsWith<IOException> { adaptation.deleteCheckIn() }
         assertFailsWith<IOException> { adaptation.deletePain() }
+        assertFailsWith<IOException> { adaptation.deleteAnswers() }
         assertNotNull(adaptation.holdToday().given, "still there to delete")
         assertNotNull(adaptation.holdToday().pain?.given, "still there to delete")
         days.full = false

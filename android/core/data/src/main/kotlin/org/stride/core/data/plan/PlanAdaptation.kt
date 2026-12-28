@@ -413,21 +413,26 @@ class PlanAdaptation @Inject constructor(
     }
 
     /** Deletes the saved pain answer and any mention of one in the saved plan, whose eased days stay; false without either. */
-    suspend fun deletePain(): Boolean = withContext(dispatcher) {
+    suspend fun deletePain(): Boolean = deletePain(datesGone = false)
+
+    private suspend fun deletePain(datesGone: Boolean): Boolean = withContext(dispatcher) {
         mutex.withLock {
             // The dates first: an app closed in between, or a write that fails, still leaves an answer to delete them with.
-            if (pains.canDelete()) forgetHeldDays()
+            if (!datesGone && pains.canDelete()) forgetHeldDays()
             pains.delete().also { deleted -> if (deleted) readToday(note = null) }
         }
     }
 
     /**
      * Deletes every saved answer that can be, in force or not ([CheckInHoldState.deletable]). A cardiac stop stays, and so
-     * does an answer that cannot be read. False when there was none.
+     * does an answer that cannot be read. False when there was none. While the dates they held cannot go, neither answer does.
      */
     suspend fun deleteAnswers(): Boolean {
-        val illness = deleteCheckIn()
-        return deletePain() || illness
+        withContext(dispatcher) {
+            mutex.withLock { if (holds.now().deletesIllness || pains.canDelete()) forgetHeldDays() }
+        }
+        val illness = deleteCheckIn(datesGone = true)
+        return deletePain(datesGone = true) || illness
     }
 
     /** "I tapped this by mistake", right after answering ([CheckInHoldState.canTakeBack]): what was kept before is back. */
@@ -472,9 +477,11 @@ class PlanAdaptation @Inject constructor(
      * one, which only clearance ends. With an answer that cannot be read only the days of earlier ones go. The dates it held
      * and the plan come first, so an app closed in between, or a write that fails, still leaves an answer to delete.
      */
-    suspend fun deleteCheckIn(): Boolean = changeHold {
+    suspend fun deleteCheckIn(): Boolean = deleteCheckIn(datesGone = false)
+
+    private suspend fun deleteCheckIn(datesGone: Boolean): Boolean = changeHold {
         if (holds.now().deletesIllness) {
-            forgetHeldDays()
+            if (!datesGone) forgetHeldDays()
             plans.forgetIllness()
         }
         holds.delete()

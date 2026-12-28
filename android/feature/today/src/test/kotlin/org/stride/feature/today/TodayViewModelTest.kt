@@ -405,8 +405,14 @@ class TodayViewModelTest {
         vm.holdFailures.test {
             fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
             fx.settled()
-            vm.deleteCheckIn()
+            // Nothing was deleted, and it can be tried again.
+            fx.checkInDisk.failures = 1
+            vm.deleteAnswers()
+            awaitItem()
+            assertNotNull(fx.adaptation.holdToday().given)
+            vm.deleteAnswers()
             expectNoEvents()
+            assertNull(fx.adaptation.holdToday().given)
             // Nothing is left to delete.
             vm.deleteCheckIn()
             awaitItem()
