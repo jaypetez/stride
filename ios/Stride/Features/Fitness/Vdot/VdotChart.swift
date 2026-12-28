@@ -88,7 +88,7 @@ struct VdotProgressionChart: View {
 
     @ChartContentBuilder private var todayMark: some ChartContent {
         RuleMark(x: .value("Today", Double(chart.todayDay)))
-            .foregroundStyle(BrandColors.text.color)
+            .foregroundStyle(FloodlitColors.text.color)
             .lineStyle(StrokeStyle(lineWidth: VdotChartStyle.todayWidth))
             .annotation(
                 position: .overlay, alignment: .top,
@@ -97,11 +97,11 @@ struct VdotProgressionChart: View {
             ) {
                 Text(VdotText.today)
                     .font(StrideFont.body(TypeScale.xSmall))
-                    .foregroundStyle(BrandColors.text.color)
+                    .foregroundStyle(FloodlitColors.text.color)
                     // The annotation is offered the rule's own width, in which the word disappeared.
                     .fixedSize()
                     .padding(.horizontal, Spacing.step1)
-                    .background(BrandColors.surface.color)
+                    .background(FloodlitColors.surface.color)
             }
     }
 
@@ -170,14 +170,14 @@ struct VdotMarkSymbol: View {
         case "used":
             Circle()
                 .fill(ChartColors.fitness.color)
-                .overlay { Circle().strokeBorder(BrandColors.surface.color, lineWidth: 1) }
+                .overlay { Circle().strokeBorder(FloodlitColors.surface.color, lineWidth: 1) }
         case "break":
             Rectangle()
-                .fill(BrandColors.surface.color)
+                .fill(FloodlitColors.surface.color)
                 .overlay { Rectangle().strokeBorder(ChartColors.fatigue.color, lineWidth: VdotChartStyle.markStroke) }
         default:
             Circle()
-                .fill(BrandColors.surface.color)
+                .fill(FloodlitColors.surface.color)
                 .overlay { Circle().strokeBorder(ChartColors.fitness.color, lineWidth: VdotChartStyle.markStroke) }
         }
     }
@@ -211,7 +211,7 @@ struct VdotLegend: View {
             swatch()
             Text(name)
                 .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

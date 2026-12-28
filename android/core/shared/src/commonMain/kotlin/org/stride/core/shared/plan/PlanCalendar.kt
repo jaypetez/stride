@@ -1,10 +1,12 @@
 package org.stride.core.shared.plan
 
 import kotlinx.serialization.Serializable
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PlanToIcsOptions
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.describeIcsSession
 import org.stride.core.science.plan.planToIcs
 import org.stride.core.science.plan.sessionDateKey
@@ -40,26 +42,27 @@ object PlanCalendar {
      * The plan as iCalendar text: core:science's [planToIcs] with the phone's IANA [timeZone] as the calendar's
      * `X-WR-TIMEZONE`, `DTSTAMP` from [now] (an ISO-8601 instant) and the event text in miles when [imperial].
      */
-    fun ics(plan: TrainingPlan, timeZone: String?, now: String, imperial: Boolean): String = planToIcs(
+    fun ics(plan: TrainingPlan, timeZone: String?, now: String, imperial: Boolean, progress: PlanProgress? = null): String = planToIcs(
         plan.withoutLongRunCause(),
-        PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial))
+        PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial), progress = progress)
     )
 
     /**
      * [ics] while a check-in holds some days: the plan as it is shown, and an event on each day whose run became rest, so
      * a run exported before is replaced in the calendar instead of staying there. Null while training is stopped.
      */
-    fun heldIcs(held: HeldPlan, timeZone: String?, now: String, imperial: Boolean): String? {
+    fun heldIcs(held: HeldPlan, timeZone: String?, now: String, imperial: Boolean, progress: PlanProgress? = null): String? {
         if (held.stopped) return null
         val rests = held.days.values.filter { it.rests }.map { it.date }.toSet()
         val plan = held.plan.withoutPainWords().withoutLongRunCause()
-        return planToIcs(plan, PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial), restOn = rests))
+        val opts = PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial), restOn = rests, progress = progress)
+        return planToIcs(plan, opts)
     }
 
     /** Every session [ics] writes a VEVENT for (rest days skipped), in the same order, with the same text. */
-    fun events(plan: TrainingPlan, imperial: Boolean): List<PlanCalendarEvent> {
+    fun events(plan: TrainingPlan, imperial: Boolean, progress: PlanProgress? = null): List<PlanCalendarEvent> {
         val units = units(imperial)
-        return plan.withoutLongRunCause().weeks.flatMap { week ->
+        return plan.withoutLongRunCause().asShown(progress).weeks.flatMap { week ->
             week.days.flatMap { day ->
                 day.sessions.mapIndexedNotNull { index, session ->
                     if (session.type == WorkoutType.REST) return@mapIndexedNotNull null
