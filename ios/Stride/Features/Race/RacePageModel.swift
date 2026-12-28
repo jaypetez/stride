@@ -45,7 +45,11 @@ private struct RaceRows: Encodable {
 extension StrideStore {
     /// What the runner entered about `plan`'s race; nil when they entered nothing, or the plan has no race.
     func racePlanInputs(of plan: TrainingPlan?, engine: StrideEngine = .shared) throws -> RacePlanInputs? {
-        guard let date = plan?.raceDate, let row = try racePlan(raceDate: date) else { return nil }
+        try plan?.raceDate.flatMap { try racePlanInputs(raceDate: $0, engine: engine) }
+    }
+
+    func racePlanInputs(raceDate: String, engine: StrideEngine = .shared) throws -> RacePlanInputs? {
+        guard let row = try racePlan(raceDate: raceDate) else { return nil }
         return try engine.racePlanInputs(RaceRows(racePlan: row))
     }
 

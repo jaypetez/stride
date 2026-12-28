@@ -100,6 +100,58 @@ public struct RaceDayModel: Codable, Sendable, Equatable {
     public let bandText: String
 }
 
+// MARK: - The course, the forecast and the band
+
+/// The course as a hill profile, with the planned pace per split as a stepped line. A view only scales it to its size.
+public struct CoursePicture: Codable, Sendable, Equatable {
+    public struct Hill: Codable, Sendable, Equatable {
+        /// 0 to 1 along the course.
+        public let x: Double
+        /// 0 to 1.
+        public let height: Double
+    }
+
+    public struct Step: Codable, Sendable, Equatable {
+        /// Where the split ends, 0 to 1 along the course.
+        public let end: Double
+        /// 0 to 1, faster is higher.
+        public let height: Double
+    }
+
+    public let hills: [Hill]
+    /// Empty when it is too hot to pace.
+    public let pace: [Step]
+    public let lowText: String
+    public let highText: String
+    /// Nil without ``pace``.
+    public let slowestText: String?
+    public let fastestText: String?
+}
+
+/// The forecast's two steppers: what they show, and what to store for one degree less or more. Nil is a step that cannot
+/// be taken.
+public struct WeatherSteps: Codable, Sendable, Equatable {
+    public let tempText: String
+    public let dewText: String
+    public let cooler: ExpectedConditions?
+    public let warmer: ExpectedConditions?
+    public let drier: ExpectedConditions?
+    public let moreHumid: ExpectedConditions?
+}
+
+/// ``RaceDayModel/bandText`` in the parts the printed band is laid out from.
+public struct PaceBand: Codable, Sendable, Equatable {
+    /// "5 km" and the clock there, "24:37".
+    public struct Row: Codable, Sendable, Equatable {
+        public let label: String
+        public let timeText: String
+    }
+
+    public let title: String
+    public let strategyText: String
+    public let rows: [Row]
+}
+
 // MARK: - The page
 
 /// The race pacing page.
@@ -128,8 +180,16 @@ public struct PacingPage: Codable, Sendable, Equatable {
         public let perMile: Bool
         public let negativeSplit: Bool
         public let conditions: ExpectedConditions?
+        /// What to store when the runner adds a forecast.
+        public let firstConditions: ExpectedConditions
+        /// Nil without ``conditions``.
+        public let weather: WeatherSteps?
         public let hasCourse: Bool
         public let courseName: String?
+        /// Nil without a course.
+        public let coursePicture: CoursePicture?
+        /// The band to share or print; nil without splits.
+        public let band: PaceBand?
         /// The runner saved their splits.
         public let ready: Bool
         /// Back to the goal time; nil when it is the one in use, or there is none.
@@ -176,6 +236,9 @@ extension StrideEngine {
             throw EngineError(message: "could not read the engine's race plan")
         }
     }
+
+    /// The item of the race-week list that is ticked with the splits.
+    public var pacePlanItem: String { RacePacingBridge.shared.pacePlanItem() }
 
     /// A file with more bytes than this is never a course: stop reading there and pass nil to
     /// ``course(gpx:distanceM:units:)``.

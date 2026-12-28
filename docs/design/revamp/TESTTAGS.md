@@ -167,6 +167,10 @@ Changing the plan (`PlanEditRoute`):
 | `race.checklist`, `race.todo.<id>` | What still needs doing, and each line of it |
 | `race.open.pacing`, `race.open.fuel`, `race.open.day` | The ways in to pacing, fuel and race week |
 | `race.stop`, `race.hold.stop`, `race.hold.notice` | Training is stopped, a check-in holds race day, or it ends before the race |
+| `pacing.target`, `pacing.target.goal` | The time to race for, and using the goal. iOS also has `pacing.target.less`, `.more`, `.prediction` and `.goal.confirm` |
+| `pacing.course.import`, `pacing.course.remove` | Picking a course file, and removing it. iOS also has `pacing.course.chart` and `pacing.course.problem` |
+| `pacing.weather`, `pacing.save`, `pacing.splits.all` | The forecast, "My splits are ready" and all splits. iOS also has `pacing.weather.add`, `.remove`, `pacing.strategy.even`, `.negative`, `pacing.unit.km`, `.mi`, `pacing.splits` and `pacing.over` |
+| `pacing.band`, `pacing.share.image`, `pacing.share.text` | The pace band and its two ways to share |
 | `race.createPlan` | There is no race yet |
 | `raceday.week`, `raceday.live` | Race week, and race day's black clock |
 | `raceday.startTime`, `raceday.startTime.save` | The start time, and Save in its picker |

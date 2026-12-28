@@ -275,14 +275,24 @@ one. The start is the phone's local time; a start that was tapped is an instant.
 `RaceWeekSheets` in `AppNavigation` holds what is typed. A stop, and a hold that
 reaches race day, take the place of both screens, on race morning too.
 
-Not there yet: pacing (IOS-142), how the race went and the gentle days after it
-(IOS-144), and fuel (IOS-145). Their rows have no link until `Route.hasScreen`
+`Pacing/` is the target and how to run it (IOS-142): the splits, the hills of a
+GPX course, the forecast and the pace band. `CourseReader` reads a picked file
+only up to the engine's limit and keeps the points, not the file; nothing is
+uploaded. The band is shared as text or as a picture that is drawn when it is
+taken and never written to a file. A plan that gives the race day another
+distance forgets the target, the course and the saved splits
+(`RaceDistanceStore`). A stop or a hold that reaches race day leaves no split
+and no band.
+
+Not there yet: how the race went and the gentle days after it (IOS-144), and
+fuel (IOS-145). Their rows have no link until `Route.hasScreen`
 says so (`BuiltPage`).
 
 `RacePageTests` check the words, the stops, a held race and the links,
 `RaceSnapshotTests` every state, and `RaceUITests` run the accessibility audit.
 `RaceWeekTests`, `RaceClockTests`, `RaceWeekSnapshotTests` and `RaceWeekUITests`
-do the same for race week. The demo starts again on every new day, so no UI test
+do the same for race week, and `PacingTests`, `PacingStopTests`,
+`PacingSnapshotTests` and `RacePacingUITests` for pacing. The demo starts again on every new day, so no UI test
 reaches race day.
 
 ## You (settings)

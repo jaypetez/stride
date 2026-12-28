@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import StrideEngine
 
 /// The on-device database (IOS-024): GRDB on SQLite with the tables of
 /// Android's Room schema (``StoreSchema``), migrated on open.
@@ -72,17 +73,24 @@ extension StrideStore {
     /// the previous revision (a re-plan); otherwise any previous revision is
     /// dropped (a new plan). Progress and overrides of other plans are deleted,
     /// as Android's `clearExcept` does.
-    func savePlan(id planId: String, json: String, state: String? = nil, keepingPrevious: Bool) throws {
+    ///
+    /// `profile` holds the runner's own race, which a new plan may give another distance; nil in the demo.
+    func savePlan(
+        id planId: String, json: String, state: String? = nil, keepingPrevious: Bool, profile: RunnerProfile? = nil
+    ) throws {
         try write { db in
             try Self.replacePlan(
                 db, with: SavedPlanRecord(slot: .current, planId: planId, planJson: json, stateJson: state),
-                keepingPrevious: keepingPrevious)
+                keepingPrevious: keepingPrevious, profile: profile)
         }
     }
 
     /// ``savePlan(id:json:state:keepingPrevious:)`` inside a transaction.
-    static func replacePlan(_ db: Database, with next: SavedPlanRecord, keepingPrevious: Bool) throws {
+    static func replacePlan(
+        _ db: Database, with next: SavedPlanRecord, keepingPrevious: Bool, profile: RunnerProfile? = nil
+    ) throws {
         let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
+        try forgetRaceDistance(db, next: next, replacing: replaced, profile: profile)
         try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
         try forgetDeletedPlan(db)
         if keepingPrevious, var replaced {
@@ -113,10 +121,12 @@ extension StrideStore {
             guard var previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) else {
                 return nil
             }
+            let undone = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
             previous.slot = .current
             previous.planJson = json ?? previous.planJson
             previous.stateJson = state ?? previous.stateJson
+            try Self.forgetRaceDistance(db, next: previous, replacing: undone, profile: nil)
             try previous.save(db)
             try Self.clearProgress(db, except: previous.planId)
             return previous

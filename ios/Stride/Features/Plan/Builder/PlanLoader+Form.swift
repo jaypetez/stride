@@ -77,7 +77,10 @@ extension PlanLoader {
             guard let store = context.store() else {
                 return .notSaved(reasons: [PlanBuilderText.nowhereToSave])
             }
-            try store.savePlan(id: plan.id, json: plan.json, state: state, keepingPrevious: false)
+            try store.savePlan(
+                id: plan.id, json: plan.json, state: state, keepingPrevious: false,
+                // The runner's own race is not the demo runner's.
+                profile: store.mode == .demo ? nil : context.preferences.profile)
             return .created(
                 repairs: repairs.map(\.message),
                 hasLongerLongRuns: plan.weeks.contains { $0.extraLongRun == true }, isChanged: isChanged)
