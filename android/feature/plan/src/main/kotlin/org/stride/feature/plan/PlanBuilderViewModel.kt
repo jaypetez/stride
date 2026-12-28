@@ -155,6 +155,8 @@ class PlanBuilderViewModel @Inject constructor(
     /** The form opens with the profile's race goal, when that race is still far enough away. */
     private suspend fun prefill() {
         val settings = runCatching { prefs.settings.first() }.getOrNull() ?: return
+        // The race is the runner's own; the demo's runner has none.
+        if (settings.demoMode) return
         val goal = settings.profile.raceGoal ?: return
         val date = runCatching { LocalDate.parse(goal.date) }.getOrNull()
         val known = raceDistanceFor(goal.distanceM)

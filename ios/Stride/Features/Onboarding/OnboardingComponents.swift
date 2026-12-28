@@ -1,163 +1,165 @@
 import StrideEngine
 import SwiftUI
 
-/// Accessibility identifiers shared with the UI tests.
+/// Accessibility identifiers shared with the UI tests and Maestro: Android's test tags
+/// (`docs/design/revamp/TESTTAGS.md`).
 enum OnboardingID {
-    static let getStarted = "onboarding.getStarted"
-    static let next = "onboarding.continue"
-    static let back = "onboarding.back"
-    static let name = "onboarding.profile.name"
-    static let birthYear = "onboarding.profile.birthYear"
-    static let disclaimer = "onboarding.disclaimer"
-    static let connectGarmin = "onboarding.connectGarmin"
-    static let tryDemo = "onboarding.tryDemo"
+    static let next = "onboarding.next"
+    static let accept = "onboarding.accept"
+    static let addHeartRates = "onboarding.heartRates"
+    static let connect = "onboarding.connect"
+    static let retry = "onboarding.retry"
+    static let progress = "onboarding.import"
+    static let plan = "onboarding.plan"
+    static let today = "onboarding.today"
+    static let demo = "onboarding.demo"
+    static let failure = "onboarding.failure"
 
-    static func parq(_ index: Int, yes: Bool) -> String {
-        "onboarding.parq.\(yes ? "yes" : "no").\(index)"
+    static func step(_ step: OnboardingStep) -> String { "onboarding.step.\(step.rawValue)" }
+    static func parq(_ index: Int, yes: Bool) -> String { "onboarding.parq.\(yes ? "yes" : "no").\(index)" }
+
+    static func source(_ source: OnboardingSource) -> String {
+        switch source {
+        case .garmin: "onboarding.source.garmin"
+        case .appleHealth: "onboarding.source.apple_health"
+        case .files: "onboarding.source.files"
+        case .demo: "onboarding.source.demo"
+        case .later: "onboarding.source.none"
+        }
     }
 }
 
-/// The widest the onboarding column grows on iPad, as on Android.
-enum OnboardingLayout {
-    static let maxWidth: CGFloat = 640
-}
-
-/// Continue: the primary pill, and while the step is incomplete a grey pill whose text keeps full contrast (the
-/// design system's faded disabled button is below 4.5:1, which the accessibility audit rejects).
-struct OnboardingContinueStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            .foregroundStyle((isEnabled ? BrandColors.onAccent : BrandColors.textMuted).color)
-            .padding(.horizontal, Spacing.step6)
-            .padding(.vertical, Spacing.step4)
-            .frame(minHeight: Spacing.step10)
-            .background((isEnabled ? BrandColors.accent : BrandColors.surfaceRaised).color, in: Capsule())
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-/// Back: an outlined pill in the body text colour (full contrast on the background), at least 48 pt.
-struct OnboardingBackStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
-            .padding(.horizontal, Spacing.step6)
-            .padding(.vertical, Spacing.step4)
-            .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
-            .background(BrandColors.background.color, in: Capsule())
-            .overlay {
-                Capsule().strokeBorder(BrandColors.border.color, lineWidth: 1)
-            }
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-/// A step's title and optional subtitle; the title is a VoiceOver header.
-struct StepTitle: View {
+/// A step's title and what it is for; the title is a VoiceOver header.
+struct OnboardingTitle: View {
     let title: String
     var subtitle: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step3) {
+        VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
             Text(title)
-                .font(StrideFont.display(TypeScale.xxxLarge))
-                .foregroundStyle(BrandColors.text.color)
+                .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
+                .foregroundStyle(FloodlitColors.text.color)
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
-                Text(subtitle)
-                    .font(StrideFont.body(TypeScale.large))
-                    .foregroundStyle(BrandColors.textMuted.color)
+                OnboardingWords(text: subtitle, isMuted: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .ownHeight()
     }
 }
 
-/// One choice of a single-choice group (sex, units, race goal, a PAR-Q answer): the selected one is filled with
-/// the accent. VoiceOver reads its label and "selected".
-struct ChoiceChip: View {
-    let label: String
+/// Body text on the page.
+struct OnboardingWords: View {
+    let text: String
+    var isMuted = false
+
+    var body: some View {
+        Text(text)
+            .font(StrideFont.body(TypeScale.medium))
+            .foregroundStyle((isMuted ? FloodlitColors.textMuted : FloodlitColors.text).color)
+    }
+}
+
+/// How far along the first start is, as leaning blocks. The navigation bar says the same in words, so VoiceOver skips
+/// it.
+struct OnboardingLane: View {
+    let step: OnboardingStep
+
+    var body: some View {
+        HStack(spacing: FloodlitSpacing.xSmall) {
+            ForEach(OnboardingStep.allCases.dropFirst(), id: \.self) { other in
+                LeanShape()
+                    .fill((other.number > step.number ? FloodlitColors.track : FloodlitColors.achievement).color)
+                    .frame(height: 8)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// One source to pick: what it brings and, just as plainly, what it doesn't. A picked one has a border and a check
+/// mark, and is announced as selected.
+struct OnboardingSourceCard: View {
+    let source: OnboardingSource
     let isSelected: Bool
-    /// What VoiceOver reads after `label`, when the label alone is ambiguous ("Yes": the question).
-    var hint: String?
-    var identifier: String?
-    let action: () -> Void
+    let onPick: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(label)
-                .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                .foregroundStyle((isSelected ? BrandColors.onAccent : BrandColors.text).color)
-                // Wraps and grows with Dynamic Type instead of truncating.
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Spacing.step5)
-                .padding(.vertical, Spacing.step3)
-                .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
-                .background((isSelected ? BrandColors.accent : BrandColors.surfaceRaised).color, in: Capsule())
-                .contentShape(Capsule())
+        Button(action: onPick) {
+            HStack(alignment: .top, spacing: FloodlitSpacing.medium) {
+                SideBySide(spacing: FloodlitSpacing.large) {
+                    IconTile(icon: icon)
+                    words
+                }
+                GlyphImage(.system(isSelected ? "checkmark.circle.fill" : "circle"))
+                    .foregroundStyle((isSelected ? FloodlitColors.action : FloodlitColors.outline).color)
+            }
+            .padding(FloodlitSpacing.large)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .ownHeight()
+            .background(FloodlitColors.surface.color, in: RoundedRectangle(cornerRadius: FloodlitRadius.xLarge))
+            .overlay {
+                RoundedRectangle(cornerRadius: FloodlitRadius.xLarge)
+                    .strokeBorder(FloodlitColors.action.color, lineWidth: 2)
+                    .opacity(isSelected ? 1 : 0)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(hint ?? "")
+        .buttonStyle(.floodlitPress)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityIdentifier(identifier ?? label)
+        .accessibilityIdentifier(OnboardingID.source(source))
     }
-}
 
-/// Lays `content` out in a row, or in a column when the row does not fit (large text, a narrow window).
-struct ChoiceRow<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        OnboardingWrapLayout(spacing: Spacing.step3) { content() }
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// A section label inside a form.
-struct SectionLabel: View {
-    let title: String
-
-    var body: some View {
-        Text(title)
-            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// An error under a field, in the danger colour.
-struct FieldError: View {
-    let message: String
-
-    var body: some View {
-        Text(message)
-            .font(StrideFont.body(TypeScale.small))
-            .foregroundStyle(BrandColors.dangerText.color)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-extension ProfileError {
-    /// The message shown under the field (Android's `profile_error_*` strings). The bounds come from the engine.
-    var message: String {
-        let low = min.map(String.init) ?? ""
-        let high = max.map(String.init) ?? ""
-        switch problem {
-        case .nameEmpty: return String(localized: "Enter your name")
-        case .nameTooLong: return String(localized: "Use at most \(high) characters")
-        case .birthYearEmpty: return String(localized: "Enter your birth year")
-        case .birthYearRange: return String(localized: "Enter a year between \(low) and \(high)")
-        case .bpmRange: return String(localized: "Enter \(low)–\(high) bpm, or leave blank")
-        case .thresholdNotBelowMax: return String(localized: "Threshold HR must be below max HR")
-        case .restingNotBelowMax: return String(localized: "Resting HR must be below max HR")
-        case .raceDateMissing: return String(localized: "Pick the race date")
-        case .raceDatePast: return String(localized: "The race date must be today or later")
+    private var words: some View {
+        VStack(alignment: .leading, spacing: FloodlitSpacing.xSmall) {
+            Text(OnboardingText.title(source))
+                .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            Text(OnboardingText.gives(source))
+                .font(StrideFont.body(TypeScale.small))
+            Text(OnboardingText.lacks(source))
+                .font(StrideFont.body(TypeScale.small))
+                .foregroundStyle(FloodlitColors.textMuted.color)
         }
+        .foregroundStyle(FloodlitColors.text.color)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var icon: StrideGlyph {
+        switch source {
+        case .garmin: .brand(.watch)
+        case .appleHealth: .brand(.heartbeat)
+        case .files: .system("doc")
+        case .demo: .system("flask")
+        case .later: .brand(.hourglassMedium)
+        }
+    }
+}
+
+/// Any yes: see a professional first. Shown under the questions and again on the last step.
+struct OnboardingGuidance: View {
+    let screening: ReadinessScreening
+
+    var body: some View {
+        if !screening.cleared {
+            NoticeCard(
+                title: OnboardingText.flagTitle, text: OnboardingText.guidance,
+                icon: .system("exclamationmark.triangle"), tone: .critical)
+            Text(OnboardingText.flagged(screening.healthFlags.joined(separator: ", ")))
+                .font(StrideFont.body(TypeScale.medium))
+                .foregroundStyle(StrideTone.critical.textColor.color)
+        }
+    }
+}
+
+/// "Continue", in the page and not pinned under it: at the largest text sizes a pinned bar has no room to grow.
+struct OnboardingNext: View {
+    let step: OnboardingStep
+    let model: OnboardingModel
+
+    var body: some View {
+        StrideButton(OnboardingText.next) { model.next(from: step) }
+            .disabled(!model.canContinue(step))
+            .accessibilityIdentifier(OnboardingID.next)
     }
 }

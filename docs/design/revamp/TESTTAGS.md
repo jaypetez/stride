@@ -26,15 +26,15 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | Tag | Where |
 |---|---|
 | `onboarding.step.welcome`, `.source`, `.profile`, `.parq`, `.disclaimer`, `.goal`, `.finish` | The step's content |
-| `onboarding.source.garmin`, `.health_connect`, `.demo`, `.none` | Where the runs come from |
-| `onboarding.back` | The arrow back, on every step but the first |
+| `onboarding.source.garmin`, `.health_connect`, `.demo`, `.none` | Where the runs come from. On iPhone and iPad `.apple_health` and `.files` in place of `.health_connect` |
+| `onboarding.back` | The arrow back, on every step but the first (Android; iOS has the system's) |
 | `onboarding.next` | The button that goes on, on every step; disabled until the step is answered |
 | `onboarding.accept` | The disclaimer's checkbox row |
 | `onboarding.connect`, `onboarding.retry` | On the last step: connect the chosen source, or try its import again |
 | `onboarding.import` | How the import stands |
 | `onboarding.plan`, `onboarding.today` | Leave setup for the plan or for Today |
 | `onboarding.demo` | Open the demo |
-| `profile.race.five_k`, `.ten_k`, `.half`, `.marathon`, `profile.raceDate` | The goal race (also on You, Goal race) |
+| `profile.race.five_k`, `.ten_k`, `.half`, `.marathon`, `profile.raceDate` | The goal race (also on You, Goal race). On iPhone and iPad `profile.raceDate.pick` stands there until a day is picked, and `profile.raceDate.use` takes the day in its calendar |
 | `profile.name`, `profile.birthYear` | The text fields (also in the profile editor) |
 | `parq_no_0` to `parq_no_6`, `parq_yes_0` to `parq_yes_6` | The health questions' answers |
 

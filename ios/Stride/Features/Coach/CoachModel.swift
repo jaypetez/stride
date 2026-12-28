@@ -132,12 +132,11 @@ final class CoachModel {
         message = nil
     }
 
-    /// Turns the coach off, withdraws consent and deletes the key. The coach is off first, so it stays off even if
-    /// deleting the key fails (Android `Disable`).
+    /// Turns the coach off, withdraws consent and deletes the key (``CoachPreferences/turnOff(secrets:)``), and stops a
+    /// request in flight.
     func disable() {
-        preferences.isEnabled = false
+        try? preferences.turnOff(secrets: secrets)
         withdrawConsent()
-        try? secrets.removeSecret(for: .anthropicAPIKey)
         isEnabled = false
         caveatAccepted = false
     }

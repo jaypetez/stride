@@ -129,6 +129,24 @@ class OnboardingScreenTest {
         compose.onNodeWithText(guidance).performScrollTo().assertIsDisplayed()
     }
 
+    /** The same at the end without a source: the words don't suggest a plan right above "see a professional first". */
+    @Test
+    fun aFlaggedAnswerIsNotToldToMakeAPlan() {
+        val done = OnboardingUiState(
+            step = OnboardingStep.FINISH,
+            source = OnboardingSource.NONE,
+            parqAnswers = List(PARQ_QUESTIONS.size) { false }
+        )
+        var state by mutableStateOf(done)
+        compose.setContent { StrideTheme { OnboardingScreen(state, onEvent = {}) } }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        compose.onNodeWithText(context.getString(R.string.onboarding_finish_none)).assertIsDisplayed()
+        state = done.copy(parqAnswers = List(PARQ_QUESTIONS.size) { it == 0 })
+        compose.onNodeWithText(context.getString(R.string.onboarding_finish_none)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.onboarding_finish_none_flagged)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.ONBOARDING_PLAN).assertDoesNotExist()
+    }
+
     @Test
     fun disclaimerIsShownVerbatim() {
         compose.setContent { StrideTheme { OnboardingScreen(OnboardingUiState(step = OnboardingStep.DISCLAIMER), onEvent = {}) } }

@@ -140,8 +140,17 @@ class OnboardingViewModelTest {
     private val health = FakeHealthConnect()
     private val stored = MutableStateFlow(ImportFound())
 
-    private fun viewModel(prefs: UserPreferences, demo: DemoController = FakeDemo(), saved: SavedStateHandle = SavedStateHandle()) =
-        OnboardingViewModel(prefs, secrets, demo, sync, health, { stored }, FakeStrideClock(), saved)
+    /** The max heart rate in the stored profile at each full recompute. */
+    private val rescored = mutableListOf<Int?>()
+
+    private fun TestScope.viewModel(
+        prefs: UserPreferences,
+        demo: DemoController = FakeDemo(),
+        saved: SavedStateHandle = SavedStateHandle()
+    ): OnboardingViewModel {
+        val rescorer = RunRescorer({ _, _ -> rescored += prefs.current().profile.maxHr }, backgroundScope)
+        return OnboardingViewModel(prefs, secrets, demo, sync, health, { stored }, FakeStrideClock(), rescorer, saved)
+    }
 
     private fun OnboardingViewModel.walkToFinish(
         parqYes: Set<Int> = emptySet(),
@@ -374,6 +383,39 @@ class OnboardingViewModelTest {
         }
         assertEquals(1, demo.entered)
         assertFalse(prefs.settings.first { it.onboardingComplete }.parqFlagged)
+    }
+
+    /** The demo's runs, and those imported before the profile was saved, are scored with the heart rates just typed. */
+    @Test
+    fun storedRunsAreScoredWithTheSavedProfile() = runTest(main.testDispatcher) {
+        val prefs = prefs()
+        val vm = viewModel(prefs)
+        vm.walkToFinish()
+        vm.destinations.test {
+            vm.onEvent(OnboardingEvent.TryDemo)
+            assertEquals(TodayRoute, awaitItem())
+        }
+        runCurrent()
+        assertEquals(listOf<Int?>(188), rescored)
+    }
+
+    /** Connecting saves the profile and scores what is there; ending with the same profile has nothing to add. */
+    @Test
+    fun anUnchangedProfileIsScoredOnce() = runTest(main.testDispatcher) {
+        val prefs = prefs()
+        val vm = viewModel(prefs)
+        vm.walkToFinish(source = OnboardingSource.GARMIN)
+        vm.pages.test {
+            vm.onEvent(OnboardingEvent.Connect)
+            assertEquals(ConnectGarminRoute, awaitItem())
+        }
+        vm.uiState.first { !it.working }
+        vm.destinations.test {
+            vm.onEvent(OnboardingEvent.GoToToday)
+            assertEquals(TodayRoute, awaitItem())
+        }
+        runCurrent()
+        assertEquals(listOf<Int?>(188), rescored)
     }
 
     /** AUD-030: onboarding is persisted before the hand-off, so the shell never opens half set up. */

@@ -31,7 +31,8 @@ struct StrideCommands: Commands {
             }
             Divider()
             Button("Sync now") {
-                Task { [sync] in _ = await sync?.syncNow() }
+                guard let sync, sync.maySync else { return }
+                Task { _ = await sync.syncNow() }
             }
             .keyboardShortcut("r", modifiers: .command)
             .disabled(sync == nil || sync?.progress.isRunning == true)

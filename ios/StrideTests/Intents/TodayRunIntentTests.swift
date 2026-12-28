@@ -38,6 +38,13 @@ struct TodayRunIntentTests {
         #expect(await TodayRunAnswer(live: { try loader.widget() }).text() == WidgetText.noAnswer)
     }
 
+    @Test("Until the first start is finished Siri says to open Stride, whatever is stored (IOS-135)")
+    func beforeTheFirstStartIsFinished() async throws {
+        let widget = try TodayWidgetFixture.demoWidget()
+        let answer = TodayRunAnswer(live: { widget }, isReady: { false })
+        #expect(await answer.text() == WidgetText.noAnswer)
+    }
+
     @Test("The shortcut offers the intent")
     func shortcut() {
         #expect(StrideShortcuts.appShortcuts.count == 1)

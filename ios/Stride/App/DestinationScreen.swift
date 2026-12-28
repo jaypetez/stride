@@ -43,8 +43,12 @@ struct DestinationScreen: View {
             YouProfileEditScreen()
         case .licences:
             YouLicencesScreen()
+        case .goal:
+            YouGoalScreen()
+        case .connections, .connectHealth, .appearance, .notifications, .dataPrivacy, .about:
+            YouPageScreen(route: route)
         case .onboarding, .planDay, .week, .race, .raceDay, .racePacing, .planEdit, .fuel, .strength,
-            .readiness, .shoes, .goal, .appearance, .notifications, .connections, .connectHealth, .dataPrivacy, .about:
+            .readiness, .shoes:
             // Never shown: `AppNavigation` lets no route without a screen onto a stack.
             PlaceholderScreen(route: route)
         }

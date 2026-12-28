@@ -24,6 +24,18 @@ struct SystemBackgroundScheduler: BackgroundTaskSubmitting {
     }
 }
 
+/// What Stride may do on its own before the first start is finished (IOS-135). A Garmin key can outlive the app in the
+/// Keychain, so a key alone is not the runner's yes. Everything is allowed without a gate (tests).
+struct SyncGate: Sendable {
+    /// Sync at launch, back in front, in the background and with ⌘R.
+    var maySync: @Sendable () -> Bool = { true }
+    /// Name today's run in a notification.
+    var maySuggest: @Sendable () -> Bool = { true }
+
+    static let app = SyncGate(
+        maySync: { OnboardingStore().maySync(drafts: .app) }, maySuggest: { OnboardingStore().onboardingComplete })
+}
+
 /// The daily background sync (IOS-032): a `BGAppRefreshTask` asked for about once a day. iOS decides the exact time
 /// (and may skip days when the app is rarely used), so the UI says so instead of promising a time.
 ///
@@ -46,6 +58,7 @@ struct BackgroundSync: Sendable {
     var morning: MorningReporter?
     /// Writes the Today widget's snapshot after a sync (IOS-092); nil where there is none (tests).
     var widget: (@Sendable () async -> Void)?
+    var gate = SyncGate()
 
     /// A refresh request no earlier than `date`.
     static func request(earliest date: Date) -> BGAppRefreshTaskRequest {
@@ -80,7 +93,7 @@ struct BackgroundSync: Sendable {
             // The Today widget shows what this sync stored, also when the app is not on screen (IOS-092).
             await widget?()
         }
-        if let morning, outcome != .alreadyRunning {
+        if let morning, outcome != .alreadyRunning, gate.maySuggest() {
             await check(morning)
         }
         return outcome
@@ -162,8 +175,23 @@ final class SyncController {
         }
     }
 
-    /// At launch: makes sure a background refresh is scheduled, then syncs and checks the morning report, so opening
-    /// Stride in the morning notifies once if that day had none (IOS-105).
+    /// Whether Stride may sync without being asked to on the Connect page: not before the first start is finished,
+    /// unless its Connect button was tapped for Garmin.
+    var maySync: Bool { background.gate.maySync() }
+
+    /// The app has launched: syncs, when it may.
+    func appLaunched() async {
+        guard maySync else { return }
+        await syncOnLaunch()
+    }
+
+    /// The first start is finished: asks for the daily refresh, which a launch before that did not.
+    func scheduleDaily() {
+        background.schedule()
+    }
+
+    /// At launch, and once a key is connected: makes sure a background refresh is scheduled, then syncs and
+    /// checks the morning report, so opening Stride in the morning notifies once if that day had none (IOS-105).
     @discardableResult
     func syncOnLaunch() async -> SyncOutcome {
         background.schedule()
@@ -172,7 +200,7 @@ final class SyncController {
 
     /// Back in the foreground: while the morning report is due, sync and check it as at launch.
     func checkMorningReportOnResume() async {
-        guard background.morning?.isDue == true else { return }
+        guard maySync, background.morning?.isDue == true else { return }
         _ = await sync { await background.syncAndCheck() }
     }
 
@@ -182,9 +210,10 @@ final class SyncController {
         await sync { await syncer.sync() }
     }
 
-    /// The background refresh task.
+    /// The background refresh task; nil when it may not sync.
     @discardableResult
-    func handleAppRefresh() async -> SyncOutcome {
-        await sync { await background.handleAppRefresh() }
+    func handleAppRefresh() async -> SyncOutcome? {
+        guard maySync else { return nil }
+        return await sync { await background.handleAppRefresh() }
     }
 }

@@ -4,26 +4,37 @@ import Foundation
 /// (`ProfileRules`); the errors, sexes, units and race distances use onboarding's words (`ProfileError.message`,
 /// `ProfileSex.label`, `ProfileUnits.label`, `RaceLabel`).
 enum YouProfileText {
-    static let name = String(localized: "Name")
-    static let birthYear = String(localized: "Birth year")
-    static let sex = String(localized: "Sex")
-    static let heartRate = String(localized: "Heart rate (optional)")
-    static let heartRateHint = String(
-        localized: """
-            Leave blank and Stride estimates max and threshold HR from your workouts. \
-            For resting HR it uses 60.
-            """)
-    static let maxHr = String(localized: "Max HR (bpm)")
-    static let restingHr = String(localized: "Resting HR (bpm)")
-    static let thresholdHr = String(localized: "Threshold HR (bpm)")
-    static let raceGoal = String(localized: "Race goal (optional)")
-    static let raceNone = String(localized: "None")
-    static let raceDay = String(localized: "Race day")
-    static let save = String(localized: "Save")
-    static let saveNote = String(
-        localized: """
-            Saving recalculates your zones, training load and fitness \
-            from all your runs.
-            """)
-    static let saveFailed = String(localized: "Couldn't save your profile. Please try again.")
+    private static func text(_ value: String.LocalizationValue) -> String {
+        String(localized: value, table: "You")
+    }
+
+    /// A long sentence: its key is split into parts only to keep the lines short.
+    private static func text(joining parts: String...) -> String {
+        String(localized: String.LocalizationValue(stringLiteral: parts.joined()), table: "You")
+    }
+
+    static var name: String { text("Name") }
+    static var birthYear: String { text("Birth year") }
+    static var sex: String { text("Sex") }
+    static var heartRate: String { text("Heart rate (optional)") }
+    static var heartRateHint: String {
+        text(
+            joining: "Leave blank and Stride estimates max and threshold HR from your workouts. ",
+            "For resting HR it uses 60.")
+    }
+    static var maxHr: String { text("Max HR (bpm)") }
+    static var restingHr: String { text("Resting HR (bpm)") }
+    static var thresholdHr: String { text("Threshold HR (bpm)") }
+    static var raceGoal: String { text("Race goal (optional)") }
+    static var raceNone: String { text("None") }
+    static var raceDay: String { text("Race day") }
+    static var pickRaceDay: String { text("Pick race date") }
+    static func useRaceDay(_ day: String) -> String { text("Use \(day)") }
+    static var save: String { text("Save") }
+    static var saveNote: String {
+        text(
+            joining: "Saving works out your zones, training load and fitness again ",
+            "from all your runs.")
+    }
+    static var saveFailed: String { text("Couldn't save your profile. Please try again.") }
 }

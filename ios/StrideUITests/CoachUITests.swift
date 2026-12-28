@@ -76,6 +76,12 @@ final class CoachUITests: XCTestCase {
     func testYouShowsWhetherFactsMayBeSentToAnthropic() {
         let app = launch()
         app.openDestination("You", id: "you")
+        let data = app.buttons["you.data"].firstMatch
+        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout))
+        for _ in 0..<8 where !data.isHittable {
+            app.swipeUp()
+        }
+        data.tap()
         let status = app.descendants(matching: .any)["you.coachConsent"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(app.buttons["you.coachWithdraw"].exists)

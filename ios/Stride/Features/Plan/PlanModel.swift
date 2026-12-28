@@ -73,7 +73,8 @@ final class PlanModel {
     /// Reads the saved plan off the main actor; nil when the store cannot be read. A test can hold a read back.
     typealias Reader = @Sendable (PlanContext, StrideEngine) async -> PlanSnapshot?
     private let read: Reader
-    private var formStarted = false
+    /// Which database the form was opened for: the demo's opens without the runner's own race. Nil until it was.
+    private var formMode: StoreMode?
     /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
     private var latest = 0
 
@@ -93,7 +94,7 @@ final class PlanModel {
             form
             ?? PlanFormState(
                 raceDate: snapshot.defaults.defaultRaceDate, buildWeeks: snapshot.defaults.defaultBuildWeeks)
-        formStarted = true
+        formMode = context.storeMode
         phase = .loaded(snapshot)
     }
 
@@ -127,10 +128,12 @@ final class PlanModel {
             await TodayWidgetPublisher.refresh()
             return
         }
-        if !formStarted {
-            formStarted = true
-            form.raceDate = result.defaults.defaultRaceDate
-            form.buildWeeks = result.defaults.defaultBuildWeeks
+        let mode = context.storeMode
+        if formMode != mode {
+            formMode = mode
+            form = PlanFormState(raceDate: context.clock.today, buildWeeks: 8)
+            let profile = mode == .demo ? RunnerProfile() : context.preferences.profile
+            form.start(with: result.defaults, profile: profile, engine: engine)
         }
         if result.isStopped { pacing = PlanPacesState() }
         phase = .loaded(result)

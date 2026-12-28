@@ -13,6 +13,8 @@ final class PlanUITests: XCTestCase {
             "-onboardingComplete", "YES",
             // Empty data hides the navigation an earlier test saved, so the shell starts fresh.
             "-navigation", "<data></data>",
+            // No profile either: an earlier test's goal race would fill in the form.
+            "-runnerProfile", "<data></data>",
             "-StrideDemo",
             "-StrideNow", "2026-12-10T12:00:00Z",
         ]

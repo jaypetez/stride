@@ -27,8 +27,9 @@ final class ImportCenter {
     }
 
     /// Imports the picked or opened files, then shows the result: the new run, Runs, or an alert. Files that arrive
-    /// while an import runs join it and are shown in its result, never dropped (#932).
-    func importFiles(_ urls: [URL], into navigation: AppNavigation) async {
+    /// while an import runs join it and are shown in its result, never dropped (#932). Without a `navigation` nothing
+    /// opens: the first start shows what came in (IOS-135).
+    func importFiles(_ urls: [URL], into navigation: AppNavigation?) async {
         guard !urls.isEmpty else { return }
         guard !isImporting else {
             queued.append(contentsOf: urls)
@@ -54,7 +55,7 @@ final class ImportCenter {
         finishedImports += 1
         let presentation = ImportText.presentation(ImportReport.merged(results))
         if let target = presentation.open {
-            navigation.open(target)
+            navigation?.open(target)
         }
         alert = presentation.alert
     }
@@ -100,7 +101,7 @@ enum ImportInbox {
 /// Hosts a window's import: the file picker, a progress overlay and the alert. Applied once, at the window's root.
 struct ImportHost: ViewModifier {
     @Bindable var center: ImportCenter
-    let navigation: AppNavigation
+    let navigation: AppNavigation?
 
     func body(content: Content) -> some View {
         content

@@ -22,44 +22,64 @@ struct AppRoot: View {
     @SceneStorage(SceneStorageKey.windowID) private var windowID = ""
     /// This window's phase, not the app's.
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(SyncController.self) private var sync: SyncController?
     @State private var navigation = AppNavigation()
     @State private var hasRestored = false
     /// FIT files picked in Runs, shared to Stride or opened in it (IOS-034).
     @State private var imports = ImportCenter()
     /// Links from tapped notifications (IOS-105): the morning report opens Today.
     @State private var notificationLinks = NotificationLinks.shared
+    /// What "Delete all data" left to say; with a reason, nothing works until the next launch.
+    @State private var restart = RestartNotice.shared
     private let store = NavigationStore()
 
     var body: some View {
         Group {
             if FloodlitShowcaseScreen.isRequested {
                 FloodlitShowcaseScreen()
+            } else if let reason = restart.reason {
+                YouRestartScreen(reason: reason)
             } else if onboardingComplete {
                 NavigationShell(navigation: navigation)
                     // The keyboard commands act on the focused window's navigation (IOS-060).
                     .focusedSceneValue(\.navigation, navigation)
             } else {
                 OnboardingFlow { destination in
-                    // Like Android: You → Connect Garmin, or Today in demo mode (IOS-040).
+                    // Plan, to create one, or Today (IOS-135).
                     navigation.open(destination.target)
                     onboardingComplete = true
                 }
             }
+        }
+        .alert(YouText.watchLeftTitle, isPresented: $restart.showsWatch) {
+            Button(YouText.okay, role: .cancel) {}
+        } message: {
+            Text(YouText.watchLeft)
         }
         .onAppear(perform: restoreOnce)
         .onChange(of: navigation.state) { _, state in
             restoreOnce()
             store.save(state, window: windowID)
         }
+        // "Delete all data" leads back to onboarding: the next runner starts on Today, not on the page it was tapped on.
+        .onChange(of: onboardingComplete) { _, isComplete in
+            if isComplete {
+                sync?.scheduleDaily()
+            } else {
+                navigation.restore(NavigationState())
+            }
+            // The widget suggests a run only once the first start is finished (IOS-135).
+            Task { await TodayWidgetPublisher.refresh() }
+        }
         // The Today widget's snapshot (IOS-092): at launch, after a sync or an import, back in front and on a new day.
         .task { await TodayWidgetPublisher.refresh() }
         .reloadsOnDataChange { await TodayWidgetPublisher.refresh() }
-        .modifier(ImportHost(center: imports, navigation: navigation))
+        .modifier(ImportHost(center: imports, navigation: importedInto))
         .onOpenURL { url in
             restoreOnce()
             // A file shared to Stride or opened in it is imported; anything else is a stride:// link.
             if url.isFileURL {
-                Task { await imports.importFiles([url], into: navigation) }
+                Task { await imports.importFiles([url], into: importedInto) }
             } else {
                 navigation.open(url: url)
             }
@@ -68,6 +88,9 @@ struct AppRoot: View {
         .onChange(of: notificationLinks.pending, initial: true) { openNotificationLink(in: scenePhase) }
         .onChange(of: scenePhase) { _, phase in openNotificationLink(in: phase) }
     }
+
+    /// Where imported runs open. The first start shows them itself and stays where it is.
+    private var importedInto: AppNavigation? { onboardingComplete ? navigation : nil }
 
     /// Opens a tapped notification's link here when this window is in front.
     private func openNotificationLink(in phase: ScenePhase) {

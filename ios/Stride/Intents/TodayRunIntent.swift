@@ -34,15 +34,19 @@ struct StrideShortcuts: AppShortcutsProvider {
 struct TodayRunAnswer: Sendable {
     /// Today's snapshot from the database (blocking).
     let live: @Sendable () throws -> TodayWidget
+    /// Whether the runner has finished the first start; before that there is no run to suggest (IOS-135).
+    var isReady: @Sendable () -> Bool = { true }
 
     /// The answer, or what to do when there is none.
     func text() async -> String {
+        guard isReady() else { return WidgetText.noAnswer }
         let live = live
         return await Task.detached { try? live() }.value?.answer ?? WidgetText.noAnswer
     }
 
     /// The app's answer: its database (demo or real) in the display units.
     static func app() -> TodayRunAnswer {
-        TodayRunAnswer(live: { try TodayLoader.app().widget() })
+        TodayRunAnswer(
+            live: { try TodayLoader.app().widget() }, isReady: { OnboardingStore().onboardingComplete })
     }
 }

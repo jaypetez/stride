@@ -139,6 +139,24 @@ struct TodayWidgetTests {
         #expect(reloads.count == 1)
     }
 
+    @Test("Until the first start is finished nothing is suggested, and an older snapshot goes (IOS-135)")
+    func nothingBeforeTheFirstStartIsFinished() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        let widget = try TodayWidgetFixture.demoWidget()
+        let reloads = ReloadCounter()
+        _ = TodayWidgetPublisher(
+            snapshot: { widget }, unread: { widget }, file: file, reload: reloads.reload
+        ).publish()
+
+        let early = TodayWidgetPublisher(
+            snapshot: { widget }, unread: { widget }, file: file, reload: reloads.reload, isReady: { false })
+        #expect(early.publish() == .withheld)
+        #expect(file.read() == nil && reloads.count == 2)
+        #expect(early.publish() == .withheld)
+        #expect(reloads.count == 2, "nothing to remove any more")
+    }
+
     @Test("A file the widget cannot read is no snapshot")
     func unreadableFile() throws {
         let file = try TodayWidgetFixture.scratchFile()
@@ -168,13 +186,13 @@ struct TodayWidgetTests {
     }
 
     @Test("Deleting all data in You removes the widget's snapshot")
-    func deleteAllDataClearsTheWidget() throws {
+    func deleteAllDataClearsTheWidget() async throws {
         let harness = try YouHarness()
         defer { harness.remove() }
         let cleared = ReloadCounter()
         var services = harness.services
         services.clearWidget = cleared.reload
-        try YouDataEraser.wipeEverything(services: services)
+        try await YouDataEraser.wipeEverything(services: services)
         #expect(cleared.count == 1)
     }
 
