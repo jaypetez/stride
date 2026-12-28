@@ -132,6 +132,7 @@ internal fun SessionActions(
     onExpanded: (Boolean) -> Unit,
     onMark: ((PlanProgressAction) -> Unit)?,
     modifier: Modifier = Modifier,
+    canBeDone: Boolean = true,
     onMove: (() -> Unit)? = null,
     onSendToWatch: (() -> Unit)? = null
 ) {
@@ -153,11 +154,13 @@ internal fun SessionActions(
                 onMark?.invoke(action)
             }
             if (onMark != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.plan_mark_done)) },
-                    onClick = { choose(PlanProgressAction.DONE) },
-                    modifier = Modifier.testTag(TestTags.PLAN_MARK_DONE)
-                )
+                if (canBeDone) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.plan_mark_done)) },
+                        onClick = { choose(PlanProgressAction.DONE) },
+                        modifier = Modifier.testTag(TestTags.PLAN_MARK_DONE)
+                    )
+                }
                 DropdownMenuItem(text = {
                     Text(stringResource(R.string.plan_mark_skipped))
                 }, onClick = { choose(PlanProgressAction.SKIPPED) })

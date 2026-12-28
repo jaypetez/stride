@@ -40,6 +40,7 @@ import org.stride.core.science.plan.MATCH_WINDOW_DAYS
 import org.stride.core.science.plan.MatchPlanOptions
 import org.stride.core.science.plan.StripProgressEntry
 import org.stride.core.science.plan.WeeksOnPlan
+import org.stride.core.science.plan.markedTooEarly
 import org.stride.core.science.plan.matchPlan
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.summarizeProgress
@@ -61,6 +62,18 @@ sealed interface MarkResult {
 
     /** The saved plan has no matchable session with that key. */
     data object NotFound : MarkResult
+
+    /** A race can be marked done from its own day on, not before (#1280). */
+    data object TooEarly : MarkResult
+}
+
+/**
+ * What nothing may be held against the plan (#1269): the [days] that are over and on which a check-in, or tired readings, asked
+ * for less than the plan, and the [runs] (activity ids) that started on them.
+ */
+data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> = emptySet()) {
+    /** Also a run of such a day that the matcher gave to a session of the day before or after. */
+    operator fun contains(entry: PlanProgressEntry): Boolean = entry.date in days || entry.activityId in runs
 }
 
 /**
@@ -104,6 +117,26 @@ class PlanProgressRepository @Inject constructor(
             }
         }
     }.distinctUntilChanged()
+
+    /**
+     * The days not to judge, from the plan's day log, and their runs. What was asked instead is not kept, so nothing may compare
+     * those runs with the saved, harder session (#1269).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val notJudged: Flow<NotJudged> = combine(holder.current, plans.dayLog, clock.dates()) { db, log, today ->
+        db to log.excused.filterTo(mutableSetOf()) { it < today.toString() }.toSet()
+    }.distinctUntilChanged().flatMapLatest { (db, days) ->
+        if (days.isEmpty()) {
+            flowOf(NotJudged())
+        } else {
+            db.activityDao().observeBetween(days.min(), days.max()).map { rows ->
+                NotJudged(days, rows.filter { it.localDate in days }.mapTo(mutableSetOf()) { it.id.toString() })
+            }
+        }
+    }.distinctUntilChanged()
+
+    /** [progress] without what is [notJudged]: a run is held against its session only by this. */
+    val judged: Flow<PlanProgress?> = combine(progress, notJudged) { all, not -> all?.without(not) }.distinctUntilChanged()
 
     private fun StrideDatabase.stored(plan: TrainingPlan): Flow<PlanProgress> =
         planProgressDao().observeEntries(plan.id).map { rows ->
@@ -153,12 +186,16 @@ class PlanProgressRepository @Inject constructor(
         }
     }
 
-    /** Records the user's [action] on session [key] of the saved plan and re-matches. */
+    /**
+     * Records the user's [action] on session [key] of the saved plan and re-matches. A race marked done too early is refused
+     * before anything is written, so an earlier mark stays (#1280).
+     */
     suspend fun mark(key: String, action: PlanProgressAction): MarkResult = withContext(dispatcher) {
         mutex.withLock {
             val plan = plans.plan.first() ?: return@withLock MarkResult.NoPlan
             if (planSessions(plan).none { it.key == key }) return@withLock MarkResult.NotFound
             val override = PlanProgressOverride(key = key, action = action, setAt = clock.now().toString())
+            if (markedTooEarly(plan, override, clock.nowLocalIso())) return@withLock MarkResult.TooEarly
             MarkResult.Marked(rematch(holder.db, plan, extra = override))
         }
     }
@@ -204,6 +241,9 @@ class PlanProgressRepository @Inject constructor(
             }
     }
 }
+
+/** This without what is [not] judged. */
+internal fun PlanProgress.without(not: NotJudged): PlanProgress = copy(entries = entries.filterNot { it in not })
 
 /** The slice of plan progress the season strip reads (PLAN-043): completed km per week. */
 fun PlanProgress.stripEntries(): List<StripProgressEntry> =

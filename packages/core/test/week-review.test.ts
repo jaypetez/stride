@@ -121,6 +121,39 @@ describe('week review while a check-in rests today or stops training', () => {
   });
 });
 
+describe('week review with days a check-in held or eased (#1269)', () => {
+  const progress = reviewProgress({ ...FULL, '2026-07-01': 'partial', '2026-07-02': 'missed' });
+  const notJudged = ['2026-07-01', '2026-07-02'];
+
+  it('does not compare those days with the plan', () => {
+    const r = weekReview(input({ progress, notJudged }));
+    expect(r.sessions).toMatchObject({ planned: 3, done: 3, partlyDone: 0, notDone: 0 });
+    expect(r.keySessions.map((s) => s.date)).toEqual(['2026-07-05']);
+    // Neither "the whole week as planned" nor "4 of 5".
+    expect(r.kept).toEqual({ done: 0, of: 0 });
+    expect(r.headline).toBe('5 runs this week.');
+    expect(r.lines.join(' ')).not.toContain('did not happen');
+    expect(r.running).toMatchObject({ count: 5, distanceM: 47_400 });
+    expect(r.running.plannedDistanceM).toBeUndefined();
+    expect(r.running.plannedDurationSec).toBeUndefined();
+    expect(r.nextWeek).toEqual(weekReview(input({ progress })).nextWeek);
+  });
+
+  it('still knows that there is a plan, and that a week was not run', () => {
+    const r = weekReview(input({ progress, notJudged: Object.keys(FULL), activities: [] }));
+    expect(r.hasPlan).toBe(true);
+    expect(r.kept).toEqual({ done: 0, of: 0 });
+    expect(r.headline).toBe('A week without running. Rest counts too.');
+  });
+
+  it('leaves today and other dates alone', () => {
+    const today = input({ asOf: '2026-07-01', progress: null, activities: [] });
+    expect(weekReview({ ...today, notJudged: ['2026-07-01', '2026-06-10'] })).toEqual(
+      weekReview(today),
+    );
+  });
+});
+
 describe('week review before the runs are matched', () => {
   it('claims nothing about the plan', () => {
     const r = weekReview(input({ progress: null }));
