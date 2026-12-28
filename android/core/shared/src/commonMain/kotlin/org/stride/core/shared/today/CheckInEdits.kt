@@ -43,7 +43,9 @@ fun CheckInAnswers.edited(
     val now = state(today, stored, inputs, imperial, nowIso)
     val held = heldDays(today, stored.plan)
     val basis = EditBasis.of(today, held, inputs)
-    val edit = HeldEdits.edit(stored.heldTo(lastHeldDay(today)), inputs, request, today, imperial, now.over(stored.plan, inputs.ran, today), held) ?: return null
+    val edit =
+        HeldEdits.edit(stored.heldTo(lastHeldDay(today)), inputs, request, today, imperial, now.over(stored.plan, inputs.ran, today), held)
+            ?: return null
     val next = edit.next ?: return EditDraft(edit.preview, stored, next = null, basis = basis)
     fun shown(hold: CheckInHoldState, plan: AdaptPlan) = hold.over(plan.plan, inputs.ran, today, hold.viewOf(plan, inputs, today, nowIso))
     val after = state(today, next, inputs, imperial, nowIso)
