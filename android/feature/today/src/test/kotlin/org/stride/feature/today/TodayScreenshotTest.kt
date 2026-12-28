@@ -28,9 +28,11 @@ import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.today.AfterDeleting
 import org.stride.core.shared.today.DeletedAnswers
+import org.stride.core.shared.today.SignSource
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodayData
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.shared.today.unreadableToday
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
@@ -327,6 +329,19 @@ class TodayScreenshotTest {
         val halt = advice(PainSeverity.MILD, note = "chest pain when I run")
         checkIn("pain_halted", BodyCheckIn(pain = PainState(advice = halt)))
     }
+
+    private val asking = BodyCheckIn(
+        pain = PainState(asking = signQuestion("chest pain, dizzy and nearly fainted", SignSource.NOTE), advice = advice(PainSeverity.MILD))
+    )
+
+    @Test
+    fun checkInSign() = checkIn("sign", asking)
+
+    @Test
+    fun checkInSignNotSaved() = checkIn("sign_not_saved", BodyCheckIn(pain = asking.pain.copy(signFailed = true)))
+
+    @Test
+    fun checkInSignFont200() = checkIn("sign", asking, ScreenshotVariant.FONT_200)
 
     @Test
     fun checkInEnergy() = checkIn("energy", BodyCheckIn(start = CheckInTopic.ENERGY))

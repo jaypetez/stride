@@ -527,6 +527,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'today-day.json',
   'today-screen.json',
   'today-widget.json',
+  'warning-sign-question.json',
   'watch-workouts.json',
 ]);
 /** Reference clock used when STRIDE_NOW is unset (matches scripts/smoke.mjs). */

@@ -1,6 +1,5 @@
 package org.stride.core.data.plan
 
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -262,11 +261,14 @@ class PlanAdaptation @Inject constructor(
     }
 
     /** The days of earlier check-ins are kept for eight weeks, whether or not the runner answers again or has a plan. Best effort. */
+    @Suppress("TooGenericExceptionCaught") // best effort, whatever the file or the database says; cancellation is rethrown
     private suspend fun forgetOldDays() {
         try {
             checkIns.forgetOldDays(clock.today().toString())
             plans.forgetEasedDays()
-        } catch (e: IOException) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
             StrideLog.w(TAG, "old check-in days could not be removed: ${e::class.simpleName}")
         }
     }
@@ -363,10 +365,11 @@ class PlanAdaptation @Inject constructor(
      * The pain check-in, kept on this phone in place of the last one until the runner answers again, deletes it
      * ([deletePain]) or the engine's stages end. The saved plan is not changed: [CheckInHoldState.pain] eases what is
      * shown. A warning sign of the heart, breathing or fainting in the note is a cardiac [checkIn] too, which only a
-     * clinician's clearance ends: [takeBackCheckIn] does not. The note itself is never kept.
+     * clinician's clearance ends, or a "no" to the question returned here ([denySign]); [takeBackCheckIn] does not. The note
+     * itself is never kept.
      */
-    suspend fun checkInPain(report: PainReport) {
-        if (report.redFlag() == PainRedFlag.CARDIAC) checkIn(CheckInSymptom.CARDIAC) { holds.stopFromPainNote() }
+    suspend fun checkInPain(report: PainReport): SignQuestion? {
+        val question = if (report.redFlag() == PainRedFlag.CARDIAC) stopForWords().question else null
         withContext(dispatcher) {
             mutex.withLock {
                 try {
@@ -379,7 +382,26 @@ class PlanAdaptation @Inject constructor(
                 readToday(note = null)
             }
         }
+        return question
     }
+
+    /**
+     * The stop for a warning sign the runner wrote, in a pain note or to the coach. It is kept before the question about it is
+     * asked, so an app closed there, or no answer, leaves the stop.
+     */
+    suspend fun stopForWords(): WordsStop {
+        var question: SignQuestion? = null
+        val outcome = checkIn(CheckInSymptom.CARDIAC) { question = holds.stopForWords() }
+        return WordsStop(outcome?.reasons.orEmpty(), question)
+    }
+
+    /**
+     * "No, I have not had it": the stop [question] is about ends, and the illness [left] in what the runner wrote to the coach
+     * counts as a [checkIn] (core:shared's `illnessWithoutSign`). False, changing nothing, when it is no longer open. When it
+     * cannot be saved this throws: training is still stopped and [question] can be answered again.
+     */
+    suspend fun denySign(question: SignQuestion, left: IllnessKind = IllnessKind.NONE): Boolean =
+        undoAnswer { holds.denied(question, left) }
 
     /** Deletes the saved pain answer and any mention of one in the saved plan, whose eased days stay; false without either. */
     suspend fun deletePain(): Boolean = withContext(dispatcher) {
@@ -400,10 +422,12 @@ class PlanAdaptation @Inject constructor(
     }
 
     /** "I tapped this by mistake", right after answering ([CheckInHoldState.canTakeBack]): what was kept before is back. */
-    suspend fun takeBackCheckIn(): Boolean = changeHold {
+    suspend fun takeBackCheckIn(): Boolean = undoAnswer { holds.takeBack() }
+
+    private suspend fun undoAnswer(undo: suspend () -> Boolean): Boolean = changeHold {
         val today = clock.today().toString()
         // Noted again right after when something else still holds or eases it.
-        holds.takeBack().also { back -> if (back) plans.noteDays { it.copy(excused = it.excused - today) } }
+        undo().also { back -> if (back) plans.noteDays { it.copy(excused = it.excused - today) } }
     }
 
     /** The runner confirmed, in its own dialog, that a clinician has cleared them: ends a cardiac hold. */
@@ -428,11 +452,12 @@ class PlanAdaptation @Inject constructor(
     private suspend fun changeHold(change: suspend () -> Boolean): Boolean = withContext(dispatcher) {
         mutex.withLock {
             change().also { changed ->
-                forgetOldDays()
                 if (changed) {
                     answers.emit(CheckInSymptom.NONE)
-                    readToday(note = null)
+                    // It is saved: a view that cannot be read now does not make it a failure.
+                    if (bestEffort { readToday(note = null) } == null) lastToday.value = null
                 }
+                forgetOldDays()
             }
         }
     }
@@ -545,7 +570,7 @@ class PlanAdaptation @Inject constructor(
 
     /** Today's view after the loop; a failure there never undoes what was saved. */
     @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
-    private suspend fun bestEffort(view: suspend () -> TodayAdaptation): TodayAdaptation? = try {
+    private suspend fun bestEffort(view: suspend () -> TodayAdaptation?): TodayAdaptation? = try {
         view()
     } catch (cancelled: CancellationException) {
         throw cancelled

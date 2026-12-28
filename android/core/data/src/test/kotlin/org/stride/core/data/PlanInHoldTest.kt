@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -106,6 +107,19 @@ class PlanInHoldTest {
         assertNull(adaptation.state.first()?.today, "the view from before the answer is gone")
         assertRests(shown(plan), today)
         assertRests(before.planInHold(plan, adaptation.holdToday(), today), today)
+    }
+
+    /** The answer is kept in a file of its own: a database that cannot be read does not undo it. */
+    @Test
+    fun aSavedNoEndsTheStopEvenWhenTheDatabaseFails() = onAHardDay {
+        val question = assertNotNull(adaptation.stopForWords().question)
+        assertTrue(assertNotNull(adaptation.state.first()?.today).halted)
+        db.openHelper.writableDatabase.execSQL("DROP TABLE plan_progress")
+
+        assertTrue(adaptation.denySign(question), "the no is saved")
+
+        assertFalse(adaptation.holdToday().stopped)
+        assertNull(adaptation.state.first()?.today, "the stopped view is gone")
     }
 
     @Test
