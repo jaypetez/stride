@@ -194,7 +194,7 @@ class ReviewSession(
                 plan = saved,
                 held = picture.held,
                 progress = progress,
-                adaptation = day.adaptation,
+                adaptation = day.log,
                 executions = executions,
                 resting = resting,
                 notJudged = notJudged.daysIn(day.done.all) + log.forgottenDays(monday, today)
