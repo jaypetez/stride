@@ -15,6 +15,7 @@ import {
   type TrainingPlan,
   type WellnessDay,
 } from '@stride/schemas';
+import { rememberNote } from './check-in';
 import {
   type CheckpointEvaluation,
   checkpointFor,
@@ -38,9 +39,16 @@ import {
   replanWeekStart,
   restoreLongRuns,
 } from './coach/replan';
-import { detectRedFlags } from './coach/safety';
+import { classifyIllness, detectRedFlags } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
+import {
+  CHECK_IN_UNSAVED,
+  type KeptCheckIn,
+  loadKeptCheckIn,
+  pausedReasons,
+  planAsHeld,
+} from './kept-check-in';
 import { logger } from './log';
 import { addDays, toDateKey } from './science/dates';
 import { RUNNING_LOAD_SPORTS, runningDays } from './science/load-series';
@@ -102,6 +110,8 @@ interface ReplanState {
   currentVdot: VdotResolution;
   /** Resting-HR check-ins, for the checkpoint's readiness flags. */
   wellness?: readonly WellnessDay[];
+  /** #1279: the illness the runner told in a note, as it holds today (live only). */
+  kept?: KeptCheckIn;
 }
 
 /** Days of wellness history read for readiness flags: the unproven window plus slack. */
@@ -117,8 +127,8 @@ function daysRun({ dailyLoads, activities }: ReplanState) {
 }
 
 /**
- * Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). A raise waits for the pain days saved in the plan, and
- * for the return from a break.
+ * Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). A raise waits for the days a kept illness holds, for the
+ * pain days saved in the plan, and for the return from a break.
  */
 function evaluateStateCheckpoint(state: ReplanState, nowIso: string): CheckpointEvaluation {
   const day = toDateKey(nowIso);
@@ -127,19 +137,41 @@ function evaluateStateCheckpoint(state: ReplanState, nowIso: string): Checkpoint
     flags: readinessFlags(state.wellness ?? [], addDays(day, -CHECKPOINT_FLAG_LOOKBACK_DAYS), day),
   });
   const waits =
-    painHoldAhead(state.plan, day) || raiseWaitsForReturn(state.progress, daysRun(state), day);
+    Boolean(state.kept?.hold) ||
+    painHoldAhead(state.plan, day) ||
+    raiseWaitsForReturn(state.progress, daysRun(state), day);
   return evaluated.action === 'raise' && waits
     ? { action: 'none', from: evaluated.from, reason: 'The VDOT raise waits for now.' }
     : evaluated;
 }
 
 /** The refusal when the athlete's reason describes a STOP symptom, else null. */
-function reasonStop(reason: string | undefined): ReplanViewError | null {
+function reasonStop(
+  reason: string | undefined,
+): Extract<ReplanViewError, { error: 'safety-stop' }> | null {
   const stop = detectRedFlags({ text: reason }).find((f) => f.severity === 'stop');
   return stop
     ? { error: 'safety-stop', message: `${stop.message} The plan was not changed.` }
     : null;
 }
+
+/** The refusal while the kept answer stops training (#1279), else null. */
+function pausedStop(kept: KeptCheckIn | undefined): ReplanViewError | null {
+  const paused = pausedReasons(kept);
+  return paused
+    ? { error: 'safety-stop', message: `${paused.join(' ')} The plan was not changed.` }
+    : null;
+}
+
+/** What a kept answer asks of a rebuild or an undo: the days it holds, and the last one for the longer long runs. */
+const heldBy = (kept: KeptCheckIn | undefined) => ({
+  ...(kept?.held.length ? { held: kept.held } : {}),
+  ...(kept?.easedUntil ? { easedUntil: kept.easedUntil } : {}),
+});
+
+/** The last day `kept` holds or held, and at least `day`. */
+const easedUntilOr = (day: string, kept: KeptCheckIn): string =>
+  [day, kept.easedUntil ?? day].sort()[1] as string;
 
 /** Run `replan` over a state; the CTL seed is the fitness the day before the rebuilt week. */
 function runReplan(
@@ -164,6 +196,7 @@ function runReplan(
       runs: planHistoryRuns(state.activities),
       currentVdot: checkpointVdot(state.plan, checkpoint, state.currentVdot),
       ...(cp ? { gap: breakBeforeRaise(state.progress, daysRun(state), nowIso) } : {}),
+      ...heldBy(state.kept),
       athleteContext: {
         ...(seed ? { seedCtl: seed.ctl, seedAtl: seed.atl } : {}),
         experienceLevel: state.profile.experienceLevel,
@@ -258,7 +291,9 @@ export function demoReplanView(nowIso: string, reason?: string): ReplanView | Re
  * Re-plan the saved plan as of `nowIso` and save it, keeping the previous
  * revision for one level of undo. Progress is first recomputed (as
  * `stride sync` would store it) so today's matched runs count as history.
- * A reason that describes a STOP symptom is refused and changes nothing.
+ * A reason that describes a STOP symptom is refused and changes nothing, and so is
+ * any re-plan while a kept answer stops training (#1279). The days that answer holds
+ * get no more running than they had, and the view shows them as they are held.
  * `clock` is the config, so a pinned STRIDE_NOW stays independent of the zone.
  */
 export async function replanStoredPlan(
@@ -268,16 +303,27 @@ export async function replanStoredPlan(
   clock: Pick<StrideConfig, 'now'> = {},
 ): Promise<ReplanView | ReplanViewError> {
   const stop = reasonStop(reason);
-  if (stop) return stop;
+  if (stop) {
+    // As in a note (#1279): the stop is kept until a clinician has cleared the runner.
+    const kept = await rememberNote(store, reason, nowIso);
+    return kept.unsaved ? { ...stop, message: `${stop.message} ${CHECK_IN_UNSAVED}` } : stop;
+  }
   const state = await loadReplanState(store, nowIso, clock);
   if (!state) return { error: 'no_plan' };
+  // A reason mostly tells of an illness that is over ("back from the flu"), so it holds no day. But a
+  // longer long run waits after it.
+  if (state.kept && classifyIllness(reason) !== 'none') {
+    state.kept = { ...state.kept, easedUntil: easedUntilOr(toDateKey(nowIso), state.kept) };
+  }
+  const paused = pausedStop(state.kept);
+  if (paused) return paused;
   const out = runReplan(state, nowIso, reason);
   if ('error' in out) return out;
   await store.savePlanRevision(
     { plan: out.view.plan, progress: out.progress },
     { plan: state.plan, progress: state.stored },
   );
-  return out.view;
+  return { ...out.view, plan: planAsHeld(out.view.plan, state.kept, nowIso, out.progress) };
 }
 
 /** The saved plan and the athlete's state, with progress re-matched as of `nowIso`. */
@@ -288,24 +334,38 @@ async function loadReplanState(
 ): Promise<(ReplanState & { stored: PlanProgress | null }) | null> {
   const plan = await store.loadPlan();
   if (!plan) return null;
-  const [activities, storedProfile, dailyLoads, stored, currentVdot, wellness] = await Promise.all([
-    store.loadActivities(),
-    store.loadProfile(),
-    store.loadDailyLoads(),
-    store.loadPlanProgress(),
-    loadCurrentVdot(store, nowIso),
-    store.loadWellness(),
-  ]);
+  const [activities, storedProfile, dailyLoads, stored, currentVdot, wellness, kept] =
+    await Promise.all([
+      store.loadActivities(),
+      store.loadProfile(),
+      store.loadDailyLoads(),
+      store.loadPlanProgress(),
+      loadCurrentVdot(store, nowIso),
+      store.loadWellness(),
+      loadKeptCheckIn(store, nowIso),
+    ]);
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
   const madeAt = localCreatedAt(plan.createdAt, clock);
-  return { plan, madeAt, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
+  return {
+    plan,
+    madeAt,
+    progress,
+    profile,
+    activities,
+    dailyLoads,
+    currentVdot,
+    wellness,
+    kept,
+    stored,
+  };
 }
 
 /**
  * #1219: the last day without a longer long run for a new plan that replaces the
- * saved one, from that plan's breaks, holds and own wait; undefined without any.
+ * saved one, from that plan's breaks, holds and own wait, and from the kept illness
+ * (#1279); undefined without any.
  * Never throws: a saved plan that cannot be read must not block the new one, and
  * could hide a break, so the wait is then the full 14 days from today.
  */
@@ -316,11 +376,14 @@ export async function loadLongRunsWait(
   const today = toDateKey(nowIso);
   try {
     const state = await loadReplanState(store, nowIso, {});
-    if (!state) return undefined;
+    if (!state) {
+      const { easedUntil } = await loadKeptCheckIn(store, nowIso);
+      return easedUntil && addDays(easedUntil, EXTRA_LONG_RUN_WAIT_DAYS);
+    }
     return extraLongRunsNotUntil(
       state.plan,
       state.progress,
-      { asOf: nowIso, runs: planHistoryRuns(state.activities) },
+      { asOf: nowIso, runs: planHistoryRuns(state.activities), ...heldBy(state.kept) },
       today,
     );
   } catch (err) {
@@ -328,7 +391,49 @@ export async function loadLongRunsWait(
     log.warn('The saved plan cannot be read; no longer long run for 14 days', {
       error: err instanceof Error ? err.name : 'unknown',
     });
-    return addDays(today, EXTRA_LONG_RUN_WAIT_DAYS);
+    const kept = await loadKeptCheckIn(store, nowIso);
+    return addDays(easedUntilOr(today, kept), EXTRA_LONG_RUN_WAIT_DAYS);
+  }
+}
+
+/**
+ * The saved plan a new one replaces, for the days a kept illness holds (#1279). A plan that
+ * cannot be read is none: it must not block a new one, whose held days are then only made easy.
+ */
+export async function loadReplacedPlan(store: LocalStore): Promise<TrainingPlan | null> {
+  return store.loadPlan().catch(() => null);
+}
+
+/**
+ * #1279: hold the longer long runs (#1219) of the saved plan to what the kept illness
+ * leaves: back to the normal limits while it holds, none for 14 days after it. Saved
+ * in the plan, with the day it waits for and not why, so it outlives a deleted answer.
+ * No new revision: an undo of an earlier re-plan stays possible, and keeps to the same.
+ * `kept`: when the store does not have it. Never throws, and never shows a plan it
+ * could not read: a check-in must work whatever the plan is like.
+ */
+export async function settleLongRuns(
+  store: LocalStore,
+  nowIso: string,
+  kept?: KeptCheckIn,
+): Promise<void> {
+  try {
+    const state = await loadReplanState(store, nowIso, {});
+    const by = kept ?? state?.kept;
+    if (!state || !by?.easedUntil) return;
+    const { plan } = restoreLongRuns(state.plan, state.plan, state.progress, {
+      asOf: nowIso,
+      runs: planHistoryRuns(state.activities),
+      ...heldBy(by),
+    });
+    if (JSON.stringify(plan) === JSON.stringify(state.plan)) return;
+    const was = JSON.stringify(state.plan);
+    // Only the plan this was worked out for: another one may have been saved meanwhile.
+    await store.updatePlan((current) => (JSON.stringify(current) === was ? plan : null));
+  } catch (err) {
+    log.warn('The long runs of the saved plan could not be checked', {
+      error: err instanceof Error ? err.name : 'unknown',
+    });
   }
 }
 
@@ -423,7 +528,8 @@ export interface RestoredReplan {
 /**
  * Undo the last re-plan of the saved plan as of `nowIso`; null when there is
  * nothing to undo. The plan comes back as it was, but no longer long run comes
- * back over its limits ({@link restoreLongRuns}).
+ * back over its limits ({@link restoreLongRuns}). It is returned as a kept illness
+ * leaves it today (#1279).
  */
 export async function undoStoredReplan(
   store: LocalStore,
@@ -436,9 +542,10 @@ export async function undoStoredReplan(
     const r = restoreLongRuns(prev, current, state?.progress ?? null, {
       asOf: nowIso,
       runs: planHistoryRuns(state?.activities ?? []),
+      ...heldBy(state?.kept),
     });
     reasons = r.reasons;
     return r.plan;
   });
-  return plan && { plan, reasons };
+  return plan && { plan: planAsHeld(plan, state?.kept, nowIso, state?.progress ?? null), reasons };
 }

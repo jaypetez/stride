@@ -194,6 +194,10 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     plan: vi.fn(),
     wellness: vi.fn(),
     checkIn: vi.fn(),
+    heldTraining: vi.fn(),
+    reportNote: vi.fn(),
+    deleteAnswer: vi.fn(),
+    confirmCleared: vi.fn(),
     shoes: vi.fn(),
     races: vi.fn(),
     raceVerdict: vi.fn(),
@@ -240,6 +244,10 @@ beforeEach(() => {
   mockApi.storedPlan.mockRejectedValue(apiError(404, 'No saved plan'));
   mockApi.wellness.mockResolvedValue(fixtures.wellness());
   mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
+  mockApi.heldTraining.mockResolvedValue({ training: null, until: null, unreadable: false });
+  mockApi.reportNote.mockResolvedValue({ saved: false, training: null });
+  mockApi.deleteAnswer.mockResolvedValue({ deleted: true });
+  mockApi.confirmCleared.mockResolvedValue({ cleared: true });
   mockApi.shoes.mockResolvedValue(fixtures.shoes());
   mockApi.races.mockResolvedValue({ races: [], candidates: [], demo: true });
   mockApi.vdot.mockResolvedValue(vdotHistory({ asOf: '2026-07-09' }));
@@ -640,6 +648,127 @@ describe('safety flags and disclaimer', () => {
     expect(mockApi.plan).toHaveBeenCalledWith(
       expect.objectContaining({ note: 'chest pain on my last run' }),
     );
+  });
+});
+
+describe('a kept illness check-in (#1279)', () => {
+  const noteBox = () => screen.getByRole('textbox', { name: /How do you feel today/ });
+  const live = () => fireEvent.click(screen.getByRole('button', { name: 'My data' }));
+  const tell = (note: string) => {
+    fireEvent.change(noteBox(), { target: { value: note } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+  };
+  const hold = (training: string, more = {}) =>
+    mockApi.heldTraining.mockResolvedValue({
+      training,
+      until: training === 'stopped' ? null : '2026-07-12',
+      unreadable: false,
+      ...more,
+    });
+
+  it('demo reports nothing, and switching to live sends no note', async () => {
+    renderApp();
+    tell('chest pain');
+    await waitFor(() => expect(mockApi.next).toHaveBeenCalledWith(true, 'chest pain'));
+    live();
+    await waitFor(() => expect(mockApi.next).toHaveBeenCalledWith(false, ''));
+    expect(noteBox()).toHaveValue('');
+    await go('plan');
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
+    await waitFor(() => expect(mockApi.plan).toHaveBeenCalled());
+    expect(mockApi.plan.mock.calls.at(-1)?.[0]).toMatchObject({ demo: false, note: undefined });
+    for (const fn of [mockApi.next, mockApi.analyze]) {
+      const sent = fn.mock.calls.filter(([a]) => a === false || a === 'last').map((c) => c[1]);
+      expect(sent.every((n) => !n)).toBe(true);
+    }
+    expect(mockApi.reportNote).not.toHaveBeenCalled();
+    expect(mockApi.heldTraining).not.toHaveBeenCalledWith(true);
+  });
+
+  it('live reports the note once, on submit, and no plan reports it again', async () => {
+    mockApi.reportNote.mockResolvedValue({ saved: true, training: 'rest' });
+    renderApp();
+    live();
+    tell('feverish');
+    await waitFor(() => expect(mockApi.next).toHaveBeenCalledWith(false, 'feverish'));
+    await go('plan');
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
+    await waitFor(() => expect(mockApi.plan).toHaveBeenCalled());
+    expect(mockApi.plan.mock.calls.at(-1)?.[0]).toMatchObject({ note: undefined });
+    await go('today');
+    expect(mockApi.reportNote.mock.calls).toEqual([['feverish']]);
+  });
+
+  it('a report that fails is said, and the note is still screened', async () => {
+    mockApi.reportNote.mockRejectedValue(new Error('offline'));
+    renderApp();
+    live();
+    tell('feverish');
+    expect(await screen.findByText('API unavailable.')).toBeInTheDocument();
+    await waitFor(() => expect(mockApi.next).toHaveBeenCalledWith(false, 'feverish'));
+    mockApi.reportNote.mockResolvedValue({ saved: false, training: 'rest', warning: 'Not saved.' });
+    tell('feverish');
+    expect(await screen.findByText('Not saved.')).toBeInTheDocument();
+  });
+
+  it('an eased answer can be deleted, after a question', async () => {
+    hold('easy');
+    renderApp();
+    expect(screen.queryByRole('region', { name: 'Health check-in' })).toBeNull();
+    live();
+    const line = await screen.findByRole('region', { name: 'Health check-in' });
+    expect(line).toHaveTextContent('Your training is eased until the end of 2026-07-12.');
+    expect(line).not.toHaveTextContent(/emergency/);
+    fireEvent.click(within(line).getByRole('button', { name: 'Delete my answer' }));
+    expect(mockApi.deleteAnswer).not.toHaveBeenCalled();
+    hold('easy', { training: null });
+    fireEvent.click(within(line).getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Health check-in' })).toBeNull(),
+    );
+    expect(mockApi.deleteAnswer).toHaveBeenCalledTimes(1);
+    expect(mockApi.confirmCleared).not.toHaveBeenCalled();
+  });
+
+  it("a stop has the emergency line and ends only with the apps' words", async () => {
+    hold('stopped');
+    renderApp();
+    live();
+    tell('chest pain');
+    await waitFor(() => expect(mockApi.next).toHaveBeenCalledWith(false, 'chest pain'));
+    const line = await screen.findByRole('region', { name: 'Health check-in' });
+    expect(line).toHaveTextContent('Training is paused.');
+    expect(line).toHaveTextContent('call your local emergency number');
+    expect(within(line).queryByRole('button', { name: 'Delete my answer' })).toBeNull();
+    fireEvent.click(within(line).getByRole('button', { name: 'A clinician has cleared me' }));
+    expect(line).toHaveTextContent('Has a clinician cleared you?');
+    expect(document.activeElement).toHaveTextContent('Has a clinician cleared you?');
+    fireEvent.click(within(line).getByRole('button', { name: 'Cancel' }));
+    expect(within(line).getByRole('button', { name: 'A clinician has cleared me' })).toHaveFocus();
+    expect(mockApi.confirmCleared).not.toHaveBeenCalled();
+    fireEvent.click(within(line).getByRole('button', { name: 'A clinician has cleared me' }));
+    hold('stopped', { training: null });
+    mockApi.next.mockClear();
+    fireEvent.click(within(line).getByRole('button', { name: 'Yes, I am cleared to train' }));
+    // The note goes with it, or this tab would show the stop again.
+    await waitFor(() => expect(mockApi.next).toHaveBeenLastCalledWith(false, ''));
+    expect(noteBox()).toHaveValue('');
+    expect(noteBox()).toHaveFocus();
+    const said = 'Stride goes back to your plan.';
+    expect(screen.getByText(said)).toHaveAttribute('role', 'status');
+    tell('legs feel heavy');
+    expect(screen.queryByText(said)).toBeNull();
+    expect(mockApi.deleteAnswer).not.toHaveBeenCalled();
+  });
+
+  it('an answer that cannot be read asks for a new one', async () => {
+    hold('stopped', { unreadable: true });
+    renderApp();
+    live();
+    const line = await screen.findByRole('region', { name: 'Health check-in' });
+    expect(line).toHaveTextContent('could not read your last health check-in');
+    expect(line).toHaveTextContent('stride check-in answer');
+    expect(within(line).queryByRole('button')).toBeNull();
   });
 });
 

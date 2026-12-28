@@ -130,6 +130,20 @@ held training back stay out, with their answers. Which questions those are is
 decided by words, in English only, so one the screen does not recognise is
 exported like any other.
 
+## CLI and API note (#1279)
+
+The CLI and the API keep the same one answer when a note tells of an illness:
+the symptom group and the two dates, never the note. After "I feel fine" or a
+clearance only the last day it held stays, until no longer long run waits for
+it. It is a file of its own in the data folder (`check-in.json`), readable by
+the owner only, like the tokens. No response, calendar, workout file, MCP
+output, log line or prompt to Claude says what was reported; they show only
+what is left of training. Only a deliberate report is kept (the CLI's `--note`,
+a POST), never the note of a GET. The runner can delete it, except for a stop,
+which their word that a clinician has cleared them ends. `stride disconnect
+--purge` deletes it with the rest, and a sync deletes an old one once nothing
+waits for it. Demo reads and writes none.
+
 ## iOS note (IOS-024)
 
 The iPhone and iPad app ([ADR 0012](0012-ios-app-architecture.md)) follows the

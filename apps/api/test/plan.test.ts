@@ -1,7 +1,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { LocalStore, loadConfig } from '@stride/core';
+import { confirmCleared, LocalStore, loadConfig } from '@stride/core';
 import { PlanProgress, RaceGoal } from '@stride/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
@@ -214,6 +214,9 @@ describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
     expect(stop.status).toBe(200);
     expect((await stop.json()) as any).toMatchObject({ halted: true, saved: false });
     expect(await readFile(file, 'utf8')).toBe('{');
+    // The stop is kept (#1279), and so is the next plan's halt, until a clinician cleared the runner.
+    expect((await (await post(body)).json()) as any).toMatchObject({ halted: true, saved: false });
+    expect(await confirmCleared(store, '2026-07-09T00:00:00Z')).toBe('removed');
     // Nobody knows what the old plan stopped for, so the new one waits 14 days.
     const asked = await post(body);
     expect(asked.status).toBe(200);

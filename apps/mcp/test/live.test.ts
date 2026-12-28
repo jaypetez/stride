@@ -239,3 +239,32 @@ describe('Claude time budget', () => {
     expect(signals).toEqual([expect.any(AbortSignal)]);
   });
 });
+
+/** #1279: the server keeps to an illness the CLI or the API was told of, and does not mention it. */
+describe('a kept check-in', () => {
+  const NAMES = /fever|\bill\b|illness|sick|\bcold\b|cardiac|systemic|above_neck|chest|clinician/i;
+
+  it.each([
+    ['systemic', '2026-07-08', 'No running for now.'],
+    ['cardiac', '2026-06-01', 'Training is paused.'],
+  ] as const)('%s: rests today, names nothing and writes nothing', async (symptom, day, why) => {
+    const s = await liveState();
+    const plan = (await toolPlan(s, { demo: false, race: '10k', weeks: 6 })).data as any;
+    await s.store.savePlan(plan.plan);
+    const kept = { symptom, answeredOn: day, since: day };
+    await s.store.updateCheckIn(() => kept);
+    const next = await toolNext(s, false);
+    expect(next.data).toMatchObject({ type: 'rest', rationale: why });
+    const ends = 'Run `stride check-in` on your computer to see how this ends.';
+    expect(next.text).toContain(ends);
+    const week = await factTool(s, 'get_plan_week', { demo: false });
+    const made = await toolPlan(s, { demo: false, race: '10k', weeks: 6 });
+    expect((made.data as any).halted).toBe(symptom === 'cardiac' ? true : undefined);
+    expect(JSON.stringify([next, week.data, (made.data as any).plan])).not.toMatch(NAMES);
+    expect(made.text).toContain(ends);
+    expect((await toolNext(s, true)).text).not.toContain(ends);
+    // A note given here is screened, not kept.
+    await toolNext(s, false, 'chest pain');
+    expect(await s.store.loadCheckIn()).toEqual(kept);
+  });
+});

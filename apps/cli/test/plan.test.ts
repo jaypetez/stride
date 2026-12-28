@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { LocalStore } from '@stride/core';
+import { CLEARED_CONFIRM, LocalStore } from '@stride/core';
 import { RaceGoal } from '@stride/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkInCommand } from '../src/commands/check-in';
 import { goalAssessmentLine, parseWeekday, planCommand } from '../src/commands/plan';
 
 // PLAN-025: goal time and custom distance on `stride plan`. Same isolation as
@@ -191,6 +192,8 @@ describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
     await planCommand({ ...opts, extraLongRuns: true, note: 'chest pain on the hills' });
     expect(lastJson().halted).toBe(true);
     expect(fs.readFileSync(file, 'utf8')).toBe('{');
+    // The stop is kept (#1279) until a clinician has cleared the runner.
+    await checkInCommand('cleared', undefined, { confirm: CLEARED_CONFIRM });
     await planCommand({ ...opts, extraLongRuns: true });
     expect(lastJson().plan.longRunsNotUntil).toBe('2026-07-23');
     fs.writeFileSync(file, '{');
