@@ -284,7 +284,11 @@ jobs:
           retention-days: 14
       # The Swift bridge tests (IOS-014): the facade replays the science goldens
       # on the simulator (doubles, nils, enums and dates through the bridge).
+      # A failure here does not skip the build and the app's tests, so one run shows
+      # every failure; "The engine's bridge tests passed" below then ends the job red.
       - name: StrideEngine bridge tests (iPhone simulator)
+        id: bridge
+        continue-on-error: true
         if: steps.engine.outputs.present == 'true' && matrix.device == 'iphone'
         working-directory: ios/Packages/StrideEngine
         run: |
@@ -358,6 +362,7 @@ jobs:
       # In record mode the snapshot assertions record and then fail by design, so this
       # step may fail; the next normal run verifies the baselines.
       - name: Unit and snapshot tests
+        id: unit
         if: ${{ inputs.screenshots != true }}
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
@@ -493,6 +498,13 @@ jobs:
           path: ${{ runner.temp }}/coverage/
           if-no-files-found: error
           retention-days: 14
+      # Before the uploads, which a red job needs. Also when recording: nothing is committed then
+      # (`commit-snapshots` needs a green run), and the recorded pictures are in the artifact.
+      - name: The engine's bridge tests passed
+        if: ${{ !cancelled() && steps.bridge.outcome == 'failure' }}
+        run: |
+          echo "::error::The StrideEngine bridge tests failed: see that step's log."
+          exit 1
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -516,7 +528,7 @@ jobs:
       # other device records the rest.
       - name: Collect recorded snapshots
         id: collect
-        if: ${{ inputs.record-snapshots == true }}
+        if: ${{ !cancelled() && inputs.record-snapshots == true && contains(fromJSON('["success", "failure"]'), steps.unit.outcome) }}
         working-directory: .
         run: |
           find ios -type f -path '*/__Snapshots__/*' -newer "$RUNNER_TEMP/tests-started" | sort > "$RUNNER_TEMP/snapshots.txt"
@@ -528,7 +540,7 @@ jobs:
           # COPYFILE_DISABLE: no AppleDouble ._ entries for extended attributes.
           COPYFILE_DISABLE=1 tar -cf "$RUNNER_TEMP/ios-snapshots.tar" -T "$RUNNER_TEMP/snapshots.txt"
       - name: Upload recorded snapshots
-        if: ${{ inputs.record-snapshots == true }}
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-snapshots-recorded-${{ matrix.device }}

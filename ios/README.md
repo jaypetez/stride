@@ -311,7 +311,8 @@ mismatch its log has the patch. No Mac is asked for until it passes. Then two ma
    package's own script changed (the Gradle and Kotlin/Native caches are read
    for that; only `main` writes them). The JDK 21 is the runner image's own
    (`JAVA_HOME_21_arm64`), never downloaded; the job fails if it is missing.
-3. *iPhone job:* the engine's Swift bridge tests.
+3. *iPhone job:* the engine's Swift bridge tests. A failure ends the job red, but only
+   after the app's own tests, so one run shows every failure.
 4. `xcodegen generate` and `xcodebuild build-for-testing` (signed ad hoc, see
    Signing above). Swift package checkouts are cached
    (`-clonedSourcePackagesDirPath`), keyed on the committed `Package.resolved`.
