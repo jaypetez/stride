@@ -44,16 +44,19 @@ public struct PlanPreferences: Codable, Sendable, Equatable {
     public var unavailableDays: [Int]?
     /// "km" or "mi".
     public var units: String = "km"
+    /// The runner asks for long runs of 28 to 32 km in a marathon plan (#1219); nil means off.
+    public var extraLongRuns: Bool?
 
     public init(
         runDaysPerWeek: Int = 5, longRunDay: Int = 7, qualityDays: [Int]? = nil, unavailableDays: [Int]? = nil,
-        units: String = "km"
+        units: String = "km", extraLongRuns: Bool? = nil
     ) {
         self.runDaysPerWeek = runDaysPerWeek
         self.longRunDay = longRunDay
         self.qualityDays = qualityDays
         self.unavailableDays = unavailableDays
         self.units = units
+        self.extraLongRuns = extraLongRuns
     }
 
     public init(from decoder: any Decoder) throws {
@@ -63,6 +66,7 @@ public struct PlanPreferences: Codable, Sendable, Equatable {
         qualityDays = try c.decodeIfPresent([Int].self, forKey: .qualityDays)
         unavailableDays = try c.decodeIfPresent([Int].self, forKey: .unavailableDays)
         units = try c.decodeIfPresent(String.self, forKey: .units) ?? "km"
+        extraLongRuns = try c.decodeIfPresent(Bool.self, forKey: .extraLongRuns)
     }
 }
 
@@ -216,11 +220,14 @@ public struct PlanHistoryRun: Codable, Sendable, Equatable {
     public var distanceM: Double
     /// The schema's wire value: "run", "trail_run", ...
     public var sportType: String
+    /// The source marked it as a race.
+    public var race: Bool?
 
-    public init(date: String, distanceM: Double, sportType: String = "run") {
+    public init(date: String, distanceM: Double, sportType: String = "run", race: Bool? = nil) {
         self.date = date
         self.distanceM = distanceM
         self.sportType = sportType
+        self.race = race
     }
 }
 

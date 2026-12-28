@@ -28,6 +28,12 @@ enum TodayDates {
         return date.formatted(Date.FormatStyle(locale: locale, timeZone: utc).weekday(.wide))
     }
 
+    /// The weekday's letter: "T".
+    static func letter(_ day: String, locale: Locale = .current) -> String {
+        guard let date = date(day) else { return "" }
+        return date.formatted(Date.FormatStyle(locale: locale, timeZone: utc).weekday(.narrow))
+    }
+
     /// "Thu 10 Dec · 07:05" in the run's own zone (the phone's when it has none), following the phone's clock setting.
     static func dayTime(epochSec: Int64, zone: String?, locale: Locale = .current) -> String {
         let timeZone = zone.flatMap(StoreDates.zone) ?? .current

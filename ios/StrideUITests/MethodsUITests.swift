@@ -48,7 +48,7 @@ final class MethodsUITests: XCTestCase {
     private func showPlan(in app: XCUIApplication) {
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         let form = element("plan.kind", in: app)
-        let content = element("plan.summary", in: app)
+        let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
             _ = form.waitForExistence(timeout: 1)
@@ -88,6 +88,7 @@ final class MethodsUITests: XCTestCase {
     func testWhyThisPaceOpensTheTrainingPaces() {
         let app = launch()
         showPlan(in: app)
+        element("plan.segment.paces", in: app).tap()
         let why = element("methods.link.paces", in: app)
         scrollTo(why, in: app)
         XCTAssertTrue(why.isHittable, "the pace ladder has a Why this pace? link")

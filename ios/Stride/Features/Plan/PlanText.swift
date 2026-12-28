@@ -81,73 +81,15 @@ enum PlanText {
         }
     }
 
-    // MARK: Plan header
-
-    static func goal(_ time: String) -> String { text("Goal \(time)") }
-    static var noGoal: String { text("No goal time") }
-    static func buildTitle(_ weeks: Int) -> String { text("\(weeks)-week fitness build") }
-    static var buildSubtitle: String { text("No race · base and build") }
-    static func dates(_ start: String, _ end: String) -> String {
-        text("\(start) – \(end) · checked against the safety guardrails")
-    }
-    static func repairs(_ list: String) -> String { text("Adjusted to stay safe: \(list)") }
-
-    // MARK: Season strip
-
-    static var stripTitle: String { text("Season") }
-    static func stripDescription(_ summary: String) -> String {
-        text("Season strip, planned and completed distance per week. \(summary)")
-    }
-    static var stripRace: String { text("Race") }
-    static func stripPlanned(_ unit: String) -> String { text("Planned \(unit)") }
-    static func stripDone(_ unit: String) -> String { text("Completed \(unit)") }
-    static var stripLetters: String { text("M T I R: quality sessions") }
-    static func stripCheckpoint(week: Int, from before: String, to after: String) -> String {
-        text("VDOT checkpoint in week \(week): \(before) to \(after).")
-    }
-    static func phaseDaniels(_ phase: String) -> String { text("Phase \(phase)") }
-
-    // MARK: Caps
-
-    static func capsTitle(_ week: Int) -> String { text("Intensity vs caps · week \(week)") }
-    static var capsSubtitle: String { text("Longest session per zone vs its cap") }
-    static func capsDescription(_ week: Int) -> String {
-        text("Intensity against the per-session caps, week \(week)")
-    }
-    static func capsEasy(_ distance: String, share: String) -> String {
-        text("\(distance) easy, \(share)% of the week")
-    }
-    static func capsValue(_ session: String, cap: String) -> String { text("\(session) of \(cap)") }
-    static var capsLong: String { text("Long") }
-
-    /// A cap status in words: colour never carries it alone.
-    static func capStatus(_ status: String) -> String {
-        switch status {
-        case "over": text("over cap")
-        case "at": text("near cap")
-        default: text("within cap")
-        }
-    }
-
-    // MARK: Pace ladder
-
-    static var ladderTitle: String { text("Training paces") }
-    static func ladderSubtitle(_ vdot: String) -> String { text("VDOT \(vdot) · E M T I R, slow to fast") }
-    static func ladderDescription(_ vdot: String) -> String { text("Pace ladder at VDOT \(vdot), slow to fast") }
-    static func ladderValue(_ label: String, unit: String, per400: String, per400Unit: String) -> String {
-        text("\(label) \(unit) · \(per400) \(per400Unit)")
-    }
-
     // MARK: Agenda
+
+    static func phaseDaniels(_ phase: String) -> String { text("Phase \(phase)") }
 
     static func week(_ number: Int) -> String { text("Week \(number)") }
     static func currentWeek(_ number: Int) -> String { text("Week \(number) · this week") }
-    static var raceWeek: String { text("Race week") }
-    static func weekTss(_ tss: String) -> String { text("\(tss) TSS") }
     static var today: String { text("Today") }
     static func day(_ number: Int) -> String { text("Day \(number)") }
     static var rest: String { text("Rest") }
-    static func zone(_ letter: String) -> String { text("Zone \(letter)") }
 
     /// A mesocycle phase's name ("base" ... "recovery").
     static func phase(_ phase: String) -> String {
@@ -160,13 +102,5 @@ enum PlanText {
         }
     }
 
-    // MARK: Delete
-
-    static var delete: String { text("Delete plan") }
-    static var deleteTitle: String { text("Delete plan?") }
-    static var deleteText: String {
-        text("Your race goal stays on your profile; you can create a new plan any time.")
-    }
-    static var deleteConfirm: String { text("Delete") }
     static var cancel: String { text("Cancel") }
 }

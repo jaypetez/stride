@@ -75,6 +75,26 @@ describe('api requests', () => {
     expect((await sent(() => api.next(false, '   '))).query).toEqual({});
   });
 
+  it('the kept check-in: a note is reported, deleted and cleared on its own route (#1279)', async () => {
+    expect(await sent(() => api.heldTraining(false))).toMatchObject({
+      request: 'GET /api/check-in',
+      query: {},
+    });
+    expect(await sent(() => api.reportNote('a cold'))).toMatchObject({
+      request: 'POST /api/check-in',
+      body: { note: 'a cold' },
+      query: {},
+    });
+    expect(await sent(() => api.deleteAnswer())).toMatchObject({
+      request: 'DELETE /api/check-in',
+      query: {},
+    });
+    expect(await sent(() => api.confirmCleared())).toMatchObject({
+      request: 'POST /api/check-in/cleared',
+      body: { confirm: 'Yes, I am cleared to train' },
+    });
+  });
+
   it('writes go to the right route with a JSON body', async () => {
     expect(await sent(() => api.checkIn({ restingHr: 50 }))).toMatchObject({
       request: 'POST /api/wellness',

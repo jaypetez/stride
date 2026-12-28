@@ -13,6 +13,7 @@ import org.stride.core.science.model.WellnessDay
 import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
+import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.races.RacesView
 import org.stride.core.shared.races.StoredRaceResult
 import org.stride.core.shared.runs.RaceVerdictRow
@@ -37,7 +38,9 @@ data class FitnessRequest(
     /** The stored `race_result` rows (IOS-045: the VDOT card). */
     val raceResults: List<StoredRaceResult> = emptyList(),
     /** The user's race verdicts, `[{"activityId", "verdict"}]`. */
-    val raceOverrides: List<RaceVerdictRow> = emptyList()
+    val raceOverrides: List<RaceVerdictRow> = emptyList(),
+    /** The time trials and race conditions the runner typed in. */
+    val vdotInputs: VdotUserInputs = VdotUserInputs()
 )
 
 /**
@@ -79,7 +82,8 @@ class FitnessSession(private val request: FitnessRequest, private val plan: Trai
         races = RacesView.resolve(request.raceResults, request.raceOverrides),
         plan = plan,
         profileGoal = request.profile.raceGoal,
-        asOf = request.today
+        asOf = request.today,
+        user = request.vdotInputs
     )
 
     /**

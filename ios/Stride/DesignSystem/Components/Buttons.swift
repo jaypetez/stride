@@ -20,10 +20,13 @@ struct StridePrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            .multilineTextAlignment(.center)
             .foregroundStyle(BrandColors.onAccent.color)
             .padding(.horizontal, Spacing.step6)
             .padding(.vertical, Spacing.step4)
             .frame(minHeight: Spacing.step10)
+            // As high as its words: at the largest text a long one was cut off with "…".
+            .fixedSize(horizontal: false, vertical: true)
             .background(BrandColors.accent.color, in: Capsule())
             .opacity(ButtonOpacity.value(isEnabled: isEnabled, isPressed: configuration.isPressed))
     }
@@ -36,10 +39,13 @@ struct StrideOutlinedButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            .multilineTextAlignment(.center)
             .foregroundStyle(BrandColors.accentText.color)
             .padding(.horizontal, Spacing.step6)
             .padding(.vertical, Spacing.step4)
             .frame(minHeight: Spacing.step10)
+            // As high as its words: at the largest text a long one was cut off with "…".
+            .fixedSize(horizontal: false, vertical: true)
             .overlay {
                 Capsule().strokeBorder(BrandColors.border.color, lineWidth: 1)
             }
@@ -54,8 +60,11 @@ struct StrideTextButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            .multilineTextAlignment(.leading)
             .foregroundStyle(BrandColors.accentText.color)
             .frame(minHeight: Spacing.step10)
+            // As high as its words: at the largest text a long one was cut off with "…".
+            .fixedSize(horizontal: false, vertical: true)
             // The whole 48-point row takes the tap, not just the words.
             .contentShape(Rectangle())
             .opacity(ButtonOpacity.value(isEnabled: isEnabled, isPressed: configuration.isPressed))

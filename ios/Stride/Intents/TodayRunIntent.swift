@@ -29,40 +29,20 @@ struct StrideShortcuts: AppShortcutsProvider {
     }
 }
 
-/// Where the answer comes from: the database through the Today session when the app has one open (the freshest), else
-/// the snapshot the app last wrote for the widget, if it is today's.
+/// The Siri answer: today's, from the database. When that cannot be read Siri says to open Stride: the widget's last
+/// snapshot may hold a session that a check-in has stopped since.
 struct TodayRunAnswer: Sendable {
-    /// Today's snapshot from the database (blocking); nil without a database.
-    let live: (@Sendable () throws -> TodayWidget)?
-    /// The widget's file; nil without an app group.
-    let file: TodaySnapshotFile?
-    /// Today, YYYY-MM-DD, to tell a snapshot from an earlier day.
-    let today: @Sendable () -> String
+    /// Today's snapshot from the database (blocking).
+    let live: @Sendable () throws -> TodayWidget
 
     /// The answer, or what to do when there is none.
     func text() async -> String {
         let live = live
-        if let live, let widget = await Task.detached(operation: { try? live() }).value {
-            return widget.answer
-        }
-        if let snapshot = file?.read(), snapshot.date == today() {
-            return snapshot.answer
-        }
-        return WidgetText.noAnswer
+        return await Task.detached { try? live() }.value?.answer ?? WidgetText.noAnswer
     }
 
-    /// The app's answer: its database (demo or real) in the display units, then the widget's snapshot.
+    /// The app's answer: its database (demo or real) in the display units.
     static func app() -> TodayRunAnswer {
-        let clock = AppServices.clock
-        var live: (@Sendable () throws -> TodayWidget)?
-        if let holder = AppServices.holder {
-            live = { @Sendable () throws -> TodayWidget in
-                let loader = TodayLoader(
-                    store: holder.current, preferences: SyncPreferences(), clock: clock,
-                    imperial: UnitsSetting().units == .imperial, checkIns: .app)
-                return try loader.widget()
-            }
-        }
-        return TodayRunAnswer(live: live, file: TodaySnapshotFile.appGroupFile(), today: { clock.today })
+        TodayRunAnswer(live: { try TodayLoader.app().widget() })
     }
 }

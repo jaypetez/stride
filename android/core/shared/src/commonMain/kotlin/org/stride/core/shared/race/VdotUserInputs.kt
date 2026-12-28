@@ -80,6 +80,9 @@ object TimeTrials {
     private const val MIN_ALTITUDE_M = -500.0
     private const val MAX_ALTITUDE_M = 9000.0
 
+    /** Why a trial that is changed into one already stored is refused. */
+    const val ALREADY_STORED = "You already logged this time trial."
+
     /** A stable id: the same effort recorded twice is one trial. Mirrors time-trials.ts#timeTrialId. */
     fun id(date: String, distanceM: Double, timeSec: Double): String = "tt-$date-${whole(distanceM)}m-${whole(timeSec)}s"
 

@@ -118,15 +118,12 @@ jobs:
           xcodebuild build \
             -project Stride.xcodeproj -scheme Stride \
             -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" -destination-timeout 300 \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES"
           echo "APP=$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app" >> "$GITHUB_ENV"
       - name: Install Maestro
-        run: |
-          curl -fsSL "https://get.maestro.mobile.dev" -o install-maestro.sh
-          MAESTRO_VERSION="$MAESTRO_VERSION" bash install-maestro.sh
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        run: bash ios/maestro/install.sh
       # Every journey on the iPhone, light then dark; each run carries on after a
       # failure so one red flow does not hide the others' results.
       - name: Maestro on the iPhone simulator

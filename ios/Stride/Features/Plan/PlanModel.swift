@@ -37,8 +37,17 @@ final class PlanModel {
     private(set) var error: String?
     /// A plan that broke the guardrails even after repair: nothing was saved.
     private(set) var notSaved: String?
-    /// The fixes the guardrails made to the plan just created.
-    private(set) var repairs: [String] = []
+    /// The list of what was changed to keep the plan safe is open.
+    var safetyOpen = false
+
+    // The pages (IOS-124); what they do is in PlanModel+Pages.swift.
+
+    var segment: PlanSegment = .week
+    /// The week picked by hand, for one plan and one open week: a new plan and a new day go back to the week that matters.
+    var pickedWeek: PlanWeekPick?
+
+    /// The Paces view's weather, time-trial form and last change (IOS-127); its actions are in PlanModel+Paces.swift.
+    var pacing = PlanPacesState()
 
     // The adaptive plan (IOS-047); its actions are in PlanModel+Adapt.swift.
 
@@ -46,13 +55,24 @@ final class PlanModel {
     var replanning = false
     /// The outcome of the last re-plan, undo or mark, in words.
     var adaptMessage: String?
-    /// The illness check-in sheet.
+    /// The check-in sheet: illness, pain and energy (IOS-121; `Features/CheckIn`).
     var checkIn = PlanCheckInState()
+    /// Counts the times the sheet was opened or closed: what was asked for in an earlier one is not shown in this one.
+    var sheet = 0
+    /// Counts the reads of the kept answers: an older one that ends later is dropped.
+    var keptReads = 0
+    /// What the last pain answer offers to save, as long as its sheet is open.
+    var painDraft: PainDraft?
+    /// The answer whose question about a warning sign is open. Its note is never stored.
+    var painReport: PainReport?
     /// Counts the changes to the kept answer: Today reads its data again after each.
     var checkInRevision = 0
 
     let context: PlanContext
     let engine: StrideEngine
+    /// Reads the saved plan off the main actor; nil when the store cannot be read. A test can hold a read back.
+    typealias Reader = @Sendable (PlanContext, StrideEngine) async -> PlanSnapshot?
+    private let read: Reader
     private var formStarted = false
     /// The newest ``load()``: an older one that ends later must not bring back the plan of an older check-in answer.
     private var latestLoad = 0
@@ -60,9 +80,10 @@ final class PlanModel {
     /// How often the store was read.
     @ObservationIgnored private(set) var reads = 0
 
-    init(context: PlanContext, engine: StrideEngine = .shared) {
+    init(context: PlanContext, engine: StrideEngine = .shared, read: @escaping Reader = PlanModel.readStore) {
         self.context = context
         self.engine = engine
+        self.read = read
         form = PlanFormState(raceDate: context.clock.today, buildWeeks: 8)
     }
 
@@ -70,6 +91,7 @@ final class PlanModel {
     init(snapshot: PlanSnapshot, form: PlanFormState? = nil, context: PlanContext, engine: StrideEngine = .shared) {
         self.context = context
         self.engine = engine
+        read = Self.readStore
         self.form =
             form
             ?? PlanFormState(
@@ -83,9 +105,7 @@ final class PlanModel {
         return nil
     }
 
-    /// Reads the store again. The first open of a new day runs the adaptation loop first (as Android's app start
-    /// does), so the plan shown is today's.
-    /// While a load runs and nothing has changed since it began, a second call waits for that one.
+    /// Reads the store again. While a load runs and nothing has changed since it began, a second call waits for that one.
     func load() async {
         let revision = context.revision()
         if let running, running.revision == revision {
@@ -94,17 +114,15 @@ final class PlanModel {
         }
         latestLoad += 1
         let ours = latestLoad
-        let task = Task { await read(ours) }
+        let task = Task { await load(ours) }
         running = RunningLoad(revision: revision, task: task)
         await task.value
     }
 
-    private func read(_ ours: Int) async {
-        guard ours == latestLoad else { return }
-        reads += 1
-        let context = context
-        let engine = engine
-        let result = await Task.detached {
+    /// The first open of a new day runs the adaptation loop first (as Android's app start does), so the plan shown is
+    /// today's.
+    nonisolated static let readStore: Reader = { context, engine in
+        await Task.detached {
             if let store = context.store() {
                 _ = try? PlanAdaptLoader.adaptIfNewDay(
                     store, preferences: context.preferences, clock: context.clock, engine: engine,
@@ -112,10 +130,18 @@ final class PlanModel {
             }
             return try? PlanLoader.load(context: context, engine: engine)
         }.value
+    }
+
+    private func load(_ ours: Int) async {
+        guard ours == latestLoad else { return }
+        reads += 1
+        let result = await read(context, engine)
         guard ours == latestLoad else { return }
         running = nil
         guard let result else {
             phase = .failed
+            // The widget knows a stop without the plan.
+            await TodayWidgetPublisher.refresh()
             return
         }
         if !formStarted {
@@ -123,6 +149,7 @@ final class PlanModel {
             form.raceDate = result.defaults.defaultRaceDate
             form.buildWeeks = result.defaults.defaultBuildWeeks
         }
+        if result.isStopped { pacing = PlanPacesState() }
         phase = .loaded(result)
         // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).
         await TodayWidgetPublisher.refresh()
@@ -191,9 +218,14 @@ final class PlanModel {
         let outcome = await Task.detached { try? PlanLoader.create(request, context: context, engine: engine) }.value
         creating = false
         switch outcome {
-        case .created(let repairs):
-            self.repairs = repairs
+        case .created:
+            adaptMessage = nil
+            segment = .week
+            planChanged()
             await load()
+            let isChanged = snapshot?.saved?.season?.safety.isEmpty == false
+            if isChanged { adaptMessage = PlanSeasonText.createdChanged }
+            announce(isChanged ? PlanSeasonText.createdChanged : PlanSeasonText.created)
         case .invalid(let message):
             error = message
         case .notSaved(let message):
@@ -209,13 +241,15 @@ final class PlanModel {
         let deleted = await Task.detached { (try? PlanLoader.delete(context: context)) != nil }.value
         if deleted {
             clearMessages()
+            adaptMessage = nil
+            planChanged()
         }
         await load()
+        if deleted { announce(PlanPageText.deleted) }
     }
 
-    private func clearMessages() {
+    func clearMessages() {
         error = nil
         notSaved = nil
-        repairs = []
     }
 }

@@ -48,7 +48,6 @@ import org.stride.core.shared.race.HeatStatus
 import org.stride.core.shared.race.HeatViews
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.session.SessionScreenModel
-import org.stride.core.shared.session.SessionSource
 
 /** The steps in order; a repeated group sits in its own panel under "3 times". */
 @Composable
@@ -102,15 +101,16 @@ private fun StepRow(part: SessionStepPart, modifier: Modifier = Modifier) {
     }
 }
 
-/** What the session is for; for a suggestion, or a day that changed, also the reason it is this one today. */
+/**
+ * What the session is for; for a suggestion, or a day that changed, also the reason it is this one today, and for a longer
+ * long run (#1219) why it is longer and when to stop.
+ */
 @Composable
 internal fun WhyCard(model: SessionScreenModel, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag("session.why"), title = stringResource(R.string.session_why)) {
         Text(text = model.detail.purpose, style = MaterialTheme.typography.bodyLarge)
-        val why = model.detail.why.takeIf { it.isNotBlank() && (model.source == SessionSource.SUGGESTION || model.change != null) }
-        // The hero has said it already.
-        if (why != null && why != model.change?.sentence) {
-            Text(text = why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        model.reason?.let {
+            Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

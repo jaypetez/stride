@@ -56,12 +56,14 @@ public struct PlanAdaptRows: Codable, Sendable, Equatable {
     public var loads: [AdaptActivityLoad]?
     /// The runner's answers about energy, soreness and stress. They stay on the phone (ADR 0011).
     public var selfReports: [SelfReport] = []
+    /// The time trials and race conditions the runner typed in, for their fitness score.
+    public var vdotInputs = VdotUserInputs()
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case activities, profile, entries, overrides, races, raceOverrides, wellness, dailyLoads, recovery, loads
-        case selfReports
+        case selfReports, vdotInputs
     }
 
     /// A key that is absent is empty, as the engine reads it.
@@ -79,6 +81,7 @@ public struct PlanAdaptRows: Codable, Sendable, Equatable {
         recovery = try c.decodeIfPresent([TodayWellnessRow].self, forKey: .recovery)
         loads = try c.decodeIfPresent([AdaptActivityLoad].self, forKey: .loads)
         selfReports = try rows(.selfReports)
+        vdotInputs = try c.decodeIfPresent(VdotUserInputs.self, forKey: .vdotInputs) ?? VdotUserInputs()
     }
 }
 
@@ -203,6 +206,14 @@ public enum ManualReplanOutcome: Sendable {
     case paused
 }
 
+/// What an undo decided.
+public enum PlanUndo: Sendable {
+    /// Save `plan` with `stateJson` in place of the plan; `reasons` says why some longer long runs did not come back.
+    case restored(plan: TrainingPlan, stateJson: String, reasons: [String])
+    /// The change keeps the runner within limits that still hold: the plan stays as it is.
+    case stays(reasons: [String])
+}
+
 /// The neck-check answers of the illness check-in.
 public enum CheckInSymptom: String, CaseIterable, Codable, Sendable {
     case none = "NONE"
@@ -291,9 +302,29 @@ extension StrideEngine {
             halted: k.halted, reasons: k.reasons, changes: k.changes.map { PlanDayChange($0) }, today: k.today)
     }
 
-    /// The state to store with the previous revision when an undo restores it: the undone change is dismissed.
-    public func undoState(current: String?, previous: String?) throws -> String {
-        try Bridge.call { try Self.adapt.undoState(currentStateJson: current, previousStateJson: previous) }
+    /// An undo of the last change of `plan`: `previous` comes back with its own state, and the undone change is
+    /// dismissed. No longer long run comes back over its limits (#1219).
+    public func undo(_ plan: TrainingPlan, request: PlanAdaptRequest, previous: TrainingPlan, previousState: String?)
+        throws -> PlanUndo
+    {
+        let json = try Bridge.json(request)
+        let k = try Bridge.call {
+            try Self.adapt.undo(
+                plan: plan.ref.value, requestJson: json, previous: previous.ref.value, previousStateJson: previousState)
+        }
+        guard let next = k.plan, let state = k.stateJson else { return .stays(reasons: k.reasons) }
+        return .restored(plan: TrainingPlan(next), stateJson: state, reasons: k.reasons)
+    }
+
+    /// The deleted `plan` and its state as they may come back: no longer long run comes back too soon after a break, an
+    /// illness or pain (#1219). Nil when it comes back as it was. The request has the state and progress kept with it.
+    public func broughtBack(_ plan: TrainingPlan, request: PlanAdaptRequest) throws
+        -> (plan: TrainingPlan, stateJson: String)?
+    {
+        let json = try Bridge.json(request)
+        let k = try Bridge.call { try Self.adapt.broughtBack(plan: plan.ref.value, requestJson: json) }
+        guard let next = k.plan, let state = k.stateJson else { return nil }
+        return (TrainingPlan(next), state)
     }
 
     /// The banner's facts from a stored state.

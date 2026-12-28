@@ -2,6 +2,7 @@ package org.stride.feature.session
 
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.QUALITY_TYPES
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -12,8 +13,10 @@ import org.stride.core.science.plan.DanielsPlanParams
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.buildDanielsPlan
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.PlanEditPreview
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PreviewAlternative
 import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.plan.heldPlan
@@ -85,7 +88,9 @@ internal object SessionSamples {
                 planned = "Threshold 3 × 2 km",
                 today = it.session.title,
                 byReadiness = true
-            )
+            ),
+            // As SessionScreens gives a changed day.
+            reason = it.detail.why
         )
     }
 
@@ -138,6 +143,28 @@ internal object SessionSamples {
     )
     val BEFORE_PLAN: String = DateKeys.addDays(plan.startDate, -1)
     val AFTER_PLAN: String = DateKeys.addDays("2027-01-24", 8)
+
+    /** The first longer long run (#1219) of a marathon plan, seen the day before. */
+    fun longerLongRun(): SessionScreenState.Session {
+        val marathon = buildDanielsPlan(
+            DanielsPlanParams(
+                goal = RaceGoal(
+                    distance = RaceDistance.MARATHON,
+                    date = "2027-03-07",
+                    preferences = PlanPreferences(extraLongRuns = true)
+                ),
+                vdot = 50.0,
+                recentWeeklyKm = 70.0,
+                longestRecentRunM = 21_000.0,
+                weeks = 18,
+                startDate = "2026-11-02",
+                asOf = "2026-11-01T07:00:00Z",
+                planId = "longer-sample"
+            )
+        ).plan
+        val run = planSessions(marathon).first { PlanModels.isLongerLongRun(it.session) }
+        return build(run.date, today = DateKeys.addDays(run.date, -1), source = marathon)
+    }
 
     fun longRun() = build(checkNotNull(long.date), today = DATE)
 

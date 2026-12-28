@@ -169,17 +169,69 @@ reproduces.
 
 ## Today
 
-`Stride/Features/Today` is Android's `TodayScreen` (IOS-041): form (TSB) and
-its band, readiness from resting HR, the next workout, today's planned session
-after the adaptation rules (moved or eased, with the reasons) with the
-"How do you feel?" check-in entry, the last run, the week against last week
-and wellness, under the sync status card, with pull-to-refresh. `TodayLoader`
-reads the rows and hands them to the engine's `TodaySession` (core:shared,
-which Android's numbers are held to as well); the view lays out its text.
-`TodayParityTests` check the demo season against
-`contracts/science-golden/today-screen.json`, which Android's Room path
-(core:data `TodayParityTest`) shows too; `TodaySnapshotTests` and
-`TodayUITests` (accessibility audit) cover the screen.
+`Stride/Features/Today` is Android's `TodayScreen` (IOS-120). `TodayLoader`
+reads the rows, the saved plan and the kept check-in and hands them to the
+engine's `EngineDay` (core:shared `DaySession`), the one answer every surface
+of the app shares. The screen shows:
+
+- one hero (`TodayHeroContent`): today's session with its steps, a changed,
+  moved or skipped one with the reason, a rest day, a race, a stop, or the
+  question whether today's run replaced the session. No other card says what
+  to do;
+- the check-in that still counts, readiness, "Something off?" and the coach,
+  the week with a mark for each day, the last run and last night's readings.
+  What is not in yet says so and is never a zero.
+
+The check-in (`Features/CheckIn`, IOS-121) asks about illness, pain and
+energy. `CheckInStore` keeps the first two in one protected file, which only
+the engine writes and reads; energy, soreness and stress are a row of the
+database and are in the export. An answer is kept before anything else is
+worked out. A warning sign in a pain note therefore stops training first, then
+the sheet asks about it, and only a "no" that was saved ends the stop. The note
+itself is never stored. The saved plan is eased for pain only when the runner
+says so, with one undo.
+
+While training is stopped only the stop and its check-in are on the page. A
+saved plan that cannot be read is a stop too, never a suggestion in its place.
+On a wide iPad window the hero and the week sit beside the rest. A button is
+there only when its page is (`Route.hasScreen`). The widget, Siri and the
+morning report read the same day but get only what the engine lets out: "rest"
+or "easy", never why (ADR 0011).
+
+When the database cannot be read, the widget and Siri say to open Stride and
+show no session: the last snapshot may hold one that a check-in has stopped
+since. The widget says that coaching is paused only when the kept check-in,
+a file of its own, is a stop or cannot be read.
+
+Android's last run card also says how the run went against its session ("As
+planned", "Partly done", "Not matched"). iOS leaves that out for now.
+
+`TodayParityTests` check the page the demo season gives from the iOS database
+against `contracts/science-golden/today-answer.json`, `today-screen.json` and
+`today-day.json`, `TodayHeroTests` the hero over the
+days of `today-day.json`, `TodayCheckInTests` that a stop outlasts the day, a
+restart, a new plan and an undo; `TodaySnapshotTests` every state, and
+`TodayUITests` run the accessibility audit.
+
+## Session
+
+`Stride/Features/Session` is Android's session page (IOS-122), opened from
+Today, a calendar event and `stride://plan/day/<date>`. `SessionLoader` reads
+it from the same `EngineDay` as Today, so the two cannot disagree. It shows the
+session as one hero (`SessionHeroContent`), its steps with their pace ranges,
+what changed and why, and what it is for. It can be marked done or skipped, and
+the mark cleared.
+
+While training is stopped only the stop is there, whatever day was asked for. A
+race a check-in holds has no target, no steps and nothing about how to race it.
+"Send to Apple Watch" is there only when the watch gets the very steps on the
+page (`SessionPage.onWatch`).
+
+Not there yet: moving and shortening (IOS-126), the heat adjustment, and fuel.
+
+`SessionPageTests` check the words, the stops, what goes to the watch and the
+marks, `SessionSnapshotTests` every state, and `SessionUITests` run the
+accessibility audit.
 
 ## You (settings)
 
@@ -355,7 +407,12 @@ installing, it waits (at most 8 minutes) for a freshly booted simulator to
 settle: the startup load stalls screenshots on CI's small Macs, and Maestro's
 driver quits when one times out. That wait is
 [`settle-simulator.sh`](settle-simulator.sh), which `ios.yml` also runs before
-its UI tests, where a touch could get lost. On a
+its UI tests, where a touch could get lost. The script also waits up to 5
+minutes for a Mac that does not list its simulators yet, then fails and names
+the one it missed; `ios.yml` asks for that before it builds anything. Both
+workflows install Maestro in a step before it with
+[`maestro/install.sh`](maestro/install.sh), which tries a failed download up to 3
+times; a journey that fails is never run again. On a
 Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root:
 
 ```sh
@@ -435,13 +492,17 @@ Stride/                the app target
                        charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
                        and the full-screen map that pans, zooms and rotates with markers and pace colours: a
                        cover on iPhone, beside the stats on iPad where both fit (MAP-022)
-  Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
-                       engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
-    Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
-                       "Re-plan now" and Undo, the neck-check check-in and the hold its kept answer puts
-                       on the plan (#1134); core:shared's PlanAdapt and KeptCheckIn decide
+  Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
+                       Season and Paces behind one switch; the engine builds the plan and every page
+    Week/              This week: the hero, one week at a time, the notices and the limits
+    Season/            the season's bars and parts, and "Changed to keep you safe" (IOS-125)
+    Paces/             the paces, the fitness score, the heat and time trials (IOS-127)
+    Adapt/             the adaptive plan (IOS-047): session marks, the rebuild and its undo; core:shared's PlanAdapt decides
     Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
                        to a calendar the user picks with EventKit (calendar access asked only then)
+  Features/CheckIn/    the check-in (#1134, IOS-121) of Today and the plan: illness, pain with the question about a
+                       warning sign, energy, and the cards of the kept answers; core:shared's CheckInAnswers,
+                       WarningSigns and PlanEditor decide, CheckIn.xcstrings holds the words
   Features/Methods/    the methods page (IOS-048): docs/science/daniels.md, copied into the bundle by the
                        resources build phase (project.yml), drawn with native Markdown behind every "why?" link
   Features/Connect/    Connect Garmin (IOS-033): paste the key, its lifetime and expiry, rejected/expired/lost
@@ -454,7 +515,7 @@ Stride/                the app target
   Widgets/             TodayWidgetPublisher (IOS-092): writes the engine's Today widget snapshot to the app group
                        after a sync, a plan change, a return to the foreground and a new day, then reloads the widget
   Intents/             "What's my run today?" for Siri and Shortcuts (IOS-092): the engine's answer in the plan
-                       screen's words, from the database or today's widget snapshot
+                       screen's words, from the database; when that cannot be read, to open Stride
   Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (IOS-132):
                        the hero (fitness, fatigue, form), the engine's metric tiles in four groups and a page
                        per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
@@ -468,7 +529,8 @@ Stride/                the app target
   Features/WeekReview/ the week review and its picture for the system share sheet (IOS-133), which holds nothing about
                        the body; WeekReview.xcstrings. ReviewSource and ReviewLoader read the engine's ReviewSession for
                        this page, running load and durability
-  Features/Today/      Today (IOS-041): loader, model, cards and the `Today` String Catalog
+  Features/Today/      Today (IOS-120): loader, model, hero, cards and the `Today` String Catalog
+  Features/Session/    the session page (IOS-122): loader, model, hero, cards and the `Session` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -495,10 +557,11 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
                        ranges, related pages, every state), ProgressScreenTests (progress-screen.json parity, the
                        check-in's hold, picking a day), VdotCardTests, snapshots in __Snapshots__/
-  Features/Today/      TodayParityTests (today-screen.json), the model, snapshots in __Snapshots__/
+  Features/Today/      TodayParityTests (today-answer.json), the hero, the model, snapshots in __Snapshots__/
+  Features/Session/    the session page's words, stops, watch workout and marks, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
                        its snapshots per family in __Snapshots__/
-  Intents/             the Siri answer equals the plan screen's text; the snapshot fallback
+  Intents/             the Siri answer equals the plan screen's text; no session when the database cannot be read
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
@@ -508,7 +571,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
                        (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
-                       plan-calendar.json's bytes; EventKit asks only on use), Plan and adaptive plan snapshots
+                       plan-calendar.json's bytes; EventKit asks only on use), PlanPageTests, PlanSeasonTests,
+                       PlanPacesTests, and snapshots of the form, the pages and the sheets
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules
@@ -558,8 +622,8 @@ Methods row. Onboarding is its own flow before them (`AppRoot` checks the
   deep links old and new, an unknown link, restoration after relaunch and from a five-tab
   window, onboarding first, and `performAccessibilityAudit()` on the shell and onboarding).
 - **iPad layouts (IOS-060).** On regular width with room for two panes (`WideLayout`),
-  Progress's Runs view is a list-detail split (`RunsLayout`), Plan shows the week agenda beside the
-  selected day's steps and paces (`PlanSplitView`), and Progress shows the hub beside
+  Progress's Runs view is a list-detail split (`RunsLayout`), Plan shows the week agenda beside its
+  pages (`PlanPagesView`), where This week shows the selected day's steps and paces, and Progress shows the hub beside
   the selected metric's page. Compact windows (iPhone, Slide Over, small
   Stage Manager windows) keep the iPhone layouts. The Runs list and the Plan agenda are
   selectable lists, so the arrow keys move through them; chips and row menus have

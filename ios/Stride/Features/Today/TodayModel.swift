@@ -2,22 +2,25 @@ import Foundation
 import Observation
 import StrideEngine
 
-/// What Today shows: loading, the engine's report, or an error with "Try again" (Android `TodayUiState`).
+/// What Today shows: loading, the day, or an error with "Try again" (Android `TodayUiState`).
 enum TodayState: Equatable, Sendable {
     case loading
-    case loaded(TodayReport)
+    case loaded(TodayPage)
     case failed
 }
 
-/// Today's state (IOS-041; Android `TodayViewModel`): loads the report off the main thread and reloads it after a sync.
+/// Today's state (IOS-120; Android `TodayViewModel`): loads the day off the main thread and again after a sync, a
+/// check-in, a mark and at midnight.
 @MainActor
 @Observable
 final class TodayModel {
-    /// Loads the report; blocking, so it runs off the main thread.
-    typealias Source = @Sendable () throws -> TodayReport
+    /// Loads the page; blocking, so it runs off the main thread.
+    typealias Source = @Sendable () throws -> TodayPage
 
     private(set) var state: TodayState = .loading
     private let source: Source
+    /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
+    private var latest = 0
 
     init(source: @escaping Source) {
         self.source = source
@@ -29,7 +32,7 @@ final class TodayModel {
         TodayModel {
             let clock = AppServices.clock
             guard let holder = AppServices.holder else {
-                return try TodayLoader.empty(clock: clock)
+                return TodayLoader.empty(clock: clock)
             }
             return try TodayLoader(
                 store: holder.current, preferences: SyncPreferences(), clock: clock,
@@ -40,6 +43,8 @@ final class TodayModel {
 
     /// Reads the data again. A failure shows the error state; the next load replaces it.
     func load() async {
+        latest += 1
+        let ours = latest
         let source = source
         let result = await Task.detached(priority: .userInitiated) { () -> TodayState in
             do {
@@ -48,7 +53,9 @@ final class TodayModel {
                 return .failed
             }
         }.value
-        state = result
+        if ours == latest {
+            state = result
+        }
     }
 
     /// "Try again": back to loading, then load.
@@ -56,12 +63,10 @@ final class TodayModel {
         state = .loading
         await load()
     }
-}
 
-extension TodayLoader {
-    /// The report with no data at all: the empty state.
-    static func empty(clock: StrideClock, engine: StrideEngine = .shared) throws -> TodayReport {
-        let inputs = TodayInputs(today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier)
-        return try engine.todaySession(inputs, plan: nil).report(imperial: false)
+    /// The runner said that `run` did not replace today's session.
+    func stillToDo(after run: Int64, preferences: SyncPreferences = SyncPreferences()) async {
+        preferences.stillToDoFor = run
+        await load()
     }
 }

@@ -1,224 +1,259 @@
 import StrideEngine
 import SwiftUI
 
-/// Form (TSB) with its band, and fitness and fatigue (Android `FormCard`).
-struct TodayFormCardView: View {
-    let form: TodayFormSummary
-    /// A check-in holds or stops today: the number stays, but no words that invite to a hard session or a race.
-    var held = false
+/// A card that opens `route` when that has a screen, and only shows its content when it has not.
+struct TodayRouteCard<Content: View>: View {
+    let route: Route
+    let hint: String
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
-        StrideCard(title: TodayText.form, subtitle: form.date.map { TodayText.formSubtitle(TodayDates.day($0)) }) {
-            if let tsb = form.tsb {
-                let label = form.band.flatMap(TodayText.band)
-                HStack(alignment: .center, spacing: Spacing.step5) {
-                    Text(tsb)
-                        .font(StrideFont.display(TypeScale.display))
-                        .foregroundStyle(TodayTone.band(form.band).color)
-                    if let label {
-                        TodayPill(text: label)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    label.map { TodayText.formDescription(tsb, band: $0) } ?? TodayText.formDescription(tsb))
-                if let description = TodayText.bandAdvice(form.band, held: held) {
-                    TodayBody(text: description, muted: true)
-                }
-                TodayTiles {
-                    StatTile(
-                        label: TodayText.fitnessLabel, value: form.ctl ?? TodayLayout.missing,
-                        unit: TodayText.fitnessUnit, caption: TodayText.fitnessCaption, icon: .heartbeat)
-                    StatTile(
-                        label: TodayText.fatigueLabel, value: form.atl ?? TodayLayout.missing,
-                        unit: TodayText.fatigueUnit, caption: TodayText.fatigueCaption, icon: .fire)
-                }
-            } else {
-                TodayBody(text: TodayText.formNotEnough)
-            }
+        if route.hasScreen {
+            NavigationLink(value: route, label: content)
+                .buttonStyle(.floodlitPress)
+                .accessibilityHint(hint)
+        } else {
+            content()
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(TodayID.form)
     }
 }
 
-/// Readiness from resting HR, form and workload, with its reasons (Android `ReadinessCard`).
-struct TodayReadinessCardView: View {
-    let readiness: TodayReadinessSummary
+/// The sync while it runs, and why the last one stopped, with the way to put that right.
+struct TodaySyncLine: View {
+    let progress: SyncProgress
 
     var body: some View {
-        let label = TodayText.readinessLevel(readiness.level)
-        StrideCard(title: TodayText.readiness, subtitle: TodayText.readinessSubtitle) {
-            HStack(alignment: .center, spacing: Spacing.step5) {
-                HStack(alignment: .lastTextBaseline, spacing: Spacing.step1) {
-                    Text(verbatim: "\(readiness.score)")
-                        .font(StrideFont.display(TypeScale.display))
-                        .foregroundStyle(TodayTone.readiness(readiness.level).color)
-                    Text(TodayText.readinessOutOf)
-                        .font(StrideFont.body(TypeScale.large, weight: .semiBold))
-                        .foregroundStyle(BrandColors.textMuted.color)
-                }
-                TodayPill(text: label)
+        switch progress {
+        case .running(let phase, let done, let total):
+            VStack(alignment: .leading, spacing: FloodlitSpacing.xSmall) {
+                Text(
+                    total > 0
+                        ? TodayText.syncing(phase.label, step: done, of: total) : TodayText.syncing(phase.label)
+                )
+                .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
+                .foregroundStyle(FloodlitColors.textMuted.color)
+                TodayBar(fraction: total > 0 ? Double(done) / Double(total) : 0, height: 4)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(TodayText.readinessDescription(readiness.score, level: label))
-            VStack(alignment: .leading, spacing: Spacing.step2) {
-                ForEach(readiness.reasons, id: \.self) { reason in
-                    TodayBody(text: TodayText.bullet(reason))
-                }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(TodayID.syncing)
+        case .failed(let failure):
+            NavigationLink(value: Route.connectGarmin) {
+                NoticeCard(
+                    title: failure.message, text: TodayText.checkConnection, icon: .system("icloud.slash"))
             }
-            if readiness.level == "LOW" {
-                TodayBody(text: TodayText.readinessLowNote, small: true, tone: BrandColors.dangerText)
+            .buttonStyle(.floodlitPress)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(TodayID.syncFailed)
+        case .idle, .succeeded:
+            EmptyView()
+        }
+    }
+}
+
+/// A part of a whole, 0 to 1, as a bar. The words beside it say it in numbers.
+struct TodayBar: View {
+    let fraction: Double
+    var height: CGFloat = 10
+
+    var body: some View {
+        GeometryReader { geometry in
+            Capsule(style: .circular)
+                .fill(FloodlitColors.track.color)
+                .overlay(alignment: .leading) {
+                    Capsule(style: .circular)
+                        .fill(ChartColors.form.color)
+                        .frame(width: geometry.size.width * min(max(fraction, 0), 1))
+                }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// "Ready to go": last night's signals, each against the runner's own normal, and why.
+struct TodayReadinessCard: View {
+    let model: ReadinessScreenModel
+
+    var body: some View {
+        TodayRouteCard(route: .readiness, hint: TodayText.openReadiness) {
+            FloodlitCard(
+                title: model.waitingForToday ? TodayText.readinessWaiting : TodayText.readiness(model.verdict),
+                subtitle: model.headline
+            ) {
+                ForEach(Self.signals(model), id: \.id) { signal in
+                    lane(signal)
+                        .accessibilityIdentifier(TodayID.readiness(signal.id))
+                }
+                if BuiltPage.readiness != nil {
+                    Text(TodayText.openReadiness)
+                        .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+                        .foregroundStyle(FloodlitColors.action.color)
+                } else if !model.reasons.isEmpty {
+                    // The readiness page's reasons, until there is one.
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
+                            ForEach(model.reasons, id: \.self) { reason in
+                                Text(reason)
+                                    .font(StrideFont.body(TypeScale.small))
+                                    .foregroundStyle(FloodlitColors.textMuted.color)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } label: {
+                        Text(TodayText.openReadiness)
+                            .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+                            .foregroundStyle(FloodlitColors.action.color)
+                            .multilineTextAlignment(.leading)
+                            .frame(minHeight: 44)
+                    }
+                    .tint(FloodlitColors.action.color)
+                }
+            } trailing: {
+                // While it waits, the title is the verdict: the pill would only repeat it.
+                if !model.waitingForToday {
+                    StatusPill(text: model.word, tone: Self.tone(model.verdict))
+                }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(TodayID.readiness)
     }
-}
 
-/// The next workout with its targets and why (Android `NextWorkoutCard`).
-struct TodayWorkoutCardView: View {
-    let workout: TodayWorkoutSummary
-
-    var body: some View {
-        StrideCard(title: TodayText.nextWorkout, subtitle: workout.typeName) {
-            Text(workout.title)
-                .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
-                .foregroundStyle(BrandColors.text.color)
-                .fixedSize(horizontal: false, vertical: true)
-            TodayBody(text: workout.details)
-            if !workout.targets.isEmpty {
-                TodayValues(
-                    values: workout.targets.map { target in
-                        TodayValue(
-                            label: TodayText.target(target.kind),
-                            value: target.kind == "hr" ? TodayText.zone(target.value) : target.value)
-                    })
-            }
-            TodayBody(text: TodayText.why(workout.rationale), small: true, muted: true)
+    /// All that are outside the runner's range, whatever they are, then last night's others.
+    static func signals(_ model: ReadinessScreenModel) -> [ReadinessSignalModel] {
+        model.signals.filter { signal in
+            signal.status == .strained
+                || [.restingHr, .hrv, .sleep].contains(signal.id) && (signal.value != nil || signal.progress != nil)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(TodayID.nextWorkout)
+    }
+
+    static func tone(_ verdict: ReadinessScreenModel.Verdict) -> StrideTone {
+        switch verdict {
+        case .ready: .positive
+        case .watch, .ease: .caution
+        case .unknown: .neutral
+        }
+    }
+
+    /// The word for a signal, with the runner's range when it is outside it.
+    static func status(_ signal: ReadinessSignalModel) -> String {
+        if let progress = signal.progress { return TodayText.learning(progress) }
+        guard signal.status == .strained, let normal = signal.normal else { return signal.statusWord }
+        return TodayText.status(signal.statusWord, normal: normal)
+    }
+
+    private func lane(_ signal: ReadinessSignalModel) -> some View {
+        let band = ReadinessScreenModel.normalBand
+        return RangeLane(
+            label: TodayText.signal(signal.id),
+            // "4 h 0 min (…)": the lane has room for the reading alone.
+            valueText: signal.value?.split(separator: "(").first.map { $0.trimmingCharacters(in: .whitespaces) }
+                ?? TodayText.noReading,
+            status: Self.status(signal),
+            // The engine places the value on its own track; the lane draws the same band and dot.
+            scale: signal.trackPosition.map {
+                RangeLaneScale(value: $0, low: band.lowerBound, high: band.upperBound)
+            },
+            tone: signal.status == .normal ? .positive : signal.status == .strained ? .caution : .neutral)
     }
 }
 
-/// The last run: when, what, and its distance, time, pace and load (Android `LastRunCard`). Tapping opens it.
-struct TodayLastRunCardView: View {
-    let run: TodayLastRunSummary
+/// The week so far: done of planned as a bar, a mark for each day, and last week beside it.
+struct TodayWeekCard: View {
+    let week: TodayWeekProgress
+    /// The countdown, when the line under the title has no room for it.
+    var race: String?
 
     var body: some View {
-        let when = TodayDates.dayTime(epochSec: run.startEpochSec, zone: run.timeZone)
-        StrideCard(title: TodayText.lastRun, subtitle: "\(when) · \(run.name)") {
-            TodayValues(
-                values: [
-                    TodayValue(label: TodayText.distance, value: run.distance),
-                    TodayValue(label: TodayText.time, value: run.time),
-                    TodayValue(label: TodayText.pace, value: run.pace),
-                ] + (run.load.map { [TodayValue(label: TodayText.load, value: $0)] } ?? []))
-        }
-        .contentShape(Rectangle())
-    }
-}
-
-/// A label over a value (Android `LabelledValue`).
-struct TodayValue: Hashable {
-    let label: String
-    let value: String
-}
-
-/// Labelled values in a row, or stacked at the accessibility text sizes.
-struct TodayValues: View {
-    let values: [TodayValue]
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let layout =
-            dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.step3))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.step5))
-        layout {
-            ForEach(values, id: \.self) { item in
-                VStack(alignment: .leading, spacing: Spacing.step1) {
-                    Text(item.label)
-                        .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
-                        .foregroundStyle(BrandColors.textMuted.color)
-                    Text(item.value)
-                        .font(StrideFont.body(TypeScale.large, weight: .semiBold))
-                        .foregroundStyle(BrandColors.text.color)
+        TodayRouteCard(route: .week(), hint: TodayText.thisWeek) {
+            FloodlitCard(title: TodayText.thisWeek, subtitle: subtitle) {
+                Text(done)
+                    .font(StrideFont.display(NumeralScale.stat, weight: .semiBold))
+                    .foregroundStyle(FloodlitColors.text.color)
+                if let fraction = week.fraction {
+                    TodayBar(fraction: fraction)
+                }
+                if !week.days.isEmpty {
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(week.days, id: \.date) { TodayDayMark(day: $0) }
+                    }
+                }
+                if week.weekNumber != nil {
+                    Text(TodayText.lastWeek(week.lastWeekText))
+                        .font(StrideFont.body(TypeScale.small))
+                        .foregroundStyle(FloodlitColors.textMuted.color)
                 }
             }
         }
-        // One element for the row: small separate nodes fail the audit's hit-area check.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(TodayID.week)
+    }
+
+    private var subtitle: String {
+        guard let number = week.weekNumber, let count = week.weekCount else {
+            return TodayText.lastWeek(week.lastWeekText)
+        }
+        return [TodayText.week(number, of: count), race].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// "10.1 of 48.0 km".
+    private var done: String {
+        week.plannedText.map { TodayText.progress(TodayFigure(week.doneText).value, of: $0) } ?? week.doneText
+    }
+}
+
+/// One day of the week: its letter, a mark whose shape says how it went, and a line under today.
+private struct TodayDayMark: View {
+    let day: TodayWeekDay
+
+    private static let size: CGFloat = 26
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(TodayDates.letter(day.date))
+                .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
+                .foregroundStyle((day.isToday ? FloodlitColors.text : FloodlitColors.textMuted).color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+            mark
+                .frame(width: Self.size, height: Self.size)
+            // Today is marked by position too, not only by its brighter letter.
+            Capsule(style: .circular)
+                .fill(day.isToday ? FloodlitColors.text.color : .clear)
+                .frame(width: 16, height: 3)
+        }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(values.map { "\($0.label) \($0.value)" }.joined(separator: ", "))
+        .accessibilityLabel(TodayText.mark(TodayDates.weekday(day.date), TodayText.mark(day)))
+        .accessibilityAddTraits(.isStaticText)
     }
-}
 
-/// Two stat tiles side by side, or stacked at the accessibility text sizes.
-struct TodayTiles<Content: View>: View {
-    @ViewBuilder let content: Content
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let layout =
-            dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.step4))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.step4))
-        layout { content }
-    }
-}
-
-/// Body text that wraps instead of clipping.
-struct TodayBody: View {
-    let text: String
-    var small = false
-    var muted = false
-    var tone: ColorToken?
-
-    var body: some View {
-        Text(text)
-            .font(StrideFont.body(small ? TypeScale.small : TypeScale.medium))
-            .foregroundStyle((tone ?? (muted ? BrandColors.textMuted : BrandColors.text)).color)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// A status word on a raised pill (Android `StatusPill`): body text colour, so it reads at 4.5:1.
-struct TodayPill: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
-            .padding(.horizontal, Spacing.step4)
-            .padding(.vertical, Spacing.step2)
-            .background(BrandColors.surfaceRaised.color, in: Capsule())
-    }
-}
-
-/// The text colours that carry a band or a readiness level: each meets 4.5:1 on the card surface.
-enum TodayTone {
-    static func band(_ band: String?) -> ColorToken {
-        switch band {
-        case "FRESH": BrandColors.accentText
-        case "PRODUCTIVE": BrandColors.accent2Text
-        case "OVERREACHING": BrandColors.dangerText
-        default: BrandColors.text
+    @ViewBuilder private var mark: some View {
+        let ring = (day.isToday ? FloodlitColors.text : FloodlitColors.outline).color
+        switch day.mark {
+        case .done:
+            Circle()
+                .fill(FloodlitColors.achievement.color)
+                .overlay {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(FloodlitColors.onAchievement.color)
+                }
+        case .partial:
+            Circle()
+                .strokeBorder(ChartColors.form.color, lineWidth: 3)
+                .overlay { Circle().fill(ChartColors.form.color).frame(width: 10, height: 10) }
+        case .planned:
+            Circle()
+                .strokeBorder(ring, lineWidth: 2)
+                .overlay {
+                    // A hard day has a dot in its ring.
+                    if day.isHard { Circle().fill(ring).frame(width: 8, height: 8) }
+                }
+        case .missed, .skipped:
+            Capsule(style: .circular).fill(StrideTone.caution.markColor.color).frame(width: 12, height: 3)
+        case .rest:
+            Circle().fill(FloodlitColors.outline.color).frame(width: 6, height: 6)
         }
     }
-
-    static func readiness(_ level: String) -> ColorToken {
-        switch level {
-        case "HIGH": BrandColors.accent2Text
-        case "MODERATE": BrandColors.warnText
-        case "LOW": BrandColors.dangerText
-        default: BrandColors.textMuted
-        }
-    }
-}
-
-extension TodayLayout {
-    /// A value that is not there.
-    static let missing = "–"
 }

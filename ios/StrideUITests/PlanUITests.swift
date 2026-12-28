@@ -29,12 +29,12 @@ final class PlanUITests: XCTestCase {
     }
 
     /// The demo database keeps a plan between launches on the same day: delete it so the form shows. The form is
-    /// known by its plan-type picker, the plan by its summary sentence.
+    /// known by its plan-type picker, the plan by its hero.
     @MainActor
     private func showForm(in app: XCUIApplication) {
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         let form = element("plan.kind", in: app)
-        let content = element("plan.summary", in: app)
+        let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
             _ = form.waitForExistence(timeout: 1)
@@ -50,14 +50,12 @@ final class PlanUITests: XCTestCase {
         let create = element("plan.create", in: app)
         scrollTo(create, in: app)
         create.tap()
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor
     private func deletePlan(in app: XCUIApplication) {
-        let delete = app.buttons["plan.delete"].firstMatch
-        XCTAssertTrue(delete.waitForExistence(timeout: Self.timeout))
-        delete.tap()
+        app.openPlanMenu(to: "plan.delete", timeout: Self.timeout).tap()
         let confirm = app.buttons["Delete"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
         confirm.tap()
@@ -86,6 +84,40 @@ final class PlanUITests: XCTestCase {
         createPlan(in: app)
         deletePlan(in: app)
         XCTAssertTrue(element("plan.kind", in: app).waitForExistence(timeout: Self.timeout))
+        // The way back stays on the form, with no timer.
+        let restore = element("plan.restore", in: app)
+        XCTAssertTrue(restore.waitForExistence(timeout: Self.timeout))
+        restore.tap()
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(element("plan.kind", in: app).exists)
+    }
+
+    /// The three pages, and the weeks without a swipe: the arrows, which stop at the first week. A session opens its page.
+    @MainActor
+    func testThePagesAndTheWeeks() {
+        let app = launch()
+        showForm(in: app)
+        createPlan(in: app)
+        element("plan.segment.season", in: app).tap()
+        XCTAssertTrue(element("plan.season.card", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(element("plan.hero", in: app).exists)
+        element("plan.segment.paces", in: app).tap()
+        XCTAssertTrue(element("plan.season.card", in: app).waitForNonExistence(timeout: Self.timeout))
+        element("plan.segment.week", in: app).tap()
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
+        // On a wide iPad the agenda beside the page picks the day.
+        guard !element("plan.detail", in: app).exists else { return }
+        let next = app.buttons["plan.week.next"].firstMatch
+        scrollTo(next, in: app)
+        XCTAssertFalse(app.buttons["plan.week.previous"].firstMatch.isEnabled)
+        next.tap()
+        XCTAssertTrue(element("plan.week.2", in: app).waitForExistence(timeout: Self.timeout))
+        app.buttons["plan.week.previous"].firstMatch.tap()
+        XCTAssertTrue(element("plan.week.1", in: app).waitForExistence(timeout: Self.timeout))
+        let session = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plan.session.'")).firstMatch
+        scrollTo(session, in: app)
+        session.tap()
+        XCTAssertTrue(element("session.hero", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor
@@ -110,18 +142,18 @@ final class PlanUITests: XCTestCase {
         scrollTo(open, in: app)
         settle()
         open.tap()
-        let headCold = element("plan.checkIn.ABOVE_NECK", in: app)
+        let headCold = element("checkin.option.above_neck", in: app)
         XCTAssertTrue(headCold.waitForExistence(timeout: Self.timeout))
         headCold.tap()
-        element("plan.checkIn.submit", in: app).tap()
+        element("checkin.submit", in: app).tap()
         XCTAssertTrue(app.staticTexts["What changed and why"].firstMatch.waitForExistence(timeout: Self.timeout))
         settle()
         try AuditRules.audit(app)
-        let close = element("plan.checkIn.close", in: app)
+        let close = element("checkin.close", in: app)
         scrollTo(close, in: app)
         settle()
         close.tap()
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     /// IOS-049: the saved plan offers its `.ics` through the share sheet and "Add to a calendar". Neither is opened:
@@ -141,23 +173,14 @@ final class PlanUITests: XCTestCase {
 
     @MainActor
     private func openWatchSheet(in app: XCUIApplication) {
-        let menu = app.buttons["plan.export"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: Self.timeout))
-        menu.tap()
-        let watch = app.buttons["plan.watch"].firstMatch
-        if !watch.waitForExistence(timeout: 5) {
-            // The first tap after launch can be lost on CI: open the menu again.
-            menu.tap()
-        }
-        XCTAssertTrue(watch.waitForExistence(timeout: Self.timeout))
-        watch.tap()
+        app.openPlanMenu(to: "plan.watch", timeout: Self.timeout).tap()
         XCTAssertTrue(app.staticTexts["This week on Apple Watch"].firstMatch.waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor
     private func closeWatchSheet(in app: XCUIApplication) {
         app.buttons["watch.close"].firstMatch.tap()
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     /// IOS-091: "Send to Apple Watch" in the export menu opens the coming week's workouts, which pass the audit.
@@ -186,7 +209,7 @@ final class PlanUITests: XCTestCase {
         // The demo keeps the plan between launches.
         let larger = launch(textSize: "UICTContentSizeCategoryXXXL")
         larger.openDestination("Plan", id: "plan", timeout: Self.timeout)
-        XCTAssertTrue(element("plan.summary", in: larger).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: larger).waitForExistence(timeout: Self.timeout))
         openWatchSheet(in: larger)
         XCTAssertTrue(larger.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
         settle()

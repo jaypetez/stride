@@ -11,7 +11,18 @@ tags:
   - ipad
 ---
 - runFlow: common/onboard-demo.yaml
+# Today's one answer, once the demo season is worked out, and the check-in behind "Something off?".
+- extendedWaitUntil:
+    visible:
+      id: "today.ready"
+    timeout: 60000
+- assertVisible:
+    id: "today.session"
 - takeScreenshot: today
+- scrollUntilVisible:
+    element:
+      id: "today.checkin"
+    timeout: 60000
 
 # Progress → Runs → the newest run's detail, read to its last card (the data's source).
 - runFlow:

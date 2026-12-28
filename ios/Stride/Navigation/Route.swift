@@ -94,7 +94,6 @@ extension Route {
     var hasScreen: Bool {
         switch self {
         case .coach(_, _, _, let sessionDate, let plan): sessionDate == nil && plan != true
-        case .session: false
         case .race: false
         case .raceDay: false
         case .racePacing: false

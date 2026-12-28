@@ -9,6 +9,9 @@ enum PlanAdaptText {
         String(localized: value, table: "Plan")
     }
 
+    /// What the check-in made of a day.
+    static func change(before: String, after: String) -> String { text("Was \(before), now \(after)") }
+
     // MARK: Session status and marks
 
     /// A session's status in words: the glyph never carries it alone.
@@ -28,35 +31,17 @@ enum PlanAdaptText {
     static var markUnlink: String { text("Unlink the run") }
     static var markFailed: String { text("The session could not be updated.") }
 
-    // MARK: Plan changes banner
+    // MARK: Check-in
 
-    static var bannerTitle: String { text("Plan changes") }
-    static var bannerNone: String {
-        text("No changes. Re-plan after a break or an illness, or check in when you feel unwell.")
-    }
-
-    /// The headline of the change behind the current revision.
-    static func headline(_ kind: PlanChange.Kind, revision: Int, day: String) -> String {
-        switch kind {
-        case .checkpointRaise: text("VDOT raised · revision \(revision), \(day)")
-        case .gap: text("Adapted after a break · revision \(revision), \(day)")
-        case .eased: text("Made easier for now · revision \(revision), \(day)")
-        case .manual: text("You re-planned · revision \(revision), \(day)")
-        }
-    }
-
-    static func reason(_ reason: String) -> String { text("• \(reason)") }
-    static func change(before: String, after: String) -> String { text("Was \(before), now \(after)") }
-    static var pending: String { text("Waiting") }
-    static var replanNow: String { text("Re-plan now") }
-    static var undo: String { text("Undo") }
     static var checkInOpen: String { text("How do you feel?") }
 
     // MARK: Re-plan and undo outcomes
 
-    static var replanned: String { text("Plan re-planned") }
-    static func replannedFrom(_ day: String) -> String { text("Plan re-planned from \(day)") }
-    static var undone: String { text("Previous plan restored") }
+    static var replanned: String { text("Plan rebuilt") }
+    static func replannedFrom(_ day: String) -> String { text("Plan rebuilt from \(day)") }
+    static var undone: String { text("Your plan is back as it was") }
+    static func undoneLess(_ why: String) -> String { text("Plan restored, with shorter long runs. \(why)") }
+    static func undoStays(_ why: String) -> String { text("Nothing was undone. \(why)") }
     static var replanLegacy: String {
         text("This plan was made before Daniels plans; create a new plan to re-plan.")
     }
@@ -141,34 +126,43 @@ extension PlanAdaptText {
     }
 
     static var checkInAgainTitle: String { text("Please check in again") }
-    static func holdTitle(_ state: CheckInState) -> String {
-        if state.unreadable { return checkInAgainTitle }
-        switch state.phase {
+    static func holdTitle(_ phase: CheckInPhase?) -> String {
+        switch phase {
         case .stopped, nil: return text("Training is paused")
         case .rest: return text("No running for now")
         case .easy: return text("Easy running only")
         }
     }
 
-    /// What the hold leaves of running.
-    static func holdWhat(_ state: CheckInState) -> String {
-        switch state.phase {
-        case .stopped, nil:
-            text("Stride suggests no training, and your plan waits.")
-        case .rest:
-            text(
-                """
-                Rest until the end of \(state.restUntil.map { PlanDates.day($0) } ?? ""). Then only easy running, \
-                up to \(state.easyMaxMin) minutes, for a while.
-                """)
-        case .easy:
-            text("Easy runs only, up to \(state.easyMaxMin) minutes. Hard sessions wait until this ends.")
+    static var holdWhatStopped: String { text("Stride suggests no training, and your plan waits.") }
+
+    /// What the illness leaves of running, what was reported and since when, and how it ends.
+    static func holdLines(_ checkIn: CheckInSummary) -> [String] {
+        [holdWhat(checkIn), holdWhy(checkIn), holdEnds(checkIn)].compactMap { $0 }
+    }
+
+    /// What the hold leaves of running. A pain answer shortens the run further, so no minutes are named beside one.
+    private static func holdWhat(_ checkIn: CheckInSummary) -> String {
+        let until = checkIn.restUntil.map { PlanDates.day($0) } ?? ""
+        let minutes = checkIn.painPhase == nil ? checkIn.easyMaxMin : nil
+        switch (checkIn.phase, minutes) {
+        case (.stopped, _), (nil, _):
+            return holdWhatStopped
+        case (.rest, let minutes?):
+            return text(
+                "Rest until the end of \(until). Then only easy running, up to \(minutes) minutes, for a while.")
+        case (.rest, nil):
+            return CheckInText.painRest(until: until)
+        case (.easy, let minutes?):
+            return text("Easy runs only, up to \(minutes) minutes. Hard sessions wait until this ends.")
+        case (.easy, nil):
+            return CheckInText.painEasy
         }
     }
 
     /// What was reported and since when; nil when that is not known.
-    static func holdWhy(_ state: CheckInState) -> String? {
-        guard let symptom = state.symptom, let since = state.since else { return nil }
+    private static func holdWhy(_ checkIn: CheckInSummary) -> String? {
+        guard let symptom = checkIn.symptom, let since = checkIn.since else { return nil }
         let reported =
             switch symptom {
             case .cardiac: text("chest pain, dizziness, fainting or a racing heart")
@@ -178,12 +172,15 @@ extension PlanAdaptText {
         return text("You reported \(reported). This counts from \(PlanDates.day(since)).")
     }
 
-    static func holdEnds(_ state: CheckInState) -> String {
-        guard let until = state.until else {
+    /// Nil for one that ends by a date nobody can name while the plan cannot be read.
+    private static func holdEnds(_ checkIn: CheckInSummary) -> String? {
+        if checkIn.needsClearance {
             return text(
                 "This does not end by itself. It ends when you confirm that a clinician has cleared you to train.")
         }
-        return text("This ends after \(PlanDates.day(until)). If you are still ill, check in again.")
+        return checkIn.until.map {
+            text("This ends after \(PlanDates.day($0)). If you are still ill, check in again.")
+        }
     }
 
     static var cleared: String { text("A clinician has cleared me") }

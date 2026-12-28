@@ -64,6 +64,9 @@ enum class ReplanPast {
     @SerialName("nothing")
     NOTHING,
 
+    @SerialName("sundays-missed")
+    SUNDAYS_MISSED,
+
     @SerialName("marked")
     MARKED
 }
@@ -116,7 +119,11 @@ data class ReplanScenario(
     /** The race is this many days after a Sunday, in a plan saved with its long run on the race's weekday (#1162). */
     val raceLater: Int? = null,
     /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
-    val gone: Int? = null
+    val gone: Int? = null,
+    /** The race moved this many weeks nearer: the plan ends there (#1219). */
+    val cutWeeks: Int = 0,
+    /** Days each longer long run was done early (-1) or late (1), once that day is over (#1219). */
+    val longShift: Int = 0
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -138,6 +145,9 @@ fun replanHistory(weeklyKm: Double): List<PlanHistoryRun> = buildList {
     }
 }
 
+/** Every longer long run of a scenario is over this, and no other run is. */
+private const val LONGER_LONG_RUN_M = 24_000.0
+
 private data class Outcome(val f: Double, val marked: Boolean = false)
 
 private fun outcome(past: ReplanPast, date: String, asOf: String, n: Int): Outcome = when (past) {
@@ -150,6 +160,7 @@ private fun outcome(past: ReplanPast, date: String, asOf: String, n: Int): Outco
     ReplanPast.LONGER -> Outcome(1.2)
     ReplanPast.PARTIAL -> Outcome(0.6)
     ReplanPast.NOTHING -> Outcome(0.0)
+    ReplanPast.SUNDAYS_MISSED -> Outcome(if (DateKeys.isoWeekday(date) == 7) 0.0 else 1.0)
     ReplanPast.MARKED -> if (n % 2 == 0) Outcome(1.0, marked = true) else Outcome(1.0)
 }
 
@@ -178,7 +189,11 @@ fun scenarioPlan(c: ReplanScenario): TrainingPlan {
             kind = if (c.goal.isBuild) PlanKind.BUILD else null
         )
     ).result.plan
-    return if (old == null) plan else plan.copy(goal = plan.goal.copy(preferences = old.copy(longRunDay = 7)))
+    val saved = if (old == null) plan else plan.copy(goal = plan.goal.copy(preferences = old.copy(longRunDay = 7)))
+    if (c.cutWeeks == 0) return saved
+    val weeks = saved.weeks.dropLast(c.cutWeeks)
+    val end = DateKeys.addDays(REPLAN_START, weeks.size * 7 - 1)
+    return saved.copy(weeks = weeks, endDate = end, goal = saved.goal.copy(date = end))
 }
 
 /** The plan of [c] lived up to its asOf. */
@@ -200,7 +215,8 @@ fun livedPlan(c: ReplanScenario, plan: TrainingPlan = scenarioPlan(c)): LivedPla
             entries += base.copy(status = PlanSessionStatus.COMPLETED, source = PlanProgressSource.USER)
             return@forEachIndexed
         }
-        runs += PlanHistoryRun(s.date, planned * o.f, "run")
+        val moved = DateKeys.addDays(s.date, c.longShift)
+        runs += PlanHistoryRun(if (planned > LONGER_LONG_RUN_M && moved < asOf) moved else s.date, planned * o.f, "run")
         entries += base.copy(
             status = if (o.f >= 0.8) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL,
             activityId = "a-${s.key}",

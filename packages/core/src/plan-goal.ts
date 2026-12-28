@@ -41,6 +41,8 @@ export const PlanPreferencesRequest = z
     qualityDays: z.array(PlanWeekday).max(7).optional(),
     unavailableDays: z.array(PlanWeekday).max(7).optional(),
     units: z.enum(['km', 'mi']).optional(),
+    /** #1219: long runs of 28 to 32 km in a marathon plan, when they are safe. */
+    extraLongRuns: z.boolean().optional(),
   })
   .strict();
 export type PlanPreferencesRequest = z.infer<typeof PlanPreferencesRequest>;
@@ -91,6 +93,8 @@ function mergedPreferences(
     const detail = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     return { error: `Invalid preferences — ${detail}`, code: 'invalid-preferences' };
   }
+  // Off is the same as never asked for: nothing is stored.
+  if (parsed.data.extraLongRuns === false) delete parsed.data.extraLongRuns;
   const free = 7 - new Set(parsed.data.unavailableDays ?? []).size;
   if (free < MIN_PLAN_RUN_DAYS) {
     return {

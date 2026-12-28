@@ -23,6 +23,7 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.plan.SignQuestion
 import org.stride.core.data.race.RecoveryRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.WellnessRepository
@@ -49,6 +50,7 @@ import org.stride.core.shared.today.TodayWeekProgress
 import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.dayPicture
+import org.stride.core.shared.today.withPain
 
 /** Today as one consistent picture (core:shared's [DayPicture], shared with iOS since IOS-116), with how the plan and the settings are saved. */
 data class TodaySnapshot(val day: DayPicture, val saved: SavedPlan, val settings: UserSettings) {
@@ -219,7 +221,7 @@ class TodayRepository @Inject constructor(
 
     /** The illness check-in (PLAN-064). It holds with a plan or without, and "I feel fine" does not end a stop or a fever. */
     suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome = adaptation.checkIn(symptom) ?: adaptation.hold.first().let { kept ->
-        checkInWithoutPlan(CheckInSymptom.valueOf(kept.illness.name), kept.hold?.phase)
+        checkInWithoutPlan(CheckInSymptom.valueOf(kept.illness.name), kept.hold?.phase).withPain(kept)
     }
 
     /** "I tapped this by mistake", right after answering. */
@@ -234,11 +236,22 @@ class TodayRepository @Inject constructor(
     /**
      * The pain check-in: today's answer follows it at once ([answerAfterPain]), and the draft holds the eased plan to
      * confirm. The answer is kept ([PlanAdaptation.checkInPain]) before anything is worked out from it, so a stop is never
-     * lost with a draft that fails or is no longer waited for; its note never is.
+     * lost with a draft that fails or is no longer waited for; its note never is. [ask] gets the question about a warning sign
+     * in the note, once the stop is kept.
      */
-    suspend fun checkInPain(report: PainReport): PainDraft {
-        adaptation.checkInPain(report)
+    suspend fun checkInPain(report: PainReport, ask: (SignQuestion) -> Unit = {}): PainDraft {
+        adaptation.checkInPain(report)?.let(ask)
         return editing.previewPain(report)
+    }
+
+    /**
+     * "No" to that question: the stop ends, [ended] is called, and the rest of [report] holds as answered. Null, still stopped,
+     * when it is no longer open. A failure before [ended] leaves the stop and the question as they were.
+     */
+    suspend fun denySign(question: SignQuestion, report: PainReport, ended: () -> Unit = {}): PainDraft? {
+        if (!adaptation.denySign(question)) return null
+        ended()
+        return checkInPain(report)
     }
 
     /** Saves the eased plan of a pain check-in; today's session then comes from it. */

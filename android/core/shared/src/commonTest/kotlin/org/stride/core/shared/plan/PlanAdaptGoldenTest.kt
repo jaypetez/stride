@@ -1,7 +1,10 @@
 package org.stride.core.shared.plan
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
@@ -104,7 +107,7 @@ class PlanAdaptGoldenTest {
             planInput(s),
             buildJsonObject {
                 put("plan", next?.let { json.encodeToJsonElement(TrainingPlan.serializer(), it.plan) } ?: JsonNull)
-                put("state", json.encodeToJsonElement(AdaptState.serializer(), AdaptState(next?.context ?: s.context, d.log)))
+                put("state", json.encodeToJsonElement(AdaptState.serializer(), (next ?: stored(s)).copy(log = d.log).stateOver(stored(s))))
                 put("logChanged", d.logChanged)
                 put("applied", change(d.applied))
                 put("pending", json.encodeToJsonElement(ListSerializer(String.serializer()), d.pending))
@@ -119,7 +122,7 @@ class PlanAdaptGoldenTest {
             is ManualReplan.Replanned -> buildJsonObject {
                 put("outcome", "replanned")
                 put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), m.next.plan))
-                put("state", json.encodeToJsonElement(AdaptState.serializer(), AdaptState(m.next.context, m.next.log)))
+                put("state", json.encodeToJsonElement(AdaptState.serializer(), m.next.stateOver(stored(s))))
                 put("change", change(m.change))
             }
 
@@ -161,15 +164,23 @@ class PlanAdaptGoldenTest {
         val adapted = PlanAdapt.decide(stored(builtState), inputs(), null, TODAY)
         val afterBreak = AdaptState(adapted.next?.context ?: builtState.context, adapted.log)
         val sameDay = AdaptState(builtState.context, AdaptationLog(lastAppliedOn = TODAY, checkedOn = TODAY))
-        val undo = case(
-            "undo a re-plan: the previous context comes back with the log",
-            "undoState",
-            buildJsonObject {
-                put("current", state(afterBreak))
-                put("previous", state(builtState))
-            },
-            json.encodeToJsonElement(AdaptState.serializer(), AdaptState(builtState.context, afterBreak.adaptation?.afterUndo()))
-        )
+        val undo = PlanAdapt.undo(stored(afterBreak), stored(builtState), inputs(), TODAY).let { u ->
+            val next = assertNotNull(u.next)
+            assertEquals(afterBreak.adaptation?.afterUndo(), next.log)
+            case(
+                "undo a re-plan: the previous plan and context come back with the log",
+                "undo",
+                planInput(afterBreak) {
+                    put("previous", json.encodeToJsonElement(TrainingPlan.serializer(), plan))
+                    put("previousState", state(builtState))
+                },
+                buildJsonObject {
+                    put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), next.plan))
+                    put("state", json.encodeToJsonElement(AdaptState.serializer(), AdaptState(next.context, next.log)))
+                    put("reasons", json.encodeToJsonElement(ListSerializer(String.serializer()), u.reasons))
+                }
+            )
+        }
         val cases = listOf(
             decideCase("back from a 10-day break: eased, though a run already done is now over its share of the week", builtState),
             decideCase("the break waits for tomorrow after a re-plan today", sameDay),
@@ -197,6 +208,26 @@ class PlanAdaptGoldenTest {
                 put("cases", JsonArray(cases))
             }
         )
+    }
+
+    /** What the loop and "Re-plan now" replace stays in the plan's history, also when only the log is saved. */
+    @Test
+    fun aReplacedChangeStaysInTheHistory() {
+        val adapted = PlanAdapt.decide(stored(builtState), inputs(), null, TODAY)
+        val broken = assertNotNull(adapted.applied)
+        val afterBreak = AdaptState(adapted.next?.context, adapted.log)
+        val again = assertIs<ManualReplan.Replanned>(PlanAdapt.replanNow(stored(afterBreak), inputs(), null, TODAY))
+        val replanned = again.next.stateOver(stored(afterBreak))
+        assertEquals(listOf(broken), replanned.adaptation?.history)
+
+        // An edit of an earlier day, then the break.
+        val edit = again.change.copy(key = "edit:2026-12-20:2", date = "2026-12-20")
+        val edited = stored(AdaptState(builtState.context, AdaptationLog(lastChange = edit)))
+        val d = PlanAdapt.decide(edited, inputs(), null, TODAY)
+        assertEquals(broken.key, d.applied?.key)
+        assertEquals(listOf(edit), assertNotNull(d.next).copy(log = d.log).stateOver(edited).adaptation?.history)
+        assertNull(edited.copy(log = null).stateOver(edited).adaptation)
+        assertEquals(edited.log, edited.stateOver(edited).adaptation, "the same change is not its own history")
     }
 
     private companion object {

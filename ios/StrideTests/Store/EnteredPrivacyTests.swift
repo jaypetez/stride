@@ -5,8 +5,9 @@ import Testing
 
 @testable import Stride
 
-/// What a runner enters about how they feel stays on the phone (IOS-113, ADR 0011): with it and without it, every
-/// surface that shows, sends or shares something says the same. The export they make themselves is `ExportRowsTests`.
+/// What a runner enters about how they feel stays on the phone (IOS-113, ADR 0011): nothing that leaves the app says
+/// it. Tired legs can make today's session easier (IOS-121), which the surfaces of today then show without the reason.
+/// The export they make themselves is `ExportRowsTests`.
 @Suite("Entered rows stay on the phone")
 struct EnteredPrivacyTests {
     private static let run: Int64 = 100
@@ -41,7 +42,7 @@ struct EnteredPrivacyTests {
         return String(bytes: try encoder.encode(value), encoding: .utf8) ?? ""
     }
 
-    @Test("Energy, soreness, stress, notes and a session that hurt change nothing that leaves the app")
+    @Test("Energy, soreness, stress, notes and a session that hurt are in nothing that leaves the app")
     func nothingLeaves() async throws {
         let directory = try TemporaryDirectory()
         defer { directory.remove() }
@@ -77,8 +78,15 @@ struct EnteredPrivacyTests {
 
         let after = try await Self.outputs(holder, preferences: preferences)
         #expect(before.values.allSatisfy { !$0.isEmpty })
-        for (surface, said) in before {
-            #expect(after[surface] == said, "\(surface)")
+        // These are about other days, or about the saved plan.
+        for surface in ["coach, a run", "coach, the trend", "coach, a metric", "calendar file", "calendar events"] {
+            #expect(after[surface] == before[surface], "\(surface)")
+        }
+        for (surface, said) in after {
+            for word in ["energy", "sore", "stress", "tired", "readiness", "self", "hurt", "pain"] {
+                let was = before[surface]?.localizedCaseInsensitiveContains(word) == true
+                #expect(was || !said.localizedCaseInsensitiveContains(word), "\(word) in \(surface)")
+            }
         }
     }
 

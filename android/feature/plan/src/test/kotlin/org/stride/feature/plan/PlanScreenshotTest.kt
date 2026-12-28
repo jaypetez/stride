@@ -38,12 +38,16 @@ import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.plan.ExtraLongRunRefusal
+import org.stride.core.science.plan.ExtraLongRuns
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.limitWords
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.plan.LongRunSwitch
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.race.ExpectedConditions
@@ -348,6 +352,45 @@ class PlanScreenshotTest {
     @Test
     fun formRtl() = builder("form", building, ScreenshotVariant.RTL)
 
+    /** #1219: the switch for longer long runs, on; and off with the reason. */
+    private val marathon = building.copy(
+        form = form.copy(distance = RaceDistance.MARATHON, raceDate = LocalDate.parse("2027-03-07"), goalTime = "", extraLongRuns = true)
+    )
+    private val longRuns = checkNotNull(LongRunSwitch.of(ExtraLongRuns(on = true), marathon.form.preferences, imperial = false))
+    private val noLongRuns = checkNotNull(
+        LongRunSwitch.of(ExtraLongRuns(on = false, ExtraLongRunRefusal.PAUSED), marathon.form.preferences, imperial = false)
+    )
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun longRunsOn() = builder("form_long_runs", marathon.copy(longRuns = longRuns))
+
+    @Test
+    @Config(qualifiers = TALLER)
+    fun longRunsOnFont200() = builder("form_long_runs", marathon.copy(longRuns = longRuns), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun longRunsOnRtl() = builder("form_long_runs", marathon.copy(longRuns = longRuns), ScreenshotVariant.RTL)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun longRunsRefused() = builder("form_long_runs_refused", marathon.copy(longRuns = noLongRuns))
+
+    /** The first week with a longer long run, before it. */
+    private val longer = LongerLongRunsPlan.built.plan.let { plan ->
+        val run = planSessions(plan).first { PlanModels.isLongerLongRun(it.session) }
+        screenState(plan, "${LocalDate.parse(run.date).minusDays(4)}")
+    }
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun weekWithALongerLongRun() = plan("week_longer", longer)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun weekWithALongerLongRunFont200() = plan("week_longer", longer, variant = ScreenshotVariant.FONT_200)
+
     /** MVP-026: no race, from the last 4 weeks, and with no recent runs. */
     @Test
     @Config(qualifiers = TALL)
@@ -553,5 +596,6 @@ class PlanScreenshotTest {
 
     private companion object {
         const val TALL = "en-rGB-w411dp-h1900dp-xxhdpi"
+        const val TALLER = "en-rGB-w411dp-h3000dp-xhdpi"
     }
 }

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   Activity,
   AthleteProfile,
+  CheckInFile,
   DailyLoad,
   PersonalBestEffort,
   type PersonalRecords,
@@ -28,7 +29,7 @@ import { type ActivityDayLoad, otherDistance, strongerLoadMethod } from '../scie
 import { resolveRaceResults } from '../science/race';
 import { dedupeWellness, upsertWellnessDay } from '../science/readiness';
 import { StravaTokens } from '../strava/types';
-import { acquireSyncLock, type SyncLock } from './lock';
+import { acquireSyncLock, type SyncLock, withFileLock } from './lock';
 
 export { type SyncLock, SyncLockError } from './lock';
 
@@ -39,7 +40,7 @@ const log = createLogger('store');
 /**
  * Local-first, single-user JSON store under `dataDir` (default `.stride/`).
  *
- * Tokens are written with 0600 permissions. Raw Strava-sourced activity data is
+ * Tokens and the kept illness check-in are written with 0600 permissions. Raw Strava-sourced activity data is
  * subject to a 7-day cache expiry per the Strava API Agreement (see
  * `pruneExpiredStrava`). The derived `daily-loads.json` series is a scientific
  * aggregate (no raw Strava content) and persists durably as the PMC/ACWR source
@@ -472,13 +473,24 @@ export class LocalStore {
   /**
    * Save a newly made plan. Its ID is only its start and length, so a plan made
    * for another race on the same day can have the old one's: the old plan's
-   * matches and marks are dropped with it (#1167).
+   * matches and marks are dropped with it (#1167). So is a broken progress
+   * file: nothing in it can be used, and it would block every new plan.
    */
   async saveNewPlan(plan: TrainingPlan): Promise<void> {
     await this.enqueueWrite(async () => {
-      const progress = await this.loadPlanProgress();
+      let drop: boolean;
+      try {
+        drop = (await this.loadPlanProgress())?.planId === plan.id;
+      } catch (err) {
+        // The disk refused: the file itself may be fine.
+        if ((err as NodeJS.ErrnoException).code !== undefined) throw err;
+        log.warn('The old plan progress cannot be read; starting a new one', {
+          error: err instanceof Error ? err.name : 'unknown',
+        });
+        drop = true;
+      }
       await this.writeJsonUnqueued('plan.json', plan);
-      if (progress?.planId === plan.id) await rm(this.file('plan-progress.json'), { force: true });
+      if (drop) await rm(this.file('plan-progress.json'), { force: true });
     });
   }
 
@@ -544,6 +556,20 @@ export class LocalStore {
     });
   }
 
+  /**
+   * Change the saved plan in place, without a new revision (#1279). `fn` returns
+   * null, or its argument, to leave it. No-op without a plan.
+   */
+  async updatePlan(fn: (plan: TrainingPlan) => TrainingPlan | null): Promise<void> {
+    await this.enqueueWrite(async () => {
+      const plan = await this.loadPlan();
+      const next = plan && fn(plan);
+      if (next && next !== plan) {
+        await this.writeJsonUnqueued('plan.json', TrainingPlan.parse(next));
+      }
+    });
+  }
+
   // --- Plan revisions (PLAN-031: a re-plan keeps one level of undo) ---
 
   /**
@@ -586,6 +612,7 @@ export class LocalStore {
    * (#1028), and drop the undo copy. Returns the restored plan, or null
    * when there is nothing to undo: no copy, or the saved plan is not the
    * re-plan of it (a new plan was made since: another id or revision).
+   * `restorePlan` gives the plan to save for the copy and the current one.
    */
   async undoPlanRevision(
     restoreProgress: (
@@ -593,6 +620,7 @@ export class LocalStore {
       prev: PlanProgress | null,
       current: PlanProgress | null,
     ) => PlanProgress | null,
+    restorePlan: (prev: TrainingPlan, current: TrainingPlan) => TrainingPlan = (prev) => prev,
   ): Promise<TrainingPlan | null> {
     return this.enqueueWrite(async () => {
       const [prev, current, currentProgress] = await Promise.all([
@@ -604,12 +632,13 @@ export class LocalStore {
       if (current.id !== prev.plan.id || current.revision !== (prev.plan.revision ?? 1) + 1) {
         return null;
       }
-      await this.writeJsonUnqueued('plan.json', prev.plan);
-      const progress = restoreProgress(prev.plan, prev.progress, currentProgress);
+      const plan = restorePlan(prev.plan, current);
+      await this.writeJsonUnqueued('plan.json', plan);
+      const progress = restoreProgress(plan, prev.progress, currentProgress);
       if (progress) await this.writeJsonUnqueued('plan-progress.json', progress);
       await rm(this.file('plan.prev.json'), { force: true });
       await rm(this.file('plan-progress.prev.json'), { force: true });
-      return prev.plan;
+      return plan;
     });
   }
 
@@ -649,6 +678,54 @@ export class LocalStore {
       const merged = upsertWellnessDay(await this.loadWellness(), parsed);
       await this.writeJsonUnqueued('wellness.json', merged);
       return merged;
+    });
+  }
+
+  // --- Kept illness check-in (#1279: health data, 0600, in no export) ---
+  /**
+   * The kept check-in; null without one, `unreadable` when a file is there and
+   * cannot be read. That may have been a stop, so nobody may read it as "none".
+   */
+  async loadCheckIn(): Promise<CheckInFile | null | 'unreadable'> {
+    try {
+      const raw = await this.readJson('check-in.json');
+      // An empty file (`null`) is a broken one, not a missing one: only ENOENT is "none".
+      if (raw !== null) return CheckInFile.parse(raw);
+      return (await this.hasFile('check-in.json')) ? 'unreadable' : null;
+    } catch {
+      // Nothing about the file in the log: its text is health data.
+      return 'unreadable';
+    }
+  }
+
+  private async hasFile(name: string): Promise<boolean> {
+    try {
+      await stat(this.file(name));
+      return true;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw err;
+    }
+  }
+
+  /**
+   * Read-modify-write the kept check-in inside the write queue, and under a short
+   * lock across processes: the CLI must not write over a stop the API just saved.
+   * Null deletes it. Readable by the owner only, like the tokens. Returns what is stored.
+   */
+  async updateCheckIn(
+    fn: (current: CheckInFile | null | 'unreadable') => CheckInFile | null | 'unreadable',
+  ): Promise<CheckInFile | null | 'unreadable'> {
+    return this.enqueueWrite(async () => {
+      await this.ensureDir();
+      return withFileLock(this.file('check-in.lock'), async () => {
+        const current = await this.loadCheckIn();
+        const next = fn(current);
+        if (next === 'unreadable' || next === current) return next;
+        if (next === null) await rm(this.file('check-in.json'), { force: true });
+        else await this.writeJsonUnqueued('check-in.json', CheckInFile.parse(next), 0o600);
+        return next;
+      });
     });
   }
 

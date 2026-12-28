@@ -7,6 +7,7 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
@@ -242,7 +243,7 @@ object PlanViews {
             distanceUnit = if (imperial) "mi" else "km",
             paceUnit = if (imperial) "/mi" else "/km",
             strip = stripView(plan, strip, imperial),
-            caps = focus?.let { capsView(weekIntensityVsCaps(it), imperial) },
+            caps = focus?.let { caps(it, imperial) },
             ladder = vdot?.let { ladderView(it, units) },
             weeks = plan.weeks.mapIndexed { index, week ->
                 PlanWeekView(
@@ -320,16 +321,21 @@ object PlanViews {
         )
     }
 
+    /** Each time the plan's paces followed the runner's fitness, in a week of [strip], oldest first. */
+    internal fun paceChanges(plan: TrainingPlan, strip: SeasonStrip): List<SeasonPaceChange> {
+        val start = DateKeys.toDateKey(plan.startDate)
+        return plan.checkpoints.orEmpty().sortedBy { it.date }.mapNotNull { cp ->
+            val week = DateKeys.daysBetween(start, DateKeys.toDateKey(cp.date)).floorDiv(DAYS_PER_WEEK) + 1
+            SeasonPaceChange(week, formatFixed(cp.from, 1), formatFixed(cp.to, 1), faster = cp.to > cp.from)
+                .takeIf { strip.weeks.any { it.weekNumber == week } }
+        }
+    }
+
     private fun stripView(plan: TrainingPlan, strip: SeasonStrip, imperial: Boolean): PlanStripView {
         val top = strip.maxKm
         val share = { km: Double -> if (top > 0) km / top else 0.0 }
         val columnOf = { week: Int -> strip.weeks.indexOfFirst { it.weekNumber == week } }
-        val start = DateKeys.toDateKey(plan.startDate)
-        val checkpoints = plan.checkpoints.orEmpty().sortedBy { it.date }.mapNotNull { cp ->
-            val week = DateKeys.daysBetween(start, DateKeys.toDateKey(cp.date)).floorDiv(DAYS_PER_WEEK) + 1
-            val column = columnOf(week)
-            if (column < 0) null else StripCheckpointView(column, week, formatFixed(cp.from, 1), formatFixed(cp.to, 1))
-        }
+        val checkpoints = paceChanges(plan, strip).map { StripCheckpointView(columnOf(it.weekNumber), it.weekNumber, it.from, it.to) }
         return PlanStripView(
             columns = strip.weeks.map { w ->
                 StripColumnView(
@@ -347,6 +353,9 @@ object PlanViews {
             checkpoints = checkpoints
         )
     }
+
+    /** [week] against the training limits. */
+    fun caps(week: PlanWeek, imperial: Boolean): PlanCapsView = capsView(weekIntensityVsCaps(week), imperial)
 
     private fun capsView(caps: WeekIntensityVsCaps, imperial: Boolean): PlanCapsView {
         val positions = capPositions(caps)

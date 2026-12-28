@@ -49,6 +49,7 @@ import org.stride.core.shared.plan.PlanSafety
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SafetyLine
 import org.stride.core.shared.plan.SeasonSize
+import org.stride.core.shared.plan.openWeek
 import org.stride.core.shared.plan.seasonSize
 import org.stride.core.shared.plan.under
 import org.stride.core.shared.today.holdsRace
@@ -99,8 +100,7 @@ data class PlanUiState(
     val building: Boolean get() = plan == null && !paused && !isLoading && !loadFailed
 
     /** The week to open first: today's, else the first one still to come, else the last. */
-    val openWeek: Int
-        get() = (weeks.firstOrNull { it.isCurrent } ?: weeks.firstOrNull { it.endDate >= today } ?: weeks.lastOrNull())?.weekNumber ?: 1
+    val openWeek: Int get() = openWeek(weeks, today)
 }
 
 /** One-shot effects for the screen. */
@@ -119,6 +119,12 @@ sealed interface PlanEffect {
 
     /** PLAN-064: the previous version is back. */
     data object Undone : PlanEffect
+
+    /** The previous version is back, but not all of its longer long runs (#1219); [why] says why. */
+    data class UndoneLess(val why: String) : PlanEffect
+
+    /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
+    data class UndoStays(val why: String) : PlanEffect
 
     /** Nothing was undone: the plan changed again since, or the change is too old. */
     data object UndoRefused : PlanEffect
@@ -229,7 +235,13 @@ class PlanViewModel @Inject constructor(
             adaptUi.update { it.copy(replanning = true) }
             val r = runCatching { adaptation.undo(revision) }.getOrNull()
             adaptUi.update { it.copy(replanning = false) }
-            effectChannel.send(if (r is UndoResult.Restored) PlanEffect.Undone else PlanEffect.UndoRefused)
+            effectChannel.send(
+                when (r) {
+                    is UndoResult.Restored -> r.less?.let { PlanEffect.UndoneLess(it) } ?: PlanEffect.Undone
+                    is UndoResult.Stays -> PlanEffect.UndoStays(r.why)
+                    else -> PlanEffect.UndoRefused
+                }
+            )
         }
     }
 

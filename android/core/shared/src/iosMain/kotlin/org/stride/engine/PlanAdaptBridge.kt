@@ -16,20 +16,21 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptationKind
-import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.AppliedAdaptation
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
-import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
-import org.stride.core.shared.plan.toCheckInOutcome
+import org.stride.core.shared.plan.stateOver
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.IllnessSpell
 import org.stride.core.shared.today.KeptCheckIn
 import org.stride.core.shared.today.KeptTexts
 import org.stride.core.shared.today.adaptedToday
+import org.stride.core.shared.today.heldTo
+import org.stride.core.shared.today.lastHeldDay
+import org.stride.core.shared.today.outcome
 import org.stride.core.shared.today.spell
 
 /** One call of the adaptation loop: the stored state of the plan revision, the stored rows and the clock. */
@@ -100,6 +101,9 @@ class EngineManualReplan(
     val code: String?
 )
 
+/** What an undo decided: store [plan] with [stateJson], or keep the saved plan when it is null; [reasons] says why. */
+class EngineUndo(val plan: TrainingPlan?, val stateJson: String?, val reasons: List<String>)
+
 /**
  * What the plan-changes banner shows: the change behind this revision (if any) and what waits for a later day; and the
  * last day the loop ran ([checkedOn]: the first app open of a new day runs it again).
@@ -130,12 +134,14 @@ object PlanAdaptBridge {
         val (r, stored, inputs) = read(plan, requestJson)
         val hold = r.answers.on(r.today, stored)
         val spell = hold.spell()
-        val d = PlanAdapt.decide(stored, inputs, spell.note, r.today, spell.hold, alsoHeld = hold.pain?.unsavedDays.orEmpty())
+        val known = stored.heldTo(r.answers.lastHeldDay(r.today))
+        val d = PlanAdapt.decide(known, inputs, spell.note, r.today, spell.hold, alsoHeld = hold.pain?.unsavedDays.orEmpty())
         val next = d.next
         return EngineAdaptDecision(
             plan = next?.plan,
-            stateJson = encodeState(next?.context ?: stored.context, d.log),
-            logChanged = d.logChanged,
+            stateJson = encodeState((next ?: stored).copy(log = d.log), stored),
+            // A new answer on a day that was already checked: the held day it adds must be saved too.
+            logChanged = d.logChanged || d.log.easedUntil != stored.log?.easedUntil,
             applied = d.applied?.let(::change),
             pending = d.pending,
             halted = d.halted
@@ -148,13 +154,14 @@ object PlanAdaptBridge {
         val (r, stored, inputs) = read(plan, requestJson)
         val answers = r.answers
         if (answers.on(r.today, stored).stopped) return EngineManualReplan("paused", null, null, null, null)
-        return when (val m = PlanAdapt.replanNow(stored, inputs, reason, r.today, answers.heldDays(r.today, stored.plan))) {
+        val known = stored.heldTo(answers.lastHeldDay(r.today))
+        return when (val m = PlanAdapt.replanNow(known, inputs, reason, r.today, answers.heldDays(r.today, stored.plan))) {
             ManualReplan.Legacy -> EngineManualReplan("legacy", null, null, null, null)
 
             is ManualReplan.Refused -> EngineManualReplan("refused", null, null, null, m.code?.let(EngineBridge::wire))
 
             is ManualReplan.Replanned ->
-                EngineManualReplan("replanned", m.next.plan, encodeState(m.next.context, m.next.log), change(m.change), null)
+                EngineManualReplan("replanned", m.next.plan, encodeState(m.next, stored), change(m.change), null)
         }
     }
 
@@ -167,22 +174,44 @@ object PlanAdaptBridge {
     fun checkIn(plan: TrainingPlan, requestJson: String, symptom: String): EngineCheckIn {
         val (r, stored, inputs) = read(plan, requestJson)
         val s = quietly { CheckInSymptom.valueOf(symptom) }
-        val hold = r.answers.on(r.today, stored)
+        // With what the pain answer would change, as Today has it. Its words are not used, so the units do not matter.
+        val hold = r.answers.state(r.today, stored, inputs, imperial = false, nowIso = r.now)
         val spell = if (r.checkIn == null && r.checkIns == null) IllnessSpell(checkInNote(s)) else hold.spell()
-        val o = adaptedToday(stored, inputs, spell, inputs.ran, r.today, r.now) { hold.painPhase }.toCheckInOutcome(s)
+        val view = adaptedToday(stored, inputs, spell, inputs.ran, r.today, r.now) { hold.painPhase }
+        val o = hold.outcome(s, view, stored.plan, inputs.ran, r.today)
         val changes = o.changes.map { EngineDayChange(it.date, it.before, it.after, it.reason) }
         return EngineCheckIn(o.halted, o.reasons, changes, o.today)
     }
 
     /**
-     * The state to store with the previous revision when it is restored by an undo: its own guardrail context, and the
-     * current log with the undone change dismissed (it is never applied again).
+     * An undo of the last change of [plan] ([PlanAdapt.undo]): what to store in place of it, from the [previous] revision
+     * and its own state. The current log stays, with the undone change dismissed (it is never applied again).
      */
     @Throws(Throwable::class)
-    fun undoState(currentStateJson: String?, previousStateJson: String?): String {
-        val current = decodeState(currentStateJson)
-        val previous = decodeState(previousStateJson)
-        return wireJson.encodeToString(AdaptState.serializer(), AdaptState(previous.context, current.adaptation?.afterUndo()))
+    fun undo(plan: TrainingPlan, requestJson: String, previous: TrainingPlan, previousStateJson: String?): EngineUndo {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val context = decodeState(previousStateJson).context
+        val before = AdaptPlan(previous, context ?: PlanGuardrailContext())
+        val known = stored.heldTo(r.answers.lastHeldDay(r.today))
+        val back = PlanAdapt.undo(known, before, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
+        // A revision saved without a context gets none, unless the undo had to change it. The safety list is the plan's own.
+        val state = back.next?.let { next ->
+            AdaptState(next.context.takeIf { context != null || back.reasons.isNotEmpty() }, next.log, stored.safety)
+        }
+        return EngineUndo(back.next?.plan, state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }, back.reasons)
+    }
+
+    /**
+     * The deleted [plan] as it may come back ([PlanAdapt.broughtBack]): what to store in place of it, or no plan when it comes
+     * back as it was. The request has the state and the progress kept with it.
+     */
+    @Throws(Throwable::class)
+    fun broughtBack(plan: TrainingPlan, requestJson: String): EngineUndo {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val known = stored.heldTo(r.answers.lastHeldDay(r.today))
+        val back = PlanAdapt.broughtBack(known, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
+        if (back.plan == stored.plan) return EngineUndo(null, null, emptyList())
+        return EngineUndo(back.plan, encodeState(back.copy(log = stored.log), stored), emptyList())
     }
 
     /** The banner's facts from a stored state. */
@@ -204,11 +233,21 @@ object PlanAdaptBridge {
     internal fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
         // It holds the kept check-in, which a decoding error would quote.
         val r = quietly { wireJson.decodeFromString(AdaptRequest.serializer(), requestJson) }
-        val state = decodeState(r.stateJson)
+        val stored = stored(plan, r.stateJson, r.zone)
         val zone = zoneOrNull(r.zone) ?: TimeZone.UTC
-        val stored = AdaptPlan(plan.datedIn(zone), state.context ?: PlanGuardrailContext(), state.adaptation)
         val sources = r.rows.sources(plan, r.today, zone)
         return Triple(r, stored, PlanAdapt.inputs(plan, sources, r.today, r.now))
+    }
+
+    /** The saved [plan] with its [stateJson], dated in the phone's [zone]. */
+    internal fun stored(plan: TrainingPlan, stateJson: String?, zone: String): AdaptPlan {
+        val state = decodeState(stateJson)
+        return AdaptPlan(
+            plan.datedIn(zoneOrNull(zone) ?: TimeZone.UTC),
+            state.context ?: PlanGuardrailContext(),
+            state.adaptation,
+            state.safety
+        )
     }
 
     /** Its log can name a pain check-in, which a decoding error would quote. */
@@ -216,6 +255,7 @@ object PlanAdaptBridge {
         ?.let { quietly("the plan's state could not be read") { wireJson.decodeFromString(AdaptState.serializer(), it) } }
         ?: AdaptState()
 
-    internal fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
-        wireJson.encodeToString(AdaptState.serializer(), AdaptState(context, log))
+    /** What to store with [next] when it takes the place of [saved]; the history of [saved] stays with it. */
+    internal fun encodeState(next: AdaptPlan, saved: AdaptPlan): String =
+        wireJson.encodeToString(AdaptState.serializer(), next.stateOver(saved))
 }

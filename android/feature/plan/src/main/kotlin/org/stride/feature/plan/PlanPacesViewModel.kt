@@ -6,8 +6,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,18 +24,17 @@ import org.stride.core.data.repository.RaceInputsRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.model.Units
 import org.stride.core.science.plan.VisualZone
-import org.stride.core.science.plan.paceLadder
 import org.stride.core.science.vdot.VdotTimeTrial
-import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.HeatSteps
+import org.stride.core.shared.plan.PlanPacing
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.HeatView
-import org.stride.core.shared.race.HeatViews
 import org.stride.core.shared.race.RaceConditions
+import org.stride.core.shared.race.TimeTrialDraft
 import org.stride.core.shared.race.TimeTrialEntry
+import org.stride.core.shared.race.TimeTrialForms
 import org.stride.core.shared.race.TimeTrialOutcome
-import org.stride.core.ui.Format
 import org.stride.core.ui.UiText
 
 /** One training pace: its range per km or mile and per 400 m, and the same range in the entered weather. */
@@ -59,7 +56,7 @@ data class PaceRow(
 data class TrialForm(
     val date: LocalDate,
     /** One of [TRIAL_DISTANCES_M]; null for a typed distance. */
-    val distanceM: Double? = TRIAL_DISTANCES_M[1],
+    val distanceM: Double? = TimeTrialForms.DEFAULT_DISTANCE_M,
     val customDistance: String = "",
     val time: String = "",
     /** The temperature it was run in, °C; null when the runner did not say. */
@@ -71,7 +68,7 @@ data class TrialForm(
 )
 
 /** The usual time-trial distances the form offers. */
-internal val TRIAL_DISTANCES_M = listOf(3_000.0, 5_000.0, 10_000.0)
+internal val TRIAL_DISTANCES_M = TimeTrialForms.DISTANCES_M
 
 @Immutable
 data class PlanPacesUiState(
@@ -132,12 +129,11 @@ class PlanPacesViewModel @Inject constructor(
     }
 
     fun setTemp(tempC: Double) = conditions.update { c ->
-        val t = tempC.coerceIn(MIN_TEMP_C, MAX_TEMP_C)
-        c?.copy(tempC = t, dewPointC = min(c.dewPointC, t))
+        c?.let { HeatSteps.withTemp(it, tempC) }
     }
 
     /** The dew point is never above the temperature. */
-    fun setDewPoint(dewPointC: Double) = conditions.update { c -> c?.copy(dewPointC = dewPointC.coerceIn(MIN_DEW_C, c.tempC)) }
+    fun setDewPoint(dewPointC: Double) = conditions.update { c -> c?.let { HeatSteps.withDewPoint(it, dewPointC) } }
 
     fun openTrial(open: Boolean) {
         trial.value = if (open) TrialForm(date = clock.today()) else null
@@ -158,8 +154,9 @@ class PlanPacesViewModel @Inject constructor(
         viewModelScope.launch {
             val imperial = imperial()
             val old = form.editing
-            val distance = form.typedDistance(imperial)
-            val time = form.typedTime(imperial)
+            val draft = form.draft()
+            val distance = TimeTrialForms.distance(draft, imperial)
+            val time = TimeTrialForms.time(draft, imperial)
             val typed = when {
                 distance == null -> UiText(if (imperial) R.string.plan_error_distance_mi else R.string.plan_error_distance_km)
                 time == null -> UiText(R.string.plan_trial_error_time)
@@ -170,7 +167,7 @@ class PlanPacesViewModel @Inject constructor(
                 return@launch
             }
             trial.update { it?.copy(saving = true, error = null) }
-            val entry = TimeTrialEntry(form.date.toString(), distance, time, form.conditions())
+            val entry = TimeTrialEntry(form.date.toString(), distance, time, TimeTrialForms.conditions(draft))
             val saved = runCatching { if (old == null) inputs.addTimeTrial(entry) else inputs.replaceTimeTrial(old, entry) }
             saved(old, saved.getOrNull())
         }
@@ -219,89 +216,35 @@ class PlanPacesViewModel @Inject constructor(
 
     internal companion object {
         /** A warm summer day: where the steppers start. */
-        val DEFAULT_CONDITIONS = ExpectedConditions(tempC = 25.0, dewPointC = 16.0)
-        const val MIN_TEMP_C = 10.0
-        const val MAX_TEMP_C = 45.0
-        const val MIN_DEW_C = -10.0
+        val DEFAULT_CONDITIONS = HeatSteps.START
+        const val MIN_TEMP_C = HeatSteps.MIN_TEMP_C
+        const val MAX_TEMP_C = HeatSteps.MAX_TEMP_C
+        const val MIN_DEW_C = HeatSteps.MIN_DEW_C
     }
 }
 
 private fun VdotTimeTrial.toEntry() = TimeTrialEntry(date, distanceM, timeSec, RaceConditions(altitudeM, tempC, dewPointC))
 
 /** The form filled in from a logged trial. */
-internal fun trialForm(t: VdotTimeTrial, imperial: Boolean): TrialForm {
-    val usual = TRIAL_DISTANCES_M.firstOrNull { it == t.distanceM }
-    return TrialForm(
-        date = LocalDate.parse(t.date),
-        distanceM = usual,
-        customDistance = if (usual == null) PlanBuilder.formatCustomDistance(t.distanceM, imperial) else "",
-        time = Format.duration(t.timeSec),
-        tempC = t.tempC?.roundToInt(),
-        editing = t
-    )
+internal fun trialForm(t: VdotTimeTrial, imperial: Boolean): TrialForm = TimeTrialForms.draft(t, imperial).run {
+    TrialForm(LocalDate.parse(date), distanceM, customDistance, time, tempC, editing = editing)
 }
 
-/** The distance, m; null when it cannot be read. One left as it was keeps the stored value: the text shown is rounded. */
-private fun TrialForm.typedDistance(imperial: Boolean): Double? {
-    if (distanceM != null) return distanceM
-    val asSaved = editing?.takeIf {
-        trialForm(it, imperial).run { distanceM == null && customDistance == this@typedDistance.customDistance }
-    }
-    return asSaved?.distanceM ?: PlanBuilder.parseCustomDistance(customDistance, imperial)
-}
+private fun TrialForm.draft() = TimeTrialDraft(date.toString(), distanceM, customDistance, time, tempC, editing)
 
-/** The time, s, as [typedDistance]. */
-private fun TrialForm.typedTime(imperial: Boolean): Double? =
-    editing?.takeIf { trialForm(it, imperial).time == time }?.timeSec ?: parseGoalTime(time)
-
-/** What the form does not show (altitude, dew point) stays as it was; a new temperature drops the old dew point. */
-private fun TrialForm.conditions(): RaceConditions {
-    val old = editing
-    val sameTemp = old != null && old.tempC?.roundToInt() == tempC
-    return RaceConditions(
-        altitudeM = old?.altitudeM,
-        tempC = if (sameTemp) old?.tempC else tempC?.toDouble(),
-        dewPointC = old?.dewPointC?.takeIf { sameTemp }
-    )
-}
-
-/** The VDOT the plan trains at on [today]: the next paced session's, else the last one's; null for a legacy plan. */
-internal fun trainingVdot(plan: TrainingPlan, today: String): Double? {
-    val paced = plan.weeks.flatMap { it.days }.flatMap { d -> d.sessions.mapNotNull { s -> s.vdot?.let { (d.date ?: "") to it } } }
-    return (paced.firstOrNull { it.first >= today } ?: paced.lastOrNull())?.second
-}
+/** The VDOT the plan trains at on [today]; null for a legacy plan. */
+internal fun trainingVdot(plan: TrainingPlan, today: String): Double? = PlanPacing.trainingVdot(plan, today)
 
 /** The ladder for [plan] as of [day], with each range allowed for [conditions]. */
 internal fun pacesState(plan: TrainingPlan?, day: LocalDate, units: UnitSystem, conditions: ExpectedConditions?): PlanPacesUiState {
     val state = PlanPacesUiState(isLoading = false, today = day, units = units)
     val vdot = plan?.let { trainingVdot(it, day.toString()) } ?: return state
-    val ladder = paceLadder(vdot, units.toUnits())
-    // The heat table works on seconds per km, whatever the display unit.
-    val metric = paceLadder(vdot, Units.METRIC).lanes.associateBy { it.zone }
-    val imperial = units == UnitSystem.IMPERIAL
-    val usable = conditions?.takeIf { HeatViews.problem(it) == null }
+    val paces = PlanPacing.build(vdot, units == UnitSystem.IMPERIAL, conditions)
     return state.copy(
-        vdot = Format.number(ladder.vdot, 1),
-        paceUnit = ladder.unit,
+        vdot = paces.vdotText,
+        paceUnit = paces.unit,
         conditions = conditions,
-        heat = usable?.let(HeatViews::conditions),
-        rows = ladder.lanes.map { l ->
-            val km = metric.getValue(l.zone)
-            PaceRow(
-                zone = l.zone,
-                range = l.label,
-                per400 = "${l.per400Label} ${ladder.per400Unit}",
-                from = l.from.toFloat(),
-                to = l.to.toFloat(),
-                inHeat = usable?.let {
-                    val slow = HeatViews.pace(km.slowSec, it, imperial).adjustedPaceSecPerKm
-                    val fast = HeatViews.pace(km.fastSec, it, imperial).adjustedPaceSecPerKm
-                    if (slow == null || fast == null) null else heatRange(slow, fast, units)
-                }?.takeIf { it != l.label }
-            )
-        }
+        heat = paces.weather?.heat,
+        rows = paces.rows.map { PaceRow(it.zone, it.range, it.per400, it.from.toFloat(), it.to.toFloat(), it.inHeat) }
     )
 }
-
-private fun heatRange(slowSecPerKm: Double, fastSecPerKm: Double, units: UnitSystem): String =
-    listOf(slowSecPerKm, fastSecPerKm).map { Format.paceFromSecPerKm(it, units) }.distinct().joinToString("–")

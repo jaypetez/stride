@@ -57,6 +57,15 @@ class SessionScreenTest {
         assertEquals(listOf(key to PlanProgressAction.DONE, key to PlanProgressAction.SKIPPED), marks)
     }
 
+    /** #1219: a longer long run is called one, and the page says when to stop before it is run. */
+    @Test
+    fun aLongerLongRunSaysWhenToStop() {
+        val run = SessionSamples.longerLongRun()
+        assertEquals("Longer long run", run.model.detail.title)
+        show(run)
+        compose.onNodeWithText("Stop after 3 hours, even if you have not reached the distance.", substring = true).assertIsDisplayed()
+    }
+
     /** RVP-022: each session of a day has its own page, before the day and on it, and marks only itself. */
     @Test
     fun aDayWithTwoSessionsHasAPageForEach() {
@@ -238,6 +247,19 @@ class SessionScreenshotTest {
 
     @Test
     fun longRunAhead() = snap("long_ahead", SessionSamples.longRun())
+
+    /** #1219 */
+    @Test
+    fun longerLongRun() = longerLongRun(ScreenshotVariant.DEFAULT)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2800dp-xxhdpi")
+    fun longerLongRunFont200() = longerLongRun(ScreenshotVariant.FONT_200)
+
+    private fun longerLongRun(variant: ScreenshotVariant) {
+        val run = SessionSamples.longerLongRun()
+        snap("longer_long_run", SessionUiState(screen = run), variant, run.model.date)
+    }
 
     private fun sheet(name: String, edit: SessionEditState) {
         for (dark in listOf(false, true)) {

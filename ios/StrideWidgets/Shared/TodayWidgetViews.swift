@@ -76,6 +76,10 @@ struct TodayWidgetContent: Equatable {
             title = WidgetText.paused
             message = snapshot.note ?? WidgetText.pausedMessage
             inline = title
+        case .unread:
+            title = WidgetText.stale
+            week = nil
+            inline = title
         case .empty:
             title = WidgetText.nothingPlanned
             message = WidgetText.nothingPlannedMessage

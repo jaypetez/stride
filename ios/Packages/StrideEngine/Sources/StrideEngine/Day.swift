@@ -193,6 +193,72 @@ public struct ReadinessScreenModel: Codable, Sendable, Equatable {
     public let waitingForToday: Bool
 }
 
+extension ReadinessScreenModel {
+    /// Where the normal part of a signal's lane starts and ends, 0 to 1, for ``ReadinessSignalModel/trackPosition``.
+    public static let normalBand: ClosedRange<Double> = {
+        let band = DayBridge.shared.readinessBand().map(\.doubleValue)
+        guard let low = band.first, let high = band.last, low <= high else { return 0...1 }
+        return low...high
+    }()
+}
+
+// MARK: - Beside the answer
+
+/// The last run, as text. The app formats `startEpochSec` in `timeZone` as a day and time.
+public struct TodayRun: Codable, Sendable, Equatable {
+    public let activityId: Int64
+    public let name: String
+    public let startEpochSec: Int64
+    public let timeZone: String?
+    public let distance: String
+    public let time: String
+    public let pace: String
+    public let runLoad: String?
+}
+
+/// The newest day with readings.
+public struct TodayBody: Codable, Sendable, Equatable {
+    /// One reading; there is none for what was not measured. `caption` is the HRV status, the sleep score or Body
+    /// Battery's low.
+    public struct Tile: Codable, Sendable, Equatable {
+        /// "restingHr", "hrv", "sleep", "bodyBattery" or "stress".
+        public let kind: String
+        public let value: String
+        public let caption: String?
+    }
+
+    public let date: String
+    public let tiles: [Tile]
+}
+
+/// The race Today counts down to.
+public struct TodayRace: Codable, Sendable, Equatable {
+    public let date: String
+    /// Whole days left; 0 on race day.
+    public let daysToGo: Int
+}
+
+/// What Today shows around the answer; all empty while training is stopped.
+public struct TodayBeside: Codable, Sendable, Equatable {
+    /// Nothing is stored yet, no run and no plan: the first start.
+    public let isEmpty: Bool
+    public let hasPlan: Bool
+    /// There is a run today already: a suggestion is for the next one.
+    public let ranToday: Bool
+    public let lastRun: TodayRun?
+    public let body: TodayBody?
+    /// `body` is today's: last night is in.
+    public let bodyIsToday: Bool
+    /// Nil without a race ahead, and when a check-in holds it.
+    public let race: TodayRace?
+    /// The race, of the plan or the profile, is today and a check-in holds it: say so in place of a countdown.
+    public let raceHeldToday: Bool
+
+    fileprivate static let nothing = TodayBeside(
+        isEmpty: false, hasPlan: false, ranToday: false, lastRun: nil, body: nil, bodyIsToday: false, race: nil,
+        raceHeldToday: false)
+}
+
 /// Today, for the app's own screens only: it says what was answered.
 public struct DayReport: Codable, Sendable, Equatable {
     public let answer: TodayAnswer
@@ -208,6 +274,8 @@ public struct DayReport: Codable, Sendable, Equatable {
     public let raceHeld: Bool
     /// The plan's race was run.
     public let raceRun: Bool
+    /// The last run, the newest readings, the race ahead, and what is stored at all.
+    public let beside: TodayBeside
 }
 
 // MARK: - The plan's week and a session
@@ -249,6 +317,8 @@ public struct PlanWeekSession: Codable, Sendable, Equatable {
     public let lengthFraction: Double
     public let isHard: Bool
     public let matchedRunId: String?
+    /// When to stop a longer long run (#1219) that is still to come; nil for every other session.
+    public let stopText: String?
 }
 
 public struct PlanWeekDay: Codable, Sendable, Equatable {
@@ -375,6 +445,8 @@ public struct SessionPage: Codable, Sendable, Equatable {
         public let needsFuel: Bool
         /// False for a race a check-in holds: it has no workout to send.
         public let canSend: Bool
+        /// Why it is this session: for a suggestion or a changed day, and only when ``change`` has not said it.
+        public let reason: String?
     }
 
     public let kind: Kind
@@ -383,6 +455,8 @@ public struct SessionPage: Codable, Sendable, Equatable {
     public let messages: [String]
     /// Set when a check-in rules the session out.
     public let reason: String?
+    /// ``EngineDay/watchWeek()`` has the workout of these very steps: only then may the page offer to send it.
+    public let onWatch: Bool
 }
 
 // MARK: - The day
@@ -390,7 +464,8 @@ public struct SessionPage: Codable, Sendable, Equatable {
 /// Today put together. ``report``, ``session(date:index:)``, ``plan``, ``planWeek(_:)`` and ``planSession(_:)`` are for the
 /// app's own screens. The others may leave it: they say "rest" or "easy" and never why.
 public struct EngineDay: Sendable {
-    private let ref: KotlinRef<DayReader>
+    /// Also read by the calls in `PlanPaces.swift`.
+    let ref: KotlinRef<DayReader>
     private let today: String
 
     fileprivate init(_ day: DayReader, today: String) {
@@ -416,7 +491,7 @@ public struct EngineDay: Sendable {
     public func session(date: String, index: Int) -> SessionPage {
         (try? Self.decode(
             SessionPage.self, Self.bridge.sessionJson(day: ref.value, date: date, index: Int32(clamping: index))))
-            ?? SessionPage(kind: .halted, model: nil, messages: [DayReport.unreadable], reason: nil)
+            ?? SessionPage(kind: .halted, model: nil, messages: [DayReport.unreadable], reason: nil, onWatch: false)
     }
 
     /// The saved plan as every screen draws it. Never save it: the days a check-in holds are eased in it.
@@ -427,6 +502,16 @@ public struct EngineDay: Sendable {
     public func planWeek(_ number: Int? = nil) -> PlanWeekModel? {
         Self.bridge.planWeekJson(day: ref.value, number: Int32(clamping: number ?? 0))
             .flatMap { try? Self.decode(PlanWeekModel.self, $0) }
+    }
+
+    /// The Plan tab's This week view; nil without a plan and while training is stopped.
+    public func planPage() -> PlanPage? {
+        Self.bridge.planPageJson(day: ref.value).flatMap { try? Self.decode(PlanPage.self, $0) }
+    }
+
+    /// The Plan tab's Season view; nil without a plan and while training is stopped.
+    public func planSeason() -> PlanSeason? {
+        Self.bridge.planSeasonJson(day: ref.value).flatMap { try? Self.decode(PlanSeason.self, $0) }
     }
 
     /// The session with `key` of ``plan``; nil when it has none and while training is stopped.
@@ -484,7 +569,8 @@ extension DayReport {
             week: TodayWeekProgress(
                 weekNumber: nil, weekCount: nil, doneText: "", plannedText: nil, fraction: nil, days: [],
                 lastWeekText: ""),
-            readiness: nil, checkIn: .stoppedForNow, askIfDone: false, noRacing: true, raceHeld: true, raceRun: false)
+            readiness: nil, checkIn: .stoppedForNow, askIfDone: false, noRacing: true, raceHeld: true, raceRun: false,
+            beside: .nothing)
     }
 }
 

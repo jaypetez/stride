@@ -119,6 +119,66 @@ struct PlanLoaderTests {
         #expect(try store.savedPlan() == nil)
     }
 
+    @Test("A new plan keeps the day until which the old plan allows no longer long run (#1219)")
+    func aNewPlanWaitsLikeTheOldOne() throws {
+        let store = try PlanFixture.store()
+        let context = PlanFixture.context(store)
+        let marathon = PlanFormRequest(
+            kind: .race, distance: .marathon, raceDate: "2027-04-04",
+            preferences: PlanPreferences(runDaysPerWeek: 5, longRunDay: 7, extraLongRuns: true))
+        func make() throws -> String {
+            guard case .created = try PlanLoader.create(marathon, context: context) else {
+                Issue.record("no plan was made")
+                return ""
+            }
+            return try #require(try store.savedPlan()).planJson
+        }
+        // The old plan's log knows the last day an illness held.
+        _ = try make()
+        try store.savePlanState(#"{"adaptation":{"easedUntil":"2026-12-20"}}"#)
+        #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
+        // The new plan knows the day itself, and the next one takes it from there.
+        #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
+        // A deleted plan leaves its longer long runs too, here one on the Sunday before the new plan starts.
+        let old = #"""
+            {"id":"old","createdAt":"2026-12-01","goal":{"distance":"marathon"},"startDate":"2026-12-07",
+            "methodology":"daniels","weeks":[{"weekNumber":1,"phase":"build","focus":"","extraLongRun":true,"days":[
+            {"day":7,"date":"2026-12-13","sessions":[
+            {"type":"long","title":"","description":"","rationale":"","targetDistanceM":29000}]}]}]}
+            """#
+        try store.savePlan(id: "old", json: old, keepingPrevious: false)
+        try PlanLoader.delete(context: context)
+        #expect(try store.savedPlan() == nil)
+        #expect(try store.deletedPlan() != nil)
+        #expect(try make().contains(#""longRunsNotUntil":"2026-12-21""#))
+        #expect(try store.deletedPlan() == nil)
+    }
+
+    @Test("A deleted plan that cannot be read never blocks a new one, and is not brought back")
+    func aBrokenDeletedPlanBlocksNothing() throws {
+        let store = try PlanFixture.store()
+        let context = PlanFixture.context(store)
+        try store.savePlan(id: "broken", json: "{", keepingPrevious: false)
+        try PlanLoader.delete(context: context)
+        #expect((try? PlanLoader.restore(context: context)) != true)
+        #expect(try store.savedPlan() == nil)
+        guard case .created = try PlanLoader.create(PlanFixture.tenK, context: context) else {
+            Issue.record("no plan was made")
+            return
+        }
+    }
+
+    @Test("A deleted plan comes back as it was, with its state and its progress")
+    func aDeletedPlanComesBack() throws {
+        let store = try PlanFixture.storeWithPlan()
+        let context = PlanFixture.context(store)
+        let saved = try #require(try store.savedPlan())
+        try PlanLoader.delete(context: context)
+        #expect(try PlanLoader.restore(context: context))
+        #expect(try store.savedPlan() == saved)
+        #expect(try !PlanLoader.restore(context: context))
+    }
+
     @Test("The guardrail seed is the latest stored daily load on or before today")
     func guardrailSeedReadsTheStoredLoad() throws {
         let store = try PlanFixture.store()

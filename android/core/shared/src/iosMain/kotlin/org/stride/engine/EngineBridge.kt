@@ -42,6 +42,7 @@ import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.DanielsAllocationOptions
 import org.stride.core.science.plan.DanielsPlanInputs
 import org.stride.core.science.plan.DanielsPlanInputsParams
+import org.stride.core.science.plan.ExtraLongRunRefusal
 import org.stride.core.science.plan.MatchPlanOptions
 import org.stride.core.science.plan.PlanVdotSource
 import org.stride.core.science.plan.ReplanErrorCode
@@ -160,11 +161,13 @@ object EngineBridge {
     @Throws(Throwable::class)
     fun goalDistanceM(goalJson: String): Double = org.stride.core.science.vdot.goalDistanceM(decode(RaceGoal.serializer(), goalJson))
 
-    /** Race-time estimates; [requestJson] is `{ profile, raceResults, asOfDate, dailyLoads? }`. */
+    /** Race-time estimates; [requestJson] is `{ profile, raceResults, asOfDate, dailyLoads?, timeTrials? }`. */
     @Throws(Throwable::class)
     fun predictRaces(requestJson: String): RacePredictions {
         val r = decode(PredictionRequest.serializer(), requestJson)
-        return org.stride.core.science.vdot.predictRaces(PredictionContext(r.profile, r.raceResults, r.asOfDate, r.dailyLoads))
+        return org.stride.core.science.vdot.predictRaces(
+            PredictionContext(r.profile, r.raceResults, r.asOfDate, r.dailyLoads, r.timeTrials)
+        )
     }
 
     /** Rates a goal against [predictions]; [goalJson] is a RaceGoal or null. */
@@ -592,6 +595,7 @@ object EngineBridge {
         is EvidenceStrength -> name(EvidenceStrength.serializer(), value)
         is LoadMethod -> name(LoadMethod.serializer(), value)
         is ReplanErrorCode -> name(ReplanErrorCode.serializer(), value)
+        is ExtraLongRunRefusal -> name(ExtraLongRunRefusal.serializer(), value)
         is Enum<*> -> value.name
         else -> throw IllegalArgumentException("wire: not an engine enum: $value")
     }

@@ -6,9 +6,11 @@ import {
   demoActivity,
   demoGoal,
   demoHistory,
+  depsInHold,
+  keptFlags,
 } from '@stride/core';
 import type { Activity, DailyLoad, RaceGoal as RaceGoalType } from '@stride/schemas';
-import { coachDeps, getProfile, loadApp, mostRecent, refNowIso } from '../app';
+import { coachDeps, getProfile, keptFor, loadApp, mostRecent, refNowIso } from '../app';
 import {
   dim,
   errorMsg,
@@ -16,6 +18,7 @@ import {
   printAttribution,
   printDisclaimer,
   printFlags,
+  printKept,
   printMetrics,
 } from '../ui';
 
@@ -26,6 +29,8 @@ export async function analyzeCommand(opts: {
   note?: string;
 }): Promise<void> {
   const app = loadApp();
+  // #1279: kept first, so a stop is remembered also when there is nothing to analyze.
+  const kept = await keptFor(app, opts);
 
   let activity: Activity | undefined;
   let profile = DEMO_PROFILE;
@@ -62,13 +67,16 @@ export async function analyzeCommand(opts: {
     dailyLoads,
   });
   const metrics = computeActivityMetrics(activity, profile);
-  const result = await analyzeWorkout({
+  const analysis = await analyzeWorkout({
     activity,
     profile,
     context,
     note: opts.note,
-    deps: coachDeps(app),
+    deps: depsInHold(coachDeps(app), kept),
   });
+  const result = kept
+    ? { ...analysis, flags: [...analysis.flags, ...keptFlags(kept, opts.note)] }
+    : analysis;
 
   if (opts.json) {
     console.log(JSON.stringify({ metrics, analysis: result }, null, 2));
@@ -81,6 +89,7 @@ export async function analyzeCommand(opts: {
   heading('Coach');
   console.log(`  ${result.explanation}`);
   printAttribution(activity);
+  if (kept) printKept(kept, opts.note);
   printDisclaimer(result.disclaimer);
   if (!app.llm) dim('\n  (Set ANTHROPIC_API_KEY for richer, LLM-written analysis.)');
 }

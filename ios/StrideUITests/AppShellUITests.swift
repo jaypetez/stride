@@ -117,8 +117,9 @@ final class AppShellUITests: XCTestCase {
         let app = launch()
         app.openDestination("Progress", id: "progress")
         app.open(link)
-        // The plan itself, not the "on its way" placeholder (#928).
-        XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
+        // The day's session, with a way to the plan when that day has none (IOS-122).
+        let page = app.descendants(matching: .any)["session.page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(screen("planDay", in: app).exists)
     }
 

@@ -1,6 +1,7 @@
 package org.stride.core.shared.readiness
 
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.today.CheckInPhase
@@ -17,11 +18,18 @@ fun ReadinessScreenModel.inPlainWords(sessions: List<WorkoutSuggestion>): Readin
         .let { marked -> names.foldIndexed(marked) { i, t, s -> t.replace("\u0000$i\u0000", PlanModels.titleOf(s)) } }
     val planned = change.planned?.let(::plain)
     val today = change.today?.let(::plain)
-    // "Easy run became Easy run" says nothing: the same kind of run, made shorter.
-    val sentence = if (change.kind == SessionChangeKind.EASED && planned != null && planned == today) {
-        "$planned, but shorter than planned."
-    } else {
-        plain(change.sentence)
+    val same = change.kind == SessionChangeKind.EASED && planned != null && planned == today
+    val race = sessions.lastOrNull { it.type == WorkoutType.RACE && PlanModels.titleOf(it) == planned }
+    val sentence = when {
+        !same -> plain(change.sentence)
+
+        // A race keeps its distance. After a break its pace is the one the runner is fit for now; a held one has only a reason.
+        race != null && race.targetPaceSecPerKm == null -> race.rationale
+
+        race != null -> "$planned, but slower than planned."
+
+        // "Easy run became Easy run" says nothing: the same kind of run, made shorter.
+        else -> "$planned, but shorter than planned."
     }
     return copy(change = change.copy(sentence = sentence, planned = planned, today = today))
 }

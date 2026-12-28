@@ -1,112 +1,168 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ is an easy run today: %@": {
+    "%@ of %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is an easy run today: %@"
+            "value": "%@ of %@"
           }
         }
       }
     },
-    "%@ moved to %@: %@": {
+    "%@, done": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ moved to %@: %@"
+            "value": "%@, done"
           }
         }
       }
     },
-    "%@: this week %@, last week %@, change %@": {
+    "%@, normal %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: this week %@, last week %@, change %@"
+            "value": "%@, normal %@"
           }
         }
       }
     },
-    "/100": {
+    "%@: %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "/100"
+            "value": "%@: %@"
           }
         }
       }
     },
-    "42-day load": {
+    "%lld days to race": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "42-day load"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day to race"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days to race"
+                }
+              }
+            }
           }
         }
       }
     },
-    "7-day load": {
+    "About %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "7-day load"
+            "value": "About %@"
           }
         }
       }
     },
-    "ATL": {
+    "About %@ at %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ATL"
+            "value": "About %@ at %@"
           }
         }
       }
     },
-    "Absorbing training — fitness is building.": {
+    "About %@, with %@ at %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Absorbing training — fitness is building."
+            "value": "About %@, with %@ at %@"
           }
         }
       }
     },
-    "Already run today: %@": {
+    "About your training": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already run today: %@"
+            "value": "About your training"
           }
         }
       }
     },
-    "Balanced load and recovery.": {
+    "Adjust": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Balanced load and recovery."
+            "value": "Adjust"
+          }
+        }
+      }
+    },
+    "Adjust today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust today"
+          }
+        }
+      }
+    },
+    "Also today: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also today: %@"
+          }
+        }
+      }
+    },
+    "Ask the coach": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the coach"
+          }
+        }
+      }
+    },
+    "At %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At %@"
           }
         }
       }
@@ -122,35 +178,46 @@
         }
       }
     },
-    "CTL": {
+    "Change the plan": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "CTL"
+            "value": "Change the plan"
           }
         }
       }
     },
-    "Change": {
+    "Changed": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change"
+            "value": "Changed"
           }
         }
       }
     },
-    "Compared with last week": {
+    "Check the Garmin connection": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared with last week"
+            "value": "Check the Garmin connection"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
           }
         }
       }
@@ -166,6 +233,28 @@
         }
       }
     },
+    "Days, goal and race": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days, goal and race"
+          }
+        }
+      }
+    },
+    "Did this replace today's session?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did this replace today's session?"
+          }
+        }
+      }
+    },
     "Distance": {
       "extractionState": "manual",
       "localizations": {
@@ -177,101 +266,35 @@
         }
       }
     },
-    "Distance (%@)": {
+    "Done": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Distance (%@)"
+            "value": "Done"
           }
         }
       }
     },
-    "Fatigue": {
+    "Getting to know you": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fatigue"
+            "value": "Getting to know you"
           }
         }
       }
     },
-    "Fatigue is high — prioritise recovery.": {
+    "Go easy today": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fatigue is high — prioritise recovery."
-          }
-        }
-      }
-    },
-    "Fitness": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fitness"
-          }
-        }
-      }
-    },
-    "Form": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Form"
-          }
-        }
-      }
-    },
-    "Form %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Form %@"
-          }
-        }
-      }
-    },
-    "Form %@, %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Form %@, %@"
-          }
-        }
-      }
-    },
-    "Fresh": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fresh"
-          }
-        }
-      }
-    },
-    "HR": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HR"
+            "value": "Go easy today"
           }
         }
       }
@@ -287,24 +310,35 @@
         }
       }
     },
-    "High": {
+    "HRV, 7 days": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "High"
+            "value": "HRV, 7 days"
           }
         }
       }
     },
-    "How do you feel?": {
+    "How you feel": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How do you feel?"
+            "value": "How you feel"
+          }
+        }
+      }
+    },
+    "It is kept safe on this phone. Stride shows no training until it can read the plan again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is kept safe on this phone. Stride shows no training until it can read the plan again."
           }
         }
       }
@@ -320,24 +354,24 @@
         }
       }
     },
-    "Last week": {
+    "Last week: %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last week"
+            "value": "Last week: %@"
           }
         }
       }
     },
-    "Load": {
+    "Learning, %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Load"
+            "value": "Learning, %@"
           }
         }
       }
@@ -353,17 +387,6 @@
         }
       }
     },
-    "Low": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Low"
-          }
-        }
-      }
-    },
     "Low %@": {
       "extractionState": "manual",
       "localizations": {
@@ -375,46 +398,68 @@
         }
       }
     },
-    "Low readiness: today's suggestion avoids hard and long sessions.": {
+    "Mark it done or skip it, re-plan, or send it to your watch": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Low readiness: today's suggestion avoids hard and long sessions."
+            "value": "Mark it done or skip it, re-plan, or send it to your watch"
           }
         }
       }
     },
-    "Moderate": {
+    "Mark it done, skip it or send it to your watch": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moderate"
+            "value": "Mark it done, skip it or send it to your watch"
           }
         }
       }
     },
-    "Neutral": {
+    "Next run": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neutral"
+            "value": "Next run"
           }
         }
       }
     },
-    "Next workout": {
+    "No racing today": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next workout"
+            "value": "No racing today"
+          }
+        }
+      }
+    },
+    "No reading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reading"
+          }
+        }
+      }
+    },
+    "No running today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No running today"
           }
         }
       }
@@ -430,24 +475,90 @@
         }
       }
     },
-    "Not enough data": {
+    "No training shown today": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough data"
+            "value": "No training shown today"
           }
         }
       }
     },
-    "Not enough history to compute form yet.": {
+    "No, still to do": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough history to compute form yet."
+            "value": "No, still to do"
+          }
+        }
+      }
+    },
+    "Not in yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in yet"
+          }
+        }
+      }
+    },
+    "Not in yet. Last: %@, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in yet. Last: %@, %@"
+          }
+        }
+      }
+    },
+    "Nothing to suggest yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to suggest yet"
+          }
+        }
+      }
+    },
+    "One moment. Your plan is safe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One moment. Your plan is safe."
+          }
+        }
+      }
+    },
+    "Open the plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the plan"
+          }
+        }
+      }
+    },
+    "Open the session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the session"
           }
         }
       }
@@ -463,13 +574,13 @@
         }
       }
     },
-    "Overreaching": {
+    "Opens the trend": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Overreaching"
+            "value": "Opens the trend"
           }
         }
       }
@@ -496,17 +607,6 @@
         }
       }
     },
-    "Productive": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Productive"
-          }
-        }
-      }
-    },
     "Pull down to sync from Garmin, or try the demo from You.": {
       "extractionState": "manual",
       "localizations": {
@@ -518,36 +618,68 @@
         }
       }
     },
-    "Readiness": {
+    "Race day": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Readiness"
+            "value": "Race day"
           }
         }
       }
     },
-    "Readiness %lld points out of 100, %@": {
+    "Ready to go": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Readiness %lld point out of 100, %@"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Readiness %lld points out of 100, %@"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to go"
+          }
+        }
+      }
+    },
+    "Recent load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent load"
+          }
+        }
+      }
+    },
+    "Record or import a few runs and Stride suggests the next one here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record or import a few runs and Stride suggests the next one here."
+          }
+        }
+      }
+    },
+    "Rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
+          }
+        }
+      }
+    },
+    "Rest is when training turns into fitness. Sleep, eat, and enjoy it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest is when training turns into fitness. Sleep, eat, and enjoy it."
           }
         }
       }
@@ -563,28 +695,6 @@
         }
       }
     },
-    "Resting HR, form and workload": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resting HR, form and workload"
-          }
-        }
-      }
-    },
-    "Runs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runs"
-          }
-        }
-      }
-    },
     "Score %@": {
       "extractionState": "manual",
       "localizations": {
@@ -596,6 +706,61 @@
         }
       }
     },
+    "See the plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the plan"
+          }
+        }
+      }
+    },
+    "See the run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the run"
+          }
+        }
+      }
+    },
+    "See the session": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the session"
+          }
+        }
+      }
+    },
+    "See what this means": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See what this means"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        }
+      }
+    },
     "Sleep": {
       "extractionState": "manual",
       "localizations": {
@@ -603,6 +768,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sleep"
+          }
+        }
+      }
+    },
+    "Something feels off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something feels off"
+          }
+        }
+      }
+    },
+    "Something off?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something off?"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
           }
         }
       }
@@ -629,6 +827,17 @@
         }
       }
     },
+    "Suggested": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested"
+          }
+        }
+      }
+    },
     "Sync now": {
       "extractionState": "manual",
       "localizations": {
@@ -640,13 +849,46 @@
         }
       }
     },
-    "TSB · %@": {
+    "Syncing · %@ · %lld/%lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "TSB · %@"
+            "value": "Syncing · %@ · %lld/%lld"
+          }
+        }
+      }
+    },
+    "Syncing · %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing · %@…"
+          }
+        }
+      }
+    },
+    "Take care today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take care today"
+          }
+        }
+      }
+    },
+    "Illness, pain or no energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illness, pain or no energy"
           }
         }
       }
@@ -684,28 +926,6 @@
         }
       }
     },
-    "Today's plan": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today's plan"
-          }
-        }
-      }
-    },
-    "Today: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today: %@"
-          }
-        }
-      }
-    },
     "Try again": {
       "extractionState": "manual",
       "localizations": {
@@ -717,24 +937,24 @@
         }
       }
     },
-    "Well rested — a good day for a key session or a race.": {
+    "Waiting for today's reading": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Well rested — a good day for a key session or a race."
+            "value": "Waiting for today's reading"
           }
         }
       }
     },
-    "Wellness · %@": {
+    "Week %lld of %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wellness · %@"
+            "value": "Week %lld of %lld"
           }
         }
       }
@@ -750,13 +970,79 @@
         }
       }
     },
-    "Zone %@": {
+    "Working out today's session": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zone %@"
+            "value": "Working out today's session"
+          }
+        }
+      }
+    },
+    "Yes, mark it done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, mark it done"
+          }
+        }
+      }
+    },
+    "You ran %@ today. Planned: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You ran %@ today. Planned: %@."
+          }
+        }
+      }
+    },
+    "You ran today. Planned: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You ran today. Planned: %@."
+          }
+        }
+      }
+    },
+    "You skipped this one. Your plan carries on, no catching up.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You skipped this one. Your plan carries on, no catching up."
+          }
+        }
+      }
+    },
+    "Your body · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your body · %@"
+          }
+        }
+      }
+    },
+    "Your plan can't be read": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan can't be read"
           }
         }
       }
@@ -783,6 +1069,39 @@
         }
       }
     },
+    "done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "done"
+          }
+        }
+      }
+    },
+    "hard session planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hard session planned"
+          }
+        }
+      }
+    },
+    "missed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "missed"
+          }
+        }
+      }
+    },
     "ms": {
       "extractionState": "manual",
       "localizations": {
@@ -794,13 +1113,24 @@
         }
       }
     },
-    "readiness is low": {
+    "partly done": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "readiness is low"
+            "value": "partly done"
+          }
+        }
+      }
+    },
+    "planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "planned"
           }
         }
       }
@@ -816,13 +1146,13 @@
         }
       }
     },
-    "• %@": {
+    "skipped": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "• %@"
+            "value": "skipped"
           }
         }
       }

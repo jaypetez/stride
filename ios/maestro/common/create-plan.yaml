@@ -1,7 +1,7 @@
 # Shared subflow (IOS-070): Plan → the builder form → "Create plan" with its
 # defaults (a Daniels plan from the demo season) → the saved plan. A fresh install
 # has no plan; if one is there anyway, it is deleted first so the form shows. The
-# trash button in the toolbar (`plan.delete`) is there exactly when a plan is saved.
+# menu in the toolbar (`plan.export`) is there exactly when a plan is saved.
 appId: org.stride.app
 ---
 - runFlow:
@@ -11,22 +11,23 @@ appId: org.stride.app
       SCREEN: screen.plan
 - extendedWaitUntil:
     visible:
-      id: "plan\\.(kind|delete)"
+      id: "plan\\.(kind|export)"
     timeout: 30000
 - runFlow:
     when:
       visible:
-        id: "plan.delete"
+        id: "plan.export"
     file: delete-plan.yaml
 - scrollUntilVisible:
     element:
       id: "plan.create"
     centerElement: true
+    timeout: 120000
 - tapOn:
     id: "plan.create"
 - extendedWaitUntil:
     visible:
-      id: "plan.delete"
+      id: "plan.export"
     timeout: 60000
 - assertNotVisible:
     id: "plan.create"
