@@ -8,7 +8,7 @@ final class TodayUITests: XCTestCase {
     private static let timeout: TimeInterval = 90
 
     @MainActor
-    private func launchToday() -> XCUIApplication {
+    private func launchToday(textSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES",
@@ -16,6 +16,9 @@ final class TodayUITests: XCTestCase {
             "-navigation", "<data></data>",
             "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
         ]
+        if let textSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
+        }
         app.launch()
         app.openDestination("Today", id: "today", timeout: Self.timeout)
         return app
@@ -48,6 +51,31 @@ final class TodayUITests: XCTestCase {
             scroll(to: card, in: app)
             XCTAssertTrue(card.exists, id)
         }
+    }
+
+    /// Today is drawn at the largest text size. The app shell's snapshot at that size showed only the tab bar, so this
+    /// looks at the screen too: an element can exist and take taps while nothing of it is drawn.
+    @MainActor
+    func testTheHeroIsDrawnAtTheLargestTextSize() throws {
+        let app = launchToday(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+        let screen = app.screenshot()
+        let shot = XCTAttachment(screenshot: screen)
+        shot.name = "Today at the largest text size"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        let hero = element("today.session", in: app)
+        XCTAssertTrue(hero.exists)
+        XCTAssertTrue(hero.isHittable)
+        let layout = try AuditRules.Layout.read(app)
+        let texts = hero.staticTexts.allElementsBoundByIndex.map(\.frame).filter(layout.isInClearArea)
+        XCTAssertFalse(texts.isEmpty, "no text of the hero is on the first screen")
+        let contrasts = texts.compactMap {
+            PixelContrast.ratio(in: screen.image, at: $0, windowWidth: layout.window.width)
+        }
+        XCTAssertGreaterThanOrEqual(contrasts.max() ?? 0, PixelContrast.minimum, "the hero's texts are not drawn")
     }
 
     @MainActor

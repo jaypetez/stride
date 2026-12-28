@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The kept illness check-in (#1134) on Today, in demo mode on a pinned day: a warning sign pauses training there with
@@ -7,7 +8,7 @@ final class CheckInUITests: XCTestCase {
     private static let timeout: TimeInterval = 90
 
     @MainActor
-    private func launchToday() -> XCUIApplication {
+    private func launchToday(textSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES",
@@ -15,6 +16,9 @@ final class CheckInUITests: XCTestCase {
             "-navigation", "<data></data>",
             "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
         ]
+        if let textSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
+        }
         app.launch()
         let tab = app.tabBars.buttons["Today"]
         if tab.exists {
@@ -45,6 +49,76 @@ final class CheckInUITests: XCTestCase {
     @MainActor
     private func settle() {
         _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 2)
+    }
+
+    /// Swipes slowly, first up the page and then down it, until `target` is clear of the bars.
+    @MainActor
+    private func scrollIntoClearArea(_ target: XCUIElement, in app: XCUIApplication) throws {
+        for swipe in 0..<24 {
+            if target.exists, try AuditRules.Layout.read(app).isInClearArea(target.frame) { return }
+            if swipe < 8 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            settle()
+        }
+        XCTFail("\(target) never came clear of the bars")
+    }
+
+    @MainActor
+    private func keepScreenshot(_ name: String, of app: XCUIApplication) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// While training is stopped, the card's title is shown whole at the largest text size. Its label would read
+    /// "Training is paused" even if the screen showed "Training is…", so the test measures the room it takes. The
+    /// snapshots give the page a fixed height; in the app it scrolls.
+    @MainActor
+    func testTheStopTitleIsWholeAtTheLargestTextSize() throws {
+        let app = launchToday(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        settle()
+        keepScreenshot("Today at the largest text size", of: app)
+        let open = element("today.checkin", in: app)
+        scroll(to: open, in: app)
+        settle()
+        open.tap()
+        let cardiac = element("plan.checkIn.CARDIAC", in: app)
+        XCTAssertTrue(cardiac.waitForExistence(timeout: 30))
+        scroll(to: cardiac, in: app)
+        cardiac.tap()
+        let submit = element("plan.checkIn.submit", in: app)
+        scroll(to: submit, in: app)
+        submit.tap()
+        XCTAssertTrue(element("plan.checkIn.cleared", in: app).waitForExistence(timeout: Self.timeout))
+        let close = element("plan.checkIn.close", in: app)
+        scroll(to: close, in: app)
+        settle()
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 30))
+
+        let words = "Training is paused"
+        let card = element("plan.checkIn.hold", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 30))
+        let title = card.staticTexts[words].firstMatch
+        try scrollIntoClearArea(title, in: app)
+        keepScreenshot("The stop title at the largest text size", of: app)
+
+        // The title's step is 18 points and grows like a callout. The system font is close enough to tell one line
+        // from two.
+        let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        let font = UIFontMetrics(forTextStyle: .callout)
+            .scaledFont(for: .systemFont(ofSize: 18, weight: .semibold), compatibleWith: largest)
+        let wordsWidth = (words as NSString).size(withAttributes: [.font: font]).width
+        XCTAssertGreaterThan(title.frame.height, font.lineHeight * 0.8, "the text size was not applied")
+        XCTAssertGreaterThanOrEqual(title.frame.minX, card.frame.minX)
+        XCTAssertLessThanOrEqual(title.frame.maxX, card.frame.maxX)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertGreaterThan(wordsWidth, card.frame.width, "the title fits on one line, so this proves nothing")
+        }
+        if wordsWidth > card.frame.width {
+            XCTAssertGreaterThan(title.frame.height, font.lineHeight * 1.5, "the stop title is cut to one line")
+        }
+        try AuditRules.audit(app, for: .textClipped)
     }
 
     @MainActor

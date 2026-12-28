@@ -117,6 +117,8 @@ struct CheckInHoldCard: View {
             CheckInLine(
                 checkIn.needsClearance ? PlanAdaptText.checkInSavedStopped : PlanAdaptText.checkInSaved, isQuiet: true)
         }
+        // Its title says that training is paused, so it is never cut.
+        .ownHeight()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(CheckInID.hold)
         .confirmationDialog(
