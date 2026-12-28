@@ -20,10 +20,18 @@ import org.stride.core.science.util.jsString
  * run it really is. Never store that copy, and never give it back to the engine.
  */
 
-/** Said of such a run instead of what a long run is for. */
-const val SHORT_LONG_RUN_WHY: String = "This was the week's long run. The week was made lighter, so it is shorter than an easy run."
+/** Said first of such a run, before its own reasons and instead of what a long run is for. */
+const val SHORT_LONG_RUN_WHY: String =
+    "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run."
 
-private val LONG_RUN = Regex("\\blong run\\b", RegexOption.IGNORE_CASE)
+/** The same as a short note, for the coach's facts. */
+const val SHORT_LONG_RUN_NOTE: String = "was the week's long run, made shorter"
+
+private val SENTENCES = Regex("(?<=[.!?]) (?=[A-Z])")
+private val LONG_RUN = Regex("\\blong runs?\\b", RegexOption.IGNORE_CASE)
+
+/** How a sentence starts that says why a run is short. */
+private val SHORTER_WHY = Regex("^(Shortened|Capped|Trimmed|Race week|Back to)\\b")
 private val EASY_TYPES = setOf(WorkoutType.EASY, WorkoutType.RECOVERY)
 
 /** True when [s] is a long run of [week] that is shorter than the week's longest easy run. Mirrors plan-shown.ts#isShortLongRun. */
@@ -36,12 +44,21 @@ fun isShortLongRun(week: PlanWeek, s: WorkoutSuggestion): Boolean {
     return sec > 0 && sec < easy
 }
 
+/** True when this is a short long run under its other name ([asEasyRun]). Mirrors plan-shown.ts#wasLongRun. */
+val WorkoutSuggestion.wasLongRun: Boolean get() = type == WorkoutType.EASY && rationale.startsWith(SHORT_LONG_RUN_WHY)
+
+/** What a short long run says: why it is short, then its own reasons, without what a long run is for. */
+private fun shortLongRunWhy(rationale: String): String {
+    val own = rationale.split(SENTENCES).filter { it.isNotEmpty() && (!LONG_RUN.containsMatchIn(it) || SHORTER_WHY.containsMatchIn(it)) }
+    return (listOf(SHORT_LONG_RUN_WHY) + own).joinToString(" ")
+}
+
 /** A short long run as the easy run it is: the same numbers in other words. Mirrors plan-shown.ts#asEasyRun. */
 fun WorkoutSuggestion.asEasyRun(): WorkoutSuggestion = copy(
     type = WorkoutType.EASY,
     title = if (title.startsWith("Long run")) title.replaceFirst("Long run", "Easy run") else "Easy run",
     description = "${jsString(jsRound((targetDurationSec ?: 0.0) / 60))} min at a conversational, aerobic pace.",
-    rationale = if (LONG_RUN.containsMatchIn(rationale)) SHORT_LONG_RUN_WHY else rationale
+    rationale = shortLongRunWhy(rationale)
 )
 
 /** The keys of the runs of [plan] that are done: each keeps the name it was run under. */

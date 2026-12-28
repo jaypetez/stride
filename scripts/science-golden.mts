@@ -11533,6 +11533,18 @@ function planShownFile(): GoldenFile {
     ...SHORT_LONG_PLAN,
     weeks: SHORT_LONG_PLAN.weeks.map((w) => ({ ...w, extraLongRun: true })),
   };
+  const why = (rationale: string): TrainingPlan => ({
+    ...SHORT_LONG_PLAN,
+    weeks: SHORT_LONG_PLAN.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => ({
+        ...d,
+        sessions: d.sessions.map((s) => (s.type === 'long' ? { ...s, rationale } : s)),
+      })),
+    })),
+  });
+  const builds =
+    "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).";
   const done = (status: PlanSessionStatus) => reviewProgress({ '2026-07-05': status });
   const plans: [string, TrainingPlan, PlanProgress | null][] = [
     ['no short long run', REVIEW_PLAN, null],
@@ -11547,6 +11559,21 @@ function planShownFile(): GoldenFile {
     ],
     ['with faster parts or steps', withSteps, null],
     ['a week with a longer long run', longer, null],
+    ['no reason of its own', why(''), null],
+    ['a cut of its own', why("Shortened: the long run's share of a lighter week."), null],
+    [
+      'what a long run is for, then two caps',
+      why(
+        `${builds} Capped at 6.8 km to stay within 30% of the week (Daniels' long-run cap). Capped at 6.5 km.`,
+      ),
+      null,
+    ],
+    [
+      'a race week',
+      why('Race week (DRF4 ch. 15): two-thirds of your normal long run keeps endurance.'),
+      null,
+    ],
+    ['a check-in', why('Planned: Long run. Easy running only for now.'), null],
     ['a plan from before Daniels, seeded with short long runs', legacy, null],
   ];
   for (const [name, plan, progress] of plans) {

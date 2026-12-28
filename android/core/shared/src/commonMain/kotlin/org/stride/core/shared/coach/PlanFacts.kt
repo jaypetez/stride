@@ -17,10 +17,12 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.SHORT_LONG_RUN_NOTE
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.paceLadder
+import org.stride.core.science.plan.wasLongRun
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.shared.plan.withoutLongRunCause
 import org.stride.core.shared.today.CheckInPhase
@@ -101,6 +103,8 @@ data class PaceFacts(
 data class SessionFacts(
     val type: String,
     val title: String,
+    /** Said of a long run that is shown as an easy run (#1223); null on any other session. */
+    val note: String? = null,
     /** The pace zone letter of the session, when it has one. */
     val zone: String? = null,
     @SerialName("library_id") val libraryId: String? = null,
@@ -109,6 +113,10 @@ data class SessionFacts(
     /** `describeSteps` in the user's units, e.g. "2 km E, 3 × 1.6 km T w/ 1 min rest, 2 km E". */
     val steps: String? = null
 )
+
+/** The same sessions. Only a note may differ: today's rules put their own reason in its place. */
+internal fun List<SessionFacts>.sameAs(other: List<SessionFacts>): Boolean =
+    map { it.copy(note = null) } == other.map { it.copy(note = null) }
 
 private val DIGIT = Regex("""\d""")
 
@@ -168,6 +176,7 @@ private fun UnitSystem.units() = if (this == UnitSystem.IMPERIAL) Units.IMPERIAL
 private fun sessionFacts(s: WorkoutSuggestion, units: UnitSystem): SessionFacts = SessionFacts(
     type = wire(s.type),
     title = s.title,
+    note = SHORT_LONG_RUN_NOTE.takeIf { s.wasLongRun },
     zone = s.label?.name,
     libraryId = s.libraryId,
     distance = s.targetDistanceM?.let { r2(it / if (units == UnitSystem.IMPERIAL) METRES_PER_MILE else METRES_PER_KM) },
@@ -205,7 +214,7 @@ fun buildPlanFacts(
     val planned = sessionsOn(plan, today, units)
     return shown.copy(
         plan = facts.copy(
-            plannedToday = planned.takeIf { it != facts.today },
+            plannedToday = planned.takeUnless { it.sameAs(facts.today) },
             todayReasons = (
                 view.reasons.map {
                     it.withoutLongRunCause()

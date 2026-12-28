@@ -12,7 +12,7 @@ import { formatRaceTime, type GoalAssessment } from '../science/predictions';
 import { formatPace } from '../science/util';
 import { DANIELS_PHASE_NAME } from './daniels-plan';
 import { planUnits, type SlotOffer } from './daniels-proposal';
-import { type DoneRuns, planAsShown } from './plan-shown';
+import { type DoneRuns, planAsShown, SHORT_LONG_RUN_NOTE, wasLongRun } from './plan-shown';
 import { type CapStatus, type WeekIntensityVsCaps, weekIntensityVsCaps } from './plan-visuals';
 import { QUALITY_TYPES } from './planner';
 import { planDayDate } from './replan';
@@ -112,6 +112,8 @@ export function formatDanielsWeek(
         lines.push(`  Long ${name}: ${s.title}, ${km(s.targetDistanceM)}`);
       } else if (s.type === 'race') {
         lines.push(`  Race ${name}: ${s.title}`);
+      } else if (wasLongRun(s)) {
+        lines.push(`  Easy ${name}: ${s.title}, ${km(s.targetDistanceM)} (${SHORT_LONG_RUN_NOTE})`);
       }
     }
   }
@@ -147,6 +149,8 @@ export interface PlanWeekSessionFacts {
   type: WorkoutSuggestion['type'];
   label: WorkoutSuggestion['label'] | null;
   title: string;
+  /** Said of a long run that is shown as an easy run (#1223); absent on any other session. */
+  note?: string;
   libraryId: string | null;
   source: string | null;
   targetDistanceKm: number | null;
@@ -209,6 +213,7 @@ export function planWeekFacts(
           type: s.type,
           label: s.label ?? null,
           title: s.title,
+          ...(wasLongRun(s) ? { note: SHORT_LONG_RUN_NOTE } : {}),
           libraryId: s.libraryId ?? null,
           source: s.source ?? null,
           targetDistanceKm:

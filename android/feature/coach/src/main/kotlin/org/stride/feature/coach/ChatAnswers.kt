@@ -137,7 +137,7 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
 
     private fun session(s: SessionFacts, unit: String): String {
         val detail = s.steps ?: s.distance?.let { "${num(it)} $unit" }
-        return if (detail == null) s.title else text(R.string.chat_say_session, s.title, detail)
+        return listOfNotNull(s.title, detail, s.note).reduce { said, more -> text(R.string.chat_say_session, said, more) }
     }
 
     private fun day(d: PlanDayFacts, unit: String): String {
@@ -155,9 +155,12 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
             w.days.filter { it.sessions.isNotEmpty() }.map { day(it, unit) }
 
     private fun longRun(f: ChatFacts): List<String> {
-        val day = f.planWeek?.days?.firstOrNull { d -> d.sessions.any { it.type == LONG } } ?: return emptyList()
-        return listOf(day(day.copy(sessions = day.sessions.filter { it.type == LONG }), f.distanceUnit))
+        val day = f.planWeek?.days?.firstOrNull { d -> d.sessions.any(::isLongRun) } ?: return emptyList()
+        return listOf(day(day.copy(sessions = day.sessions.filter(::isLongRun)), f.distanceUnit))
     }
+
+    /** The week's long run, also when it was cut so short that it is shown as an easy run: its note says so. */
+    private fun isLongRun(s: SessionFacts): Boolean = s.type == LONG || s.note != null
 
     private fun fitness(f: FitnessFacts, unit: String): List<String> = buildList {
         val (ctl, atl, tsb) = Triple(f.ctl, f.atl, f.tsb)
