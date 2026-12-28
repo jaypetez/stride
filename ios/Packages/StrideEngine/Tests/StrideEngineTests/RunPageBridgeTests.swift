@@ -123,7 +123,7 @@ import Testing
                 "runPage": { c in
                     let every = try #require(c.input["every"] as? Int)
                     var page = try engine.runPage(
-                        try request(c, season), plan: season.plan, streams: try season.streams(try id(c)))
+                        try request(c, season), plan: season.plan, streams: try streams(c, season))
                     for index in page.traces.indices {
                         page.traces[index].values = Self.thinned(page.traces[index].values, every)
                         page.traces[index].texts = Self.thinned(page.traces[index].texts, every)
@@ -134,7 +134,9 @@ import Testing
                 },
                 "runPageRoute": { c in
                     let every = try #require(c.input["every"] as? Int)
-                    guard let route = try route(try request(c, season), season) else { return NSNull() }
+                    guard c.input["treadmill"] as? Bool != true,
+                        let route = try route(try request(c, season), season)
+                    else { return NSNull() }
                     return [
                         "points": route.layers.geometry.points.count, "bands": route.layers.bands,
                         "markers": route.layers.markers.count, "heroMarkers": route.hero.markers.map(\.label),
@@ -144,7 +146,7 @@ import Testing
                     ] as [String: Any]
                 },
             ])
-        #expect(checked == 6)
+        #expect(checked == 12)
     }
 
     private func request(_ c: GoldenCase, _ season: Season) throws -> RunPageRequest {
@@ -152,7 +154,28 @@ import Testing
         request.imperial = try #require(c.input["imperial"] as? Bool)
         request.trimMetres = try #require(c.input["trimMetres"] as? Int)
         request.vdot = c.double("vdot")
+        request.resting = try #require(c.input["resting"] as? Bool)
+        request.isRace = try #require(c.input["race"] as? Bool)
+        if c.input["treadmill"] as? Bool == true { request.activity = Self.onATreadmill(request.activity) }
         return request
+    }
+
+    /// A treadmill's run has no route and no climb.
+    private static func onATreadmill(_ run: RecordedActivity) -> RecordedActivity {
+        RecordedActivity(
+            id: run.id, name: run.name, sport: "TREADMILL_RUN", startEpochSec: run.startEpochSec,
+            timeZone: run.timeZone, durationSec: run.durationSec, movingTimeSec: run.movingTimeSec,
+            distanceM: run.distanceM, elevationGainM: nil, avgHr: run.avgHr, maxHr: run.maxHr,
+            avgSpeedMps: run.avgSpeedMps, maxSpeedMps: run.maxSpeedMps, avgCadenceSpm: run.avgCadenceSpm,
+            calories: run.calories, source: run.source, hasStreams: run.hasStreams, isRaceFlagged: run.isRaceFlagged)
+    }
+
+    private func streams(_ c: GoldenCase, _ season: Season) throws -> ActivityStreams? {
+        let streams = try season.streams(try id(c))
+        guard c.input["treadmill"] as? Bool == true, let streams else { return streams }
+        return ActivityStreams(
+            activityId: streams.activityId, timeSec: streams.timeSec, heartRate: streams.heartRate,
+            speedMps: streams.speedMps, distanceM: streams.distanceM, altitudeM: nil, cadenceSpm: streams.cadenceSpm)
     }
 
     private func route(_ request: RunPageRequest, _ season: Season) throws -> RunPageRoute? {
@@ -215,6 +238,19 @@ import Testing
         #expect(hidden == nil)
     }
 
+    /// `plan` with days nobody can place.
+    private static func undated(_ plan: TrainingPlan) throws -> TrainingPlan {
+        var root = try #require(try Golden.tree(plan) as? [String: Any])
+        root["startDate"] = "never"
+        let weeks = try #require(root["weeks"] as? [[String: Any]])
+        root["weeks"] = try weeks.map { week in
+            var week = week
+            week["days"] = try #require(week["days"] as? [[String: Any]]).map { $0.filter { $0.key != "date" } }
+            return week
+        }
+        return try TrainingPlan(json: try Golden.text(root))
+    }
+
     /// A day that rests, that is stopped or that cannot be read has no advice for the next runs.
     @Test func adviceNeedsADayThatTrains() throws {
         let fixture = try DayBridgeTests.Fixture()
@@ -228,5 +264,11 @@ import Testing
         let stop = try engine.illnessAnswered(nothing, symptom: .cardiac, today: today, at: 0)
         #expect(day(stop).isResting)
         #expect(day(KeptCheckIns(stored: "not a check-in")).isResting)
+
+        // The plan can be read, but not what it has for today: Today shows a stop, so there is no advice here either.
+        let undated = try Self.undated(fixture.plan)
+        let lost = engine.day(fixture.request(today), plan: undated, kept: nothing, units: .metric)
+        #expect(lost.report.answer.kind == .halted)
+        #expect(!lost.streamIds.isEmpty && lost.isResting)
     }
 }

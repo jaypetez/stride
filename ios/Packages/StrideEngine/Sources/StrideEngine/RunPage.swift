@@ -315,8 +315,8 @@ public struct SpotPlace: Sendable, Equatable {
 }
 
 extension EngineDay {
-    /// A check-in rests today or stops training, or that is not known: what is said of a run already done has no advice
-    /// for the next ones then.
+    /// A check-in rests today or stops training, or today could not be worked out: what is said of a run already done has no
+    /// advice for the next ones then.
     public var isResting: Bool { RunPageBridge.shared.resting(day: ref.value) }
 
     /// The VDOT the pace colours of a past run are judged by; nil when it is not known.

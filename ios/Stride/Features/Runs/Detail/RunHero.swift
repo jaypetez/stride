@@ -19,7 +19,8 @@ struct RunRouteHero: View {
     private var pace: Bool { route.layers.bands.count > 1 }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        // The button is at the top, as on the full-screen map: Apple's logo and Legal link are at the bottom.
+        ZStack(alignment: .topTrailing) {
             ZStack {
                 if showMap {
                     RunHeroMap(

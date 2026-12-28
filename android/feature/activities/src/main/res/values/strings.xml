@@ -170,7 +170,7 @@
     <string name="run_efficiency_factor">Efficiency factor</string>
     <string name="run_efficiency_factor_text">Grade-adjusted speed (m/min) per heartbeat. A rising EF at the same effort means your aerobic fitness is improving.</string>
     <string name="run_decoupling">Aerobic decoupling</string>
-    <string name="run_decoupling_text">How far pace and heart rate drifted apart from the first half to the second. Under 5 % is good; over 10 % suggests building more base before adding intensity.</string>
+    <string name="run_decoupling_text">How far pace and heart rate drifted apart from the first half to the second. Under 5 % is good; over 10 % is a lot.</string>
     <string name="run_percent">%1$s %%</string>
     <string name="run_attribution_garmin">Data from Garmin Connect</string>
     <string name="run_attribution_health_connect">Data from Health Connect</string>

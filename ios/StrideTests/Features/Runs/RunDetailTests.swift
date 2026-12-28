@@ -111,7 +111,10 @@ struct RunDetailTests {
 
         try PlanAdaptLoader.mark(
             session.key, action: .done, store: store, preferences: plan.preferences, clock: plan.clock)
-        #expect(try page(run, store, plan: plan)?.page.detail.session?.key == (try linked(run, store)))
+        #expect(try linked(run, store) == session.key)
+        let again = try #require(try page(run, store, plan: plan)).page.detail
+        #expect(again.session?.key == session.key && again.session?.statusText == "Done")
+        #expect(again.execution == matched.execution)
     }
 
     /// The session the store has for `run`.
@@ -124,14 +127,10 @@ struct RunDetailTests {
     func aStopKeepsTheRecord() throws {
         let planned = try RunsFixture.planned("stop")
         let (store, plan) = (planned.store, planned.plan)
-        // Longer than their sessions, which the page answers with advice for the next easy day.
-        try store.write { db in
-            try db.execute(
-                sql: "UPDATE activity SET distance_m = distance_m * 1.5, duration_sec = duration_sec * 1.5, "
-                    + "moving_time_sec = moving_time_sec * 1.5")
-        }
+        try Self.lengthenRuns(in: store)
         let runs = try store.read { db in try ActivityRecord.fetchAll(db) }.map(\.id)
         let before = try runs.map { try #require(try page($0, store, plan: plan)) }
+        #expect(before.contains { $0.page.load?.figures.contains { $0.kind == .decoupling } == true })
         #expect(before.contains { ($0.page.detail.execution?.summary ?? "").localizedStandardContains("next") })
         try plan.checkIns.answer(.cardiac, store.mode, clock: plan.clock)
         #expect(plan.checkIns.summary(store.mode, clock: plan.clock).stopped)
@@ -151,10 +150,28 @@ struct RunDetailTests {
             for word in ["next", "tomorrow", "carb", "fuel"] {
                 #expect(!words.contains { $0.localizedStandardContains(word) }, "\(words)")
             }
+            for word in ["suggest", "building", "adding", "should"] {
+                #expect(!Self.loadWords(now.page).contains { $0.localizedStandardContains(word) }, "\(word)")
+            }
         }
     }
 
-    @Test("Without the check-ins' answer nothing is said about the next runs either")
+    /// Longer than their sessions, which the page answers with advice for the next easy day.
+    private static func lengthenRuns(in store: StrideStore) throws {
+        try store.write { db in
+            try db.execute(
+                sql: "UPDATE activity SET distance_m = distance_m * 1.5, duration_sec = duration_sec * 1.5, "
+                    + "moving_time_sec = moving_time_sec * 1.5")
+        }
+    }
+
+    /// What the page says about each number behind the load.
+    private static func loadWords(_ page: RunPage) -> [String] {
+        guard let load = page.load else { return [] }
+        return load.figures.compactMap { RunsText.meaning($0.kind, method: load.method) }
+    }
+
+    @Test("A plan that cannot be read costs the page its session, not the run")
     func anUnreadablePlanCostsOnlyTheSession() throws {
         let planned = try RunsFixture.planned("unreadable")
         let (store, plan) = (planned.store, planned.plan)
@@ -164,6 +181,40 @@ struct RunDetailTests {
         let shown = try #require(try page(run, store, plan: plan)).page
         #expect(shown.detail.session == nil && shown.detail.execution == nil)
         #expect(!shown.traces.isEmpty && !shown.detail.splits.isEmpty)
+    }
+
+    @Test("When only today cannot be worked out, the run and its session stay, without advice for the next runs")
+    func aDayThatFailsCostsOnlyTheAdvice() throws {
+        let planned = try RunsFixture.planned("lost-day")
+        let (store, plan) = (planned.store, planned.plan)
+        try Self.lengthenRuns(in: store)
+        let saved = try #require(try store.savedPlan())
+        let runs = try store.planProgress(planId: saved.planId).entries.compactMap { $0.activityId.flatMap { Int64($0) } }
+        let before = try runs.map { try #require(try page($0, store, plan: plan)).page.detail }
+        #expect(before.contains { ($0.execution?.summary ?? "").localizedStandardContains("next") })
+
+        // The plan itself can be read, and its past days too, but nobody can place the days from today on.
+        let today = plan.clock.today
+        var root = try #require(try JSONSerialization.jsonObject(with: Data(saved.planJson.utf8)) as? [String: Any])
+        root["startDate"] = "never"
+        let weeks = try #require(root["weeks"] as? [[String: Any]])
+        root["weeks"] = try weeks.map { week in
+            var week = week
+            week["days"] = try #require(week["days"] as? [[String: Any]]).map { day in
+                (day["date"] as? String ?? "") < today ? day : day.filter { $0.key != "date" }
+            }
+            return week
+        }
+        let json = try #require(String(data: try JSONSerialization.data(withJSONObject: root), encoding: .utf8))
+        try store.savePlan(id: saved.planId, json: json, state: saved.stateJson, keepingPrevious: false)
+        let day = try TodayLoader(store, context: plan).load()
+        #expect(!day.planUnreadable && day.report.answer.kind == .halted)
+
+        for (id, was) in zip(runs, before) {
+            let now = try #require(try page(id, store, plan: plan)).page.detail
+            #expect(now.session == was.session && now.execution?.status == was.execution?.status)
+            #expect(now.execution?.summary.localizedStandardContains("next") != true)
+        }
     }
 
     @Test("The coach opened from the page is not sent the note about how the run felt")
@@ -232,9 +283,17 @@ struct RunDetailTests {
         #expect(model.page.traces.allSatisfy { $0.values.count == count && $0.texts.count == count })
         #expect(try #require(model.route).small.spots.count == count)
 
-        // A reload keeps the page, and with it an open sheet.
-        async let again: Void = load.load { try RunsLoader.detail(activityId: id, context: reading) }
+        // A reload keeps the page while it reads, and with it an open sheet.
+        let (started, start) = AsyncStream.makeStream(of: Void.self)
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        async let again: Void = load.load {
+            start.finish()
+            for await _ in released {}
+            return try RunsLoader.detail(activityId: id, context: reading)
+        }
+        for await _ in started {}
         #expect(load.state == .loaded(model))
+        release.finish()
         await again
         #expect(load.state == .loaded(model))
     }
@@ -253,7 +312,7 @@ struct RunDetailTests {
                 #expect(meaning?.hasSuffix(".") == true && meaning?.hasPrefix("load.") == false)
             }
         }
-        #expect(RunsText.meaning(.decoupling, method: "rtss")?.contains("Under 5 % is good") == true)
+        #expect(RunsText.meaning(.decoupling, method: "rtss")?.hasSuffix("over 10 % is a lot.") == true)
         #expect(RunsText.fullMapSummary(markers: 0).hasSuffix("start and finish marked"))
         #expect(RunsText.fullMapSummary(markers: 1).hasSuffix("1 distance marker"))
         #expect(RunsText.fullMapSummary(markers: 7).hasSuffix("7 distance markers"))

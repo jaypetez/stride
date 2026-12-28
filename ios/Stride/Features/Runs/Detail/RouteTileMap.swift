@@ -28,6 +28,11 @@ struct RouteTileMap: UIViewRepresentable {
         map.isZoomEnabled = !isStill
         map.isRotateEnabled = !isStill
         map.isPitchEnabled = false
+        if isStill {
+            // MapKit keeps its logo and Legal link inside these: off the rounded corners of the page's top.
+            let clear = FloodlitRadius.xxLarge
+            map.layoutMargins = UIEdgeInsets(top: 0, left: clear, bottom: clear, right: clear)
+        }
         map.showsCompass = !isStill
         map.showsScale = false
         // The element around the map describes the route.

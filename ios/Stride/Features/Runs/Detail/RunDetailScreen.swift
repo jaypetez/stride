@@ -138,7 +138,13 @@ struct RunDetailView: View {
                 }
             }
         }
-        .fullScreenCover(isPresented: Binding(get: { mapOpen && !sideBySide }, set: { mapOpen = $0 })) {
+        // A run without a route has no map: it stays closed for the next run that has one.
+        .onChange(of: model.route == nil, initial: true) { _, isGone in
+            if isGone { mapOpen = false }
+        }
+        .fullScreenCover(
+            isPresented: Binding(get: { mapOpen && !sideBySide && model.route != nil }, set: { mapOpen = $0 })
+        ) {
             if let route = model.route {
                 RouteMapCover(title: model.page.name, route: route) { mapOpen = false }
             }

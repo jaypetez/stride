@@ -366,10 +366,10 @@ class DayReader(
     fun report(): DayReport = of { reportOf(it, unread = worked == null) }
 
     /**
-     * A check-in rests today or stops training, or that is not known: what is said of a run already done has no advice for the
-     * next ones then.
+     * A check-in rests today or stops training, or today could not be worked out, which every page shows as a stop: what is
+     * said of a run already done has no advice for the next ones then.
      */
-    val resting: Boolean get() = session?.let { s -> runCatching { s.picture.hold.rests }.getOrNull() } ?: true
+    val resting: Boolean get() = worked?.hold?.rests ?: true
 
     /** The VDOT a past run's pace colours are judged by, also while training is stopped; null when it is not known. */
     val currentVdot: Double? get() = session?.let { s -> runCatching { s.currentVdot }.getOrNull() }
