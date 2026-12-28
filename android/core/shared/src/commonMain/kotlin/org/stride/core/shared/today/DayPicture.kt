@@ -7,6 +7,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.shownIn
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
@@ -140,7 +141,7 @@ data class DayPicture(
     val watchWeek: List<WatchSession> get() {
         val held = exported ?: return emptyList()
         val races = held.days.filterValues { it.race }.keys
-        return WatchWorkouts.week(held.plan, data.today).filter { it.date !in races }
+        return WatchWorkouts.week(held.plan, data.today, progress).filter { it.date !in races }
     }
 }
 
@@ -151,21 +152,26 @@ fun dayPicture(p: DayParts): DayPicture {
     val today = p.insights.after(illness, phase)
     val day = today.today
     val seen = today.toTodayData(p.view, p.wellness, illness, phase)
-    val data = seen.copy(
+    val raw = seen.copy(
         plan = if (p.hold.unreadable) unreadableToday(day) else seen.plan,
         isEmpty = p.noActivities && today.form == null,
         // Known before today's session is, so a plan is never passed over for the suggestion.
         hasPlan = p.hasPlan,
         lastRun = p.lastRun
     )
-    val ran = p.done.ran?.withTodaysRun(data)
+    val ran = p.done.ran?.withTodaysRun(raw)
+    val progress = p.done.all?.withTodaysRun(raw)
     val saved = p.saved
     val ill = illness != IllnessKind.NONE
     val heldPlan = saved?.let {
         if (!ill && !p.hold.stopped) (p.view?.plan ?: it).holdingRaces(it, ran, day) else p.view.planInHold(it, p.hold, day, ran)
     }
     val painPlan = if (saved == null || heldPlan == null) null else p.hold.painPlan(saved, heldPlan, ran, day, p.view?.plan)
-    val change = today.readinessScreen(p.view).change
+    // Today's sessions by the names the plan's screens show, which draw the week after every rule.
+    val drawn = p.drawn(ran, day)
+    val view = p.view?.shownIn(saved, drawn, progress)
+    val data = if (p.hold.unreadable) raw else raw.copy(plan = today.toTodayData(view, p.wellness, illness, phase).plan)
+    val change = today.readinessScreen(view).change
     val run = p.hold.ranUnder(saved, ran, day)
     val before = todayAnswer(data, run, change, p.imperial, painHeld = p.hold.painInPlan != null, saved = saved)
     // The workout suggested in place of a plan is in no plan, so none has shortened it.
@@ -177,19 +183,19 @@ fun dayPicture(p: DayParts): DayPicture {
         p.imperial,
         pain?.shareLeft(saved.takeIf { !suggested }) ?: 1.0,
         held = painPlan?.takeIf { ill && !suggested }?.sessionsOn(day)
-    )
+    ).shownIn(drawn.takeIf { !suggested }, progress)
     return DayPicture(
         data = data,
         answer = answer,
-        readiness = today.readinessScreen(p.view, p.hold),
+        readiness = today.readinessScreen(view, p.hold),
         plan = saved,
-        progress = p.done.all?.withTodaysRun(data),
+        progress = progress,
         ran = ran,
         hold = p.hold,
         askIfDone = runMayReplaceSession(data, answer, p.done.all, p.stillToDoFor),
         heldPlan = heldPlan,
         painPlan = painPlan,
-        view = p.view,
+        view = view,
         imperial = p.imperial,
         settled = before.kind != TodayAnswerKind.WAITING || p.viewFailed
     )
@@ -213,6 +219,29 @@ private fun CheckInHoldState.painPlan(
     } else {
         over(saved, ran, today, held).over(held)
     }
+}
+
+/** The saved plan as the plan's screens draw it; null without one and while training is stopped. */
+private fun DayParts.drawn(ran: PlanProgress?, today: String): TrainingPlan? =
+    saved?.takeIf { !hold.stopped }?.let { hold.over(it, ran, today, view?.plan).plan }
+
+/** This view with today's sessions by the names the screens show: what was planned as in [saved], what is left as in [drawn]. */
+internal fun TodayAdaptation.shownIn(saved: TrainingPlan?, drawn: TrainingPlan?, progress: PlanProgress?): TodayAdaptation {
+    if (saved == null || drawn == null) return this
+    val left = today?.shownIn(drawn, date, progress)
+    // A day no rule changed must not look changed by its name.
+    return copy(planned = if (planned == today) left else planned?.shownIn(saved, date, progress), today = left)
+}
+
+/** This answer with its sessions by the names [drawn] shows them by. */
+private fun TodayAnswer.shownIn(drawn: TrainingPlan?, progress: PlanProgress?): TodayAnswer {
+    if (drawn == null) return this
+    fun shown(v: TodaySessionView): TodaySessionView {
+        val s = listOf(v.session).shownIn(drawn, date, progress, first = v.index).single()
+        return if (s == v.session) v else v.copy(title = PlanModels.titleOf(s), description = s.description, session = s)
+    }
+    val hero = session?.let(::shown)
+    return copy(session = hero, others = others.map(::shown), why = if (hero == session) why else hero?.session?.rationale)
 }
 
 /** The sessions of this plan on [date]; null when it has no such day. */

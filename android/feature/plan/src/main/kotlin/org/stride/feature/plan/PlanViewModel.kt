@@ -39,9 +39,11 @@ import org.stride.core.data.plan.stripEntries
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.ReplanErrorCode
+import org.stride.core.science.plan.asShown
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.PlanModels
@@ -75,6 +77,8 @@ data class PlanUiState(
     val loadFailed: Boolean = false,
     /** Every week of the plan as the engine words it, with its progress. */
     val weeks: List<PlanWeekModel> = emptyList(),
+    /** What was done of [plan]: a run that is done keeps its name in the calendar. */
+    val done: PlanProgress? = null,
     /** The season strip, the caps and the sentence that names the plan (core:science). */
     val visuals: PlanVisualState? = null,
     /** The biggest training week, and the race apart from the running around it. */
@@ -191,7 +195,7 @@ class PlanViewModel @Inject constructor(
      */
     fun shareCalendar(chooserTitle: CharSequence) {
         val state = uiState.value
-        val ics = state.held?.let { calendarIcs(it, state.units) } ?: return
+        val ics = state.held?.let { calendarIcs(it, state.units, state.done) } ?: return
         viewModelScope.launch {
             runCatching { calendar.export(ics, chooserTitle) }
                 .onSuccess { effectChannel.send(PlanEffect.ShareCalendar(it)) }
@@ -200,8 +204,8 @@ class PlanViewModel @Inject constructor(
     }
 
     /** The plan as shown, as iCalendar text in [units], stamped with the injected clock; null while training is stopped. */
-    internal fun calendarIcs(held: HeldPlan, units: UnitSystem): String? =
-        PlanCalendar.heldIcs(held, clock.zone().id, clock.now().toString(), imperial = units == UnitSystem.IMPERIAL)
+    internal fun calendarIcs(held: HeldPlan, units: UnitSystem, done: PlanProgress? = null): String? =
+        PlanCalendar.heldIcs(held, clock.zone().id, clock.now().toString(), imperial = units == UnitSystem.IMPERIAL, done)
 
     /** PLAN-064: marks session [key] (`<date>.<index>`) done, skipped or unlinked; the override beats every later sync. */
     fun mark(key: String, action: PlanProgressAction) {
@@ -319,9 +323,10 @@ internal fun planState(
         plan = plan,
         held = held,
         weeks = plan.weeks.mapNotNull { PlanModels.week(plan, done, today, imperial, it.weekNumber)?.under(held) },
-        visuals = planVisuals(plan, today, units, done?.stripEntries()),
+        done = done,
+        visuals = planVisuals(plan.asShown(done), today, units, done?.stripEntries()),
         season = seasonSize(plan, done),
-        safety = PlanSafety.lines(kept.safety.orEmpty(), plan, imperial),
+        safety = PlanSafety.lines(kept.safety.orEmpty(), plan, imperial, done),
         countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false) { race ->
             hold.holdsRace(stored, ran, race, today)
         },

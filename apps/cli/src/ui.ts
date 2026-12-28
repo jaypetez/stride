@@ -10,6 +10,7 @@ import {
   PACES_DOCS_URL,
   paceLadder,
   planA11ySummary,
+  planAsShown,
   planDisplayUnits,
   planHeaderPlate,
   planVdot,
@@ -268,8 +269,9 @@ export function printPlan(
     console.log('');
     printPaces(vdot, units);
   }
+  const shown = planAsShown(plan, opts.progress);
   const weeks =
-    opts.week === undefined ? plan.weeks : plan.weeks.filter((w) => w.weekNumber === opts.week);
+    opts.week === undefined ? shown.weeks : shown.weeks.filter((w) => w.weekNumber === opts.week);
   for (const week of weeks) {
     const phase = week.danielsPhase
       ? `Phase ${week.danielsPhase} (${DANIELS_PHASE_NAME[week.danielsPhase]})`

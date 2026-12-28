@@ -30,12 +30,17 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.SHORT_LONG_RUN_NOTE
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planSessions
+import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatScreening
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
+import org.stride.core.shared.coach.PlanDayFacts
+import org.stride.core.shared.coach.PlanWeekFacts
+import org.stride.core.shared.coach.SessionFacts
 import org.stride.core.shared.coach.checkChatReply
 import org.stride.core.shared.coach.screenChatText
 import org.stride.core.shared.coach.suggestQuestions
@@ -182,6 +187,21 @@ class ChatDemoTest {
             assertEquals(if (hold == ChatHold.EASY) 1 else null, paces.paces?.paces?.size)
             assertNull(source.run(CoachToolCall.Simple(CoachTool.PACE_ZONES))?.paceZones)
         }
+    }
+
+    /** #1223: the week's long run is still found when it was cut under an easy run, and the answer says what it was. */
+    @Test
+    fun aShortLongRunIsStillTheLongRunAskedAbout() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val easy = SessionFacts(type = "easy", title = "Easy run (62 min)", distance = 9.4)
+        val cut = SessionFacts(type = "easy", title = "Easy run (55 min)", note = SHORT_LONG_RUN_NOTE, distance = 8.6)
+        val days = listOf(PlanDayFacts("2026-11-13", "Friday", listOf(easy)), PlanDayFacts("2026-11-15", "Sunday", listOf(cut)))
+        val week = PlanWeekFacts(week = 2, weeksTotal = 12, phase = "base", weekFocus = "Easy running", weekDistance = 40.0, days = days)
+        val facts = listOf(ChatFacts(tool = "get_plan_week", asOf = "2026-11-10", distanceUnit = "km", planWeek = week))
+        val answer = ChatAnswers(fx.context).scripted(CoachQuestion.LONG_RUN, facts)
+        assertTrue(answer.startsWith("Sunday: Easy run (55 min), 8.6 km, was the week's long run, made shorter."), answer)
+        assertFalse("62 min" in answer, answer)
+        assertEquals(emptyList(), checkChatReply(answer, facts).removed)
     }
 
     /** #1271: around a race a check-in holds, no goal time and no race week question; the facts say not to race. */
