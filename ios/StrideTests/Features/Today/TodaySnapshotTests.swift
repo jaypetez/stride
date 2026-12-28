@@ -91,7 +91,7 @@ struct TodaySnapshotTests {
         private func madeUp() throws -> TodayPage {
             switch self {
             case .ranToday: try TodayFixture.ranToday()
-            case .done: try TodayFixture.session("DONE", ["done": true, "runId": 9_000_000_116])
+            case .done: try TodayFixture.done(run: 9_000_000_116)
             case .skipped: try TodayFixture.session("SKIPPED", ["skipped": true])
             case .waiting: try TodayFixture.session("WAITING", [:])
             case .planUnreadable: try TodayFixture.unreadablePlan()
