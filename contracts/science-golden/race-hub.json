@@ -166,6 +166,22 @@
           "practice": {
             "done": 0,
             "total": 5
+          },
+          "range": {
+            "low": 0.5377502204880135,
+            "median": 0.7168132132453162,
+            "high": 0.9032258064516128,
+            "goal": 0.0967741935483871
+          },
+          "bars": {
+            "longRuns": 0.6,
+            "marathonPace": 0.0,
+            "marathonPaceDoneText": "0 min",
+            "practice": 0.0,
+            "taper": [
+              0.5999403828956604,
+              0.42560843101243306
+            ]
           }
         }
       }
@@ -340,6 +356,22 @@
           "practice": {
             "done": 1,
             "total": 6
+          },
+          "range": {
+            "low": 0.5377502204880135,
+            "median": 0.7168132132453162,
+            "high": 0.9032258064516128,
+            "goal": 0.0967741935483871
+          },
+          "bars": {
+            "longRuns": 0.6,
+            "marathonPace": 0.0,
+            "marathonPaceDoneText": "0 min",
+            "practice": 0.16666666666666666,
+            "taper": [
+              0.5999403828956604,
+              0.42560843101243306
+            ]
           }
         }
       }
@@ -496,7 +528,22 @@
               }
             ]
           },
-          "isRaceWeek": true
+          "isRaceWeek": true,
+          "range": {
+            "low": 0.4750158127767236,
+            "median": 0.6837444655281467,
+            "high": 0.9032258064516129,
+            "goal": 0.0967741935483871
+          },
+          "bars": {
+            "longRuns": 1.0,
+            "marathonPace": 0.0,
+            "marathonPaceDoneText": "0 min",
+            "taper": [
+              0.5999403828956604,
+              0.42560843101243306
+            ]
+          }
         }
       }
     },
@@ -643,7 +690,22 @@
               }
             ]
           },
-          "isRaceWeek": true
+          "isRaceWeek": true,
+          "range": {
+            "low": 0.47223484274824573,
+            "median": 0.6823666010399313,
+            "high": 0.9032258064516129,
+            "goal": 0.09677419354838708
+          },
+          "bars": {
+            "longRuns": 1.0,
+            "marathonPace": 0.0,
+            "marathonPaceDoneText": "0 min",
+            "taper": [
+              0.5999403828956604,
+              0.42560843101243306
+            ]
+          }
         }
       }
     },
@@ -818,6 +880,22 @@
           "practice": {
             "done": 0,
             "total": 5
+          },
+          "range": {
+            "low": 0.5377502204880135,
+            "median": 0.7168132132453162,
+            "high": 0.9032258064516128,
+            "goal": 0.0967741935483871
+          },
+          "bars": {
+            "longRuns": 0.6,
+            "marathonPace": 0.0,
+            "marathonPaceDoneText": "0 min",
+            "practice": 0.0,
+            "taper": [
+              0.5999403828956604,
+              0.42560843101243306
+            ]
           }
         }
       }

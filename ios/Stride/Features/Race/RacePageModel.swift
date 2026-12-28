@@ -8,8 +8,11 @@ struct RaceContent: Equatable, Sendable {
     /// Today's own stop, so that both pages say the same; nil while training is not stopped.
     var stop: TodayPage?
 
-    /// Only the stop may be shown: training is stopped, before the race or after it.
-    var isStopped: Bool { page.kind == .halted || page.passed?.recoveryCard == .paused }
+    /// Only the stop may be shown: training is stopped, before the race or after it. The recovery card does not say so of
+    /// a race that was not started, or that the runner has not been asked about.
+    var isStopped: Bool {
+        page.kind == .halted || !page.messages.isEmpty || page.passed?.recoveryCard == .paused
+    }
 }
 
 enum RacePageState: Equatable, Sendable {

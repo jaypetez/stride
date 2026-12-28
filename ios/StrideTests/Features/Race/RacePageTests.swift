@@ -67,9 +67,11 @@ struct RacePageTests {
         try Self.expectStopped(try RaceFixture.content(fixture, checkIns, days: 1), "after an undo")
 
         let raceDate = try #require(try TrainingPlan(json: SyncGolden.planJSON()).raceDate)
-        try fixture.store.updateRacePlan(raceDate: raceDate) { $0.outcome = "finished" }
-        let after = try RaceFixture.content(fixture, checkIns, days: TodayFixture.daysToRace + 2)
-        #expect(after.isStopped && after.stop != nil && after.page.ahead == nil)
+        for outcome in [nil, "finished", "not_started"] {
+            try fixture.store.updateRacePlan(raceDate: raceDate) { $0.outcome = outcome }
+            let after = try RaceFixture.content(fixture, checkIns, days: TodayFixture.daysToRace + 2)
+            #expect(after.isStopped && after.stop != nil && after.page.ahead == nil, "\(outcome ?? "not asked")")
+        }
 
         try checkIns.clinicianCleared(.real, clock: fixture.clock)
         #expect(try RaceFixture.content(fixture, checkIns, days: 1).page.kind == .ahead)
@@ -166,6 +168,7 @@ struct RacePageTests {
         #expect(RaceOverContent(unknown).title == RaceText.overTitle)
         let stopped = RaceContent(page: try RaceFixture.page("after a finish, with a cardiac sign"))
         #expect(stopped.isStopped)
+        #expect(!RaceContent(page: try RaceFixture.page("after a finish")).isStopped)
     }
 
     @Test("Without a race the page says how to get one")
