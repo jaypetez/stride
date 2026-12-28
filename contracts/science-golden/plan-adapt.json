@@ -51414,7 +51414,8 @@
             "pending": []
           }
         },
-        "reasons": []
+        "reasons": [],
+        "daysHeld": false
       }
     },
     {
@@ -62905,7 +62906,8 @@
             "pending": []
           }
         },
-        "reasons": []
+        "reasons": [],
+        "daysHeld": true
       }
     },
     {
@@ -74050,7 +74052,8 @@
             "pending": []
           }
         },
-        "reasons": []
+        "reasons": [],
+        "daysHeld": true
       }
     },
     {
@@ -82886,7 +82889,8 @@
         "plan": null,
         "reasons": [
           "The days it changed are held to easier running or rest for now."
-        ]
+        ],
+        "daysHeld": false
       }
     },
     {
@@ -91722,7 +91726,8 @@
         "plan": null,
         "reasons": [
           "The days it changed are held to easier running or rest for now."
-        ]
+        ],
+        "daysHeld": false
       }
     },
     {
@@ -103473,7 +103478,8 @@
             "pending": []
           }
         },
-        "reasons": []
+        "reasons": [],
+        "daysHeld": false
       }
     },
     {

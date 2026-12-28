@@ -216,8 +216,8 @@ object PlanAdaptBridge {
         val (r, stored, inputs) = read(plan, requestJson)
         val known = stored.heldTo(r.answers.lastHeldDay(r.today))
         val back = PlanAdapt.broughtBack(known, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
-        if (back.plan == stored.plan) return EngineUndo(null, null, emptyList())
-        return EngineUndo(back.plan, encodeState(back.copy(log = stored.log), stored), emptyList())
+        if (back.plan == stored.plan) return EngineUndo(null, null, emptyList(), daysHeld = false)
+        return EngineUndo(back.plan, encodeState(back.copy(log = stored.log), stored), emptyList(), daysHeld = false)
     }
 
     /** The banner's facts from a stored state. */
