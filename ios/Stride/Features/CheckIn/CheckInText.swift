@@ -86,6 +86,8 @@ enum CheckInText {
     static var notCounted: String {
         text("Your answer could not be saved, so nothing changed. Please check in again.")
     }
+    /// The same while a stop holds, from this answer or an earlier one.
+    static var stoppedNotSaved: String { text("Training is stopped. Your last answer could not be saved.") }
     static var notChanged: String { text("That did not work, so nothing changed. Please try again.") }
 
     // MARK: The question about a warning sign

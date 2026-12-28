@@ -53,6 +53,53 @@ struct CheckInNotSavedTests {
         #expect(store.summary(.real, clock: Self.clock()).needsClearance)
     }
 
+    @Test("A warning sign in a note that cannot be saved ends the take-back, also when nothing else changes")
+    func signEndsTheTakeBack() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let plans = try StrideStore.inMemory(.real)
+        let store = CheckInStore(directory: folder.url)
+        try store.answer(Self.knee(.mild), in: plans, clock: Self.clock())
+        try store.answer(.cardiac, .real, clock: Self.clock())
+        #expect(store.canTakeBack(.real, clock: Self.clock()))
+        let before = store.kept(.real)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.url.path())
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
+        #expect(throws: CheckInNotSaved.self) {
+            try store.answer(Self.knee(.mild, note: "I fainted on Tuesday"), in: plans, clock: Self.clock())
+        }
+        #expect(store.kept(.real) == before)
+        #expect(!store.canTakeBack(.real, clock: Self.clock()))
+
+        // Also once saving works again.
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path())
+        try store.answer(Self.knee(.mild), in: plans, clock: Self.clock())
+        try store.takeBack(.real, clock: Self.clock())
+        #expect(store.summary(.real, clock: Self.clock()).needsClearance)
+    }
+
+    @Test("When a stop holds after an answer that was not saved, the sheet does not say that nothing changed")
+    @MainActor func stoppedAndNotSaved() async throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        var (_, context) = try PlanFixture.adaptStore("stopped-unsaved")
+        let store = CheckInStore(directory: folder.url)
+        context.checkIns = store
+        let model = PlanModel(context: context)
+        model.setCheckInOpen(true, topic: .pain)
+        model.checkIn.form = PainForm(severity: .severe, area: .knee)
+        await model.runPain()
+        try store.answer(.cardiac, .real, clock: context.clock)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.url.path())
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
+        model.answerPainAgain()
+        model.checkIn.form = PainForm(severity: .mild, area: .knee, note: "I fainted on Tuesday")
+        await model.runPain()
+        #expect(model.checkIn.message == CheckInText.stoppedNotSaved)
+        #expect(model.checkIn.kept?.stopped == true && model.checkIn.pain.advice == nil)
+    }
+
     @Test("\"Nothing hurts\" that cannot be saved lifts nothing, and the plan keeps its words")
     @MainActor func nothingHurtsIsNotSaved() async throws {
         let folder = Folder()

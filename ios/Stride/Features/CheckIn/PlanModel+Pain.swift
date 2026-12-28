@@ -6,6 +6,8 @@ import StrideEngine
 private struct KeptPain: Sendable {
     var saved = true
     var counts = true
+    /// Why it was not saved, in words; nil when it was.
+    var problem: String?
     var asking: SignQuestion?
     var draft: PainDraft?
 }
@@ -36,6 +38,12 @@ extension PlanModel {
             }
             // Read before anything else is answered: only the note just given can be asked about.
             kept.asking = report.note.flatMap { context.checkIns.question(note: $0, store.mode) }
+            if !kept.saved {
+                // The stop for a warning sign counts, whatever became of the pain.
+                kept.problem =
+                    kept.counts || kept.asking != nil
+                    ? CheckInText.notSaved : context.checkIns.notCounted(store.mode, clock: context.clock)
+            }
             // "Nothing hurts" or a milder answer that was not saved eases nothing, so it gets no advice to run either.
             if kept.counts {
                 kept.draft = try? PainCheckInLoader.draft(report, store: store, context: context, engine: engine)
@@ -48,10 +56,7 @@ extension PlanModel {
             painReport = kept.asking == nil ? nil : report
             checkIn.pain = PainCheckInState(
                 asking: kept.asking, advice: kept.draft?.advice, failed: kept.counts && kept.draft == nil)
-            if !kept.saved {
-                // The stop for a warning sign counts, whatever became of the pain.
-                checkIn.message = kept.counts || kept.asking != nil ? CheckInText.notSaved : CheckInText.notCounted
-            }
+            checkIn.message = kept.problem
         }
         await checkInChanged()
     }
