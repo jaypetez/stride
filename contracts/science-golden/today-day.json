@@ -25312,14 +25312,6 @@
               "skipped": false
             },
             "others": [],
-            "change": {
-              "kind": "eased",
-              "word": "Made easier",
-              "sentence": "Race, but shorter than planned.",
-              "planned": "Race",
-              "today": "Race",
-              "byReadiness": false
-            },
             "messages": [],
             "why": "Race day: the taper has you fresh, so run the goal pace you trained for."
           },
@@ -25436,9 +25428,9 @@
               }
             ],
             "change": {
-              "kind": "eased",
-              "word": "Made easier",
-              "sentence": "Race, but shorter than planned.",
+              "kind": "kept",
+              "word": "Kept as planned",
+              "sentence": "Race stays as planned.",
               "planned": "Race",
               "today": "Race",
               "byReadiness": false
@@ -25555,23 +25547,14 @@
             "key": "2027-01-31.0",
             "isToday": true,
             "isPast": false,
-            "change": {
-              "kind": "eased",
-              "word": "Made easier",
-              "sentence": "Race day: the taper has you fresh, so run the goal pace you trained for.",
-              "planned": "Race",
-              "byReadiness": false
-            },
             "moveDays": [],
             "shorterMinutes": [],
             "needsFuel": true,
-            "canSend": false
+            "canSend": true
           },
           "messages": []
         },
-        "plan": [
-          "2027-01-31 Race (105 min): Race day: the taper has you fresh, so run the goal pace you trained for."
-        ],
+        "plan": [],
         "planWeek": {
           "weekNumber": 12,
           "weekCount": 12,
@@ -25784,7 +25767,7 @@
               "dateText": "Sun 31 Jan",
               "isToday": true,
               "isPast": false,
-              "canEdit": false,
+              "canEdit": true,
               "sessions": [
                 {
                   "key": "2027-01-31.0",
@@ -25835,10 +25818,35 @@
           "planSession": true,
           "halted": false
         },
-        "exportedPlan": [
-          "2027-01-31 Race (105 min): Race day: the taper has you fresh, so run the goal pace you trained for."
+        "exportedPlan": [],
+        "watchWeek": [
+          {
+            "key": "2027-01-31.0",
+            "date": "2027-01-31",
+            "year": 2027,
+            "month": 1,
+            "day": 31,
+            "workout": {
+              "displayName": "Race (105 min)",
+              "blocks": [
+                {
+                  "iterations": 1,
+                  "steps": [
+                    {
+                      "purpose": "work",
+                      "step": {
+                        "goal": "distance",
+                        "distanceM": 21097.0,
+                        "speedTargetMps": 3.3444816053511706
+                      }
+                    }
+                  ]
+                }
+              ],
+              "fallbacks": []
+            }
+          }
         ],
-        "watchWeek": [],
         "coachPlanFacts": {
           "subject": "plan",
           "distance_unit": "km",
@@ -26076,7 +26084,7 @@
             "change": {
               "kind": "eased",
               "word": "Made easier",
-              "sentence": "Race, but shorter than planned.",
+              "sentence": "Do not race while you are recovering.",
               "planned": "Race",
               "today": "Race",
               "byReadiness": true

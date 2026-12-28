@@ -53,7 +53,7 @@ struct TodayHeroTests {
     @Test("Race day, and a race a check-in holds")
     func race() throws {
         let race = TodayHeroContent(try TodayFixture.page("race day"))
-        #expect(race.title == "Race")
+        #expect(race.title == "Race" && race.tone == .go)
         let page = try TodayFixture.page("race day with a head cold", symptom: .aboveNeck)
         let held = TodayHeroContent(page)
         #expect(held.tone == .calm && held.title == TodayText.noRacing && held.number == TodayText.rest)
