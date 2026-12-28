@@ -80,7 +80,8 @@ enum YouDataEraser {
         let report = services.report
         Task.detached {
             let isClean = await WatchWipe.run(watch, wasSent: step.wasSent)
-            try? marker.clear()
+            // Not the marker of another wipe begun meanwhile.
+            if marker.step == .watch { try? marker.clear() }
             if !isClean { report(WipeLeftovers(watch: true)) }
         }
         return true
