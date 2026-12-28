@@ -27,7 +27,11 @@ import org.stride.core.shared.today.raceHold
 /** Where the runner stands with their goal race. */
 sealed interface RaceHub {
     /** No plan, or a plan that builds fitness without a race. */
-    data class NoRace(val hasPlan: Boolean) : RaceHub
+    data class NoRace(
+        val hasPlan: Boolean,
+        /** A check-in stops training: only the stop is shown, and no way to make a plan. */
+        val halted: Boolean = false
+    ) : RaceHub
 
     /** The race is still ahead, or is today. */
     data class Ahead(

@@ -127,10 +127,10 @@ object FuelRates {
 @Serializable
 data class RunFuelPage(
     val logged: FuelLogEntry? = null,
-    /** Null when there is nothing to log, or amounts are hidden. While a check-in holds the race it carries no planned amount. */
+    /** Null when there is nothing to log, or amounts are hidden. While a check-in holds the race its planned amount is hidden. */
     val draft: FuelLogDraft? = null
 ) {
     companion object {
-        fun of(fuel: RunFuel, held: Boolean) = RunFuelPage(fuel.logged, if (held) fuel.draft?.copy(plannedG = 0.0) else fuel.draft)
+        fun of(fuel: RunFuel, held: Boolean) = RunFuelPage(fuel.logged, if (held) fuel.draft?.copy(plannedHidden = true) else fuel.draft)
     }
 }

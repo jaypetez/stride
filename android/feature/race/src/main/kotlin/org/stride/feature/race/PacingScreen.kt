@@ -151,7 +151,7 @@ fun PacingScreen(state: PacingUiState, actions: PacingActions, onBack: () -> Uni
         if (race.hub != null && race.ahead == null) CourseProblem(state.courseError)
         when (val hub = race.hub) {
             null -> Unit
-            is RaceHub.NoRace -> NoRace(hub.hasPlan, actions.onPlan)
+            is RaceHub.NoRace -> NoRace(hub, actions.onPlan)
             is RaceHub.Passed -> BodyText(stringResource(R.string.pacing_passed))
             is RaceHub.Ahead -> Pacing(hub, state, actions)
         }

@@ -33,9 +33,37 @@ import Testing
         if c.input["racePlan"] != nil { request.racePlan = try c.decode(RacePlanInputs.self, "racePlan") }
         let answered = try self.kept(try c.decode([DayBridgeTests.Step].self, "steps"))
         return engine.day(
-            request, plan: c.input["plan"] as? Bool == true ? fixture.plan : nil,
+            request, plan: try plan(of: c, fixture),
             kept: KeptCheckIns(stored: answered.stored),
             units: c.input["imperial"] as? Bool == true ? .imperial : .metric)
+    }
+
+    /// The fixture's plan; with a `goal` in the case, for that race, which takes no time from the plan's own (Kotlin
+    /// `RacePageCases.planOf`).
+    private func plan(of c: GoldenCase, _ fixture: DayBridgeTests.Fixture) throws -> TrainingPlan? {
+        guard c.input["plan"] as? Bool == true else { return nil }
+        guard let goal = c.input["goal"] as? [String: Any] else { return fixture.plan }
+        let data = Data(fixture.plan.json.utf8)
+        var plan = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        plan["goal"] = goal
+        let weeks = try #require(plan["weeks"] as? [[String: Any]])
+        plan["weeks"] = weeks.map { week in
+            Self.changed(week, "days") { day in
+                Self.changed(day, "sessions") { session in
+                    session["type"] as? String == "race"
+                        ? session.filter { $0.key != "targetDurationSec" } : session
+                }
+            }
+        }
+        return try TrainingPlan(json: try Golden.text(plan))
+    }
+
+    private static func changed(
+        _ object: [String: Any], _ key: String, _ change: ([String: Any]) -> [String: Any]
+    ) -> [String: Any] {
+        var object = object
+        object[key] = (object[key] as? [[String: Any]])?.map(change)
+        return object
     }
 
     @Test func raceHubGoldenMatches() throws {
@@ -66,6 +94,19 @@ import Testing
                 }
             }
         }
+    }
+
+    /// Without a plan every page about the race still has the stop, and no way to make a plan.
+    @Test func aStopWithoutAPlan() throws {
+        let fixture = try DayBridgeTests.Fixture()
+        let heart = try engine.illnessAnswered(none, symptom: .cardiac, today: "2026-12-10", at: 0)
+        let day = engine.day(
+            fixture.request("2026-12-10"), plan: nil, kept: KeptCheckIns(stored: heart.stored), units: .metric)
+        let entries = RaceEntries(hasHealthFlags: false)
+        let page = day.racePage(entries)
+        #expect(page.kind == .halted && !page.hasPlan && !page.messages.isEmpty)
+        #expect(day.pacingPage(entries).state.kind == .halted && day.raceWeek(entries).page.state.kind == .halted)
+        #expect(day.fuelPage(entries).messages == page.messages)
     }
 
     /// What cannot be read is a stop, and quotes nothing.

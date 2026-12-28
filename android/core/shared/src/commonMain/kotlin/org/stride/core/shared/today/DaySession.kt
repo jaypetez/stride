@@ -324,7 +324,9 @@ class DaySession(
 
     /** Where the runner stands with their goal race, with what they entered for it. */
     internal fun raceHub(entries: RaceEntries): RaceHub =
-        race?.hub(entries, picture, view?.getOrNull()) ?: RaceHub.NoRace(hasPlan = stored != null)
+        race?.hub(entries, picture, view?.getOrNull()) ?: RaceHub.NoRace(hasPlan = stored != null, halted = halted)
+
+    private val halted: Boolean get() = hold.stopped || picture.answer.kind == TodayAnswerKind.HALTED
 
     /** The Fuel page: for the race before and after it, and the runner's own log without one. */
     internal fun fuelHub(entries: RaceEntries): FuelHub = FuelHubs.build(fuelInputs(entries), recentRuns())
@@ -332,18 +334,15 @@ class DaySession(
     /** The fuel log on the page of run [activityId]. */
     internal fun runFuel(entries: RaceEntries, activityId: Long): RunFuel = FuelHubs.run(fuelInputs(entries), recentRuns(), activityId)
 
-    private fun fuelInputs(entries: RaceEntries): FuelInputs {
-        val halted = hold.stopped || picture.answer.kind == TodayAnswerKind.HALTED
-        return race?.fuelInputs(entries, halted) ?: FuelInputs(
-            today = date,
-            plan = stored?.plan,
-            products = entries.products,
-            logs = entries.fuelLog,
-            hasHealthFlags = entries.hasHealthFlags,
-            halted = halted,
-            chosenGPerHour = entries.gPerHour
-        )
-    }
+    private fun fuelInputs(entries: RaceEntries): FuelInputs = race?.fuelInputs(entries, halted) ?: FuelInputs(
+        today = date,
+        plan = stored?.plan,
+        products = entries.products,
+        logs = entries.fuelLog,
+        hasHealthFlags = entries.hasHealthFlags,
+        halted = halted,
+        chosenGPerHour = entries.gPerHour
+    )
 
     private fun recentRuns(): List<FuelledRun> = FuelHubs.recentRuns(rows.activities, inputs?.progress, date, zone)
 

@@ -32,7 +32,7 @@ class RaceHubGoldenTest {
 
     private fun around(n: Int) = pages.around(n)
 
-    private fun read(c: RacePageCases.Case, plan: TrainingPlan? = days.plan.takeIf { c.plan }): DayReader = pages.read(c, plan)
+    private fun read(c: RacePageCases.Case, plan: TrainingPlan? = pages.planOf(c)): DayReader = pages.read(c, plan)
 
     private fun page(name: String): RacePage = cases.getValue(name).let { read(it).racePage(it.entries) }
 
@@ -74,7 +74,8 @@ class RaceHubGoldenTest {
     fun everyPageIsWhatItIsCalled() {
         val kinds = cases.keys.associateWith { page(it).kind }
         assertEquals(RacePage.Kind.NONE, kinds["no plan"])
-        assertEquals(setOf(RacePage.Kind.HALTED), kinds.filterKeys { it == "a cardiac sign" || "cannot be read" in it }.values.toSet())
+        val stops = kinds.filterKeys { it.startsWith("a cardiac sign") || "cannot be read" in it }
+        assertEquals(setOf(RacePage.Kind.HALTED), stops.values.toSet())
         val held = setOf("a fever that reaches the race", "a head cold on race morning", "pain that reaches the race")
         assertEquals(held, kinds.filterValues { it == RacePage.Kind.HELD }.keys)
         assertEquals(RacePage.Kind.PASSED, kinds["a race finished today"])
@@ -82,7 +83,10 @@ class RaceHubGoldenTest {
         assertEquals(0, page("race day").ahead?.cockpit?.daysToRace)
         assertTrue(assertNotNull(page("race day").ahead).isRaceWeek)
         val cards = cases.keys.mapNotNull { name -> page(name).passed?.recoveryCard }.toSet()
-        assertEquals(RecoveryCard.entries.toSet() - RecoveryCard.REST, cards)
+        assertEquals(RecoveryCard.entries.toSet(), cards)
+        assertEquals(RecoveryCard.REST, page("a race finished today, with a fever").passed?.recoveryCard)
+        assertEquals(15_000.0, page("a race of a distance of its own").ahead?.cockpit?.distanceM)
+        assertTrue(page("a cardiac sign without a plan").messages.isNotEmpty())
     }
 
     /** A page that is stopped or held has no number of the race in it, on that day and on the days after. */

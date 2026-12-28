@@ -23,7 +23,12 @@ data class FuelledRun(
 
 /** What the two-tap log fills in before the runner says how it felt. Everything can be changed afterwards. */
 @Serializable
-data class FuelLogDraft(val run: FuelledRun, val plannedG: Double) {
+data class FuelLogDraft(
+    val run: FuelledRun,
+    val plannedG: Double,
+    /** A check-in holds the race: [plannedG] is kept for the entry, but no screen shows it. Ask what was taken. */
+    val plannedHidden: Boolean = false
+) {
     /** The planned amount as taken, unless the runner says what it was. */
     fun toEntry(comfort: StomachComfort, takenG: Double = plannedG) = FuelLogEntry(
         id = "",

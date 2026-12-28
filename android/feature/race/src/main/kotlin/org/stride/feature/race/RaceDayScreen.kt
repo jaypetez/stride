@@ -151,7 +151,7 @@ fun RaceDayScreen(state: RaceDayUiState, actions: RaceDayActions, onBack: () -> 
             when (val hub = state.race.hub) {
                 null -> Unit
 
-                is RaceHub.NoRace -> NoRace(hub.hasPlan, actions.onPlan)
+                is RaceHub.NoRace -> NoRace(hub, actions.onPlan)
 
                 is RaceHub.Passed -> EmptyState(
                     title = stringResource(R.string.raceday_over_title),

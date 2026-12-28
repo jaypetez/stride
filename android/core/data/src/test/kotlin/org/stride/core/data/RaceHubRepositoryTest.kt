@@ -166,7 +166,12 @@ class RaceHubRepositoryTest {
 
     @Test
     fun withoutAPlanThereIsNoRace() = runTest(UnconfinedTestDispatcher()) {
-        assertEquals(RaceHub.NoRace(hasPlan = false), demo().hub.observe().first())
+        val s = demo()
+        assertEquals(RaceHub.NoRace(hasPlan = false), s.hub.observe().first())
+        s.env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        assertEquals(RaceHub.NoRace(hasPlan = false), s.hub.observe().first(), "a fever stops nothing for good")
+        s.env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertEquals(RaceHub.NoRace(hasPlan = false, halted = true), s.hub.observe().first())
     }
 
     @Test

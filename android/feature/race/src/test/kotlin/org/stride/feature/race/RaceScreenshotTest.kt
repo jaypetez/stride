@@ -193,6 +193,10 @@ class RaceScreenshotTest {
     @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun pageNoRace() = race("page_no_race", RaceHub.NoRace(hasPlan = false))
 
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun pageNoRaceStop() = race("page_no_race_stop", RaceHub.NoRace(hasPlan = false, halted = true))
+
     private fun after(day: String, raceSec: Double?, block: suspend RaceSeason.() -> Unit = {}): RaceHub = season(tmp.root) {
         marathon()
         until(day, raceSec = raceSec)

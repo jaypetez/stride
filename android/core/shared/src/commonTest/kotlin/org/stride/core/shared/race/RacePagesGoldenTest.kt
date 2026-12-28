@@ -2,6 +2,7 @@ package org.stride.core.shared.race
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -17,6 +18,8 @@ import kotlinx.serialization.json.put
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.fuel.FuelProduct
 import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.science.plan.RaceChecklistEdit
 import org.stride.core.shared.fuel.FuelLogDraft
@@ -89,12 +92,23 @@ class RacePagesGoldenTest {
         "with a fever that ends before the race" to
             pages.cases.getValue("a fever that ends before the race").copy(entries = fuelled),
         "after the race" to pages.cases.getValue("after a finish").copy(entries = fuelled),
-        "without a plan" to RacePageCases.Case(DayGoldenCases.DAY, entries = fuelled, plan = false)
+        "without a plan" to RacePageCases.Case(DayGoldenCases.DAY, entries = fuelled, plan = false),
+        "with a race too long to predict, and no goal time" to RacePageCases.Case(
+            DayGoldenCases.DAY,
+            entries = fuelled,
+            goal = RaceGoal(RaceDistance.CUSTOM, customDistanceM = 100_000.0, date = pages.race)
+        ),
+        "with a warning sign and no plan" to pages.cases.getValue("a cardiac sign without a plan").copy(entries = fuelled)
     )
 
     /** A long run with nothing logged yet. */
     private val toLog = mapOf(
         "a long run to log" to RacePageCases.Case(DayGoldenCases.DAY),
+        "a long run to log, with a fever that reaches a race in two days" to RacePageCases.Case(
+            DayGoldenCases.DAY,
+            listOf(pages.ill(IllnessKind.SYSTEMIC, DayGoldenCases.DAY)),
+            goal = RaceGoal(RaceDistance.HALF, date = pages.days.day(2), goalTimeSec = 6_300.0)
+        ),
         "a long run to log, with a warning sign" to
             RacePageCases.Case(DayGoldenCases.DAY, listOf(pages.ill(IllnessKind.CARDIAC, DayGoldenCases.DAY)))
     )
@@ -235,7 +249,7 @@ class RacePagesGoldenTest {
                 put("comfort", "mild")
                 put("takenG", taken)
             }
-            val entry = RaceEdits.logged(draft, StomachComfort.MILD, taken ?: draft.plannedG)
+            val entry = RaceEdits.logged(draft, StomachComfort.MILD, taken)
             case("$taken g taken", "logged", input, tree(FuelLogEntry.serializer(), entry))
         }
         val entry = fuelled.fuelLog.first().copy(note = "  ")
@@ -300,11 +314,16 @@ class RacePagesGoldenTest {
     @Test
     fun aHeldRunIsLoggedWithoutAnAmount() {
         val draft = FuelLogDraft(FuelledRun("2026-12-06", 100.0, 7), 50.0)
-        assertEquals(0.0, RunFuelPage.of(RunFuel(null, draft), held = true).draft?.plannedG)
-        assertEquals(50.0, RunFuelPage.of(RunFuel(null, draft), held = false).draft?.plannedG)
+        val held = assertNotNull(RunFuelPage.of(RunFuel(null, draft), held = true).draft)
+        assertTrue(held.plannedHidden)
+        assertFailsWith<IllegalArgumentException> { RaceEdits.logged(held, StomachComfort.GOOD) }
+        assertEquals(50.0 to 20.0, RaceEdits.logged(held, StomachComfort.GOOD, 20.0).let { it.plannedG to it.takenG })
+        assertEquals(draft, RunFuelPage.of(RunFuel(null, draft), held = false).draft)
+        assertEquals(50.0, RaceEdits.logged(draft, StomachComfort.GOOD).takenG)
         for ((name, c) in fuelCases) assertEquals(fuelled.fuelLog.first(), pages.read(c).runFuel(c.entries, 7).logged, name)
-        val (open, stop) = toLog.values.map { pages.read(it).runFuel(it.entries, LONG_RUN) }
+        val (open, sick, stop) = toLog.values.map { pages.read(it).runFuel(it.entries, LONG_RUN) }
         assertEquals(115.0, open.draft?.run?.durationMin)
+        assertEquals(open.draft?.copy(plannedG = 0.0, plannedHidden = true), sick.draft?.copy(plannedG = 0.0))
         assertTrue((stop.draft?.plannedG ?: 0.0) == 0.0, "no amount while training is stopped")
     }
 
@@ -321,6 +340,7 @@ class RacePagesGoldenTest {
         val kinds = fuelCases.mapValues { (_, c) -> pages.read(c).fuelPage(c.entries).kind }
         assertEquals(FuelPage.Kind.HIDDEN, kinds["with a health flag"])
         assertEquals(FuelPage.Kind.NO_RACE, kinds["without a plan"])
+        assertEquals(FuelPage.Kind.entries.toSet(), kinds.values.toSet())
         assertNull(fuelCases.getValue("with a health flag").let { pages.read(it).fuelPage(it.entries) }.amounts)
     }
 
