@@ -1,7 +1,7 @@
 internal import StrideEngineKt
 
-// The Runs screens (IOS-042): display text for every number, the runs list's months and race medals, and what the
-// activity detail draws (charts, HR-zone bars, the offline route). The Kotlin side is core:shared's `RunsFormat` and
+// The Runs screens (IOS-042): display text for every number, the runs list's months and race medals, and the drawings of
+// a route. The run page is in RunPage.swift. The Kotlin side is core:shared's `RunsFormat` and
 // `RunsView`, which Android's `RunsParityTest` holds to the Android Runs screens on the whole demo season.
 
 /// An activity's start, for grouping the runs list by month.
@@ -50,54 +50,6 @@ public struct RaceVerdict: Codable, Sendable, Equatable {
         self.activityId = activityId
         self.verdict = verdict
     }
-}
-
-/// The smallest and largest finite value of a chart series.
-public struct ChartRange: Sendable, Equatable {
-    public let min: Double
-    public let max: Double
-}
-
-/// A labelled point on a chart's time axis: the drawn point's index and its elapsed time as text.
-public struct TimeTick: Sendable, Equatable {
-    public let index: Int
-    public let label: String
-}
-
-/// An activity's HR and pace over time, downsampled to at most 240 points; NaN is a gap.
-public struct RunCharts: Sendable, Equatable {
-    /// Elapsed seconds at the start of each drawn point.
-    public let timeSec: [Double]
-    public let heartRate: [Double]?
-    /// Seconds per km.
-    public let paceSecPerKm: [Double]?
-    /// Where to label the time axis.
-    public let ticks: [TimeTick]
-    public let heartRateRange: ChartRange?
-    public let paceRange: ChartRange?
-
-    /// Equal when every field matches; a gap (NaN) equals a gap.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        same(lhs.timeSec, rhs.timeSec) && same(lhs.heartRate, rhs.heartRate)
-            && same(lhs.paceSecPerKm, rhs.paceSecPerKm) && lhs.ticks == rhs.ticks
-            && lhs.heartRateRange == rhs.heartRateRange && lhs.paceRange == rhs.paceRange
-    }
-
-    private static func same(_ lhs: [Double]?, _ rhs: [Double]?) -> Bool {
-        guard let lhs, let rhs else { return lhs == nil && rhs == nil }
-        return lhs.count == rhs.count && zip(lhs, rhs).allSatisfy { $0 == $1 || ($0.isNaN && $1.isNaN) }
-    }
-}
-
-/// One heart-rate zone bar.
-public struct ZoneBar: Sendable, Equatable {
-    /// 1 to 5.
-    public let zone: Int
-    /// The zone's share of all zone time, 0...1.
-    public let share: Double
-    /// The bar's length against the widest bar, 0...1.
-    public let fraction: Double
-    public let seconds: Double
 }
 
 /// The offline route drawing in a box: the points in view coordinates, start first.
@@ -158,6 +110,21 @@ public struct RouteLayers: Sendable, Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.geometry == rhs.geometry && lhs.segments == rhs.segments && lhs.markers == rhs.markers
             && lhs.bands == rhs.bands
+    }
+
+    init(_ layers: StrideEngineKt.EngineRouteLayers) {
+        let route = layers.route
+        geometry = RouteMapGeometry(
+            points: route.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) }, south: route.bounds.south,
+            west: route.bounds.west, north: route.bounds.north, east: route.bounds.east)
+        segments = layers.segments.map { segment in
+            RoutePaceLine(band: segment.band, points: segment.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) })
+        }
+        markers = layers.markers.map { marker in
+            RouteMarker(label: marker.label, point: RoutePoint(lat: marker.position.lat, lng: marker.position.lng))
+        }
+        bands = layers.bands
+        ref = KotlinRef(layers)
     }
 }
 
@@ -302,65 +269,6 @@ extension StrideEngine {
         return Set(ids.map { $0.int64Value })
     }
 
-    /// The downsampled HR and pace charts of an activity's streams (per-sample channels aligned with `timeSec`, NaN
-    /// for a gap); nil when there is nothing to chart.
-    public func runCharts(timeSec: [Double], heartRate: [Double]?, speedMps: [Double]?) throws -> RunCharts? {
-        let charts = try Bridge.call {
-            try Bridge.runs.charts(
-                timeSec: Bridge.kotlinArray(timeSec), heartRate: heartRate.map(Bridge.kotlinArray),
-                speedMps: speedMps.map(Bridge.kotlinArray))
-        }
-        guard let charts else { return nil }
-        func doubles(_ list: [KotlinDouble]?) -> [Double]? { list?.map { $0.doubleValue } }
-        func range(_ r: StrideEngineKt.ChartRange?) -> ChartRange? { r.map { ChartRange(min: $0.min, max: $0.max) } }
-        return RunCharts(
-            timeSec: charts.timeSec.map { $0.doubleValue }, heartRate: doubles(charts.heartRate),
-            paceSecPerKm: doubles(charts.paceSecPerKm),
-            ticks: charts.ticks.map { TimeTick(index: Int($0.index), label: $0.label) },
-            heartRateRange: range(charts.heartRateRange), paceRange: range(charts.paceRange))
-    }
-
-    /// The HR-zone bars of the stored `hr_zone_seconds` column (comma-separated seconds per zone); empty without
-    /// heart rate.
-    public func zoneBars(storedZoneSeconds: String?) -> [ZoneBar] {
-        Bridge.runs.zoneBars(storedZoneSeconds: storedZoneSeconds).map {
-            ZoneBar(zone: Int($0.zoneNumber), share: $0.share, fraction: $0.fraction, seconds: $0.seconds)
-        }
-    }
-
-    /// The offline route drawing (Android's `RouteCard`): the stored line with the privacy trim applied, projected
-    /// into a `width` x `height` box with `padding`. Nil when there is no route or the trim leaves nothing.
-    public func routeDrawing(
-        polyline: String?, trimMetres: Int, width: Double, height: Double, padding: Double
-    ) throws -> RouteDrawing? {
-        let drawing = try Bridge.call {
-            try Bridge.runs.routeDrawing(
-                polyline: polyline, trimMetres: Int32(clamping: trimMetres), width: width, height: height,
-                padding: padding)
-        }
-        return drawing.map { d in
-            RouteDrawing(xs: d.xs.map { $0.doubleValue }, ys: d.ys.map { $0.doubleValue })
-        }
-    }
-
-    /// The tiled route map's line (MAP-021): the stored line decoded, the privacy trim applied, with its bounds. Nil
-    /// when there is no route or the trim leaves nothing (`RunsView.routeMap`).
-    public func routeMap(polyline: String?, trimMetres: Int) throws -> RouteMapGeometry? {
-        let route = try Bridge.call {
-            try Bridge.runs.routeMap(polyline: polyline, trimMetres: Int32(clamping: trimMetres))
-        }
-        return route.map { r in
-            RouteMapGeometry(
-                points: r.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) }, south: r.bounds.south,
-                west: r.bounds.west, north: r.bounds.north, east: r.bounds.east)
-        }
-    }
-
-    /// Whether a stored route still has something to draw after the privacy trim (the route card is hidden when not).
-    public func hasRouteDrawing(polyline: String?, trimMetres: Int) throws -> Bool {
-        try Bridge.call { try Bridge.runs.hasRouteDrawing(polyline: polyline, trimMetres: Int32(clamping: trimMetres)) }
-    }
-
     /// The runs-list thumbnail (MAP-022, Android's `RouteThumbnail`): the stored line trimmed, simplified to at most
     /// 64 points and projected into a `width` x `height` box with `padding`. Nil when there is nothing to draw.
     public func routeThumbnail(
@@ -372,34 +280,6 @@ extension StrideEngine {
                 padding: padding)
         }
         return drawing.map { d in RouteDrawing(xs: d.xs.map { $0.doubleValue }, ys: d.ys.map { $0.doubleValue }) }
-    }
-
-    /// The full-screen map's layers (MAP-022): the stored line trimmed, with km or mile markers (needs the stored
-    /// `distanceM` and `timeSec` channels) and pace-band stretches (also needs a `vdot`). Nil when there is no route
-    /// or the trim leaves nothing.
-    public func routeLayers(
-        polyline: String?, distanceM: [Double]?, timeSec: [Double]?, trimMetres: Int, units: Units, vdot: Double?
-    ) throws -> RouteLayers? {
-        let layers = try Bridge.call {
-            try Bridge.runs.routeLayers(
-                polyline: polyline, distanceM: distanceM.map(Bridge.kotlinArray),
-                timeSec: timeSec.map(Bridge.kotlinArray),
-                trimMetres: Int32(clamping: trimMetres), imperial: units == .imperial,
-                vdot: vdot.map { KotlinDouble(value: $0) })
-        }
-        guard let layers else { return nil }
-        let route = layers.route
-        return RouteLayers(
-            geometry: RouteMapGeometry(
-                points: route.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) }, south: route.bounds.south,
-                west: route.bounds.west, north: route.bounds.north, east: route.bounds.east),
-            segments: layers.segments.map { s in
-                RoutePaceLine(band: s.band, points: s.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) })
-            },
-            markers: layers.markers.map { m in
-                RouteMarker(label: m.label, point: RoutePoint(lat: m.position.lat, lng: m.position.lng))
-            },
-            bands: layers.bands, ref: KotlinRef(layers))
     }
 
     /// `layers` projected into a `width` x `height` box with `padding`: the full-screen map's offline drawing.
@@ -420,10 +300,5 @@ extension StrideEngine {
             markers: drawing.markers.map { d in
                 RouteDrawing(xs: d.xs.map { $0.doubleValue }, ys: d.ys.map { $0.doubleValue })
             })
-    }
-
-    /// The VDOT a saved plan paces its sessions at (the plan screen's pace ladder); nil on a legacy plan.
-    public func planVdot(_ plan: TrainingPlan) -> Double? {
-        Bridge.runs.planVdot(plan: plan.ref.value)?.doubleValue
     }
 }

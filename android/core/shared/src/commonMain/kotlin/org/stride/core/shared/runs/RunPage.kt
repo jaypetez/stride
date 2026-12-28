@@ -36,7 +36,7 @@ import org.stride.core.shared.race.RaceConditions
 @Serializable
 data class RunPageMetrics(
     val load: Double,
-    /** A `LoadMethod` name. */
+    /** A `LoadMethod` name in any case. */
     val method: String,
     val intensityFactor: Double? = null,
     val efficiencyFactor: Double? = null,
@@ -77,7 +77,7 @@ enum class RunFigureKind { DISTANCE, TIME, PACE, HEART_RATE, CLIMB, CADENCE, LOA
 @Serializable
 data class RunFigure(val kind: RunFigureKind, val value: String, val unit: String? = null)
 
-/** How the load was worked out ([method]: a `LoadMethod` name), and the numbers behind it. */
+/** How the load was worked out ([method]: "rtss", "trimp" or "duration"), and the numbers behind it. */
 @Serializable
 data class RunLoadDetails(val method: String, val figures: List<RunFigure>)
 
@@ -236,7 +236,7 @@ private fun zones(metrics: RunPageMetrics?): List<RunZoneBar> = RunsView.zoneBar
     .map { RunZoneBar(it.zoneNumber, it.fraction, RunsFormat.percent(it.share), RunsFormat.durationShort(it.seconds)) }
 
 private fun loadDetails(m: RunPageMetrics) = RunLoadDetails(
-    m.method,
+    m.method.lowercase(),
     listOfNotNull(
         RunFigure(RunFigureKind.LOAD, RunsFormat.number(m.load, 0)),
         m.intensityFactor?.let { RunFigure(RunFigureKind.INTENSITY, RunsFormat.number(it, 2)) },

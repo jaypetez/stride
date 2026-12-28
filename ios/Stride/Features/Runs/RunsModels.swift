@@ -12,12 +12,16 @@ struct RunsContext: Sendable {
     /// The phone's zone: an activity recorded without one is shown in it.
     var zone: TimeZone
     var locale: Locale = .autoupdatingCurrent
+    /// Today, for a run's page: a stop, a rest, and the fitness its pace colours are judged by.
+    var preferences = SyncPreferences()
+    var clock = AppServices.clock
+    var checkIns = CheckInStore()
 
     static let live = RunsContext(
         store: { AppServices.holder?.current },
         units: { UnitsSetting().units },
         trimMetres: { RouteTrimSetting().metres },
-        zone: AppServices.clock.zone)
+        zone: AppServices.clock.zone, checkIns: .app)
 }
 
 extension EnvironmentValues {

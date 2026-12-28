@@ -33,4 +33,31 @@ enum EngineFixtures {
     static func brokenLimits(plan: String, stateJson: String?) throws -> [String] {
         try PlanEditGoldenFixtures.shared.brokenLimits(plan: plan, stateJson: stateJson)
     }
+
+    /// The faster session of run-detail-screen.json over the season's `plan`, as the app stores a run.
+    static func fasterSession(planJson: String, zone: String) throws -> FasterSession {
+        let plan = try EngineBridge.shared.planFromJson(json: planJson)
+        let session = try RunPageGoldenFixtures.shared.fasterSession(plan: plan, zone: zone)
+        func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+            try JSONDecoder().decode(type, from: Data(json.utf8))
+        }
+        return FasterSession(
+            activity: try decode(RecordedActivity.self, session.activityJson),
+            streams: try decode(ActivityStreams.self, session.streamsJson),
+            progress: try decode([ProgressRow].self, session.progressJson),
+            feel: try decode(RunFeel.self, session.feelJson))
+    }
+
+    struct FasterSession {
+        let activity: RecordedActivity
+        let streams: ActivityStreams
+        let progress: [ProgressRow]
+        let feel: RunFeel
+    }
+
+    /// The engine's step by step result for a case of execution.json, which the app only gets worded; nil without one.
+    static func executionReport(session: String, activity: String, options: String) throws -> String? {
+        try RunPageGoldenFixtures.shared.executionReport(
+            sessionJson: session, activityJson: activity, optionsJson: options)
+    }
 }

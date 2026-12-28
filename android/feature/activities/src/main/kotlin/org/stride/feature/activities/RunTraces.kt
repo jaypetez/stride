@@ -89,7 +89,6 @@ private class Trace(
     val high: Double get() = told.endInclusive
 }
 
-
 @Composable
 private fun rememberTraces(charts: StreamCharts, units: UnitSystem): List<Trace> {
     val colors = StrideTheme.colors

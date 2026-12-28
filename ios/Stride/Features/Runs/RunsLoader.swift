@@ -2,9 +2,10 @@ import Foundation
 import GRDB
 import StrideEngine
 
-/// Reads the Runs screens' data from the store and turns it into text (IOS-042). Every number comes from the
-/// store (written by the engine) or the engine, and every number is formatted by the engine (`RunsFormat`, the twin
-/// of Android's `Format`); Swift only picks the wording and formats dates for the phone's locale (ADR 0012).
+/// Reads the runs list from the store and turns it into text (IOS-042); a run's own page is in RunDetailModel.swift.
+/// Every number comes from the store (written by the engine) or the engine, and every number is formatted by the engine
+/// (`RunsFormat`, the twin of Android's `Format`); Swift only picks the wording and formats dates for the phone's locale
+/// (ADR 0012).
 enum RunsLoader {
     // MARK: - Runs list
 
@@ -57,98 +58,6 @@ enum RunsLoader {
             when: [day, item.sportLabel].compactMap { $0 }.joined(separator: " · "), lead: item.lead,
             leadUnit: item.leadUnit, rest: rest.isEmpty ? nil : rest.joined(separator: " · "), isRace: item.isRace,
             session: item.session.map(RunsListText.session))
-    }
-
-    // MARK: - Activity detail
-
-    /// One activity's detail, or nil when it is no longer in the store.
-    static func detail(
-        activityId: Int64, context: RunsContext, engine: StrideEngine = .shared
-    ) throws -> RunDetailModel? {
-        guard let store = context.store() else { return nil }
-        let found = try store.read { db -> DetailRows? in
-            guard let activity = try ActivityRecord.fetchOne(db, key: activityId) else { return nil }
-            let laps = LapRecord.filter(Column("activity_id") == activityId).order(Column("lap_index"))
-            return DetailRows(
-                activity: activity,
-                metrics: try ActivityMetricsRecord.fetchOne(db, key: activityId),
-                laps: try laps.fetchAll(db),
-                streams: try StreamRecord.fetchOne(db, key: activityId),
-                route: try RouteRecord.fetchOne(db, key: activityId),
-                plan: try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current))
-        }
-        guard let rows = found else { return nil }
-        let units = context.units()
-        let activity = rows.activity
-        let charts = try rows.streams.flatMap { stream in
-            try engine.runCharts(
-                timeSec: StreamCodec.decode(stream.timeSec),
-                heartRate: stream.heartRate.map(StreamCodec.decode),
-                speedMps: stream.speedMps.map(StreamCodec.decode))
-        }
-        let when = dayTime(activity.startEpochSec, zone: activity.timeZone, context: context)
-        return RunDetailModel(
-            id: activity.id,
-            name: activity.name,
-            subtitle: "\(when) · \(engine.sportLabel(activity.sport))",
-            tiles: RunsText.tiles(activity, units: units, engine: engine),
-            route: try route(
-                rows.route,
-                RouteOptions(
-                    distance: engine.distanceWithUnit(activity.distanceM, units: units), units: units,
-                    trimMetres: context.trimMetres(), vdot: planVdot(rows.plan, engine: engine)),
-                engine: engine),
-            load: rows.metrics.map { RunsText.load($0, engine: engine) },
-            heartRate: charts.flatMap { RunsText.heartRate($0, units: units, engine: engine) },
-            pace: charts.flatMap { RunsText.pace($0, units: units, engine: engine) },
-            zones: RunsText.zones(rows.metrics?.hrZoneSeconds, engine: engine),
-            splits: RunsText.splits(rows.laps, units: units, engine: engine),
-            efficiency: rows.metrics.map { RunsText.efficiency($0, engine: engine) } ?? [],
-            source: activity.source)
-    }
-
-    private struct DetailRows {
-        let activity: ActivityRecord
-        let metrics: ActivityMetricsRecord?
-        let laps: [LapRecord]
-        let streams: StreamRecord?
-        let route: RouteRecord?
-        let plan: SavedPlanRecord?
-    }
-
-    /// What the route card and the full-screen map are drawn with besides the stored route.
-    private struct RouteOptions {
-        let distance: String
-        let units: Units
-        let trimMetres: Int
-        let vdot: Double?
-    }
-
-    /// The pace the full-screen map colours the line against (MAP-022): the saved Daniels plan's training VDOT, the
-    /// pace ladder the plan screen shows. Android uses Fitness's resolved VDOT; iOS has no resolver yet, so without a
-    /// plan (or with an unreadable one) the line stays plain.
-    private static func planVdot(_ record: SavedPlanRecord?, engine: StrideEngine) -> Double? {
-        guard let record, let plan = try? TrainingPlan(json: record.planJson) else { return nil }
-        return engine.planVdot(plan)
-    }
-
-    /// The route card's line: shown only when the activity has a GPS route and the privacy trim (MAP-003) leaves
-    /// something to draw. A treadmill, indoor or manual run has no route, so no card and no empty map frame.
-    private static func route(
-        _ record: RouteRecord?, _ options: RouteOptions, engine: StrideEngine
-    ) throws -> RouteModel? {
-        let trimMetres = options.trimMetres
-        guard let record, let map = try engine.routeMap(polyline: record.polyline, trimMetres: trimMetres) else {
-            return nil
-        }
-        let layers = try engine.routeLayers(
-            polyline: record.polyline, distanceM: record.distanceM.map(StreamCodec.decode),
-            timeSec: record.timeSec.map(StreamCodec.decode), trimMetres: trimMetres, units: options.units,
-            vdot: options.vdot)
-        guard let layers else { return nil }
-        return RouteModel(
-            polyline: record.polyline, trimMetres: trimMetres, map: map,
-            summary: RunsText.routeSummary(options.distance), layers: layers, units: options.units)
     }
 
     // MARK: - Dates (presentation: the phone's locale and the activity's zone)

@@ -105,27 +105,10 @@ object RunsBridge {
         wireJson.decodeFromString(ListSerializer(RaceVerdictRow.serializer()), overridesJson)
     ).sorted()
 
-    /** The tiled route map's line, trimmed by [trimMetres], with its bounds; null: nothing to draw (MAP-021). */
-    @Throws(Throwable::class)
-    fun routeMap(polyline: String?, trimMetres: Int): Route? = RunsView.routeMap(polyline, trimMetres)
-
     /** The runs-list thumbnail in a [width] x [height] box, trimmed by [trimMetres]; null: nothing to draw (MAP-022). */
     @Throws(Throwable::class)
     fun routeThumbnail(polyline: String?, trimMetres: Int, width: Double, height: Double, padding: Double): ProjectedRoute? =
         RunsView.routeThumbnail(polyline, trimMetres, width.toFloat(), height.toFloat(), padding.toFloat())
-
-    /** The full-screen map's layers; [distanceM] and [timeSec] are the stored route channels (MAP-022). */
-    @Throws(Throwable::class)
-    fun routeLayers(
-        polyline: String?,
-        distanceM: DoubleArray?,
-        timeSec: DoubleArray?,
-        trimMetres: Int,
-        imperial: Boolean,
-        vdot: Double?
-    ): EngineRouteLayers? =
-        RunsView.routeLayers(polyline, distanceM?.toList(), timeSec?.toList(), trimMetres, imperial, vdot)
-            ?.let(::EngineRouteLayers)
 
     /** [layers] projected into a [width] x [height] box with [padding] (the offline drawing, MAP-022). */
     @Throws(Throwable::class)

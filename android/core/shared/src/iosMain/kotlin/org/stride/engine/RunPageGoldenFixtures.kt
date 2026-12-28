@@ -16,7 +16,7 @@ import org.stride.core.shared.runs.RunDetailRows
 import org.stride.core.shared.runs.RunDetailScenarios
 
 /** The faster session of run-detail-screen.json as the app stores a run. */
-class EngineFasterSession internal constructor(private val rows: RunDetailRows, plan: TrainingPlan) {
+class EngineFasterSession internal constructor(rows: RunDetailRows, plan: TrainingPlan) {
     val activityJson: String = wireJson.encodeToString(Activity.serializer(), rows.activity)
     val feelJson: String = wireJson.encodeToString(RunFeel.serializer(), RunDetailScenarios.feel)
     val progressJson: String = wireJson.encodeToString(
@@ -34,7 +34,7 @@ class EngineFasterSession internal constructor(private val rows: RunDetailRows, 
             )
         }
     )
-    val streams: ActivityStreams? get() = rows.streams
+    val streamsJson: String = wireJson.encodeToString(ActivityStreams.serializer(), requireNotNull(rows.streams))
 }
 
 /** What the Swift bridge tests of the run page (IOS-130) need and the app never calls, as [EngineGoldenFixtures]. */

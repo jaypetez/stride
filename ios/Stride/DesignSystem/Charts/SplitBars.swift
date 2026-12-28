@@ -11,6 +11,8 @@ struct SplitBar: Hashable, Sendable {
     let color: ColorToken
     /// The pace band's letter, so that the colour is never the only cue.
     var band: String?
+    /// A second, quieter number behind the first, e.g. "133 bpm"; under it at the accessibility text sizes.
+    var detail: String?
     /// What VoiceOver reads for the split: "Kilometre 1, 5 minutes 12, easy". Nil reads the texts above.
     var spoken: String?
 }
@@ -21,6 +23,8 @@ struct SplitBars: View {
     let splits: [SplitBar]
     /// The splits in words: "10 splits, from 5:02 to 5:31 per kilometre, the last the fastest".
     let summary: String
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var values: [Double] { splits.map(\.value) }
 
@@ -37,7 +41,8 @@ struct SplitBars: View {
     }
 
     nonisolated static func spoken(_ split: SplitBar) -> String {
-        split.spoken ?? [split.label, split.valueText, split.band].compactMap { $0 }.joined(separator: ", ")
+        split.spoken
+            ?? [split.label, split.valueText, split.band, split.detail].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// How much of the width the bar of `value` takes.
@@ -72,12 +77,27 @@ struct SplitBars: View {
                     .font(StrideFont.body(TypeScale.xSmall, weight: .bold))
                     .foregroundStyle(FloodlitColors.text.color)
             }
-            Text(split.valueText)
-                .font(StrideFont.display(NumeralScale.row, weight: .semiBold))
-                .foregroundStyle(FloodlitColors.text.color)
-                .gridColumnAlignment(.trailing)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(split.valueText)
+                    .font(StrideFont.display(NumeralScale.row, weight: .semiBold))
+                    .foregroundStyle(FloodlitColors.text.color)
+                if dynamicTypeSize.isAccessibilitySize, split.detail != nil {
+                    detail(split)
+                }
+            }
+            .gridColumnAlignment(.trailing)
+            if !dynamicTypeSize.isAccessibilitySize, splits.contains(where: { $0.detail != nil }) {
+                detail(split)
+                    .gridColumnAlignment(.trailing)
+            }
         }
         .lineLimit(1)
+    }
+
+    private func detail(_ split: SplitBar) -> some View {
+        Text(split.detail ?? "")
+            .font(StrideFont.body(TypeScale.xSmall))
+            .foregroundStyle(FloodlitColors.textMuted.color)
     }
 
     var graph: ChartAudioGraph {

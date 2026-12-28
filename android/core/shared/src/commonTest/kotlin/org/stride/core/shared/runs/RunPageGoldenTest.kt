@@ -40,7 +40,9 @@ class RunPageGoldenTest {
         return RunPageRequest(
             activity = run.activity,
             metrics = tables.metrics.firstOrNull { it.activityId == c.id }
-                ?.let { RunPageMetrics(it.load, it.loadMethod, it.intensityFactor, it.efficiencyFactor, it.decouplingPct, it.hrZoneSeconds) },
+                ?.let {
+                    RunPageMetrics(it.load, it.loadMethod, it.intensityFactor, it.efficiencyFactor, it.decouplingPct, it.hrZoneSeconds)
+                },
             laps = run.laps,
             progress = tables.progress,
             vdot = c.vdot,
