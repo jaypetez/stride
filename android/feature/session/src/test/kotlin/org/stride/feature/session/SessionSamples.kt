@@ -85,7 +85,9 @@ internal object SessionSamples {
                 planned = "Threshold 3 × 2 km",
                 today = it.session.title,
                 byReadiness = true
-            )
+            ),
+            // As SessionScreens gives a changed day.
+            reason = it.detail.why
         )
     }
 
