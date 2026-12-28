@@ -34,6 +34,7 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.AcceptedFinding
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.StepStatus
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.plannedIntensityLevel
@@ -198,6 +199,31 @@ class WeekReviewHoldsTest : PainAppCase() {
         app.at(day.plusDays(1))
         app.env.plans.noteDays { it.copy(excused = it.excused + easy.date) }
         assertEquals(listOf(SessionState.DONE, null, null), listOf(state(), mark(), page()), "an eased day")
+    }
+
+    /** #1320: long after a run done as planned its page still compares it, unless a word of that is against the runner. */
+    @Test
+    fun anOldRunKeepsAComparisonThatSaysNothingAgainstTheRunner() {
+        for (fast in listOf(false, true)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                app.plan()
+                val easy = planSessions(app.saved()).first { plannedIntensityLevel(it.session) < 1 }
+                val day = LocalDate.parse(easy.date)
+                val asked = planRuns(app.saved(), before = day.plusDays(1)).single { it.name == "Run ${easy.key}" }
+                val pace = if (fast) TOO_FAST else 1.0
+                val run = asked.copy(durationSec = asked.durationSec * pace, movingTimeSec = asked.durationSec * pace)
+                app.env.db.activityDao().upsert(listOf(run.toEntity(ZoneOffset.UTC)))
+                app.at(day.plusDays(1))
+                app.env.progress.refresh()
+                suspend fun page() = assertNotNull(reviews(app).observeRunDetail(run.id).first())
+                val recent = page()
+                assertEquals(if (fast) StepStatus.A_LITTLE_FAST else StepStatus.ON_TARGET, recent.execution?.status)
+
+                app.at(day.plusDays(70))
+                assertEquals(if (fast) recent.copy(execution = null) else recent, page(), "fast $fast")
+            }
+        }
     }
 
     /** #1320: the app stayed closed after severe pain, and the next answer ends or replaces it before Today was opened. */
@@ -414,6 +440,7 @@ class WeekReviewHoldsTest : PainAppCase() {
     private companion object {
         const val LONGER = 1.5
         const val CUT_SHORT = 0.6
+        const val TOO_FAST = 0.7
         const val JOG = 9_000L
         val ADVICE = Regex("carries on|next easy day|Slower is fine|good answer|just starting|steps up to|of the plan\\b")
         val HEALTH_WORDS = Regex("(?i)\\b(pain|knee|hurts?|injur\\w*|ill|illness|sick|fever|chest|cardiac|symptoms?)\\b")
