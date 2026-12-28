@@ -31,6 +31,8 @@ import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.shared.plan.fair
 import org.stride.core.shared.plan.forRuns
+import org.stride.core.shared.review.ReviewRequest
+import org.stride.core.shared.review.ReviewSession
 import org.stride.core.shared.runs.RunDetailRows
 import org.stride.core.shared.runs.RunDetails
 import org.stride.core.shared.runs.RunsListRequest
@@ -128,12 +130,15 @@ internal class DayLogTest : DayGoldenCases() {
         )
     )
 
+    /** What the week review of [ranToday] says of today's session and of its run; null when it does not name the session. */
+    private var reviewed: List<String?>? = null
+
     /** #1320: today was eased by [c], the runner did the shorter run and synced: what Plan, the runs list and the run page say. */
-    private fun ranToday(c: Case): List<Any?> {
+    private fun ranToday(c: Case, before: PlanDayLog = PlanDayLog()): List<Any?> {
         val session = planSessions(plan).first { it.date == DAY }
         val run = rows.activities.last { it.sport.isRun }.copy(id = 77, startEpochSec = Instant.parse("${DAY}T06:00:00Z").epochSeconds)
         val entry = short.copy(sessionKey = session.key, date = DAY, sessionIndex = session.index, activityId = "77")
-        val log = read(PlanDayLog(), c.steps, rows = rowsOf(c)).noted(PlanDayLog())
+        val log = read(PlanDayLog(), c.steps, rows = rowsOf(c)).noted(before)
         val synced = rowsOf(c).let { it.copy(activities = it.activities + run, entries = it.entries + entry) }
         val request = RunsListRequest(synced.activities, progress = synced.entries, zone = "UTC")
         val answers = kept(c.steps)
@@ -144,6 +149,11 @@ internal class DayLogTest : DayGoldenCases() {
         val model = RunDetails.build(page, UnitSystem.METRIC)
         assertEquals(model.session == null, model.execution == null)
         val state = read(log, c.steps, rows = synced).planSession(session.key)?.state
+        val day = DayRequest(stateJson, synced, DAY, "${DAY}T07:00:00Z", "UTC")
+        val review = ReviewSession(ReviewRequest(day), AdaptState(), plan, answers, imperial = false, log)
+        review.addRun(run.id, streams = null, laps = emptyList())
+        val row = review.week(null).review.keySessions.firstOrNull { it.key == session.key }
+        reviewed = row?.let { listOf(it.stateText, it.resultStatusText) }
         return listOf(state, list.rows.first { it.id == 77L }.session, model.session?.statusText)
     }
 
@@ -151,9 +161,16 @@ internal class DayLogTest : DayGoldenCases() {
     fun aRunOfTodayIsNotHeldAgainstTheHarderSessionOfAnEasedDay() {
         val partly = "Partly done"
         assertEquals(listOf(SessionState.PARTLY_DONE, partly, partly), ranToday(cases.getValue("a normal day")), "an ordinary day")
+        assertEquals(partly, reviewed?.first())
+        assertNotNull(reviewed?.last(), "how the run went")
         for (name in listOf("a hard day eased by the readings", "a head cold", "mild pain and tired")) {
             assertEquals(listOf(SessionState.DONE, null, null), ranToday(cases.getValue(name)), name)
+            assertTrue(reviewed == null || reviewed == listOf("Done", null), "$name: $reviewed")
         }
+        // Eased this morning, and nothing eases it any more: the review names the hard session again.
+        val noted = PlanDayLog(excused = setOf(DAY))
+        assertEquals(listOf(SessionState.DONE, null, null), ranToday(cases.getValue("a normal day"), noted))
+        assertEquals(listOf("Done", null), reviewed)
     }
 
     /** A warm-up on the day of a held race must not read as the race being run. */

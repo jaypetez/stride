@@ -236,7 +236,15 @@ class WeekReviewHoldsTest : PainAppCase() {
                 val seen = listOf(shown, mark, page.session?.statusText, page.execution == null)
                 val judged = listOf(PlanSessionStatus.PARTIAL, "Partly done", "Partly done", false)
                 val open = listOf(PlanSessionStatus.COMPLETED, null, null, true)
-                assertEquals(if (why == "an ordinary day") judged else open, seen, why)
+                val ordinary = why == "an ordinary day"
+                assertEquals(if (ordinary) judged else open, seen, why)
+                val row = reviews(app).week(day.plusDays(7L - day.dayOfWeek.value)).keySessions.firstOrNull { it.key == hard.key }
+                if (ordinary) {
+                    assertEquals("Partly done", row?.stateText)
+                } else {
+                    assertTrue(row == null || row.stateText == "Done", "$why: $row")
+                    assertNull(row?.resultText, why)
+                }
             }
         }
     }

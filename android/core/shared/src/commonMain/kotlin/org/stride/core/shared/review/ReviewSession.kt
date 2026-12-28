@@ -128,7 +128,7 @@ class ReviewSession(
     private val picture = day.picture
     private val saved: TrainingPlan? = picture.plan
     private val resting: Boolean = picture.hold.rests
-    private val notJudged = kept.notJudged(log, today, activities, zone)
+    private val notJudged = kept.notJudged(day.withToday(log), today, activities, zone)
     private val progress: PlanProgress? = day.done.all?.without(notJudged)
 
     private val loads by lazy { rows.loads.orEmpty().associate { it.activityId to it.load } }
@@ -197,7 +197,8 @@ class ReviewSession(
                 adaptation = day.log,
                 executions = executions,
                 resting = resting,
-                notJudged = notJudged.daysIn(day.done.all) + log.forgottenDays(monday, today)
+                notJudged = notJudged.daysIn(day.done.all) + log.forgottenDays(monday, today),
+                open = notJudged.open
             ),
             units
         )

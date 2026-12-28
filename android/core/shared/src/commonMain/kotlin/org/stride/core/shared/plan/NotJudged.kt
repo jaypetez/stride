@@ -17,8 +17,8 @@ private const val DAYS_PER_WEEK = 7
 /**
  * What nothing may be held against the plan (#1269): the [days] that are over and on which a check-in, or tired readings, asked
  * for less than the plan, and the [runs] (activity ids) that started on them. [open] is the same for today, when its view was
- * eased, rested or stopped: the day is not over and its answer can still change, so only the pages that would judge a run of
- * today read it ([withOpen]).
+ * eased, rested or stopped: the day is not over and its answer can still change, so only what would judge a run of today
+ * reads it.
  */
 data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> = emptySet(), val open: NotJudged? = null) {
     /** With today, for the page of a run and the runs list. */
@@ -87,15 +87,19 @@ fun PlanProgress.unmarked(not: NotJudged): PlanProgress = copy(
     }
 )
 
+/** This for the plan's pages: no verdict on what is [not] judged, nor on the weeks the [log] no longer tells of. */
+fun PlanProgress.fair(not: NotJudged, log: PlanDayLog, today: String, plan: TrainingPlan?): PlanProgress =
+    withoutVerdictOnToday(not.open, plan).withoutVerdict(not).unmarked(log.forgottenIn(this, today))
+
 /**
- * This for the plan's pages: no verdict on what is [not] judged, nor on the weeks the [log] no longer tells of. A race of [plan]
- * that is only run in part today stays as it is: a warm-up must not read as the race being run.
+ * This for showing: a session of [plan] run in part today reads as done when the day was eased ([open], [NotJudged.open]). A race
+ * stays as it is: a warm-up must not read as the race being run.
  */
-fun PlanProgress.fair(not: NotJudged, log: PlanDayLog, today: String, plan: TrainingPlan?): PlanProgress {
+fun PlanProgress.withoutVerdictOnToday(open: NotJudged?, plan: TrainingPlan?): PlanProgress {
+    if (open == null) return this
     val races = plan?.let(::planSessions).orEmpty().filter { it.session.type == WorkoutType.RACE }.mapTo(mutableSetOf()) { it.key }
-    val now = not.open?.let { open -> withoutVerdict(open).entries.associateBy { it.key } }
-    val entries = entries.mapNotNull { if (now == null || it.key in races) it else now[it.key] }
-    return copy(entries = entries).withoutVerdict(not).unmarked(log.forgottenIn(this, today))
+    val now = withoutVerdict(open).entries.associateBy { it.key }
+    return copy(entries = entries.mapNotNull { if (it.key in races) it else now[it.key] })
 }
 
 /** This for the runs list: a run that is [not] judged has no mark, also one of today, and one of a week long ago none against it. */

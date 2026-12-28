@@ -20,9 +20,11 @@ import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.plan.AdaptationKind
 import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.HeldPlan
+import org.stride.core.shared.plan.NotJudged
 import org.stride.core.shared.plan.withoutIllnessWords
 import org.stride.core.shared.plan.withoutLongRunCause
 import org.stride.core.shared.plan.withoutPainWords
+import org.stride.core.shared.plan.withoutVerdictOnToday
 import org.stride.core.shared.runs.RunsFormat
 import org.stride.core.shared.today.NO_RUNNING_FOR_NOW
 import org.stride.core.shared.today.PAUSED_FOR_NOW
@@ -106,7 +108,9 @@ data class WeekReviewRows(
     /** A check-in rests today or stops training: no advice for the next runs, in the week that is over neither. */
     val resting: Boolean = false,
     /** The days a check-in held or eased (Android's plan day log): the past ones are not compared with the plan. */
-    val notJudged: Set<String> = emptySet()
+    val notJudged: Set<String> = emptySet(),
+    /** Today and its runs, when today was eased (`NotJudged.open`): its session stays, without a word against the runner. */
+    val open: NotJudged? = null
 )
 
 object WeekReviews {
@@ -126,7 +130,7 @@ object WeekReviews {
         weekStart = rows.weekStart,
         asOf = rows.today,
         plan = rows.held?.plan ?: rows.plan,
-        progress = rows.progress,
+        progress = rows.progress?.withoutVerdictOnToday(rows.open, rows.plan),
         activities = rows.activities.map { a ->
             ReviewActivity(
                 id = a.id.toString(),
@@ -146,10 +150,14 @@ object WeekReviews {
             // Why it changed is about the runs to come.
             if (rows.resting) all.map { it.copy(text = PLAN_CHANGED) }.distinct() else all
         },
-        execution = rows.executions.mapValues { (_, r) -> ReviewExecution(r.status, r.summary) },
+        execution = (rows.executions - rows.unjudgedToday()).mapValues { (_, r) -> ReviewExecution(r.status, r.summary) },
         resting = rows.resting,
         notJudged = rows.notJudged
     )
+
+    /** The sessions the runs of an eased today were given to: how those went was asked by the harder saved plan. */
+    private fun WeekReviewRows.unjudgedToday(): Set<String> =
+        open?.let { o -> progress?.entries.orEmpty().filter { it in o }.mapTo(mutableSetOf()) { it.key } }.orEmpty()
 
     /** Every record ever set, each with the time it replaced; the review keeps the week's. */
     private fun records(table: PersonalRecordsTable): List<ReviewRecord> = table.records.flatMap { entry ->

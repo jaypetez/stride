@@ -318,12 +318,17 @@ class DaySession(
         return kept.noted(log.begunOn(request.today), plan, inputs ?: return log, request.today, request.now)
     }
 
+    /** [log] with today when this day eases, rests or stops it: it may not be noted yet. Unchanged when that is not known. */
+    internal fun withToday(log: PlanDayLog): PlanDayLog {
+        val eased = runCatching { request.today in noted(log).excused }.getOrDefault(false)
+        return if (eased) log.copy(excused = log.excused + request.today) else log
+    }
+
     /** The plan's progress for showing. */
     private fun shownProgress(): PlanProgress? {
         val all = inputs?.progress ?: return null
         val log = dayLog ?: return all
-        // Today may not be in the log yet. When it cannot be worked out, its own picture says so.
-        val now = runCatching { noted(log) }.getOrDefault(log)
+        val now = withToday(log)
         return all.fair(kept.notJudged(now, request.today, rows.activities, zone), now, request.today, stored?.plan)
     }
 

@@ -166,7 +166,8 @@ class RunReviewRepository @Inject constructor(
                 progress = saved.progress,
                 adaptation = saved.stored?.adaptation,
                 resting = held.rests,
-                notJudged = saved.notJudged + saved.log.forgottenDays(monday.toString(), today)
+                notJudged = saved.notJudged + saved.log.forgottenDays(monday.toString(), today),
+                open = saved.not.open
             )
             Triple(rows, saved.weather, settings.unitSystem)
         }.mapLatest { (rows, weather, units) ->
