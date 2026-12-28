@@ -10,6 +10,9 @@ import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanWeekOutcome
 import org.stride.core.science.plan.PlanWeekState
 import org.stride.core.shared.metrics.PlanProgressRow
@@ -99,5 +102,27 @@ internal class DayLogTest : DayGoldenCases() {
         // Without a plan nothing was asked, and a day that cannot be worked out says nothing of one.
         assertEquals(PlanDayLog(), read(PlanDayLog(), fever, saved = null).noted(PlanDayLog()))
         assertEquals(PlanDayLog(), read(PlanDayLog(), fever, rows = rows.copy(recovery = null)).noted(PlanDayLog()))
+    }
+
+    @Test
+    fun theDaysAPainAnswerHeldAreKeptBeforeItIsReplaced() {
+        fun sore(severity: PainSeverity, note: String? = null) = PainReport(PainArea.KNEE, severity, changesStride = false, note = note)
+        val monday = "2026-11-30"
+        val rested = setOf(monday, "2026-12-01", "2026-12-02", "2026-12-03")
+        val none = PlanDayLog()
+        for (report in listOf(sore(PainSeverity.SEVERE), sore(PainSeverity.MILD, note = "severe pain at night"))) {
+            val before = CheckInAnswers().sore(report, monday)
+            val log = before.heldInto(none, "2026-12-04")
+            assertEquals(PlanDayLog(excused = rested, since = "2026-12-04"), log)
+            assertEquals(log, before.heldInto(log, "2026-12-04"))
+            // What the next answer keeps does not say it.
+            val after = before.sore(sore(PainSeverity.NONE), "2026-12-04")
+            if (after.pain.answer == null) assertEquals(setOf(monday), after.heldBefore("2026-12-10"))
+        }
+        // The day of the answer is still open, a corrected answer held no day, and the days are kept for eight weeks.
+        assertEquals(none, CheckInAnswers().sore(sore(PainSeverity.SEVERE), monday).heldInto(none, monday))
+        assertEquals(none, CheckInAnswers().heldInto(none, monday))
+        val stop = CheckInAnswers().sore(sore(PainSeverity.MILD, note = "severe pain at night"), monday)
+        assertEquals("2027-01-04", stop.heldInto(none, "2027-03-01").excused.min())
     }
 }

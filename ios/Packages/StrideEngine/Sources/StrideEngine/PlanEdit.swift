@@ -292,6 +292,13 @@ extension StrideEngine {
             })
     }
 
+    /// The log with the days before `today` that `kept` held: before a pain answer given today takes its place, which keeps
+    /// only the days it hurt.
+    public func planDaysHeld(_ log: PlanDayLog, kept: KeptCheckIns, today: String) throws -> PlanDayLog {
+        PlanDayLog(
+            stored: try Bridge.call { try Self.planEdit.heldKept(log: log.stored, kept: kept.kotlin, today: today) })
+    }
+
     /// The log after a sync on `today`.
     public func planDaysSynced(_ log: PlanDayLog, today: String) -> PlanDayLog {
         PlanDayLog(stored: Self.planEdit.synced(log: log.stored, today: today))

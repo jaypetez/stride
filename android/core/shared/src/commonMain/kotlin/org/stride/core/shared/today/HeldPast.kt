@@ -5,6 +5,7 @@ import org.stride.core.model.Activity
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.PainDays
+import org.stride.core.shared.plan.CHECK_IN_DAYS
 import org.stride.core.shared.plan.NotJudged
 import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.plan.forgottenIn
@@ -27,6 +28,17 @@ fun CheckInAnswers.heldBefore(today: String): Set<String> {
     return (ill + sore).flatMapTo(mutableSetOf()) { span ->
         generateSequence(span.from) { DateKeys.addDays(it, 1) }.takeWhile { it <= minOf(span.to ?: yesterday, yesterday) }
     }
+}
+
+/**
+ * The [log] with the days before [today] these answers held: to be saved before a pain answer given [today] takes their place.
+ * "Nothing hurts" and a new answer keep only the days it hurt, not the rest and easy days or the stop that followed. [today]
+ * itself is left to what the runner sees once the answer is given ([noted]).
+ */
+fun CheckInAnswers.heldInto(log: PlanDayLog, today: String): PlanDayLog {
+    val oldest = DateKeys.addDays(today, -CHECK_IN_DAYS)
+    val held = heldBefore(today).filter { it >= oldest }
+    return if (log.excused.containsAll(held)) log else log.begunOn(today).copy(excused = log.excused + held)
 }
 
 /** What these answers and the [log] hold against nobody, with the runs of [activities] on those days. */

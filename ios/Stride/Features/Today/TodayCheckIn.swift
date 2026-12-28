@@ -122,6 +122,7 @@ final class CheckInStore: Sendable {
         defer { announce() }
         try state.withLock { kept in
             let before = read(store.mode, kept)
+            keepHeldDays(of: before, store.mode, clock, &kept)
             do {
                 try replace(in: store, &kept) {
                     try engine.painAnswered(before, report: report, today: clock.today, plans: $0)

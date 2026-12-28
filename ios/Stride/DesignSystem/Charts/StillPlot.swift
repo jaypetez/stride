@@ -108,7 +108,7 @@ struct StillPlot: View, Equatable {
 }
 
 /// The picked moment on the plot: a line down it and a larger dot on each series, or its bar in the text's
-/// colour.
+/// colour. A bar with others in front of it is outlined too: they can cover all of it.
 struct PickedMoment: View {
     let model: PlotModel
     let index: Int
@@ -118,12 +118,23 @@ struct PickedMoment: View {
         series == 0 ? FloodlitColors.text : model.lines[series].color
     }
 
+    /// The top of all the bars at each sample, whichever series is the highest there.
+    static func tops(in model: PlotModel) -> [CGFloat?] {
+        (0..<model.count).map { index in
+            model.lines.compactMap { $0.places.indices.contains(index) ? $0.places[index] : nil }.min()
+        }
+    }
+
     var body: some View {
         ZStack {
             if model.hasBars {
                 ForEach(Array(model.lines.enumerated()), id: \.offset) { series, line in
                     SampleBars(places: line.places, share: 1, only: index)
                         .fill(Self.barColor(of: series, in: model).color)
+                }
+                if model.lines.count > 1 {
+                    SampleBars(places: Self.tops(in: model), share: 1, only: index)
+                        .stroke(FloodlitColors.text.color, lineWidth: PlotStroke.pickedBar)
                 }
             } else {
                 moment(along: model.along(index))

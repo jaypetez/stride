@@ -89,6 +89,14 @@ object PlanEditBridge {
         write(answers(kept).noted(read(log).begunOn(r.today), stored, inputs, r.today, r.now))
     }
 
+    /** The log with the days before [today] that [kept] held, before a pain answer given [today] takes its place. */
+    @Throws(Throwable::class)
+    fun heldKept(log: String?, kept: EngineKeptCheckIns, today: String): String? = quietly(NO_WEEKS) {
+        val before = read(log)
+        val next = answers(kept).heldInto(before, today)
+        if (next == before) log else write(next)
+    }
+
     /** The log after a sync on [today]. */
     fun synced(log: String?, today: String): String = write(read(log).begunOn(today).copy(syncedOn = today))
 

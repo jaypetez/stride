@@ -22,6 +22,7 @@ import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.CheckInStep
 import org.stride.core.shared.today.DayRequest
 import org.stride.core.shared.today.TodayGolden
+import org.stride.core.shared.today.heldInto
 
 /** One case of the pages' goldens, as their `input`: who opens the page, on the last day of the demo season. */
 @Serializable
@@ -102,6 +103,11 @@ internal object ReviewPages {
             else -> CheckInAnswers.read(assertNotNull(s.stored))
         }
     }
+
+    /** The log after [steps] in an app that kept it before each answer, and in which nothing else was opened. */
+    fun heldLog(steps: List<CheckInStep>): String = stored(
+        steps.indices.fold(PlanDayLog()) { log, i -> kept(steps.take(i)).heldInto(log, steps[i].today) }
+    )
 
     /** From the texts, as an app that was closed in between has them, with every run it asks for. */
     fun session(c: PageCase): ReviewSession {

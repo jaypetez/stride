@@ -429,6 +429,13 @@ import Testing
         #expect(try excused(engine.planDaysForgotten(next, plan: fixture.plan, request: monday)) == excused(next))
         #expect(try excused(engine.planDaysForgotten(next, plan: fixture.plan, request: monday, all: true)) == [])
 
+        #expect(try engine.planDaysHeld(PlanDayLog(stored: nil), kept: none, today: today).stored == nil)
+        let sore = try engine.painAnswered(
+            none, report: PainReport(area: .knee, severity: .severe, changesStride: false), today: today, plans: [])
+        let held = try engine.planDaysHeld(PlanDayLog(stored: nil), kept: sore.kept, today: "2027-01-16")
+        #expect(try excused(held) == [today, "2027-01-14", "2027-01-15"])
+        #expect(try engine.planDaysHeld(held, kept: sore.kept, today: "2027-01-16") == held)
+
         let damaged = PlanDayLog(stored: "{")
         #expect(try tree(engine.planDaysSynced(damaged, today: today))["since"] as? String == today)
         #expect(try engine.weeksOnPlan(damaged, plan: nil, request: fixture.request(today)) == nil)

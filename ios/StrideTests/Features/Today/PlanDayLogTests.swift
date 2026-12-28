@@ -106,6 +106,46 @@ struct PlanDayLogTests {
         #expect(review.keptText == nil && review.keySessions.isEmpty)
     }
 
+    /// Last week's page on the fixture's day, after severe pain on its Monday and `answer` on `day` of it, given without
+    /// Today having been opened in between.
+    @MainActor private static func weekAfterPain(
+        then answer: PainReport.Severity, on day: String, daysAgo: Double
+    ) throws -> WeekReviewPage {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let checkIns = CheckInStore()
+        let answers: [(severity: PainReport.Severity, clock: StrideClock)] = [
+            (.severe, later(days: -10, fixture.clock)), (answer, later(days: -daysAgo, fixture.clock)),
+        ]
+        #expect(answers.map(\.clock.today) == [ReviewFixture.lastWeek, day])
+        for given in answers {
+            let report = PainReport(area: .knee, severity: given.severity, changesStride: false)
+            try checkIns.answer(report, in: fixture.store, clock: given.clock)
+        }
+        #expect(try excused(checkIns.days(.real)).last.map { $0 < day } == true)
+        let store = fixture.store
+        let profile = fixture.preferences.profile
+        let source = FitnessSource(
+            store: { store }, profile: { profile }, checkIns: { checkIns.kept($0) }, clock: fixture.clock,
+            planDays: { checkIns.days($0) })
+        return try #require(ReviewFixture.loaded(source, WeekPage.of(ReviewFixture.lastWeek)).page?.page)
+    }
+
+    private static func expectNothingMissed(_ page: WeekReviewPage) {
+        #expect(page.review.keptText == nil && page.share.keptText == nil)
+        #expect(!String(describing: page).contains(#/Not done|did not happen|You did \d+ of/#))
+    }
+
+    @Test("A week rested for severe pain is not missed once nothing hurts any more, nor in the shared picture")
+    @MainActor func painThatEnded() throws {
+        Self.expectNothingMissed(try Self.weekAfterPain(then: .none, on: "2026-12-04", daysAgo: 6))
+    }
+
+    @Test("Nor after a second pain answer took the place of the first")
+    @MainActor func painAnsweredAgain() throws {
+        Self.expectNothingMissed(try Self.weekAfterPain(then: .moderate, on: "2026-12-03", daysAgo: 7))
+    }
+
     // MARK: - Keeping it
 
     @Test("Today is noted whenever it is worked out, a take-back ends that, and a day still held stays")

@@ -58,6 +58,8 @@ struct ChartKey: View {
 /// The strokes of a plot and its key.
 enum PlotStroke {
     static let bandOpacity = 0.16
+    /// The outline of a picked bar.
+    static let pickedBar: CGFloat = 2
     static let limit = StrokeStyle(lineWidth: 1.5, dash: [5, 4])
 
     static func line(dash: [CGFloat], isFaint: Bool) -> StrokeStyle {

@@ -43,6 +43,11 @@ class ReviewPagesGoldenTest {
     private val thisWeek = "2026-12-07"
     private val lastWeek = "2026-11-30"
 
+    /** Severe pain on Monday, and what was answered later in that week. */
+    private val painEnded = listOf(ReviewPages.sore(PainSeverity.SEVERE, lastWeek), ReviewPages.sore(PainSeverity.NONE, "2026-12-04"))
+    private val painReplaced =
+        listOf(ReviewPages.sore(PainSeverity.SEVERE, lastWeek), ReviewPages.sore(PainSeverity.MODERATE, "2026-12-03"))
+
     private val weeks: Map<String, PageCase> = mapOf(
         "a finished week" to PageCase(lastWeek),
         "a finished week in miles" to PageCase(lastWeek, imperial = true),
@@ -85,6 +90,10 @@ class ReviewPagesGoldenTest {
             PageCase(lastWeek, steps = listOf(ReviewPages.sore(PainSeverity.SEVERE, "2026-12-01"))),
         "last week, with a stop for pain in it" to
             PageCase(lastWeek, steps = listOf(ReviewPages.sore(PainSeverity.MILD, "2026-12-01", note = "severe pain at night"))),
+        "last week, with severe pain in it that ended on Friday" to
+            PageCase(lastWeek, steps = painEnded, log = ReviewPages.heldLog(painEnded)),
+        "last week, with severe pain in it and a second answer on Thursday" to
+            PageCase(lastWeek, steps = painReplaced, log = ReviewPages.heldLog(painReplaced)),
         "last week, with a held day in it from the log" to
             PageCase(lastWeek, log = ReviewPages.stored(PlanDayLog(excused = setOf("2026-12-03")))),
         "the week the held days are kept back to" to PageCase("2026-11-16", today = "2027-01-07"),
@@ -215,7 +224,7 @@ class ReviewPagesGoldenTest {
     fun aHeldDayIsNotJudgedAndNoAnswerIsNamed() {
         val plain = ReviewPages.week(PageCase(lastWeek))
         val hold = weeks.filterKeys { "in it" in it }
-        assertEquals(7, hold.size)
+        assertEquals(9, hold.size)
         for ((name, c) in hold) {
             val page = ReviewPages.week(c)
             assertNull(page.review.keptText, name)
@@ -225,6 +234,18 @@ class ReviewPagesGoldenTest {
         }
         val words = Regex("(?i)\\b(pain|knee|hurts?|injur\\w*|ill|illness|sick|fever|chest|cardiac|symptoms?)\\b")
         for ((name, c) in weeks) assertNull(words.find(ReviewPages.week(c).toString())?.value, name)
+    }
+
+    /** The rest days of a pain answer count as rested after it ended or was replaced, which only the log still knows. */
+    @Test
+    fun aWeekRestedForPainIsNotMissedOnceThePainIsOver() {
+        for ((name, c) in weeks.filterKeys { "that ended on Friday" in it || "a second answer" in it }) {
+            fun notDone(case: PageCase) = ReviewPages.week(case).review.let { r ->
+                r.keySessions.any { it.stateText == "Not done" } || r.lines.any { "did not happen" in it }
+            }
+            assertTrue(notDone(c.copy(log = null)), "without the log: $name")
+            assertFalse(notDone(c), name)
+        }
     }
 
     @Test
