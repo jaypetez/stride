@@ -53,6 +53,8 @@ enum PlanID {
     static let longRuns = "plan.longRuns"
     static let longRunsDetail = "plan.longRuns.detail"
     static let previewing = "plan.builder.working"
+    static let previewFailed = "plan.builder.failed"
+    static let previewRetry = "plan.builder.failed.retry"
     static let previewSeason = "plan.builder.season"
     static let lightDays = "plan.builder.lightDays"
     static let heldRace = "plan.builder.heldRace"

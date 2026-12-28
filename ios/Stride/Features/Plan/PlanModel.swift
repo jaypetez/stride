@@ -123,17 +123,27 @@ final class PlanModel {
         }.value
     }
 
-    /// Reads the store again.
+    /// Reads the store again. A newer read takes its place.
     func load() async {
+        _ = await loadOnce()
+    }
+
+    /// Reads the store until what it holds now is on the screen, also when another read starts meanwhile.
+    func loadUntilShown() async {
+        while await !loadOnce() {}
+    }
+
+    /// False when a newer read was started: this one shows nothing then.
+    private func loadOnce() async -> Bool {
         latest += 1
         let ours = latest
         let result = await read(context, engine)
-        guard ours == latest else { return }
+        guard ours == latest else { return false }
         guard let result else {
             phase = .failed
             // The widget knows a stop without the plan.
             await TodayWidgetPublisher.refresh()
-            return
+            return true
         }
         let mode = context.storeMode
         if formMode != mode {
@@ -150,6 +160,7 @@ final class PlanModel {
         phase = .loaded(result)
         // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).
         await TodayWidgetPublisher.refresh()
+        return true
     }
 
     /// Deletes the plan and shows the form again.

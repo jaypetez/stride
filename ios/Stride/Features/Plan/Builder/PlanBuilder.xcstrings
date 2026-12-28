@@ -441,6 +441,17 @@
         }
       }
     },
+    "Your plan could not be worked out, so it cannot be built yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan could not be worked out, so it cannot be built yet."
+          }
+        }
+      }
+    },
     "Your plan is ready, with normal long runs. Longer ones do not fit now.": {
       "extractionState": "manual",
       "localizations": {

@@ -47,10 +47,10 @@ data class PlanFormPreview(
 )
 
 /**
- * The plan form with everything a plan is made from: the history, the [kept] check-ins and the plan it replaces ([before],
- * with its stored adaptation [beforeState] and its [progress]). What is shown before the plan is made ([preview]) and what
- * is saved ([build]) come from the same steps. Without a plan to replace, [deleted] is what [longerLongRunsOnly] kept of the
- * one deleted last.
+ * The plan form with everything a plan is made from: the history, the [kept] check-ins and the plan it replaces ([before]).
+ * Without one, [deleted] is the plan deleted last: longer long runs wait for what it knows of (#1219), and no day of the new
+ * plan is eased for it, as on Android. [beforeState] and [progress] are the stored adaptation and the progress of either. What
+ * is shown before the plan is made ([preview]) and what is saved ([build]) come from the same steps.
  */
 class PlanForm(
     private val request: PlanFormRequest,
@@ -59,23 +59,23 @@ class PlanForm(
     private val before: TrainingPlan? = null,
     beforeState: String? = null,
     progress: PlanProgress? = null,
-    deleted: TrainingPlan? = null
+    private val deleted: TrainingPlan? = null
 ) {
     private val today = context.today
     private val held = kept.heldDays(today, before)
     private val easedUntil: String? =
         (held.map { it.to } + listOfNotNull(kept.lastHeldDay(today), adaptationLogOrNull(beforeState)?.easedUntil)).maxOrNull()
-    private val replaces = ReplacedPlan(before, progress, easedUntil, longRuns = deleted)
+    private val replaces = ReplacedPlan(before ?: deleted, progress, easedUntil)
 
     /**
      * The plan to save. The days the check-ins hold are eased, and get no more than [before] had on them. Longer long runs
-     * wait for what the check-ins and [before] know of a break, an illness or pain (#1219).
+     * wait for what the check-ins and the plan before know of a break, an illness or pain (#1219).
      */
     fun build(): PlanBuildOutcome = made(request).eased()
 
     private fun made(request: PlanFormRequest): PlanBuildOutcome = PlanBuilder.build(request, context, replaces)
 
-    private fun PlanBuildOutcome.eased(): PlanBuildOutcome = easedOn(held, before, today, easedUntil)
+    private fun PlanBuildOutcome.eased(): PlanBuildOutcome = easedOn(held, before, today, easedUntil, deleted)
 
     /**
      * What [build] would save now, as the screens would show it, with the goal time judged by [predictions]. Null while a

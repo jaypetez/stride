@@ -273,7 +273,7 @@ class LongerLongRunsAdaptTest {
         val left = assertNotNull(p.plan.longerLongRunsOnly())
         assertEquals(p.plan.weeks.filter { it.extraLongRun == true }.map { it.weekNumber }, left.weeks.map { it.weekNumber })
         val wide = assertNotNull(p.plan.weeks.first { it.weekNumber == 9 }.targetDistanceKm)
-        for (old in listOf(ReplacedPlan(p.plan, p.progress), ReplacedPlan(null, longRuns = left))) {
+        for (old in listOf(ReplacedPlan(p.plan, p.progress), ReplacedPlan(left))) {
             val plan = build(old).plan
             assertTrue(plan.weeks.filter { it.extraLongRun == true }.all { it.weekNumber > 1 })
             assertTrue(assertNotNull(plan.weeks.first().targetDistanceKm) <= wide * 0.905)

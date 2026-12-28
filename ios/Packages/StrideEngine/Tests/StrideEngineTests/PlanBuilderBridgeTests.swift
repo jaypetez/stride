@@ -65,7 +65,7 @@ import Testing
             [
                 "buildFormPlan": { c in
                     switch try build(c) {
-                    case .built(let plan, let validation, let repairs, _):
+                    case .built(let plan, let validation, let repairs, _, _):
                         return [
                             "outcome": "built", "valid": validation.valid, "repairs": try Golden.tree(repairs),
                             "plan": try Golden.parse(plan.json),
@@ -77,7 +77,7 @@ import Testing
                     }
                 },
                 "planView": { c in
-                    guard case .built(let plan, _, _, _) = try build(c) else {
+                    guard case .built(let plan, _, _, _, _) = try build(c) else {
                         throw NotBuilt(name: c.name)
                     }
                     let imperial = (c.input["imperial"] as? Bool) ?? false
@@ -131,7 +131,7 @@ import Testing
         let form = longRuns
         func build(_ kept: KeptCheckIns, replacing old: TrainingPlan? = nil) throws -> TrainingPlan {
             guard
-                case .built(let plan, _, _, _) = try engine.buildFormPlan(
+                case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
                     form.request, context: form.context, kept: kept, replacing: old)
             else { throw NotBuilt(name: "longer long runs") }
             return plan
@@ -176,7 +176,7 @@ import Testing
         let form = longRuns
         let none = KeptCheckIns(stored: nil)
         guard
-            case .built(let plan, _, _, _) = try engine.buildFormPlan(form.request, context: form.context, kept: none)
+            case .built(let plan, _, _, _, _) = try engine.buildFormPlan(form.request, context: form.context, kept: none)
         else { throw NotBuilt(name: "a plan to bring back") }
         func back(_ state: String?) throws -> (plan: TrainingPlan, stateJson: String)? {
             try engine.broughtBack(
@@ -199,7 +199,7 @@ import Testing
         let none = KeptCheckIns(stored: nil)
         func build(deleted: TrainingPlan?) throws -> TrainingPlan {
             guard
-                case .built(let plan, _, _, _) = try engine.buildFormPlan(
+                case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
                     form.request, context: form.context, kept: none, deleted: deleted)
             else { throw NotBuilt(name: "after a deleted plan") }
             return plan

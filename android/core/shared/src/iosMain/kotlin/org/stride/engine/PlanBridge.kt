@@ -63,7 +63,9 @@ class EngineFormPlanBuild(
     val repairs: List<GuardrailViolation>,
     val message: String?,
     /** The [AdaptState] to store with a built plan: the guardrail context it passed (IOS-047) and what was changed to pass. */
-    val stateJson: String? = null
+    val stateJson: String? = null,
+    /** Runs or weeks of the built plan were changed to keep it safe: its [AdaptState] lists them. */
+    val changed: Boolean = false
 )
 
 /** The build form's summary of recent running: weekly hours ("3.5") and the longest run in minutes ("95"). */
@@ -127,7 +129,8 @@ object PlanBridge {
      * Builds a Daniels plan for the form; [requestJson] is a PlanFormRequest, [contextJson] a PlanBuildContext. The days a
      * [kept] check-ins hold are eased, and get no more than [before], the plan it replaces, had on them. Longer long runs wait
      * for what they, [before], its [beforeState] (an AdaptState) and its [progress] know of a break, an illness or pain (#1219).
-     * Without a plan to replace, [deleted] is what [longerLongRunsOnly] kept of the one deleted last.
+     * Without a plan to replace, [deleted] is the one deleted last, or what [longerLongRunsOnly] kept of it, with its state and
+     * progress: only longer long runs wait for it, and no day is eased for it.
      */
     @Suppress("LongParameterList") // the form, the history and the plan it replaces, passed explicitly
     @Throws(Throwable::class)
@@ -156,7 +159,8 @@ object PlanBridge {
                 o.validation,
                 o.repairs,
                 null,
-                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context, safety = o.safety))
+                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context, safety = o.safety)),
+                o.safety.isNotEmpty()
             )
 
             is PlanBuildOutcome.Invalid -> EngineFormPlanBuild("invalid", null, null, emptyList(), o.message)

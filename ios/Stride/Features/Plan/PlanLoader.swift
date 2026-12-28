@@ -91,7 +91,8 @@ struct SavedPlan: Sendable, Equatable {
 /// What "Create plan" did (Android `PlanResult`).
 enum PlanCreation: Sendable, Equatable {
     /// Saved; `repairs` are the fixes the guardrails made. `hasLongerLongRuns`: it has long runs of 28 to 32 km (#1219).
-    case created(repairs: [String], hasLongerLongRuns: Bool = false)
+    /// `isChanged`: runs or weeks were changed to keep it safe, and the Season view lists them.
+    case created(repairs: [String], hasLongerLongRuns: Bool = false, isChanged: Bool = false)
     /// A check-in stops training: nothing was built.
     case stopped
     /// The request is unusable: the message says why.

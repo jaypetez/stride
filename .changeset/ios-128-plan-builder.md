@@ -1,0 +1,5 @@
+---
+"@stride/core": patch
+---
+
+iOS: the plan builder is redesigned and shows what a plan would be before you make it: its weeks, how your goal time looks, the days a check-in keeps light and what was changed to keep you safe (#1243). A plan you deleted no longer makes days of the next one lighter, as on Android.

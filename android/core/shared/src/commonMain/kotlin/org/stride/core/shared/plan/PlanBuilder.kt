@@ -411,18 +411,17 @@ data class PlanBuildContext(
 )
 
 /**
- * The saved plan a new one replaces (null: none), with its progress and the last day an illness or pain holds or held.
- * [longRuns]: what is left of a plan that was deleted before ([longerLongRunsOnly]).
+ * The plan a new one comes after, saved or just deleted (null: none), with its progress and the last day an illness or pain
+ * holds or held. Of a deleted one, what [longerLongRunsOnly] leaves is enough for the easier week after its last long run.
  */
 class ReplacedPlan(
     val plan: TrainingPlan?,
     private val progress: PlanProgress? = null,
-    val easedUntil: String? = null,
-    private val longRuns: TrainingPlan? = null
+    val easedUntil: String? = null
 ) {
     /** The longer long runs (#1219) of this plan: the new one keeps the easier week after the last of them. */
     internal fun longRunsDone(runs: List<PlanHistoryRun>, today: String): ExtraLongRunsDone? =
-        (plan ?: longRuns)?.let { extraLongRunsReplaced(it, runs, today) }
+        plan?.let { extraLongRunsReplaced(it, runs, today) }
 
     /** The last day without a longer long run (#1219) after what this plan knows of. */
     internal fun longRunsNotUntil(runs: List<PlanHistoryRun>, today: String): String? =
@@ -490,12 +489,18 @@ private const val NO_ROOM_TO_RECOVER = "The plan does not fit the days you need 
 /**
  * This new plan with the [held] days of a check-in no harder and no longer than [before], the plan it replaces, had them
  * (Android's `PlanRepository.create`). Only a built plan changes, and only to one that still passes the guardrails.
- * [easedUntil] as in [withoutEarlyLongRuns].
+ * [easedUntil] as in [withoutEarlyLongRuns]. A [deleted] plan eases no day of the new one: only its longer long runs wait.
  */
-fun PlanBuildOutcome.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String, easedUntil: String? = null): PlanBuildOutcome {
+fun PlanBuildOutcome.easedOn(
+    held: List<HeldDays>,
+    before: TrainingPlan?,
+    today: String,
+    easedUntil: String? = null,
+    deleted: TrainingPlan? = null
+): PlanBuildOutcome {
     if (this !is PlanBuildOutcome.Built) return this
     val rested = easeHeldDays(plan, before, held, progress = null, asOf = today, ctx = context)?.plan.takeIf { held.isNotEmpty() } ?: plan
-    val (eased, off) = rested.withoutEarlyLongRuns(before, held, today, easedUntil)
+    val (eased, off) = rested.withoutEarlyLongRuns(before ?: deleted, held, today, easedUntil)
     if (eased == plan) return this
     val check = validatePlan(eased, context)
     if (!check.valid) return PlanBuildOutcome.Failed(NO_ROOM_TO_RECOVER, listOf(NO_ROOM_TO_RECOVER))

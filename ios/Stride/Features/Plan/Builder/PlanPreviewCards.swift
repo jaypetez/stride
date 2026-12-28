@@ -11,6 +11,13 @@ struct PlanPreviewCards: View {
         if model.isPreviewing {
             LoadingState(label: PlanBuilderText.working)
                 .accessibilityIdentifier(PlanID.previewing)
+        } else if model.previewFailed {
+            FloodlitCard(title: PlanBuilderText.previewFailed) {
+                StrideButton(PlanText.tryAgain, kind: .text) { Task { await model.retryPreview() } }
+                    .accessibilityIdentifier(PlanID.previewRetry)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(PlanID.previewFailed)
         } else if let preview = model.preview {
             if !preview.fits {
                 noPlan(preview.refusals)

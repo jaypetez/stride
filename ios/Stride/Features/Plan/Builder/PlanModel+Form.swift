@@ -11,6 +11,8 @@ struct PlanFormKey: Equatable, Sendable {
 struct PlanFormAnswer: Equatable, Sendable {
     let key: PlanFormKey
     let preview: PlanFormPreview?
+    /// It could not be worked out, though every field parses.
+    var failed = false
 }
 
 /// Why the form cannot be asked for yet.
@@ -116,6 +118,13 @@ extension PlanModel {
     /// What this form's plan would be; nil while that is worked out, and when it could not be.
     var preview: PlanFormPreview? { isPreviewing ? nil : answer?.preview }
 
+    /// This form's plan could not be worked out. It cannot be made then: the runner has not seen what is light, held or
+    /// changed in it.
+    var previewFailed: Bool { !isPreviewing && answer?.failed == true }
+
+    /// "Build my plan" can be tapped. A field that does not parse says so then.
+    var canCreate: Bool { !isPreviewing && !previewFailed && !creating }
+
     /// The switch for longer long runs. It stays on the form while a change is worked out, but cannot be turned then.
     var longRuns: LongRunSwitch? {
         form.kind == .race && form.distance == .marathon ? answer?.preview?.longRuns : nil
@@ -139,10 +148,15 @@ extension PlanModel {
         }
         let context = context
         let engine = engine
-        let preview = await Task.detached {
-            try? PlanLoader.preview(request, context: context, engine: engine)
+        let result = await Task.detached {
+            Result { try PlanLoader.preview(request, context: context, engine: engine) }
         }.value
         guard !Task.isCancelled, key == previewKey else { return }
+        guard case .success(let preview) = result else {
+            answer = PlanFormAnswer(key: key, preview: nil, failed: true)
+            announce(PlanBuilderText.previewFailed)
+            return
+        }
         answer = PlanFormAnswer(key: key, preview: preview)
         // The switch the runner turned on went off again: say so.
         if form.asksForLongRuns, let refused = preview?.longRuns, !refused.available {
@@ -150,29 +164,40 @@ extension PlanModel {
         }
     }
 
+    /// "Try again" after the plan could not be worked out.
+    func retryPreview() async {
+        guard previewFailed else { return }
+        answer = nil
+        await refreshPreview(after: .zero)
+    }
+
     // MARK: - Making it
 
     /// "Build my plan": builds, checks and saves the plan, then shows it. Never with longer long runs that the switch
-    /// refuses for this form.
+    /// refuses for this form. It is busy until the saved plan is on the screen, so a second tap makes no second plan.
     func create() async {
-        guard !creating else { return }
+        guard !creating, !previewFailed else { return }
         clearMessages()
         guard var request = request() else { return }
         if preview?.longRuns?.available == false { request.preferences?.extraLongRuns = nil }
         creating = true
+        defer { creating = false }
+        let asksForLongRuns = form.asksForLongRuns
         let context = context
         let engine = engine
         let outcome = await Task.detached { try? PlanLoader.create(request, context: context, engine: engine) }.value
-        creating = false
+        await finish(outcome, asksForLongRuns: asksForLongRuns)
+    }
+
+    /// Shows what came of it. The words are the saved plan's own, whatever the screen shows meanwhile.
+    func finish(_ outcome: PlanCreation?, asksForLongRuns: Bool) async {
         switch outcome {
-        case .created(_, let hasLongerLongRuns):
-            let withoutLongRuns = form.asksForLongRuns && !hasLongerLongRuns
+        case .created(_, let hasLongerLongRuns, let isChanged):
             adaptMessage = nil
             segment = .week
             planChanged()
-            await load()
-            let isChanged = snapshot?.saved?.season?.safety.isEmpty == false
-            if withoutLongRuns {
+            await loadUntilShown()
+            if asksForLongRuns && !hasLongerLongRuns {
                 adaptMessage = PlanBuilderText.createdNormalLongRuns
             } else if isChanged {
                 adaptMessage = PlanSeasonText.createdChanged
@@ -180,7 +205,7 @@ extension PlanModel {
             announce(adaptMessage ?? PlanSeasonText.created)
         case .stopped:
             // Answered elsewhere while the form was open: the stop takes its place.
-            await load()
+            await loadUntilShown()
         case .invalid(let message):
             fail(message)
         case .notSaved(let reasons):

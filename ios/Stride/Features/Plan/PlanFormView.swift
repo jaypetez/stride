@@ -106,7 +106,7 @@ private struct PlanFormEnd: View {
                 .accessibilityIdentifier(PlanID.formError)
         }
         StrideButton(PlanBuilderText.create, isLoading: model.creating) { Task { await model.create() } }
-            .disabled(model.isPreviewing || model.creating)
+            .disabled(!model.canCreate)
             .keyboardShortcut(.return, modifiers: .command)
             .accessibilityIdentifier(PlanID.create)
     }

@@ -80,7 +80,8 @@ extension StrideEngine {
     public func planFormPreview(
         _ request: PlanFormRequest, context: PlanBuildContext, kept: KeptCheckIns,
         replacing before: TrainingPlan? = nil, state: String? = nil, progress: PlanProgress? = nil,
-        rows: PlanAdaptRows? = nil, zone: String, units: Units
+        deleted: TrainingPlan? = nil, rows: PlanAdaptRows? = nil, zone: String,
+        units: Units
     ) throws -> PlanFormPreview? {
         let requestJson = try Bridge.json(request)
         let contextJson = try Bridge.json(context)
@@ -88,8 +89,8 @@ extension StrideEngine {
         let json = try Bridge.call {
             try PlanFormBridge.shared.previewJson(
                 requestJson: requestJson, contextJson: contextJson, kept: kept.kotlin, before: before?.ref.value,
-                beforeState: state, progress: progress?.ref.value, rowsJson: rowsJson, zone: zone,
-                imperial: units == .imperial)
+                beforeState: state, progress: progress?.ref.value, deleted: deleted?.ref.value, rowsJson: rowsJson,
+                zone: zone, imperial: units == .imperial)
         }
         return try json.map { try JSONDecoder().decode(PlanFormPreview.self, from: Data($0.utf8)) }
     }

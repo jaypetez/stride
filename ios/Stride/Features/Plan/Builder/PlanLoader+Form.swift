@@ -1,11 +1,14 @@
 import Foundation
 import StrideEngine
 
-/// Everything a new plan is made from besides the form: the history, the kept check-ins and the plan it replaces.
+/// Everything a new plan is made from besides the form: the history, the kept check-ins and the plan before.
 private struct PlanFormHistory {
     var build: PlanBuildContext
     var kept = KeptCheckIns(stored: nil)
     var before: TrainingPlan?
+    /// The plan deleted a moment ago, when there is none to replace.
+    var deleted: TrainingPlan?
+    /// The stored state and the progress of either.
     var state: String?
     var progress: PlanProgress?
     /// The stored rows a goal time is judged by; nil without a database.
@@ -36,9 +39,9 @@ extension PlanLoader {
             history.progress = try engine.planProgress(
                 planId: old.planId, rows: store.planProgress(planId: old.planId))
         } else if let old = try store.deletedPlan(), let plan = try? TrainingPlan(json: old.planJson) {
-            // A plan deleted a moment ago still says how much its held days had on them, and what longer long runs wait
-            // for. One that cannot be read never blocks a new one.
-            history.before = plan
+            // A plan deleted a moment ago eases no day of the new one: only longer long runs wait for it (as on
+            // Android). One that cannot be read never blocks a new one.
+            history.deleted = plan
             history.state = old.stateJson
             history.progress = try engine.planProgress(planId: old.planId, rows: store.deletedProgress())
         }
@@ -53,7 +56,8 @@ extension PlanLoader {
         let history = try gather(context, engine: engine)
         return try engine.planFormPreview(
             request, context: history.build, kept: history.kept, replacing: history.before, state: history.state,
-            progress: history.progress, rows: request.goalTimeSec == nil ? nil : history.rows,
+            progress: history.progress, deleted: history.deleted,
+            rows: request.goalTimeSec == nil ? nil : history.rows,
             zone: context.clock.zone.identifier, units: context.units())
     }
 
@@ -67,16 +71,16 @@ extension PlanLoader {
         let history = try gather(context, engine: engine)
         switch try engine.buildFormPlan(
             request, context: history.build, kept: history.kept, replacing: history.before, state: history.state,
-            progress: history.progress)
+            progress: history.progress, deleted: history.deleted)
         {
-        case .built(let plan, _, let repairs, let state):
+        case .built(let plan, _, let repairs, let state, let isChanged):
             guard let store = context.store() else {
                 return .notSaved(reasons: [PlanBuilderText.nowhereToSave])
             }
             try store.savePlan(id: plan.id, json: plan.json, state: state, keepingPrevious: false)
             return .created(
                 repairs: repairs.map(\.message),
-                hasLongerLongRuns: plan.weeks.contains { $0.extraLongRun == true })
+                hasLongerLongRuns: plan.weeks.contains { $0.extraLongRun == true }, isChanged: isChanged)
         case .invalid(let message):
             return .invalid(message: message)
         case .failed(let message):

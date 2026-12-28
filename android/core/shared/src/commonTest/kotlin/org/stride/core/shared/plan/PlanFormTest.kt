@@ -20,6 +20,7 @@ import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.IllnessAnswers
+import org.stride.core.shared.today.over
 
 /** What the plan form shows before a plan is made (IOS-128): the same plan that is saved, and nothing during a stop. */
 class PlanFormTest {
@@ -53,17 +54,42 @@ class PlanFormTest {
 
     @Test
     fun thePreviewIsThePlanThatIsSaved() {
-        for ((name, request) in PlanFixtures.requests) {
-            val built = assertIs<PlanBuildOutcome.Built>(form(request).build(), name)
-            val preview = assertNotNull(form(request).preview(imperial = false, predictions = null), name)
-            val season = assertNotNull(preview.season, name)
-            assertTrue(preview.fits, name)
-            assertEquals(built.plan.weeks.map { it.weekNumber }, season.bars.map { it.weekNumber }, name)
-            assertEquals(PlanSafety.lines(built.safety, built.plan, imperial = false), season.safety, name)
-            val length = PlanBuilder.formLength(request, PlanFixtures.TODAY)
-            assertEquals(length, PlanFormLength(built.plan.weeks.size, built.plan.startDate), name)
-            assertEquals(emptyList(), preview.lightDays, name)
+        val answers = mapOf("no answer" to none, "sore" to sore(PainSeverity.MODERATE), "ill" to ill(IllnessKind.SYSTEMIC))
+        for ((answer, kept) in answers) {
+            for ((request, asked) in PlanFixtures.requests) {
+                val name = "$request, $answer"
+                val built = assertIs<PlanBuildOutcome.Built>(form(asked, kept).build(), name)
+                val preview = assertNotNull(form(asked, kept).preview(imperial = false, predictions = null), name)
+                assertTrue(preview.fits, name)
+                // The saved plan as the Season view draws it under the same answer.
+                val hold = kept.state(PlanFixtures.TODAY)
+                val shown = hold.over(built.plan, null, PlanFixtures.TODAY)
+                assertEquals(PlanSeason.build(shown, hold, null, PlanFixtures.TODAY, false, built.safety), preview.season, name)
+                assertEquals(built.plan.weeks.map { it.weekNumber }, preview.season?.bars?.map { it.weekNumber }, name)
+                val length = PlanBuilder.formLength(asked, PlanFixtures.TODAY)
+                assertEquals(length, PlanFormLength(built.plan.weeks.size, built.plan.startDate), name)
+                if (kept == none) assertEquals(emptyList(), preview.lightDays, name)
+            }
         }
+    }
+
+    /** A deleted plan eases no day of the new one (Android's PlanRepository.create): a sore knee alone does. */
+    @Test
+    fun theRestDaysOfADeletedPlanDoNotCarryOver() {
+        val sore = sore(PainSeverity.MODERATE)
+        val context = PlanFixtures.context()
+        val healthy = assertIs<PlanBuildOutcome.Built>(form().build()).plan
+        val alone = assertIs<PlanBuildOutcome.Built>(form(kept = sore).build()).plan
+        assertTrue(alone.weeks != healthy.weeks, "the knee keeps days light")
+        val weeks = healthy.weeks.map { w -> w.copy(days = w.days.map { it.copy(sessions = emptyList()) }) }
+        val rested = healthy.copy(id = "old", weeks = weeks)
+
+        val afterDeleted = PlanForm(race, context, sore, deleted = rested)
+        assertEquals(alone, assertIs<PlanBuildOutcome.Built>(afterDeleted.build()).plan)
+        assertEquals(form(kept = sore).preview(false, null), afterDeleted.preview(false, null))
+        // A saved plan it replaces does keep its rest days.
+        val replaced = PlanForm(race, context, sore, before = rested).build()
+        assertTrue((replaced as? PlanBuildOutcome.Built)?.plan?.weeks != alone.weeks)
     }
 
     /** No plan, pace or goal time is talked about while training is stopped. */

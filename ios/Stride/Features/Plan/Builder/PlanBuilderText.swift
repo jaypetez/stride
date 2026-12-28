@@ -65,6 +65,7 @@ enum PlanBuilderText {
         count == 1
             ? text("1 part was too much, so it is changed") : text("\(count) parts were too much, so they are changed")
     }
+    static var previewFailed: String { text("Your plan could not be worked out, so it cannot be built yet.") }
     static var noPlanTitle: String { text("No plan fits this yet") }
 
     // MARK: Making it
