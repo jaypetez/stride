@@ -161,33 +161,6 @@ struct YouEraserTests {
         #expect(!WipeMarker(directory: harness.directory).isSet)
     }
 
-    @Test("Pain, illness, the days they held, how a morning felt and a plan deleted for one undo all go")
-    func everyAnswer() async throws {
-        let harness = try YouHarness()
-        defer { harness.remove() }
-        try harness.fillRealStore()
-        let services = Self.reporting(harness, Reports())
-        let store = harness.holder.current
-        _ = try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(store))
-        try services.checkIns.answer(.systemic, .real, clock: services.clock)
-        try services.checkIns.answer(
-            PainReport(area: .knee, severity: .severe, changesStride: true), in: store, clock: services.clock)
-        // An answer of the version before the pain check-in, which would count again without the new file.
-        let old = harness.directory.appending(component: CheckInStore.oldFileName)
-        try Data("an old answer".utf8).write(to: old)
-        try store.saveSelfReport(StoreSamples.selfReport)
-        try store.deletePlanForUndo()
-        #expect(try harness.files().contains(CheckInStore.fileName))
-
-        try await YouDataEraser.wipeEverything(services: services)
-        #expect(try harness.files().isDisjoint(with: [CheckInStore.fileName, CheckInStore.oldFileName]))
-        for checkIns in [services.checkIns, CheckInStore(directory: harness.directory)] {
-            #expect(checkIns.kept(.real).stored == nil && !checkIns.canTakeBack(.real, clock: services.clock))
-        }
-        #expect(try harness.rowCounts().values.allSatisfy { $0 == 0 })
-        #expect(try harness.holder.current.deletedPlan() == nil)
-    }
-
     @Test("The shared calendar file goes too")
     func temporaryFiles() async throws {
         let harness = try YouHarness()
@@ -300,5 +273,34 @@ struct YouEraserTests {
         #expect(!(await WatchWipe.run(SilentWatch(), wasSent: true, limit: .milliseconds(20))))
         #expect(await WatchWipe.run(SilentWatch(), wasSent: false, limit: .milliseconds(20)))
         #expect(await WatchWipe.run(FakeWatchScheduler(.denied, supported: false), wasSent: true))
+    }
+}
+
+extension YouEraserTests {
+    @Test("Pain, illness, the days they held, how a morning felt and a plan deleted for one undo all go")
+    func everyAnswer() async throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        try harness.fillRealStore()
+        let services = Self.reporting(harness, Reports())
+        let store = harness.holder.current
+        _ = try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(store))
+        try services.checkIns.answer(.systemic, .real, clock: services.clock)
+        try services.checkIns.answer(
+            PainReport(area: .knee, severity: .severe, changesStride: true), in: store, clock: services.clock)
+        // An answer of the version before the pain check-in, which would count again without the new file.
+        let old = harness.directory.appending(component: CheckInStore.oldFileName)
+        try Data("an old answer".utf8).write(to: old)
+        try store.saveSelfReport(StoreSamples.selfReport)
+        try store.deletePlanForUndo()
+        #expect(try harness.files().contains(CheckInStore.fileName))
+
+        try await YouDataEraser.wipeEverything(services: services)
+        #expect(try harness.files().isDisjoint(with: [CheckInStore.fileName, CheckInStore.oldFileName]))
+        for checkIns in [services.checkIns, CheckInStore(directory: harness.directory)] {
+            #expect(checkIns.kept(.real).stored == nil && !checkIns.canTakeBack(.real, clock: services.clock))
+        }
+        #expect(try harness.rowCounts().values.allSatisfy { $0 == 0 })
+        #expect(try harness.holder.current.deletedPlan() == nil)
     }
 }
