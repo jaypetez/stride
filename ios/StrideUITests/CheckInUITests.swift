@@ -72,7 +72,7 @@ final class CheckInUITests: XCTestCase {
 
     /// While training is stopped, the card's title is shown whole at the largest text size. Its label would read
     /// "Training is paused" even if the screen showed "Training is…", so the test measures the room it takes. The
-    /// snapshots cannot tell: they give the page a fixed height, and in the app it scrolls.
+    /// snapshots give the page a fixed height; in the app it scrolls.
     @MainActor
     func testTheStopTitleIsWholeAtTheLargestTextSize() throws {
         let app = launchToday(textSize: "UICTContentSizeCategoryAccessibilityXXXL")

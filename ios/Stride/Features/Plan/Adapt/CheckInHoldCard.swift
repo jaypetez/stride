@@ -34,6 +34,8 @@ struct CheckInHoldCard: View {
                 }
             }
         }
+        // Its title says that training is paused, so it is never cut.
+        .ownHeight()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(PlanID.checkInHold)
         .confirmationDialog(
