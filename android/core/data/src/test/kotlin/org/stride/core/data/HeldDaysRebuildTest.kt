@@ -327,7 +327,11 @@ class HeldDaysRebuildTest : PainAppCase() {
                 answer.run()
                 val until = app.heldUntil()
                 assertIs<UndoResult.Restored>(app.editing.undo(), case)
-                assertEquals(emptyList(), app.worseThan(changed, app.saved(), until), case)
+                val back = app.saved()
+                generateSequence(today) { it.plusDays(1) }.takeWhile { it <= until }.forEach { d ->
+                    assertTrue(back.minutes(d) <= changed.minutes(d) + 0.01, "$case, $d: ${back.minutes(d)} of ${changed.minutes(d)}")
+                    assertTrue(changed.on(d).any(::isPlannedQuality) || back.on(d).none(::isPlannedQuality), "$case, $d is hard")
+                }
                 app.adaptation.deleteAnswers()
             }
         }

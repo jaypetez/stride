@@ -566,7 +566,11 @@ class PlanAdaptation @Inject constructor(
      * now (#1277), and no longer long run too soon (#1219), by the runs and every held day still known.
      */
     private suspend fun undoLimits(now: StoredPlan, previous: AdaptPlan): UndoDecision =
-        if (holdNow().stopped) UndoDecision(null, listOf(PAUSED_FOR_NOW)) else PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan), clock.today().toString(), heldNow())
+        if (holdNow().stopped) {
+            UndoDecision(null, listOf(PAUSED_FOR_NOW))
+        } else {
+            PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan), clock.today().toString(), heldNow())
+        }
 
     /** The last day an illness or pain answer held or hurt, as far as the kept answers and the day log know it; null without any. */
     internal suspend fun lastHeldDay(): String? {
