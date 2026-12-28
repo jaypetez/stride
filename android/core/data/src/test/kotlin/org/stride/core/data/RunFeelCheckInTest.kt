@@ -165,6 +165,7 @@ class RunFeelCheckInTest : PainAppCase() {
         val disk = CompletableDeferred<Unit>()
         app.disk.gate = disk
         val answer = launch(UnconfinedTestDispatcher(testScheduler)) { feels.denySign(question) }
+        app.disk.reached.await()
         answer.cancel()
         app.disk.gate = null
         disk.complete(Unit)

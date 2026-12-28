@@ -96,8 +96,14 @@ class FullDisk(private val disk: DataStore<Preferences>) : DataStore<Preferences
     /** While set, every write waits for it. */
     var gate: CompletableDeferred<Unit>? = null
 
+    /** Done once a write waits at the [gate]. */
+    val reached = CompletableDeferred<Unit>()
+
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-        gate?.await()
+        gate?.let {
+            reached.complete(Unit)
+            it.await()
+        }
         return if (full) throw IOException("full") else disk.updateData(transform)
     }
 }
