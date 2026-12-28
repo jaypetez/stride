@@ -38,8 +38,7 @@ struct RunFeelSheetsTests {
     private static func made() throws -> Made {
         let rows = try StrideStore.inMemory(.real)
         try DemoMode.load(into: rows, today: PlanFixture.today, fallbackZone: .gmt)
-        let months = try RunsLoader.list(context: RunsFixture.context(rows)).months
-        let runs = Array(months.flatMap(\.rows).map(\.id).prefix(2))
+        let runs = try Array(RunsLoader.list(context: RunsFixture.context(rows)).rows.map(\.id).prefix(2))
         try #require(runs.count == 2)
         let checkIns = CheckInStore()
         let switched = SwitchedStore(rows)
