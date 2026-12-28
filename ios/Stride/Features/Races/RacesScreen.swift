@@ -129,8 +129,9 @@ struct RacesContent: View {
     @State private var answers = 0
 
     var body: some View {
-        // Lazy, as years of races would make a long page.
-        LazyVStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
+        // Not lazy: a lazy stack inside the page's own stack guesses the height of the cards it has not drawn, and on the
+        // iPad the app stopped answering for minutes after one scroll of this page (run 52265498866).
+        VStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
             question
             records
             races
