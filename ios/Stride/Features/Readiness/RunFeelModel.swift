@@ -69,7 +69,9 @@ struct RunFeelStore: Sendable {
         var result = RunFeelSaved()
         guard let store = store() else { return result }
         do {
-            let known = Result { (run: try run(activityId, in: store), feel: try store.runFeel(activityId: activityId)) }
+            let known = Result {
+                (run: try run(activityId, in: store), feel: try store.runFeel(activityId: activityId))
+            }
             // Gone, or of the other side, demo or real.
             if case .success(let known) = known, known.run == nil { return result }
             let before = try? known.get()
@@ -98,8 +100,8 @@ struct RunFeelStore: Sendable {
         return checkIns.summary(store.mode, clock: clock).stopped
     }
 
-    /// The "yes": training is stopped, also when something ended the stop while the question about the `note` was open. A
-    /// stop that cannot be saved holds all the same until the app closes.
+    /// The "yes": training is stopped, also when something ended the stop while the question about the `note` was
+    /// open. A stop that cannot be saved holds all the same until the app closes.
     func confirm(_ activityId: Int64, note: String) {
         guard let store = store() else { return }
         // Not on the other side, demo or real. A run that cannot be read stops all the same.
