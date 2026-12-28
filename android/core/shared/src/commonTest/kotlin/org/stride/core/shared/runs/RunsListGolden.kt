@@ -22,6 +22,9 @@ import org.stride.core.shared.races.recordsPage
 object RunsListGolden {
     const val FILE = "runs-list.json"
 
+    /** A day of the next year, when every record of the season shows its year. */
+    const val NEXT_YEAR = "2027-01-15"
+
     /** The rows the sync stores, as both apps hand them over. */
     class Season {
         val activities = DemoDataGenerator.generate(LocalDate.parse(SyncRecomputeGolden.TODAY)).activities.map { it.activity }
@@ -55,8 +58,8 @@ object RunsListGolden {
             SyncRecomputeGolden.plan.takeIf { withPlan }
         )
 
-        fun records(verdicts: List<RaceVerdictRow>, imperial: Boolean) =
-            recordsPage(RecordsPageRequest(results, verdicts, efforts, SyncRecomputeGolden.TODAY, imperial))
+        fun records(verdicts: List<RaceVerdictRow>, imperial: Boolean, asOf: String = SyncRecomputeGolden.TODAY) =
+            recordsPage(RecordsPageRequest(results, verdicts, efforts, asOf, imperial))
     }
 
     fun document(season: Season): JsonObject = buildJsonObject {
@@ -69,7 +72,8 @@ object RunsListGolden {
                     "description",
                     "The runs list (its filters with their months and totals, and the rows with the plan mark) and the Records " +
                         "page (IOS-131) for the demo season after the sync-recompute.json sync with its plan saved: as the scorer " +
-                        "left it in km, and with a race rejected and a near-miss confirmed in miles. Android's parity tests hold " +
+                        "left it in km, and with a race rejected and a near-miss confirmed in miles; and the page read in " +
+                        "the next year (asOf), when its records show their year. Android's parity tests hold " +
                         "its screens to the same functions; the iOS bridge test (RunsListBridgeTests) must build the same."
                 )
             }
@@ -94,6 +98,20 @@ object RunsListGolden {
                 case("recordsPage", kotlinGoldenJson.encodeToJsonElement(RecordsPage.serializer(), season.records(verdicts, imperial)))
             )
         }
-        put("cases", JsonArray(cases))
+        val nextYear = buildJsonObject {
+            put("name", "read in the next year")
+            put("fn", "recordsPage")
+            put(
+                "input",
+                buildJsonObject {
+                    put("season", "sync-recompute.json's")
+                    put("overrides", JsonArray(emptyList()))
+                    put("imperial", false)
+                    put("asOf", NEXT_YEAR)
+                }
+            )
+            put("output", kotlinGoldenJson.encodeToJsonElement(RecordsPage.serializer(), season.records(emptyList(), false, NEXT_YEAR)))
+        }
+        put("cases", JsonArray(cases + nextYear))
     }
 }

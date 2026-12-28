@@ -78,6 +78,7 @@ class ActivitiesScreenshotTest {
                 isLoading = false,
                 races = fx.races.observeRaces().first(),
                 records = fx.races.observePersonalRecords().first(),
+                today = fx.clock.today().toString(),
                 demo = true
             )
         }

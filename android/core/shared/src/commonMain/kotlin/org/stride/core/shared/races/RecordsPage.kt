@@ -31,6 +31,14 @@ fun <T> scoredRuns(races: List<T>, isRace: (T) -> Boolean, decided: (T) -> Boole
 /** The record set last, for the top of the page; the shorter distance when one run set several. */
 fun <T> latestRecord(records: List<T>, date: (T) -> String): T? = records.maxByOrNull(date)
 
+/**
+ * A record of another year than today shows its year ("1 Nov 2025"): "1 Nov" alone would read as this year's. Both days
+ * are YYYY-MM-DD.
+ */
+fun ofAnotherYear(date: String, asOf: String): Boolean = date.take(YEAR_DIGITS) != asOf.take(YEAR_DIGITS)
+
+private const val YEAR_DIGITS = 4
+
 /** What the page is made of, as both apps store it. */
 @Serializable
 data class RecordsPageRequest(
@@ -87,6 +95,8 @@ data class RecordsBest(
     val activityName: String,
     /** YYYY-MM-DD. */
     val date: String,
+    /** Not set this year, so the date is shown with its year ([ofAnotherYear]). */
+    val otherYear: Boolean,
     /** The time of a whole race; else the fastest stretch of a run. */
     val ofRace: Boolean,
     /** Set within the last week. */
@@ -106,8 +116,8 @@ fun recordsPage(request: RecordsPageRequest): RecordsPage {
     fun List<RacesEntry>.shown() = map { it.shown(units) }
     return RecordsPage(
         toConfirm = runs.toConfirm.shown(),
-        latest = latest?.shown(),
-        records = table.records.filter { it !== latest }.map { it.shown() },
+        latest = latest?.shown(request.asOf),
+        records = table.records.filter { it !== latest }.map { it.shown(request.asOf) },
         missing = table.missing,
         history = runs.history.shown(),
         rejected = runs.rejected.shown()
@@ -128,12 +138,13 @@ private fun RacesEntry.shown(units: UnitSystem) = RecordsRun(
     verdict = verdict
 )
 
-private fun RacesRecord.shown() = RecordsBest(
+private fun RacesRecord.shown(asOf: String) = RecordsBest(
     distance = distanceKey,
     time = RacesView.effortTime(best.timeSec),
     activityId = best.activityId,
     activityName = best.activityName,
     date = best.date,
+    otherYear = ofAnotherYear(best.date, asOf),
     ofRace = best.isRace,
     isNew = isNew,
     gain = gainSec?.let(RacesView::effortTime)

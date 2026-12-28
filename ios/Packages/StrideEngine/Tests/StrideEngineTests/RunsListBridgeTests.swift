@@ -51,11 +51,12 @@ import Testing
                     let overrides = try c.decode([RaceVerdict].self, "overrides")
                     let request = RecordsPageRequest(
                         results: season.results, overrides: overrides, efforts: season.efforts,
-                        asOf: season.today, imperial: try #require(c.input["imperial"] as? Bool))
+                        asOf: c.string("asOf") ?? season.today,
+                        imperial: try #require(c.input["imperial"] as? Bool))
                     return try Golden.tree(try engine.recordsPage(request))
                 },
             ])
-        #expect(checked == 4)
+        #expect(checked == 5)
     }
 
     @Test func nothingStoredIsAnEmptyListAndPage() throws {

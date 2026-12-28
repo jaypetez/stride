@@ -115,6 +115,20 @@ struct RacesLoaderTests {
         try RacesLoader.setVerdict(.confirmed, activityId: 1, context: RacesFixture.context(nil))
     }
 
+    @Test("In the next year the season's records show their year")
+    func otherYear() throws {
+        let store = try RacesFixture.store()
+        var context = RacesFixture.context(store)
+        let now = try RacesLoader.load(context: context)
+        #expect((now.records.map(\.date) + [now.latest?.date ?? ""]).allSatisfy { !$0.contains("2026") })
+        let later = try #require(ISO8601DateFormatter().date(from: "2027-01-15T12:00:00Z"))
+        context.clock = StrideClock.pinned(at: later, zone: .gmt)
+        let next = try RacesLoader.load(context: context)
+        let latest = try #require(next.latest)
+        #expect(!next.records.isEmpty && (next.records + [latest]).allSatisfy { $0.date.hasSuffix(" 2026") })
+        #expect(latest.source.contains(latest.date))
+    }
+
     @Test("Wording matches Android's strings")
     func wording() {
         #expect(RacesText.distance("half") == "Half marathon")

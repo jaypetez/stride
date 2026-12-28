@@ -72,7 +72,7 @@ enum RacesText {
 
     static func record(_ record: RecordsBest, locale: Locale) -> RacesRecordModel {
         let how = record.ofRace ? text("race time") : text("fastest stretch")
-        let date = shortDate(record.date, locale: locale)
+        let date = recordDay(record, locale: locale)
         return RacesRecordModel(
             id: record.distance, distance: distance(record.distance), time: record.time, date: date, how: how,
             source: [record.activityName, date, how].joined(separator: " · "),
@@ -116,6 +116,12 @@ enum RacesText {
     static func shortDate(_ key: String, locale: Locale) -> String {
         guard let date = date(key) else { return key }
         return style(locale).day().month(.abbreviated).format(date)
+    }
+
+    /// "1 Nov", or "1 Nov 2025" for a record of another year (the engine's rule).
+    static func recordDay(_ record: RecordsBest, locale: Locale) -> String {
+        guard record.otherYear, let date = date(record.date) else { return shortDate(record.date, locale: locale) }
+        return style(locale).day().month(.abbreviated).year().format(date)
     }
 
     private static func date(_ key: String) -> Date? {

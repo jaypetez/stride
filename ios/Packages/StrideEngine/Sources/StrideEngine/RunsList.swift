@@ -144,6 +144,8 @@ public struct RecordsBest: Codable, Sendable, Equatable {
     public let activityName: String
     /// YYYY-MM-DD.
     public let date: String
+    /// Not set this year, so the date is shown with its year.
+    public let otherYear: Bool
     /// The time of a whole race; else the fastest stretch of a run.
     public let ofRace: Bool
     /// Set within the last week.

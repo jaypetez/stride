@@ -51,7 +51,7 @@ struct RacesRecordModel: Sendable, Equatable, Identifiable {
     let distance: String
     /// "20:35".
     let time: String
-    /// "1 Nov".
+    /// "1 Nov", or "1 Nov 2025" when it was another year.
     let date: String
     /// "race time" or "fastest stretch".
     let how: String

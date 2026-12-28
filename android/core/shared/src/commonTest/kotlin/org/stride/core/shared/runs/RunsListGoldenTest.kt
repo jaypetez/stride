@@ -41,6 +41,15 @@ class RunsListGoldenTest {
         assertTrue((before.toConfirm + before.history).all { it.reasons.size <= 3 })
     }
 
+    /** So nothing here can turn into a target or an estimate while training is stopped: the plan only marks runs. */
+    @Test
+    fun thePlanOnlyMarksWhatWasRun() {
+        val with = season.list(emptyList(), imperial = false)
+        val without = season.list(emptyList(), imperial = false, withPlan = false)
+        assertTrue(with.rows.any { it.session != null })
+        assertEquals(without, with.copy(rows = with.rows.map { it.copy(session = null) }))
+    }
+
     @Test
     fun theLatestRecordLeadsAndIsNotShownTwice() {
         val page = season.records(emptyList(), imperial = false)
@@ -50,6 +59,9 @@ class RunsListGoldenTest {
         val empty = recordsPage(RecordsPageRequest(asOf = "2026-12-10"))
         assertNull(empty.latest)
         assertEquals(7, empty.missing.size)
+        assertTrue((page.records + latest).none { it.otherYear })
+        val nextYear = season.records(emptyList(), imperial = false, asOf = RunsListGolden.NEXT_YEAR)
+        assertTrue((nextYear.records + assertNotNull(nextYear.latest)).all { it.otherYear })
         // Of two records set in one run the shorter distance leads.
         assertEquals("a", latestRecord(listOf("a", "b")) { "2026-12-10" })
     }

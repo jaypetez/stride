@@ -2,7 +2,7 @@
   "meta": {
     "generator": "android/core/shared RunsListGoldenTest (Kotlin, no TypeScript twin)",
     "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
-    "description": "The runs list (its filters with their months and totals, and the rows with the plan mark) and the Records page (IOS-131) for the demo season after the sync-recompute.json sync with its plan saved: as the scorer left it in km, and with a race rejected and a near-miss confirmed in miles. Android's parity tests hold its screens to the same functions; the iOS bridge test (RunsListBridgeTests) must build the same."
+    "description": "The runs list (its filters with their months and totals, and the rows with the plan mark) and the Records page (IOS-131) for the demo season after the sync-recompute.json sync with its plan saved: as the scorer left it in km, and with a race rejected and a near-miss confirmed in miles; and the page read in the next year (asOf), when its records show their year. Android's parity tests hold its screens to the same functions; the iOS bridge test (RunsListBridgeTests) must build the same."
   },
   "cases": [
     {
@@ -2083,6 +2083,7 @@
           "activityId": 9000000116,
           "activityName": "6 × 800 m intervals",
           "date": "2026-12-10",
+          "otherYear": false,
           "ofRace": false,
           "isNew": true,
           "gain": "0:01"
@@ -2094,6 +2095,7 @@
             "activityId": 9000000107,
             "activityName": "6 × 800 m intervals",
             "date": "2026-11-26",
+            "otherYear": false,
             "ofRace": false,
             "isNew": false,
             "gain": "0:01"
@@ -2104,6 +2106,7 @@
             "activityId": 9000000111,
             "activityName": "Tempo run",
             "date": "2026-12-03",
+            "otherYear": false,
             "ofRace": false,
             "isNew": false,
             "gain": "0:03"
@@ -2114,6 +2117,7 @@
             "activityId": 9000000111,
             "activityName": "Tempo run",
             "date": "2026-12-03",
+            "otherYear": false,
             "ofRace": false,
             "isNew": false,
             "gain": "0:12"
@@ -2124,6 +2128,7 @@
             "activityId": 9000000116,
             "activityName": "6 × 800 m intervals",
             "date": "2026-12-10",
+            "otherYear": false,
             "ofRace": false,
             "isNew": true,
             "gain": "0:19"
@@ -4250,6 +4255,7 @@
           "activityId": 9000000116,
           "activityName": "6 × 800 m intervals",
           "date": "2026-12-10",
+          "otherYear": false,
           "ofRace": false,
           "isNew": true,
           "gain": "0:01"
@@ -4261,6 +4267,7 @@
             "activityId": 9000000107,
             "activityName": "6 × 800 m intervals",
             "date": "2026-11-26",
+            "otherYear": false,
             "ofRace": false,
             "isNew": false,
             "gain": "0:01"
@@ -4271,6 +4278,7 @@
             "activityId": 9000000111,
             "activityName": "Tempo run",
             "date": "2026-12-03",
+            "otherYear": false,
             "ofRace": false,
             "isNew": false,
             "gain": "0:03"
@@ -4281,6 +4289,7 @@
             "activityId": 9000000111,
             "activityName": "Tempo run",
             "date": "2026-12-03",
+            "otherYear": false,
             "ofRace": false,
             "isNew": false,
             "gain": "0:12"
@@ -4291,6 +4300,7 @@
             "activityId": 9000000116,
             "activityName": "6 × 800 m intervals",
             "date": "2026-12-10",
+            "otherYear": false,
             "ofRace": false,
             "isNew": true,
             "gain": "0:19"
@@ -4354,6 +4364,244 @@
             "verdict": "rejected"
           }
         ]
+      }
+    },
+    {
+      "name": "read in the next year",
+      "fn": "recordsPage",
+      "input": {
+        "season": "sync-recompute.json's",
+        "overrides": [],
+        "imperial": false,
+        "asOf": "2027-01-15"
+      },
+      "output": {
+        "toConfirm": [
+          {
+            "activityId": 9000000090,
+            "name": "6 × 800 m intervals",
+            "date": "2026-10-29",
+            "distance": "10.16",
+            "distanceUnit": "km",
+            "time": "51:00",
+            "vdot": "39.9",
+            "confidence": "45%",
+            "reasons": [
+              "Distance 10.16 km is within 2% of a 10k",
+              "Effort VDOT 39.9 is 100% of the 56-day best (40.0)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          },
+          {
+            "activityId": 9000000081,
+            "name": "6 × 800 m intervals",
+            "date": "2026-10-15",
+            "distance": "10.07",
+            "distanceUnit": "km",
+            "time": "51:00",
+            "vdot": "39.4",
+            "confidence": "45%",
+            "reasons": [
+              "Distance 10.07 km is within 2% of a 10k",
+              "Effort VDOT 39.4 is 100% of the 56-day best (39.4)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          },
+          {
+            "activityId": 9000000072,
+            "name": "6 × 800 m intervals",
+            "date": "2026-10-01",
+            "distance": "9.99",
+            "distanceUnit": "km",
+            "time": "51:00",
+            "vdot": "39.0",
+            "confidence": "45%",
+            "reasons": [
+              "Distance 9.99 km is within 2% of a 10k",
+              "Effort VDOT 39.0 is 101% of the 56-day best (38.7)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          },
+          {
+            "activityId": 9000000066,
+            "name": "Long run",
+            "date": "2026-09-20",
+            "distance": "16.28",
+            "distanceUnit": "km",
+            "time": "1:35:00",
+            "vdot": "34.7",
+            "confidence": "35%",
+            "reasons": [
+              "Distance 16.28 km is within 2% of a 10 mile",
+              "Weekend-morning start (Sun 09:44)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          },
+          {
+            "activityId": 9000000064,
+            "name": "6 × 800 m intervals",
+            "date": "2026-09-17",
+            "distance": "9.92",
+            "distanceUnit": "km",
+            "time": "51:00",
+            "vdot": "38.7",
+            "confidence": "45%",
+            "reasons": [
+              "Distance 9.92 km is within 2% of a 10k",
+              "Effort VDOT 38.7 is 100% of the 56-day best (38.5)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          },
+          {
+            "activityId": 9000000061,
+            "name": "Long run",
+            "date": "2026-09-13",
+            "distance": "15.86",
+            "distanceUnit": "km",
+            "time": "1:33:00",
+            "vdot": "34.4",
+            "confidence": "35%",
+            "reasons": [
+              "Distance 15.86 km is within 2% of a 10 mile",
+              "Weekend-morning start (Sun 09:01)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          },
+          {
+            "activityId": 9000000055,
+            "name": "6 × 800 m intervals",
+            "date": "2026-09-03",
+            "distance": "9.84",
+            "distanceUnit": "km",
+            "time": "51:00",
+            "vdot": "38.3",
+            "confidence": "45%",
+            "reasons": [
+              "Distance 9.84 km is within 2% of a 10k",
+              "Effort VDOT 38.3 is 101% of the 56-day best (38.0)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          },
+          {
+            "activityId": 9000000048,
+            "name": "Long run",
+            "date": "2026-08-23",
+            "distance": "14.83",
+            "distanceUnit": "km",
+            "time": "1:28:00",
+            "vdot": "33.7",
+            "confidence": "35%",
+            "reasons": [
+              "Distance 14.83 km is within 2% of a 15k",
+              "Weekend-morning start (Sun 09:35)",
+              "Barely stopped: elapsed time within 2% of moving time"
+            ],
+            "isRace": false
+          }
+        ],
+        "latest": {
+          "distance": "1mi",
+          "time": "6:45",
+          "activityId": 9000000116,
+          "activityName": "6 × 800 m intervals",
+          "date": "2026-12-10",
+          "otherYear": true,
+          "ofRace": false,
+          "isNew": false,
+          "gain": "0:01"
+        },
+        "records": [
+          {
+            "distance": "400m",
+            "time": "1:31",
+            "activityId": 9000000107,
+            "activityName": "6 × 800 m intervals",
+            "date": "2026-11-26",
+            "otherYear": true,
+            "ofRace": false,
+            "isNew": false,
+            "gain": "0:01"
+          },
+          {
+            "distance": "1k",
+            "time": "4:14",
+            "activityId": 9000000111,
+            "activityName": "Tempo run",
+            "date": "2026-12-03",
+            "otherYear": true,
+            "ofRace": false,
+            "isNew": false,
+            "gain": "0:03"
+          },
+          {
+            "distance": "5k",
+            "time": "21:38",
+            "activityId": 9000000111,
+            "activityName": "Tempo run",
+            "date": "2026-12-03",
+            "otherYear": true,
+            "ofRace": false,
+            "isNew": false,
+            "gain": "0:12"
+          },
+          {
+            "distance": "10k",
+            "time": "49:02",
+            "activityId": 9000000116,
+            "activityName": "6 × 800 m intervals",
+            "date": "2026-12-10",
+            "otherYear": true,
+            "ofRace": false,
+            "isNew": false,
+            "gain": "0:19"
+          }
+        ],
+        "missing": [
+          "half",
+          "marathon"
+        ],
+        "history": [
+          {
+            "activityId": 9000000100,
+            "name": "Riverside Half Marathon",
+            "date": "2026-11-15",
+            "distance": "19.25",
+            "distanceUnit": "km",
+            "time": "1:49:00",
+            "vdot": "36.4",
+            "confidence": "100%",
+            "reasons": [
+              "Marked as a race by the source (Strava/Garmin)",
+              "Name suggests a race (marathon, half)",
+              "Weekend-morning start (Sun 08:14)"
+            ],
+            "isRace": true
+          },
+          {
+            "activityId": 9000000076,
+            "name": "Harbour 10K race",
+            "date": "2026-10-08",
+            "distance": "8.57",
+            "distanceUnit": "km",
+            "time": "43:00",
+            "vdot": "39.4",
+            "confidence": "100%",
+            "reasons": [
+              "Marked as a race by the source (Strava/Garmin)",
+              "Name suggests a race (race)",
+              "Effort VDOT 39.4 is 101% of the 56-day best (39.0)"
+            ],
+            "isRace": true
+          }
+        ],
+        "rejected": []
       }
     }
   ]

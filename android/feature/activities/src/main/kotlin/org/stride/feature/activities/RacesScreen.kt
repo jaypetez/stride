@@ -170,12 +170,12 @@ private fun RecordsList(state: RacesUiState, actions: RacesActions, modifier: Mo
         if (latest == null) {
             item(key = "records-empty", contentType = "note") { Note(stringResource(R.string.races_records_empty)) }
         } else {
-            item(key = "record-latest", contentType = "latest") { LatestRecord(latest, actions.onOpenActivity) }
+            item(key = "record-latest", contentType = "latest") { LatestRecord(latest, state.day(latest), actions.onOpenActivity) }
             items(
                 state.records.records.filter { it !== latest }.chunked(columns),
                 key = { row -> "pr-${row.first().distance.key}" },
                 contentType = { "record" }
-            ) { row -> RecordBadges(row, columns, actions.onOpenActivity) }
+            ) { row -> RecordBadges(row, state::day, columns, actions.onOpenActivity) }
         }
         if (state.records.missing.isNotEmpty()) {
             item(key = "records-missing", contentType = "note") {
@@ -301,13 +301,13 @@ private fun raceStats(race: RaceEntry): List<StatItem> {
 
 /** The record set last, as the page's hero. */
 @Composable
-private fun LatestRecord(record: PersonalRecordEntry, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+private fun LatestRecord(record: PersonalRecordEntry, day: String, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
     val best = record.best
     StrideHero(
         modifier = modifier,
         tag = stringResource(if (record.isNew) R.string.races_record_new else R.string.races_record_latest),
         title = stringResource(record.distance.labelRes()),
-        supporting = recordSource(record),
+        supporting = recordSource(record, day),
         onClick = { onOpen(best.activityId) },
         trailing = { Icon(imageVector = StrideIcon.Trophy.vector, contentDescription = null, modifier = Modifier.size(32.dp)) },
         number = { HeroNumber(value = formatEffortTime(best.timeSec), size = HeroNumberSize.Display) },
@@ -323,22 +323,28 @@ private fun LatestRecord(record: PersonalRecordEntry, onOpen: (Long) -> Unit, mo
 }
 
 @Composable
-private fun recordSource(record: PersonalRecordEntry): String {
+private fun recordSource(record: PersonalRecordEntry, day: String): String {
     val how = stringResource(if (record.best.isRace) R.string.races_record_race else R.string.races_record_segment)
-    return stringResource(R.string.races_record_source, record.best.activityName, Format.shortDate(record.best.date), how)
+    return stringResource(R.string.races_record_source, record.best.activityName, day, how)
 }
 
 @Composable
-private fun RecordBadges(row: List<PersonalRecordEntry>, columns: Int, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+private fun RecordBadges(
+    row: List<PersonalRecordEntry>,
+    day: (PersonalRecordEntry) -> String,
+    columns: Int,
+    onOpen: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        row.forEach { record -> RecordBadge(record, { onOpen(record.best.activityId) }, Modifier.weight(1f)) }
+        row.forEach { record -> RecordBadge(record, day(record), { onOpen(record.best.activityId) }, Modifier.weight(1f)) }
         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
 /** One distance and its best time. */
 @Composable
-private fun RecordBadge(record: PersonalRecordEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun RecordBadge(record: PersonalRecordEntry, day: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = modifier
@@ -364,7 +370,7 @@ private fun RecordBadge(record: PersonalRecordEntry, onClick: () -> Unit, modifi
             softWrap = false,
             modifier = Modifier.shrinkToFit()
         )
-        Text(text = Format.shortDate(record.best.date), style = MaterialTheme.typography.bodySmall, color = muted)
+        Text(text = day, style = MaterialTheme.typography.bodySmall, color = muted)
         // The same height with and without the tag, so two badges side by side stay level.
         Box(modifier = Modifier.heightIn(min = 26.dp), contentAlignment = Alignment.CenterStart) {
             if (record.isNew) {

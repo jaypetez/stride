@@ -104,6 +104,28 @@ struct RunsLoaderTests {
         #expect(!rows.isEmpty && rows.allSatisfy { $0.session == nil })
     }
 
+    @Test("While training is stopped the list and the records show what was measured, and no target or estimate")
+    func aStopChangesNothing() throws {
+        let (store, plan) = try PlanFixture.adaptStore("runs-stop")
+        try RacesFixture.recompute(store)
+        let context = RunsFixture.context(store)
+        let records = RacesFixture.context(store)
+        let before = (try RunsLoader.list(context: context), try RacesLoader.load(context: records))
+        try plan.checkIns.answer(.cardiac, store.mode, clock: plan.clock)
+        #expect(plan.checkIns.state(store.mode, clock: plan.clock).stopped)
+        let list = try RunsLoader.list(context: context)
+        #expect(list == before.0)
+        #expect(try RacesLoader.load(context: records) == before.1)
+
+        let activities = try store.read { db in try ActivityRecord.fetchAll(db) }
+        #expect(activities.count == list.rows.count)
+        for activity in activities where activity.sport == "RUN" && activity.distanceM > 0 {
+            let row = try #require(list.rows.first { $0.id == activity.id })
+            let time = engine.duration(activity.movingTimeSec ?? activity.durationSec)
+            #expect(row.rest == "\(time) · \(engine.paceWithUnit(speedMps: activity.avgSpeedMps, units: .metric))")
+        }
+    }
+
     @Test("A run's day and time are in its own zone")
     func dayTimeUsesTheActivityZone() {
         let context = RunsFixture.context(nil)

@@ -23,11 +23,15 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.toEntity
+import org.stride.core.model.PersonalRecordEntry
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.RaceVerdict
+import org.stride.core.model.RecordDistance
+import org.stride.core.model.RecordEffort
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.shared.runs.RunsFilter
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.ui.Format
 
 /** RVP-041/042: the races filter, the post-run feel and the order of the Records page. */
 @RunWith(RobolectricTestRunner::class)
@@ -211,5 +215,14 @@ class RunsListTest {
         assertEquals(listOf(2L), state.toConfirm.map { it.activityId })
         assertEquals(listOf(1L, 3L), state.history.map { it.activityId })
         assertEquals(listOf(4L), state.rejected.map { it.activityId })
+    }
+
+    @Test
+    fun `a record of another year shows its year`() {
+        val best = RecordEffort(activityId = 1, activityName = "Run", date = "2025-11-01", timeSec = 1_200.0, isRace = false)
+        val record = PersonalRecordEntry(RecordDistance.K5, best, listOf(best), isNew = false)
+        assertEquals(Format.dateWithYear("2025-11-01"), RacesUiState(today = "2026-01-02").day(record))
+        assertTrue("2025" in RacesUiState(today = "2026-01-02").day(record))
+        assertEquals(Format.shortDate("2025-11-01"), RacesUiState(today = "2025-12-31").day(record))
     }
 }

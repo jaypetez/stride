@@ -109,7 +109,7 @@ class RacesParityTest {
         }
 
         // IOS-131: the page sorts them as this app's screen does.
-        val screen = RacesUiState(races = android, records = androidRecords)
+        val screen = RacesUiState(races = android, records = androidRecords, today = fx.clock.today().toString())
         val page = recordsPage(RecordsPageRequest(stored, overrides, efforts, fx.clock.today().toString()))
         assertEquals(screen.toConfirm.map { it.activityId }, page.toConfirm.map { it.activityId })
         assertEquals(screen.history.map { it.activityId }, page.history.map { it.activityId })
