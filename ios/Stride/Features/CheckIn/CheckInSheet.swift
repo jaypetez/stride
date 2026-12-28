@@ -51,7 +51,13 @@ extension CheckInSheetActions {
 /// are left.
 struct CheckInSheet: View {
     let state: PlanCheckInState
-    var actions = CheckInSheetActions()
+    let actions: CheckInSheetActions
+    @AccessibilityFocusState private var focus: CheckInCard?
+
+    init(state: PlanCheckInState, actions: CheckInSheetActions = CheckInSheetActions()) {
+        self.state = state
+        self.actions = actions
+    }
 
     var body: some View {
         NavigationStack {
@@ -61,9 +67,9 @@ struct CheckInSheet: View {
                 }
                 if let asking = state.pain.asking {
                     SignQuestionCard(
-                        asking: asking, isSaving: state.pain.running, failed: state.pain.signFailed,
+                        asking: asking, isSaving: state.pain.running, failed: state.pain.signFailed, focus: $focus,
                         onAnswer: actions.onSign)
-                } else if isStopped {
+                } else if state.isStopped {
                     stop
                 } else {
                     topics
@@ -81,18 +87,29 @@ struct CheckInSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .onChange(of: state) { old, new in follow(old, new) }
     }
 
-    /// A milder answer changes nothing now. An answer that cannot be read is asked for again, and a stop for pain ends
-    /// with a new answer.
-    private var isStopped: Bool {
-        if state.kept?.needsClearance == true { return true }
-        // An answer that could not be kept is not in `kept`, yet its advice is a stop.
-        return state.result?.halted == true || state.pain.advice?.level == .halt
+    /// VoiceOver goes to the card that takes the form's place, and says what failed.
+    private func follow(_ old: PlanCheckInState, _ new: PlanCheckInState) {
+        let card = new.focus(after: old)
+        let news = new.news(after: old)
+        guard card != nil || news != nil else { return }
+        Task {
+            // The card has to be there first.
+            try? await Task.sleep(for: .milliseconds(300))
+            if let card { focus = card }
+            guard let news else { return }
+            var words = AttributedString(news)
+            // After the card is read, never over it.
+            words.accessibilitySpeechAnnouncementPriority = card == nil ? .high : .low
+            AccessibilityNotification.Announcement(words).post()
+        }
     }
 
     @ViewBuilder private var stop: some View {
         CheckInStopCard(messages: stopMessages)
+            .accessibilityFocused($focus, equals: .stop)
         if let kept = state.kept, kept.holdsIllness {
             CheckInCards(
                 checkIn: kept, canTakeBack: state.canTakeBack, actions: actions.hold, underStop: true)
@@ -114,7 +131,7 @@ struct CheckInSheet: View {
             selected: state.topic, groupLabel: CheckInText.topics, onSelect: actions.onTopic)
         switch state.topic {
         case .illness:
-            IllnessForm(state: state, onSubmit: actions.onIllness)
+            IllnessForm(state: state, focus: $focus, onSubmit: actions.onIllness)
             if let kept = state.kept {
                 if kept.holdsIllness {
                     CheckInHoldCard(checkIn: kept, canTakeBack: state.canTakeBack, actions: actions.hold)
@@ -122,7 +139,7 @@ struct CheckInSheet: View {
                 DeleteAnswers(checkIn: kept, onDelete: actions.hold.onDeleteAll)
             }
         case .pain:
-            PainTopic(state: state, actions: actions)
+            PainTopic(state: state, actions: actions, focus: $focus)
             if let kept = state.kept {
                 if let pain = kept.pain, state.pain.advice == nil {
                     PainHoldCard(pain: pain, actions: actions.hold, canAnswerAgain: false)
@@ -192,6 +209,7 @@ struct SignQuestionCard: View {
     let asking: SignQuestion
     var isSaving = false
     var failed = false
+    let focus: AccessibilityFocusState<CheckInCard?>.Binding
     let onAnswer: (Bool) -> Void
     /// A second tap on the button that opened this must not land on the "no".
     @State private var isReady = false
@@ -199,6 +217,7 @@ struct SignQuestionCard: View {
     var body: some View {
         FloodlitCard(title: CheckInText.signTitle) {
             CheckInLine(PlanAdaptText.emergency, weight: .bold)
+                .accessibilityFocused(focus, equals: .sign)
             CheckInLine(asking.question)
             CheckInLine(asking.unanswered, isQuiet: true)
             if failed {
@@ -224,6 +243,7 @@ struct SignQuestionCard: View {
 /// The neck-check questions as one group of choices, then what the answer changed and why.
 private struct IllnessForm: View {
     let state: PlanCheckInState
+    let focus: AccessibilityFocusState<CheckInCard?>.Binding
     let onSubmit: (CheckInSymptom) -> Void
     @State private var choice: CheckInSymptom?
 
@@ -251,7 +271,7 @@ private struct IllnessForm: View {
             CheckInLine(PlanAdaptText.checkInSaved, isQuiet: true)
         }
         if let result = state.result, !state.failed {
-            IllnessOutcome(result: result)
+            IllnessOutcome(result: result, focus: focus)
         }
     }
 }
@@ -259,6 +279,7 @@ private struct IllnessForm: View {
 /// Today's sessions after the answer, the reasons, then each changed day (words, never colour).
 private struct IllnessOutcome: View {
     let result: CheckInResult
+    let focus: AccessibilityFocusState<CheckInCard?>.Binding
 
     private var today: String {
         result.today.isEmpty ? PlanAdaptText.checkInTodayRest : result.today.joined(separator: ", ")
@@ -267,6 +288,7 @@ private struct IllnessOutcome: View {
     var body: some View {
         FloodlitCard(title: PlanAdaptText.checkInResultTitle) {
             CheckInLine(PlanAdaptText.checkInToday(today), weight: .semiBold)
+                .accessibilityFocused(focus, equals: .outcome)
             if result.changes.isEmpty {
                 CheckInLine(PlanAdaptText.checkInNoChange)
             }

@@ -104,7 +104,7 @@ struct CheckInStoreTests {
         #expect(throws: (any Error).self) { try store.answer(.cardiac, .real, clock: Self.clock()) }
         #expect(store.summary(.real, clock: Self.clock()).stopped)
         // The same answer again tries again.
-        #expect(throws: (any Error).self) { try store.answer(.cardiac, .real, clock: Self.clock()) }
+        #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.cardiac, .real, clock: Self.clock()) }
     }
 
     @Test("A tap by mistake is taken back for ten minutes and puts back what was there")

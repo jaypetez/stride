@@ -124,10 +124,8 @@ struct FeelCard: View {
                 }
             } else {
                 FloodlitCard(title: CheckInText.feelTitle, subtitle: CheckInText.feelIntro) {
-                    FeelForm(feel: feel) { energy, soreness, stress in
-                        onSave(energy, soreness, stress)
-                        isEditing = false
-                    }
+                    // Every tap saves; only the button below ends the change.
+                    FeelForm(feel: feel, onSave: onSave)
                     if feel != nil {
                         StrideButton(CheckInText.feelKeep, kind: .text) { isEditing = false }
                     }

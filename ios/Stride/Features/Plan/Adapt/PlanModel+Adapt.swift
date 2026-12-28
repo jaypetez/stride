@@ -106,22 +106,32 @@ extension PlanModel {
         let sheet = sheet
         checkIn.running = true
         checkIn.selected = symptom
+        checkIn.failed = false
         checkIn.message = nil
         let context = context
         let engine = engine
-        let (saved, result) = await Task.detached { () -> (Bool, CheckInResult?) in
-            guard let store = context.store() else { return (true, nil) }
-            let saved = (try? context.checkIns.answer(symptom, store.mode, clock: context.clock)) != nil
+        let (unsaved, result) = await Task.detached { () -> (CheckInNotSaved?, CheckInResult?) in
+            guard let store = context.store() else { return (nil, nil) }
+            var unsaved: CheckInNotSaved?
+            do {
+                try context.checkIns.answer(symptom, store.mode, clock: context.clock)
+            } catch {
+                unsaved = error as? CheckInNotSaved ?? CheckInNotSaved(counts: false)
+            }
+            // An answer that was not saved and would ease the day gives no session to run.
+            if unsaved?.counts == false { return (unsaved, nil) }
             let result = try? PlanAdaptLoader.checkIn(
                 symptom, store: store, preferences: context.preferences, clock: context.clock, engine: engine,
                 checkIns: context.checkIns)
-            return (saved, result)
+            return (unsaved, result)
         }.value
         if sheet == self.sheet {
             checkIn.running = false
             checkIn.result = result
-            checkIn.failed = result == nil
-            if !saved { checkIn.message = PlanAdaptText.checkInSaveFailed }
+            checkIn.failed = result == nil && unsaved?.counts != false
+            if let unsaved {
+                checkIn.message = unsaved.counts ? PlanAdaptText.checkInSaveFailed : CheckInText.notCounted
+            }
         }
         await checkInChanged()
     }
@@ -146,6 +156,7 @@ extension PlanModel {
         staysOpen: Bool = false,
         _ change: @escaping @Sendable (CheckInStore, StrideStore, StrideClock) throws -> Void
     ) async {
+        checkIn.message = nil
         let context = context
         let changed = await Task.detached { () -> Bool in
             guard let store = context.store() else { return false }
@@ -158,7 +169,8 @@ extension PlanModel {
         }
         adaptMessage = changed ? nil : PlanAdaptText.checkInChangeFailed
         await checkInChanged()
-        if let message = adaptMessage { announce(message) }
+        // An open sheet says its own message.
+        if let message = adaptMessage, !checkIn.open { announce(message) }
     }
 
     /// The plan, the widget (through ``load()``), the morning report and the workouts already on the watch follow the
@@ -172,11 +184,23 @@ extension PlanModel {
             context.notifier.cancel()
         }
         await load()
-        guard !AppServices.isTestHost, let snapshot, let saved = snapshot.saved else { return }
-        let memory = WatchSendMemory()
+        guard !AppServices.isTestHost else { return }
+        await watchFollows(kept, scheduler: SystemWatchScheduler(), memory: WatchSendMemory())
+    }
+
+    /// The workouts on the watch follow the kept answers. A plan that cannot be read gives no week to send, but while
+    /// training is stopped none may stay there.
+    func watchFollows(
+        _ kept: CheckInSummary?, scheduler: any WatchWorkoutScheduling, memory: WatchSendMemory
+    ) async {
         memory.expire()
-        await WatchSendModel(context: context, scheduler: SystemWatchScheduler(), memory: memory).resendIfNeeded(
-            key: WatchSendMemory.key(planId: saved.planId, revision: saved.revision, today: snapshot.today))
+        let watch = WatchSendModel(context: context, scheduler: scheduler, memory: memory)
+        if let snapshot, let saved = snapshot.saved {
+            await watch.resendIfNeeded(
+                key: WatchSendMemory.key(planId: saved.planId, revision: saved.revision, today: snapshot.today))
+        } else if kept?.stopped == true {
+            await watch.clear()
+        }
     }
 
     /// What the kept answers mean today with the saved plan, or from the answers alone when the day cannot be read. An

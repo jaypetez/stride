@@ -316,6 +316,15 @@ extension StrideEngine {
         try changed(plans) { try Self.checkInAnswers.painDeleted(kept: kept.kotlin, plans: $0) }
     }
 
+    /// What counts from `today` on when `next` could not be saved in place of `kept`: the part of it that adds a hold,
+    /// and what was kept for the part that would end or ease one.
+    public func checkInsWithUnsaved(_ kept: KeptCheckIns, next: KeptCheckIns, today: String) throws -> KeptCheckIns {
+        KeptCheckIns(
+            try Bridge.call {
+                try Self.checkInAnswers.withUnsaved(kept: kept.kotlin, next: next.kotlin, today: today)
+            })
+    }
+
     /// What is kept without the days too old to count on `today`: to be used whenever the app opens.
     public func oldCheckInDaysForgotten(_ kept: KeptCheckIns, today: String) throws -> KeptCheckIns {
         KeptCheckIns(try Bridge.call { try Self.checkInAnswers.oldDaysForgotten(kept: kept.kotlin, today: today) })

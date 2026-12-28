@@ -882,6 +882,17 @@
         }
       }
     },
+    "Your answer could not be saved, so nothing changed. Please check in again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer could not be saved, so nothing changed. Please check in again."
+          }
+        }
+      }
+    },
     "Your answer could not be saved. A stop or rest counts until you close Stride. Please check in again.": {
       "extractionState": "manual",
       "localizations": {

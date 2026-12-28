@@ -81,13 +81,16 @@ struct TodayHeroContent: Equatable {
             hero.title = page.planUnreadable ? TodayText.planUnreadableTitle : TodayText.notWorkedOutTitle
             hero.lines = page.planUnreadable ? [TodayText.planUnreadableMessage] : page.report.answer.messages
             if checkIn.painUnreadable {
+                hero.emergency = PlanAdaptText.unreadableEmergency
                 hero.lines.append(CheckInText.painUnreadable)
             } else if checkIn.painPhase == .stopped {
+                hero.emergency = PlanAdaptText.emergency
                 hero.lines += page.report.answer.messages.filter { !hero.lines.contains($0) }
             }
             hero.actions = checkIn.painUnreadable || checkIn.painPhase == .stopped ? [.checkInAgain(.pain)] : []
         } else if checkIn.painUnreadable {
             hero.title = PlanAdaptText.checkInAgainTitle
+            hero.emergency = PlanAdaptText.unreadableEmergency
             hero.lines = [CheckInText.painUnreadable]
             hero.actions = [.checkInAgain(.pain)]
         } else {

@@ -17,6 +17,12 @@ final class CheckInChanges {
     }
 }
 
+/// An answer could not be saved.
+struct CheckInNotSaved: Error, Equatable {
+    /// It holds all the same until the app closes. Otherwise it would end or ease a hold, which stays.
+    let counts: Bool
+}
+
 /// What the runner answered about illness and pain (#1134, #1135, IOS-121; Android `CheckInStore`): it belongs to the
 /// runner, not to a plan, and holds until the engine says it is over, or for a cardiac answer until the runner confirms
 /// that a clinician has cleared them. The kept text is the engine's: Swift stores it and never reads it (ADR 0012).
@@ -25,8 +31,9 @@ final class CheckInChanges {
 /// backups (``StoreFiles``). They are never in the export, the widget, a notification or a log. The demo's are in
 /// memory only. A file that cannot be read counts as a stop, never as "no answer".
 ///
-/// An answer holds from the moment it is given, also when it cannot be saved. What ends one (a "no", a take-back, a
-/// clearance, deleting) counts only once it is saved, so a stop never comes back after the app was closed.
+/// An answer that adds a hold counts from the moment it is given, also when it cannot be saved. What ends or eases one
+/// (a milder answer, a "no", a take-back, a clearance, deleting) counts only once it is saved, so a stop never comes
+/// back after the app was closed.
 final class CheckInStore: Sendable {
     /// The app's: Today and the plan write it; every surface that shows, sends or explains a session reads it. The
     /// unit-test host's is in memory.
@@ -84,33 +91,37 @@ final class CheckInStore: Sendable {
 
     // MARK: - Answers
 
-    /// Keeps `symptom` as the engine's rule allows: a milder answer changes nothing while a stricter hold is on. An
-    /// answer that cannot be saved still holds until the app closes, and throws.
+    /// Keeps `symptom` as the engine's rule allows: a milder answer changes nothing while a stricter hold is on. Throws
+    /// ``CheckInNotSaved`` when it cannot be saved.
     func answer(_ symptom: CheckInSymptom, _ mode: StoreMode, clock: StrideClock) throws {
         defer { announce() }
         try state.withLock { kept in
-            let next = try engine.illnessAnswered(
-                read(mode, kept), symptom: symptom, today: clock.today, at: clock.epochSec)
-            try hold(next, mode, &kept)
+            let before = read(mode, kept)
+            let next = try engine.illnessAnswered(before, symptom: symptom, today: clock.today, at: clock.epochSec)
+            do {
+                try replace(next, mode, &kept)
+            } catch {
+                throw try holdUnsaved(next, before, mode, clock, &kept)
+            }
         }
     }
 
     /// Keeps the pain answer in `report` as ``answer(_:_:clock:)`` does; its note is read and never kept. "Nothing
-    /// hurts" ends the last one, so it is refused when the plans in `store` cannot be changed to say no more about it.
+    /// hurts" ends the last one, so it counts only when the plans in `store` say no more about it too.
     func answer(_ report: PainReport, in store: StrideStore, clock: StrideClock) throws {
         defer { announce() }
         try state.withLock { kept in
             let before = read(store.mode, kept)
-            let next: KeptCheckIns
             do {
-                next = try store.rewordPlans {
+                try replace(in: store, &kept) {
                     try engine.painAnswered(before, report: report, today: clock.today, plans: $0)
                 }
             } catch {
-                guard report.severity != .none else { throw error }
-                next = try engine.painAnswered(before, report: report, today: clock.today, plans: []).kept
+                let next = try engine.painAnswered(before, report: report, today: clock.today, plans: []).kept
+                // Only the plans may have failed, and they need no change for an answer that ends nothing.
+                if report.severity != .none, (try? replace(next, store.mode, &kept)) != nil { return }
+                throw try holdUnsaved(next, before, store.mode, clock, &kept)
             }
-            try hold(next, store.mode, &kept)
         }
     }
 
@@ -198,14 +209,13 @@ final class CheckInStore: Sendable {
         }
     }
 
-    /// The plans first, then the answers: an app closed in between still has the answer.
     private func end(
         in store: StrideStore, _ change: (KeptCheckIns, [KeptPlan]) throws -> CheckInChange
     ) throws {
         defer { announce() }
         try state.withLock { kept in
             let before = read(store.mode, kept)
-            try replace(try store.rewordPlans { try change(before, $0) }, store.mode, &kept)
+            try replace(in: store, &kept) { try change(before, $0) }
         }
     }
 
@@ -216,13 +226,46 @@ final class CheckInStore: Sendable {
         return stored == kept.real ? kept.real : stored
     }
 
-    /// `next` counts at once: in memory first, so a stop holds even when it cannot be saved.
-    private func hold(_ next: KeptCheckIns, _ mode: StoreMode, _ kept: inout Kept) throws {
-        guard mode == .real, file != nil else { return try replace(next, mode, &kept) }
-        kept.real = next
-        kept.unsaved = true
-        try save(next)
-        kept.unsaved = false
+    /// `next` could not be saved in place of `before`: what of it adds a hold counts all the same, in memory. Returns
+    /// what to throw.
+    private func holdUnsaved(
+        _ next: KeptCheckIns, _ before: KeptCheckIns, _ mode: StoreMode, _ clock: StrideClock, _ kept: inout Kept
+    ) throws -> CheckInNotSaved {
+        let held = try engine.checkInsWithUnsaved(before, next: next, today: clock.today)
+        if held != before {
+            if mode == .demo {
+                kept.demo = held
+            } else {
+                kept.real = held
+                kept.unsaved = true
+            }
+        }
+        return CheckInNotSaved(counts: held == next)
+    }
+
+    /// The answers and the plans that named them change together or not at all.
+    private func replace(
+        in store: StrideStore, _ kept: inout Kept, _ change: ([KeptPlan]) throws -> CheckInChange
+    ) throws {
+        let before = store.mode == .demo ? kept.demo : try? readFiles()
+        var saved = false
+        let next: KeptCheckIns
+        do {
+            next = try store.rewordPlans(change) {
+                if store.mode == .real { try save($0) }
+                saved = true
+            }
+        } catch {
+            // The database did not keep the plans after all.
+            if saved, store.mode == .real, let before { try? save(before) }
+            throw error
+        }
+        if store.mode == .demo {
+            kept.demo = next
+        } else {
+            kept.real = next
+            kept.unsaved = false
+        }
     }
 
     /// `next` counts only once it is saved.
@@ -275,9 +318,11 @@ final class CheckInStore: Sendable {
 
 extension StrideStore {
     /// Hands the saved plan and the revision an undo brings back to `change`, stores those whose words it changed (a
-    /// plan eased for pain says so until the answer ends) and returns what to keep. A copy that does not read is not
-    /// shown anywhere, so it is left out.
-    func rewordPlans(_ change: ([KeptPlan]) throws -> CheckInChange) throws -> KeptCheckIns {
+    /// plan eased for pain says so until the answer ends) and returns what to keep. `save` keeps it: when that throws,
+    /// the plans stay as they were. A copy that does not read is not shown anywhere, so it is left out.
+    func rewordPlans(
+        _ change: ([KeptPlan]) throws -> CheckInChange, saving save: (KeptCheckIns) throws -> Void
+    ) throws -> KeptCheckIns {
         try write { db in
             let copies = try SavedPlanRecord.fetchAll(db).compactMap { record in
                 (try? TrainingPlan(json: record.planJson)).map {
@@ -292,6 +337,7 @@ extension StrideStore {
                 record.stateJson = next.stateJson
                 try record.update(db)
             }
+            try save(changed.kept)
             return changed.kept
         }
     }

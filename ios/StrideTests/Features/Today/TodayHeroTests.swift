@@ -147,6 +147,7 @@ struct TodayHeroTests {
         let unreadable = TodayHeroContent(try Self.painStop(["pain": NSNull(), "painUnreadable": true]))
         #expect(unreadable.title == PlanAdaptText.checkInAgainTitle)
         #expect(unreadable.lines == [CheckInText.painUnreadable] && unreadable.actions == [.checkInAgain(.pain)])
+        #expect(unreadable.emergency == PlanAdaptText.unreadableEmergency)
     }
 
     @Test("A plan that cannot be read is said before a stop for pain, for no answer brings the session back")
@@ -156,7 +157,11 @@ struct TodayHeroTests {
         let hero = TodayHeroContent(page)
         #expect(hero.title == TodayText.planUnreadableTitle)
         #expect(hero.lines.first == TodayText.planUnreadableMessage && hero.lines.count > 1)
-        #expect(hero.actions == [.checkInAgain(.pain)])
+        #expect(hero.actions == [.checkInAgain(.pain)] && hero.emergency == PlanAdaptText.emergency)
+
+        page = try Self.painStop(["planUnreadable": true, "pain": NSNull(), "painUnreadable": true])
+        page.planUnreadable = true
+        #expect(TodayHeroContent(page).emergency == PlanAdaptText.unreadableEmergency)
     }
 
     @Test(

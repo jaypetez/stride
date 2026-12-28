@@ -123,6 +123,37 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(element("checkin.pain.hold", in: app).waitForNonExistence(timeout: Self.timeout))
     }
 
+    /// A warning sign in the note is asked about alone, with when to call for help; a "no" gives the advice for the pain.
+    @MainActor
+    func testAWarningSignInTheNoteIsAskedAbout() throws {
+        let app = launchToday()
+        openCheckIn("pain", in: app)
+        let mild = element("checkin.pain.severity.mild", in: app)
+        XCTAssertTrue(mild.waitForExistence(timeout: 30))
+        mild.tap()
+        let knee = element("checkin.pain.area.knee", in: app)
+        scroll(to: knee, in: app)
+        knee.tap()
+        let note = element("checkin.pain.note", in: app)
+        scroll(to: note, in: app)
+        note.tap()
+        note.typeText("I fainted on Tuesday")
+        let submit = element("checkin.pain.submit", in: app)
+        scroll(to: submit, in: app)
+        submit.tap()
+        XCTAssertTrue(element("checkin.sign", in: app).waitForExistence(timeout: Self.timeout))
+        let help = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'emergency'")).firstMatch
+        XCTAssertTrue(help.exists)
+        XCTAssertFalse(element("checkin.pain.submit", in: app).exists)
+        settle()
+        try AuditRules.audit(app)
+        let denied = element("checkin.sign.no", in: app)
+        scroll(to: denied, in: app)
+        denied.tap()
+        XCTAssertTrue(element("checkin.pain.advice", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(element("checkin.sign", in: app).exists)
+    }
+
     /// The three answers save by themselves and pass the audit.
     @MainActor
     func testEnergyIsSavedAfterTheThirdAnswer() throws {

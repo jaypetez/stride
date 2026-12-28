@@ -14,6 +14,7 @@ import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.KeptTexts
 import org.stride.core.shared.today.PlanCopy
 import org.stride.core.shared.today.shown
+import org.stride.core.shared.today.withUnsaved
 
 /**
  * What is kept of the check-ins ([CheckInAnswers]): [stored] is the one text the app stores and never reads (null: nothing
@@ -75,6 +76,11 @@ object CheckInAnswersBridge {
     @Throws(Throwable::class)
     fun painDeleted(kept: EngineKeptCheckIns, plans: List<PlanCopy>): EngineCheckInChange =
         quietly { write(read(kept).withoutPain(plans)) }
+
+    /** What counts from [today] on when [next] could not be saved in place of [kept]: never less than [kept] holds. */
+    @Throws(Throwable::class)
+    fun withUnsaved(kept: EngineKeptCheckIns, next: EngineKeptCheckIns, today: String): EngineKeptCheckIns =
+        quietly { write(read(kept).withUnsaved(read(next), today)) }
 
     /** What is kept without the days no recovery block can count on [today] any more. */
     @Throws(Throwable::class)

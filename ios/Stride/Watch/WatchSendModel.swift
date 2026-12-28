@@ -116,6 +116,15 @@ final class WatchSendModel {
         memory.sentKey = key
     }
 
+    /// Removes the week sent before, with nothing in its place. It is sent again once there is one. Never asks for
+    /// permission.
+    func clear() async {
+        guard memory.sentKey != nil, scheduler.isSupported, await scheduler.authorization() == .authorized else {
+            return
+        }
+        _ = await replace(with: [])
+    }
+
     /// Closes the message.
     func dismiss() {
         step = .idle

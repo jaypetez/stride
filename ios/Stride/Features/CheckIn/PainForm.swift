@@ -5,15 +5,18 @@ import SwiftUI
 struct PainTopic: View {
     let state: PlanCheckInState
     let actions: CheckInSheetActions
+    let focus: AccessibilityFocusState<CheckInCard?>.Binding
 
     var body: some View {
         if let advice = state.pain.advice {
-            PainAdviceCard(advice: advice, state: state.pain, onApply: actions.onApplyPain)
+            PainAdviceCard(advice: advice, state: state.pain, focus: focus, onApply: actions.onApplyPain)
             StrideButton(CheckInText.again, kind: .text, action: actions.onPainAgain)
                 .disabled(state.pain.applying)
                 .accessibilityIdentifier(CheckInID.answerAgain)
         } else {
             if state.kept?.painUnreadable == true {
+                // The answer that is lost may have been a warning sign.
+                CheckInLine(PlanAdaptText.unreadableEmergency, weight: .bold)
                 CheckInLine(CheckInText.painUnreadable)
             }
             PainFormCard(form: state.form, state: state.pain, onForm: actions.onForm, onSubmit: actions.onPain)
@@ -120,11 +123,18 @@ struct PainAdviceCard: View {
 
     let advice: PainAdvice
     let state: PainCheckInState
+    let focus: AccessibilityFocusState<CheckInCard?>.Binding
     let onApply: () -> Void
 
     var body: some View {
         FloodlitCard(title: CheckInText.advice(advice.level)) {
-            ForEach(Array(advice.messages.enumerated()), id: \.offset) { _, message in CheckInLine(message) }
+            ForEach(Array(advice.messages.enumerated()), id: \.offset) { index, message in
+                if index == 0 {
+                    CheckInLine(message).accessibilityFocused(focus, equals: .advice)
+                } else {
+                    CheckInLine(message)
+                }
+            }
             if let day = advice.recheckOn {
                 CheckInLine(CheckInText.recheck(PlanDates.day(day)), weight: .semiBold)
             }
