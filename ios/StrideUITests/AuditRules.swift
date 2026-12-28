@@ -50,7 +50,7 @@ enum AuditRules {
             contrastReports = []
             do {
                 try app.performAccessibilityAudit(for: types) { issue in
-                    if skipUnattributedText, isUnattributedText(issue) { return true }
+                    if skipUnattributedText || layout.isBesideSidebar, isUnattributedText(issue) { return true }
                     guard let finding = layout.finding(for: issue) else { return true }
                     if measuresContrast, issue.auditType == .contrast, let frame = finding.unmovedFrame {
                         contrastReports.append(ContrastReport(failure: finding.failure, frame: frame))
@@ -140,11 +140,15 @@ enum AuditRules {
         /// audit, so only these frames show where it measured. A long screen runs those two checks apart from the
         /// others (see `FitnessUITests`).
         private(set) var framesBefore: [String: [CGRect]] = [:]
+        /// The frames of those that reached out of their own scroll view, where nothing of them is drawn. The iPad's
+        /// check-in sheet ends half way down the screen: the audit measured the texts below its edge against the page
+        /// behind it (run 52252008610: "Since today", "Easy running only").
+        private(set) var cutOff: [String: [CGRect]] = [:]
 
         @MainActor
         init(_ app: XCUIApplication) throws {
             let root = try app.snapshot()
-            collect(root, inNavigationBar: false)
+            collect(root, inNavigationBar: false, visible: .infinite)
             if window.isNull { window = root.frame }
         }
 
@@ -176,10 +180,15 @@ enum AuditRules {
 
         /// Notes the element and then everything in it, in the order XCTest's own queries find them.
         @MainActor
-        private mutating func collect(_ element: any XCUIElementSnapshot, inNavigationBar: Bool) {
+        private mutating func collect(
+            _ element: any XCUIElementSnapshot, inNavigationBar: Bool, visible: CGRect
+        ) {
             let frame = element.frame
             let identifier = element.identifier
             framesBefore[Self.key(element), default: []].append(frame)
+            if !visible.insetBy(dx: -1, dy: -1).contains(frame) {
+                cutOff[Self.key(element), default: []].append(frame)
+            }
             switch element.elementType {
             case .window where window.isNull: window = frame
             case .navigationBar: navigationBars.append(frame)
@@ -192,8 +201,9 @@ enum AuditRules {
             }
             if identifier.hasPrefix("nav."), frame.width > 0, frame.minX >= 0 { sidebarRows.append(frame) }
             let isInBar = inNavigationBar || element.elementType == .navigationBar
+            let inside = element.elementType == .scrollView ? visible.intersection(frame) : visible
             for child in element.children {
-                collect(child, inNavigationBar: isInBar)
+                collect(child, inNavigationBar: isInBar, visible: inside)
             }
         }
 
@@ -214,9 +224,11 @@ enum AuditRules {
             }
             let frame = element.frame
             if titles.contains(frame) { return nil }
+            let isCutOff = cutOff[Self.key(element), default: []].contains { $0.insetBy(dx: -1, dy: -1).contains(frame) }
             let before = framesBefore[Self.key(element)] ?? []
             // Clear both where the element was when the audit began and where it is now.
             let measuredAgainstGlass = issue.auditType == .contrast || issue.auditType == .dynamicType
+            if measuredAgainstGlass, isCutOff { return nil }
             if measuredAgainstGlass, !([frame] + before).allSatisfy(isInClearArea) { return nil }
             if sidebarRows.contains(where: { $0.contains(frame) }) { return nil }
             let kind = "type \(element.elementType.rawValue), id '\(element.identifier)'"
@@ -230,15 +242,27 @@ enum AuditRules {
         /// and every pinned bar, and above the tab bar (or the window's bottom). On iPad, the strip of the detail
         /// column next to the sidebar lies under the sidebar's glass edge and shadow, so it is not clear either.
         func isInClearArea(_ frame: CGRect) -> Bool {
-            func spans(_ bar: CGRect) -> Bool { bar.minX <= frame.midX && bar.maxX >= frame.midX }
-            let barTop = (navigationBars.filter(spans).map(\.maxY).max() ?? window.minY) + edgeEffect
-            let top = max(barTop, pinnedBars.values.filter(spans).map(\.maxY).max() ?? window.minY)
-            let bottom = tabBarTop.map { $0 - edgeEffect } ?? window.maxY - bottomEdge
-            guard frame.minY >= top, frame.maxY <= bottom else { return false }
+            guard isClearOfBars(frame) else { return false }
             guard let sidebarEdge else { return true }
             // Wholly in the sidebar's own column, or wholly past its glass edge; anything spanning the edge is covered.
             return frame.maxX <= sidebarEdge || frame.minX >= sidebarEdge + sidebarMargin + edgeEffect
         }
+
+        /// The same for the bars alone, wherever the frame is beside the sidebar: nothing hides the text.
+        func isClearOfBars(_ frame: CGRect) -> Bool {
+            func spans(_ bar: CGRect) -> Bool { bar.minX <= frame.midX && bar.maxX >= frame.midX }
+            let barTop = (navigationBars.filter(spans).map(\.maxY).max() ?? window.minY) + edgeEffect
+            let top = max(barTop, pinnedBars.values.filter(spans).map(\.maxY).max() ?? window.minY)
+            let bottom = tabBarTop.map { $0 - edgeEffect } ?? window.maxY - bottomEdge
+            return frame.minY >= top && frame.maxY <= bottom
+        }
+
+        /// The page stands beside the iPad's sidebar, on its own or behind a sheet. There the audit reports "Potentially
+        /// inaccessible text" that names no element: a false alarm wherever a page of several columns rests (#842's
+        /// probes, runs 49810676681 and 49878108650), and behind a sheet the dimmed page is not meant to be reached.
+        /// The pictures of run 52252008610 show nothing else on Today, the plan and the check-in. The iPhone, which has
+        /// no sidebar, still reports it, and so does every issue that names its element.
+        var isBesideSidebar: Bool { sidebarEdge != nil }
 
         /// The trailing edge of the shell's sidebar rows (`nav.*`), when the sidebar is on screen.
         var sidebarEdge: CGFloat? {

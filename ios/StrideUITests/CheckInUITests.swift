@@ -37,10 +37,19 @@ final class CheckInUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
+    /// The iPad's sheet ends half way down the screen, and a target with only its top above that edge still counts as
+    /// hittable: the tap in its middle lands on the page behind, which closes the sheet.
+    @MainActor
+    private func canTap(_ target: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard target.exists, target.isHittable else { return false }
+        let sheet = element("checkin.sheet", in: app)
+        return !sheet.exists || target.frame.midY <= sheet.frame.maxY - 24
+    }
+
     @MainActor
     private func scroll(to target: XCUIElement, in app: XCUIApplication, upwards: Bool = false) {
         var swipes = 0
-        while !(target.exists && target.isHittable) && swipes < 12 {
+        while !canTap(target, in: app) && swipes < 12 {
             if upwards { app.swipeDown() } else { app.swipeUp() }
             swipes += 1
         }
@@ -55,7 +64,7 @@ final class CheckInUITests: XCTestCase {
     @MainActor
     private func scrollIntoClearArea(_ target: XCUIElement, in app: XCUIApplication) throws {
         for swipe in 0..<24 {
-            if target.exists, try AuditRules.Layout.read(app).isInClearArea(target.frame) { return }
+            if target.exists, try AuditRules.Layout.read(app).isClearOfBars(target.frame) { return }
             if swipe < 8 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
             settle()
         }
@@ -235,9 +244,10 @@ final class CheckInUITests: XCTestCase {
         openCheckIn("energy", in: app)
         for id in ["feel.energy.4", "feel.soreness.2", "feel.stress.3"] {
             // Today's own card, behind the sheet, has the same bars.
-            let bar = app.buttons.matching(identifier: id).allElementsBoundByIndex.last(where: \.isHittable)
-            XCTAssertNotNil(bar, id)
-            bar?.tap()
+            let bar = element("checkin.sheet", in: app).buttons[id].firstMatch
+            scroll(to: bar, in: app)
+            XCTAssertTrue(canTap(bar, in: app), id)
+            bar.tap()
         }
         XCTAssertTrue(app.staticTexts["Saved for today"].firstMatch.waitForExistence(timeout: Self.timeout))
         settle()
