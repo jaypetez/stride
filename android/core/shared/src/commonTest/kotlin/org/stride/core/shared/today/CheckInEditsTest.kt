@@ -178,13 +178,18 @@ class CheckInEditsTest {
         assertEquals(until, assertNotNull(assertNotNull(cold.preview(skip, of = longer)).next).log?.easedUntil)
         assertNull(assertNotNull(assertNotNull(none.preview(skip, of = longer)).next).log?.easedUntil)
         assertNull(assertNotNull(assertNotNull(cold.preview(skip)).next).log?.easedUntil, "a plan without them")
-        // Pain that ended the same day holds nothing any more, and the wait counts from it all the same.
-        val better = sore.sore(PainReport(PainArea.KNEE, PainSeverity.NONE, changesStride = false), DAY)
-        assertEquals(emptyList(), better.heldDays(DAY, plan))
-        val draft = assertNotNull(better.preview(skip, of = longer))
+        // Pain that is over the next day holds nothing any more, and the wait still counts from the day it hurt.
+        val next = "2027-01-14"
+        val noPain = PainReport(PainArea.KNEE, PainSeverity.NONE, changesStride = false)
+        val better = sore.sore(noPain, next)
+        assertEquals(emptyList(), better.heldDays(next, plan))
+        val draft = assertNotNull(better.preview(skip, next, longer))
         assertEquals(DAY, assertNotNull(draft.next).log?.easedUntil)
-        // What was saved has no such day in its log, and that is still the plan the change is for.
-        assertEquals(EditSave.SAVE, better.save(draft, longer, DAY))
+        // The saved plan has no such day in its log, and is still the plan the change is for.
+        assertEquals(EditSave.SAVE, better.save(draft, longer, next))
+        // The same day it corrects the answer: it did not hurt, so there is nothing to wait for.
+        val corrected = assertNotNull(sore.sore(noPain, DAY).preview(skip, of = longer))
+        assertNull(assertNotNull(corrected.next).log?.easedUntil)
     }
 
     /** The plan the athlete sees after two changes still tells the first (plan history, week review, export). */
