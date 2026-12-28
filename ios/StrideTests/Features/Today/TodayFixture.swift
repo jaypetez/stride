@@ -55,6 +55,11 @@ enum TodayFixture {
         }
     }
 
+    /// The session done as a run whose own pace is not known: the engine never gives the target in its place.
+    static func done(run: Int64) throws -> TodayPage {
+        try session("DONE", ["done": true, "runId": run, "paceText": NSNull(), "workText": NSNull()])
+    }
+
     /// The runner ran today, and the plan cannot tell whether that was its session.
     static func ranToday() throws -> TodayPage {
         try page("a normal day") { report in
