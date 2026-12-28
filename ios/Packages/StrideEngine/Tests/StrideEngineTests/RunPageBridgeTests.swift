@@ -59,6 +59,10 @@ import Testing
         try #require(c.input["activityId"] as? NSNumber).int64Value
     }
 
+    private static func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try JSONDecoder().decode(type, from: Data(json.utf8))
+    }
+
     @Test func runDetailScreenGoldenMatches() throws {
         let season = try Season()
         let checked = try Golden.replay(
@@ -72,12 +76,13 @@ import Testing
                     if season.runs[id] == nil {
                         // The one run that is not in the demo: the plan's first faster session, run step by step.
                         let faster = try EngineFixtures.fasterSession(planJson: season.planJson, zone: season.zone)
-                        #expect(faster.activity.id == id)
-                        request = RunPageRequest(activity: faster.activity, zone: season.zone)
-                        request.progress = faster.progress
-                        request.feel = faster.feel
+                        let activity = try Self.decode(RecordedActivity.self, faster.activityJson)
+                        #expect(activity.id == id)
+                        request = RunPageRequest(activity: activity, zone: season.zone)
+                        request.progress = try Self.decode([ProgressRow].self, faster.progressJson)
+                        request.feel = try Self.decode(RunFeel.self, faster.feelJson)
                         request.resting = false
-                        streams = faster.streams
+                        streams = try Self.decode(ActivityStreams.self, faster.streamsJson)
                     } else {
                         request = try season.request(id)
                         streams = try season.streams(id)

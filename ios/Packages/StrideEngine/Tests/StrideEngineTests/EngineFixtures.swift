@@ -38,21 +38,17 @@ enum EngineFixtures {
     static func fasterSession(planJson: String, zone: String) throws -> FasterSession {
         let plan = try EngineBridge.shared.planFromJson(json: planJson)
         let session = try RunPageGoldenFixtures.shared.fasterSession(plan: plan, zone: zone)
-        func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
-            try JSONDecoder().decode(type, from: Data(json.utf8))
-        }
         return FasterSession(
-            activity: try decode(RecordedActivity.self, session.activityJson),
-            streams: try decode(ActivityStreams.self, session.streamsJson),
-            progress: try decode([ProgressRow].self, session.progressJson),
-            feel: try decode(RunFeel.self, session.feelJson))
+            activityJson: session.activityJson, streamsJson: session.streamsJson,
+            progressJson: session.progressJson, feelJson: session.feelJson)
     }
 
+    /// A stored run as engine JSON.
     struct FasterSession {
-        let activity: RecordedActivity
-        let streams: ActivityStreams
-        let progress: [ProgressRow]
-        let feel: RunFeel
+        let activityJson: String
+        let streamsJson: String
+        let progressJson: String
+        let feelJson: String
     }
 
     /// The engine's step by step result for a case of execution.json, which the app only gets worded; nil without one.
