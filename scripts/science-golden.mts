@@ -3481,15 +3481,16 @@ function loadSeriesFile(): GoldenFile {
     ['no run in the last 7 days', week, '2026-07-05', false],
     ['a long run after only two short ones is no all-clear', few, '2026-06-25', false],
     ['the first run ever', few, '2026-06-05', false],
-    ['a run without a distance is not checked', [{ date: '2026-06-24', distanceM: 0 }], '2026-06-25', false],
+    [
+      'a run without a distance is not checked',
+      [{ date: '2026-06-24', distanceM: 0 }],
+      '2026-06-25',
+      false,
+    ],
   ];
   for (const [name, checked, asOf, resting] of checks) {
-    run(
-      cases,
-      name,
-      'longestRunCheck',
-      { runs: checked, asOf, units: 'metric', resting },
-      (i) => longestRunCheck(i.runs, i.asOf, i.units as Units, 7, i.resting),
+    run(cases, name, 'longestRunCheck', { runs: checked, asOf, units: 'metric', resting }, (i) =>
+      longestRunCheck(i.runs, i.asOf, i.units as Units, 7, i.resting),
     );
   }
 
