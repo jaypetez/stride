@@ -187,17 +187,9 @@ struct RunsMonthHeader: View {
     let month: RunsMonthSection
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: FloodlitSpacing.medium) {
-                title
-                Spacer(minLength: 0)
-                totals
-            }
-            VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
-                title
-                totals
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        EndsOrStacked(spacing: FloodlitSpacing.medium, lineSpacing: FloodlitSpacing.xxSmall) {
+            title
+            totals
         }
         .padding(.horizontal, FloodlitSpacing.screen + FloodlitSpacing.xSmall)
         .padding(.top, FloodlitSpacing.large)
