@@ -89,6 +89,7 @@ import Testing
     }
 
     /// Four weeks of 70 km before Monday 2026-12-14, and a marathon with longer long runs asked for (#1219).
+    /// Fast enough for them: at 5:30 per km, 28 km would take over 3 hours (core:shared's `KeptAnswerLongRunsTest`).
     private var longRuns: (request: PlanFormRequest, context: PlanBuildContext) {
         let days: [(String, Double)] = [
             ("11-17", 17.5), ("11-19", 17.5), ("11-20", 14), ("11-22", 21), ("11-24", 17.5), ("11-26", 17.5),
@@ -97,7 +98,7 @@ import Testing
         ]
         let rows = days.map { day, km in
             PlanActivityRow(
-                id: day, localDate: "2026-\(day)", sport: "RUN", distanceM: km * 1000, durationSec: km * 330)
+                id: day, localDate: "2026-\(day)", sport: "RUN", distanceM: km * 1000, durationSec: km * 285)
         }
         return (
             PlanFormRequest(
