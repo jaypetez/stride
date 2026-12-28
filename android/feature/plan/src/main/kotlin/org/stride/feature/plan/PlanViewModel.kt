@@ -115,8 +115,8 @@ sealed interface PlanEffect {
     /** The `.ics` could not be written. */
     data object CalendarExportFailed : PlanEffect
 
-    /** PLAN-064: "Rebuild from today" saved a new version; the snackbar offers Undo. */
-    data class Replanned(val from: String?, val revision: Int?) : PlanEffect
+    /** PLAN-064: "Rebuild from today" saved [plan] as a new version; the snackbar offers Undo of it. */
+    data class Replanned(val from: String?, val plan: TrainingPlan) : PlanEffect
 
     /** PLAN-064: the re-plan was refused; nothing changed. */
     data class ReplanRefused(val message: UiText) : PlanEffect
@@ -224,7 +224,7 @@ class PlanViewModel @Inject constructor(
         viewModelScope.launch {
             adaptUi.update { it.copy(replanning = true) }
             val effect = when (val r = runCatching { adaptation.replanNow() }.getOrNull()) {
-                is ManualReplanResult.Replanned -> PlanEffect.Replanned(r.plan.replannedFrom, r.plan.revision)
+                is ManualReplanResult.Replanned -> PlanEffect.Replanned(r.plan.replannedFrom, r.plan)
                 is ManualReplanResult.Refused -> PlanEffect.ReplanRefused(UiText(r.code.messageRes()))
                 ManualReplanResult.Legacy -> PlanEffect.ReplanRefused(UiText(R.string.plan_replan_legacy))
                 ManualReplanResult.Paused -> PlanEffect.ReplanRefused(UiText(R.string.plan_paused_refused))
@@ -235,12 +235,12 @@ class PlanViewModel @Inject constructor(
         }
     }
 
-    /** PLAN-064: restores the plan from before the change that made [revision], by default the one shown (one level). */
-    fun undo(revision: Int? = uiState.value.adaptation?.revision) {
-        if (adaptUi.value.replanning) return
+    /** PLAN-064: restores the plan from before the change that saved [plan], by default the one shown (one level). */
+    fun undo(plan: TrainingPlan? = uiState.value.adaptation?.plan) {
+        if (plan == null || adaptUi.value.replanning) return
         viewModelScope.launch {
             adaptUi.update { it.copy(replanning = true) }
-            val r = runCatching { adaptation.undo(revision) }.getOrNull()
+            val r = runCatching { adaptation.undo(plan) }.getOrNull()
             adaptUi.update { it.copy(replanning = false) }
             effectChannel.send(
                 when (r) {

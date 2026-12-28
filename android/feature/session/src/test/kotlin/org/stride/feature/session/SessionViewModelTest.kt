@@ -7,6 +7,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -96,10 +97,46 @@ class SessionViewModelTest {
             }
             assertNotNull(moved, "the plan refuses every other day")
             awaitModel { it.date == moved && it.session.title == title }
-            vm.undoEdit()
+            vm.undoEdit(assertIs<SessionEffect.Edited>(vm.effects.first()))
             awaitModel { it.date == date && it.session.title == title }
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** #1336: an undo gives the revision number back, so the next change has the same one. The first Undo is not for it. */
+    @Test
+    fun theUndoOfAChangeAlreadyUndoneLeavesTheNextOneAlone() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val vm = fx.viewModel(fx.qualityDay())
+        vm.uiState.test {
+            val minutes = awaitModel().shorterMinutes
+            val before = fx.plans.current()?.plan
+            val first = shorten(vm, minutes.first())
+            vm.undoEdit(first)
+            assertEquals(SessionEffect.Undone, vm.effects.first())
+            val second = shorten(vm, minutes.last())
+            assertEquals(first.plan.revision, second.plan.revision)
+
+            vm.undoEdit(first)
+            assertEquals(SessionEffect.UndoRefused, vm.effects.first())
+            assertEquals(second.plan, fx.plans.current()?.plan)
+
+            vm.undoEdit(second)
+            assertEquals(SessionEffect.Undone, vm.effects.first())
+            assertEquals(before, fx.plans.current()?.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private suspend fun ReceiveTurbine<SessionUiState>.shorten(vm: SessionViewModel, minutes: Int): SessionEffect.Edited {
+        vm.openEdit(SessionEditKind.SHORTEN)
+        vm.previewShorter(minutes)
+        var state = awaitItem()
+        while (state.edit?.preview == null) state = awaitItem()
+        assertTrue(assertNotNull(state.edit?.preview).canApply)
+        vm.applyEdit()
+        while (state.edit != null) state = awaitItem()
+        return assertIs<SessionEffect.Edited>(vm.effects.first())
     }
 
     /** The plan changed since the preview: nothing is saved, and the same change is shown on the plan as it is now. */

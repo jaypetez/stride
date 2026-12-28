@@ -171,8 +171,8 @@ class PlanEditing @Inject constructor(
         return apply(previewPain(given.report, given.date))
     }
 
-    /** Undoes the last change to the plan (one level), whoever made it; only the one that made [revision], when given. */
-    suspend fun undo(revision: Int? = null): UndoResult = adaptation.undo(revision)
+    /** Undoes the last change to the plan (one level), whoever made it; only the one that made [saved], when given. */
+    suspend fun undo(saved: TrainingPlan? = null): UndoResult = adaptation.undo(saved)
 
     /** True while [restoreDeleted] can bring a deleted plan back. */
     val canRestoreDeleted: Flow<Boolean> = plans.deleted.map { it != null }.distinctUntilChanged()

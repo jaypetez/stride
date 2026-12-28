@@ -187,15 +187,40 @@ class PlanEditingTest {
         val first = assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[0].date))))).plan
         val second = assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[1].date))))).plan
 
-        assertEquals(UndoResult.TooLate, editing.undo(first.revision))
+        assertEquals(UndoResult.TooLate, editing.undo(first))
         assertEquals(second, env.plans.current()?.plan)
         assertEquals(listOf(first.revision), assertNotNull(env.adaptation.state.first()).history.map { it.revision })
 
-        assertIs<UndoResult.Restored>(editing.undo(second.revision))
+        assertIs<UndoResult.Restored>(editing.undo(second))
         assertEquals(first, env.plans.current()?.plan)
         val state = assertNotNull(env.adaptation.state.first())
         assertFalse(state.canUndo, "one level")
         assertEquals(listOf(first.revision), state.history.map { it.revision })
+    }
+
+    /** #1336: an undo gives the revision number back. The next change gets it, but not the undo of the one before. */
+    @Test
+    fun anUndoneChangeIsNotTakenForTheNextOne() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val runs = planSessions(plan).filter { it.date > TODAY }
+        suspend fun skip(n: Int) =
+            assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[n].date))))).plan
+        val firsts: List<suspend () -> TrainingPlan> =
+            listOf({ skip(0) }, { assertIs<ManualReplanResult.Replanned>(env.adaptation.replanNow()).plan })
+        for (change in firsts) {
+            val first = change()
+            assertIs<UndoResult.Restored>(editing.undo(first))
+            assertEquals(plan, env.plans.current()?.plan)
+            val second = skip(1)
+            assertEquals(first.revision, second.revision)
+
+            assertEquals(UndoResult.TooLate, editing.undo(first))
+            assertEquals(second, env.plans.current()?.plan, "refused: nothing is written")
+            assertIs<UndoResult.Restored>(editing.undo(second))
+            assertEquals(plan, env.plans.current()?.plan)
+        }
     }
 
     /** Weeks later a change is history: it is not shown first, and undoing it would bring back days that are over. */

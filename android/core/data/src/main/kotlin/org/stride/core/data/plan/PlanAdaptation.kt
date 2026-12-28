@@ -529,10 +529,10 @@ class PlanAdaptation @Inject constructor(
         mutex.withLock { manualReplan(reason) }
     }
 
-    /** Undoes the last change (one level) and re-matches progress; [revision] as in [PlanRepository.undo]. */
-    suspend fun undo(revision: Int? = null): UndoResult = withContext(dispatcher) {
+    /** Undoes the last change (one level) and re-matches progress; [saved] as in [PlanRepository.undo]. */
+    suspend fun undo(saved: TrainingPlan? = null): UndoResult = withContext(dispatcher) {
         mutex.withLock {
-            val out = plans.undo(revision, limits = ::undoLimits)
+            val out = plans.undo(saved, limits = ::undoLimits)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
@@ -545,7 +545,7 @@ class PlanAdaptation @Inject constructor(
     suspend fun undo(change: PlanChangeRef): UndoResult = withContext(dispatcher) {
         mutex.withLock {
             if (holder.isDemo) return@withLock UndoResult.TooLate
-            val out = plans.undo(change.revision, only = change, limits = ::undoLimits)
+            val out = plans.undo(only = change, limits = ::undoLimits)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }

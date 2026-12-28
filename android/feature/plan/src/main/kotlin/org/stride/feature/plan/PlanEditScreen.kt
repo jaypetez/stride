@@ -115,9 +115,8 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
                 when (effect) {
                     is PlanEditEffect.Applied -> snackbar.offer(
                         res.getString(R.string.plan_edit_applied, effect.title),
-                        res.getString(R.string.plan_undo),
-                        viewModel::undo
-                    )
+                        res.getString(R.string.plan_undo)
+                    ) { viewModel.undo(effect.plan) }
 
                     PlanEditEffect.Undone -> snackbar.showSnackbar(res.getString(R.string.plan_undone))
 

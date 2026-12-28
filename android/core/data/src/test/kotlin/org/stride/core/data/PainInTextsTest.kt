@@ -3,6 +3,7 @@ package org.stride.core.data
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -109,6 +110,17 @@ class PainInTextsTest : PainAppCase() {
 
         assertIs<UndoResult.Restored>(app.editing.undo())
         assertEquals("Check-in", app.saved().replanReason, "an undo does not bring it back")
+    }
+
+    /** Deleting the answer only takes words out of the plan: the change is still the same, and its Undo works. */
+    @Test
+    fun theUndoOfferedBeforeTheAnswerWasDeletedStillWorks() = test { app ->
+        app.plan()
+        app.adaptation.checkInPain(pain(PainSeverity.SEVERE))
+        val eased = assertIs<PlanSaveResult.Saved>(app.editing.applyKeptPain()).plan
+        assertTrue(app.adaptation.deletePain())
+        assertNotEquals(eased, app.saved())
+        assertIs<UndoResult.Restored>(app.editing.undo(eased))
     }
 
     /** What the plan screen says beside each day the plan holds. */
