@@ -160,12 +160,9 @@ struct ProgressHoldTests {
         if isAnswer {
             try answers.answer(.cardiac, .real, clock: FitnessFixture.clock)
         } else {
-            // As a sync does.
+            // As a sync does. One reading is enough for the resting HR tile; a load without its run gives no form.
             try rows.write { db in
-                try DailyLoadRecord(
-                    date: "2026-12-09", load: 40, ctl: 30, atl: 35, tsb: -2, acuteLoad: nil, chronicLoad: nil,
-                    acwr: nil
-                ).save(db)
+                try DailyWellnessRecord(date: FitnessFixture.today, restingHr: 48, source: "GARMIN").save(db)
             }
         }
         async let hub: Void = model.load()
@@ -175,7 +172,7 @@ struct ProgressHoldTests {
         await first.value
         #expect(model.reads == 2 && model.phase == .ready)
         #expect(model.isStopped == isAnswer)
-        #expect((model.tile(.form)?.value != nil) == !isAnswer)
+        #expect((model.tile(.restingHr)?.value != nil) == !isAnswer)
     }
 
     @Test("An answer in one window reaches the page on screen in another")
