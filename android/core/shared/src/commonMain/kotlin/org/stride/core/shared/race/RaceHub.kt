@@ -196,7 +196,8 @@ object RaceHubs {
             sessions = RaceWeekScreens.sessions(shown, p.progress, week.week, p.today, p.imperial)
                 .filterKeys { p.shown.knows(it, p.today) },
             todayWas = p.shown.viewOn(p.today)?.let { view ->
-                RaceWeekScreens.changedFrom(view.copy(today = view.today?.let { shown.sessionsOn(p.today) }), p.imperial)
+                val now = view.copy(today = view.today?.let { shown.sessionsOn(p.today) })
+                RaceWeekScreens.changedFrom(now, p.plan, shown, p.progress, p.imperial)
             },
             halted = p.halted,
             hold = hold

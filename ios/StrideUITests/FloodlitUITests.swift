@@ -10,6 +10,7 @@ final class FloodlitUITests: XCTestCase {
     private static let samples = [
         "hero", "heroTones", "numbers", "cards", "buttons", "controls", "choices", "rows", "status", "skeletons",
         "states", "stepBars", "rangeLanes", "seasonBars", "splitBars", "lineCharts", "lineChartStates", "linkedCharts",
+        "trends",
     ]
 
     /// On iPad the audit reports "Potentially inaccessible text" with no element, a false alarm (see
@@ -43,7 +44,7 @@ final class FloodlitUITests: XCTestCase {
     @MainActor
     private func auditEverySample(dark: Bool) throws {
         let app = launch(dark: dark)
-        try visit(upTo: "linkedCharts", in: app) { sample in
+        try visit(upTo: "trends", in: app) { sample in
             // Lets the page's change settle before it is measured.
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 1)
             try XCTContext.runActivity(named: "Audit \(sample)") { _ in

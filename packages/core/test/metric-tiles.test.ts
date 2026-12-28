@@ -31,6 +31,7 @@ import {
   type MetricInput,
   metricDefinition,
   metricDetail,
+  metricExplanation,
   metricMethodText,
   metricPrediction,
   metricTiles,
@@ -493,11 +494,11 @@ describe('metricDetail', () => {
           expect(daysBetween(d.from ?? '', AS_OF)).toBeLessThan(METRIC_RANGE_DAYS[range]);
         }
         expect(d.explanationKey).toBe(`${id}.${d.headline.statusKey}`);
-        const text = renderMetricText(
-          METRIC_EXPLANATIONS[d.explanationKey ?? ''] ?? '',
-          d.explanationValues,
-        );
-        expect(text, text).not.toMatch(/\{\w+\}/);
+        for (const units of ['metric', 'imperial'] as const) {
+          const text = metricExplanation(d.explanationKey, d.explanationValues, units);
+          expect(text).toBeTruthy();
+          expect(text).not.toMatch(/\{\w+\}/);
+        }
         lengths.push(d.series.length);
       }
       // Wider ranges never have fewer points.

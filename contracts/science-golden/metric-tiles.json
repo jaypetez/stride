@@ -206,9 +206,9 @@
           "loadRatio.low": "Your last week ({acute}) is well below your 4-week average ({chronic}), a ratio of {ratio}. Fine for a rest week; fitness slips if it lasts.",
           "loadRatio.ok": "Your last week ({acute}) against your 4-week average ({chronic}) is a ratio of {ratio}, inside the 0.8-1.3 range.",
           "loadRatio.very_high": "Your last week ({acute}) is far above your 4-week average ({chronic}), a ratio of {ratio}. Above 1.5 the injury risk is clearly higher; back off.",
-          "racePrediction.high": "Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models agree closely.",
-          "racePrediction.low": "Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models disagree; treat it as a rough guide.",
-          "racePrediction.medium": "Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models partly agree.",
+          "racePrediction.high": "Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models agree closely.",
+          "racePrediction.low": "Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models disagree; treat it as a rough guide.",
+          "racePrediction.medium": "Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models partly agree.",
           "restingHr.elevated": "Resting HR {latest} bpm (7-day mean {mean7}) is above your normal range of {bandLow}-{bandHigh} bpm, a possible sign of illness, poor recovery or overreaching.",
           "restingHr.insufficient_data": "Resting HR {latest} bpm. Only {baselineCount} readings in the 30-day baseline, so the trend cannot be judged yet.",
           "restingHr.normal": "Resting HR {latest} bpm is inside your normal range of {bandLow}-{bandHigh} bpm (baseline {baseline} bpm).",
@@ -217,15 +217,15 @@
           "streak.active": "{weeks} weeks in a row with a run, this week included. Longest: {longestWeeks} weeks.",
           "streak.atRisk": "{weeks} weeks in a row with a run. This week is in progress. Longest: {longestWeeks} weeks.",
           "streak.none": "No run last week or this week yet. Longest streak: {longestWeeks} weeks.",
-          "trainingPaces.profile": "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from the VDOT {vdot} in your profile.",
-          "trainingPaces.race": "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} set by a race.",
-          "trainingPaces.time_trial": "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} set by a time trial.",
-          "trainingPaces.training": "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} estimated from training runs.",
+          "trainingPaces.profile": "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from the VDOT {vdot} in your profile.",
+          "trainingPaces.race": "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} set by a race.",
+          "trainingPaces.time_trial": "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} set by a time trial.",
+          "trainingPaces.training": "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} estimated from training runs.",
           "vdot.expired": "VDOT {vdot}, from evidence {ageDays} days old. Too old to trust; run a race or time trial.",
           "vdot.fresh": "VDOT {vdot}, from evidence {ageDays} days old. Recent enough to set paces and predictions with confidence.",
           "vdot.stale": "VDOT {vdot}, from evidence {ageDays} days old. A race or time trial would bring it up to date.",
-          "weeklyVolume.normal": "{km} km in the last 7 days, against {previousKm} km the 7 days before.",
-          "weeklyVolume.rampTooFast": "{km} km in the last 7 days. Load is up {rampPct}% on the 7 days before, over the {capPct}% weekly cap.",
+          "weeklyVolume.normal": "{km} {distanceUnit} in the last 7 days, against {previousKm} {distanceUnit} the 7 days before.",
+          "weeklyVolume.rampTooFast": "{km} {distanceUnit} in the last 7 days. Load is up {rampPct}% on the 7 days before, over the {capPct}% weekly cap.",
           "weeklyVolume.rest": "No running in the last 7 days."
         },
         "groups": ["formLoad", "body", "performance", "history"],
@@ -1072,7 +1072,7 @@
             "statusKey": "race",
             "tone": "neutral",
             "unit": "secPerKm",
-            "value": 262
+            "value": 262.003488
           },
           {
             "cadence": "weekly",
@@ -4560,7 +4560,12 @@
           "asOf": "2026-07-09",
           "cadence": "weekly",
           "explanationKey": "trainingPaces.race",
-          "explanationValues": {"easyFastSecPerKm": 304, "easySlowSecPerKm": 343, "thresholdSecPerKm": 262, "vdot": 48.4},
+          "explanationValues": {
+            "easyFastSecPerKm": 304.445619,
+            "easySlowSecPerKm": 342.751002,
+            "thresholdSecPerKm": 262.003488,
+            "vdot": 48.4
+          },
           "from": "2026-06-18",
           "headline": {
             "cadence": "weekly",
@@ -4581,7 +4586,7 @@
             "statusKey": "race",
             "tone": "neutral",
             "unit": "secPerKm",
-            "value": 262
+            "value": 262.003488
           },
           "id": "trainingPaces",
           "methodKey": "trainingPaces",
@@ -4590,17 +4595,22 @@
           "range": "4w",
           "related": ["vdot", "racePrediction", "intensity"],
           "series": [
-            {"date": "2026-06-18", "value": 262},
-            {"date": "2026-06-25", "value": 262},
-            {"date": "2026-07-02", "value": 262},
-            {"date": "2026-07-09", "value": 262}
+            {"date": "2026-06-18", "value": 262.003488},
+            {"date": "2026-06-25", "value": 262.003488},
+            {"date": "2026-07-02", "value": 262.003488},
+            {"date": "2026-07-09", "value": 262.003488}
           ]
         },
         {
           "asOf": "2026-07-09",
           "cadence": "weekly",
           "explanationKey": "trainingPaces.race",
-          "explanationValues": {"easyFastSecPerKm": 304, "easySlowSecPerKm": 343, "thresholdSecPerKm": 262, "vdot": 48.4},
+          "explanationValues": {
+            "easyFastSecPerKm": 304.445619,
+            "easySlowSecPerKm": 342.751002,
+            "thresholdSecPerKm": 262.003488,
+            "vdot": 48.4
+          },
           "from": "2026-05-28",
           "headline": {
             "cadence": "weekly",
@@ -4621,7 +4631,7 @@
             "statusKey": "race",
             "tone": "neutral",
             "unit": "secPerKm",
-            "value": 262
+            "value": 262.003488
           },
           "id": "trainingPaces",
           "methodKey": "trainingPaces",
@@ -4630,20 +4640,25 @@
           "range": "3m",
           "related": ["vdot", "racePrediction", "intensity"],
           "series": [
-            {"date": "2026-05-28", "value": 300},
-            {"date": "2026-06-04", "value": 300},
-            {"date": "2026-06-11", "value": 300},
-            {"date": "2026-06-18", "value": 262},
-            {"date": "2026-06-25", "value": 262},
-            {"date": "2026-07-02", "value": 262},
-            {"date": "2026-07-09", "value": 262}
+            {"date": "2026-05-28", "value": 300.131396},
+            {"date": "2026-06-04", "value": 300.131396},
+            {"date": "2026-06-11", "value": 300.131396},
+            {"date": "2026-06-18", "value": 262.003488},
+            {"date": "2026-06-25", "value": 262.003488},
+            {"date": "2026-07-02", "value": 262.003488},
+            {"date": "2026-07-09", "value": 262.003488}
           ]
         },
         {
           "asOf": "2026-07-09",
           "cadence": "weekly",
           "explanationKey": "trainingPaces.race",
-          "explanationValues": {"easyFastSecPerKm": 304, "easySlowSecPerKm": 343, "thresholdSecPerKm": 262, "vdot": 48.4},
+          "explanationValues": {
+            "easyFastSecPerKm": 304.445619,
+            "easySlowSecPerKm": 342.751002,
+            "thresholdSecPerKm": 262.003488,
+            "vdot": 48.4
+          },
           "from": "2026-05-28",
           "headline": {
             "cadence": "weekly",
@@ -4664,7 +4679,7 @@
             "statusKey": "race",
             "tone": "neutral",
             "unit": "secPerKm",
-            "value": 262
+            "value": 262.003488
           },
           "id": "trainingPaces",
           "methodKey": "trainingPaces",
@@ -4673,20 +4688,25 @@
           "range": "1y",
           "related": ["vdot", "racePrediction", "intensity"],
           "series": [
-            {"date": "2026-05-28", "value": 300},
-            {"date": "2026-06-04", "value": 300},
-            {"date": "2026-06-11", "value": 300},
-            {"date": "2026-06-18", "value": 262},
-            {"date": "2026-06-25", "value": 262},
-            {"date": "2026-07-02", "value": 262},
-            {"date": "2026-07-09", "value": 262}
+            {"date": "2026-05-28", "value": 300.131396},
+            {"date": "2026-06-04", "value": 300.131396},
+            {"date": "2026-06-11", "value": 300.131396},
+            {"date": "2026-06-18", "value": 262.003488},
+            {"date": "2026-06-25", "value": 262.003488},
+            {"date": "2026-07-02", "value": 262.003488},
+            {"date": "2026-07-09", "value": 262.003488}
           ]
         },
         {
           "asOf": "2026-07-09",
           "cadence": "weekly",
           "explanationKey": "trainingPaces.race",
-          "explanationValues": {"easyFastSecPerKm": 304, "easySlowSecPerKm": 343, "thresholdSecPerKm": 262, "vdot": 48.4},
+          "explanationValues": {
+            "easyFastSecPerKm": 304.445619,
+            "easySlowSecPerKm": 342.751002,
+            "thresholdSecPerKm": 262.003488,
+            "vdot": 48.4
+          },
           "from": "2026-05-28",
           "headline": {
             "cadence": "weekly",
@@ -4707,7 +4727,7 @@
             "statusKey": "race",
             "tone": "neutral",
             "unit": "secPerKm",
-            "value": 262
+            "value": 262.003488
           },
           "id": "trainingPaces",
           "methodKey": "trainingPaces",
@@ -4716,13 +4736,13 @@
           "range": "all",
           "related": ["vdot", "racePrediction", "intensity"],
           "series": [
-            {"date": "2026-05-28", "value": 300},
-            {"date": "2026-06-04", "value": 300},
-            {"date": "2026-06-11", "value": 300},
-            {"date": "2026-06-18", "value": 262},
-            {"date": "2026-06-25", "value": 262},
-            {"date": "2026-07-02", "value": 262},
-            {"date": "2026-07-09", "value": 262}
+            {"date": "2026-05-28", "value": 300.131396},
+            {"date": "2026-06-04", "value": 300.131396},
+            {"date": "2026-06-11", "value": 300.131396},
+            {"date": "2026-06-18", "value": 262.003488},
+            {"date": "2026-06-25", "value": 262.003488},
+            {"date": "2026-07-02", "value": 262.003488},
+            {"date": "2026-07-09", "value": 262.003488}
           ]
         },
         {
@@ -6055,7 +6075,7 @@
             "statusKey": "profile",
             "tone": "neutral",
             "unit": "secPerKm",
-            "value": 317
+            "value": 317.049606
           },
           {
             "cadence": "weekly",
@@ -6759,7 +6779,12 @@
           "asOf": "2026-07-09",
           "cadence": "weekly",
           "explanationKey": "trainingPaces.profile",
-          "explanationValues": {"easyFastSecPerKm": 369, "easySlowSecPerKm": 413, "thresholdSecPerKm": 317, "vdot": 38.2},
+          "explanationValues": {
+            "easyFastSecPerKm": 368.865055,
+            "easySlowSecPerKm": 413.0959,
+            "thresholdSecPerKm": 317.049606,
+            "vdot": 38.2
+          },
           "from": "2026-06-25",
           "headline": {
             "cadence": "weekly",
@@ -6780,7 +6805,7 @@
             "statusKey": "profile",
             "tone": "neutral",
             "unit": "secPerKm",
-            "value": 317
+            "value": 317.049606
           },
           "id": "trainingPaces",
           "methodKey": "trainingPaces",
@@ -6789,9 +6814,9 @@
           "range": "4w",
           "related": ["vdot", "racePrediction", "intensity"],
           "series": [
-            {"date": "2026-06-25", "value": 317},
-            {"date": "2026-07-02", "value": 317},
-            {"date": "2026-07-09", "value": 317}
+            {"date": "2026-06-25", "value": 317.049606},
+            {"date": "2026-07-02", "value": 317.049606},
+            {"date": "2026-07-09", "value": 317.049606}
           ]
         },
         {
@@ -6912,19 +6937,318 @@
           ]
         }
       ]
+    },
+    {
+      "fn": "metricExplanation",
+      "input": {
+        "details": [
+          {
+            "key": "form.neutral",
+            "values": {"atl": 34.1, "ctl": 32.9, "tsb": -5.7}
+          },
+          {
+            "key": "fitness.building",
+            "values": {"ctl": 32.9, "rampCap": 5.5, "rampPerWeek": 1.9}
+          },
+          {
+            "key": "fatigue.aboveFitness",
+            "values": {"atl": 34.1, "ctl": 32.9}
+          },
+          {
+            "key": "loadRatio.low",
+            "values": {"acute": 20, "chronic": 44, "ratio": 0.45}
+          },
+          {
+            "key": "restingHr.normal",
+            "values": {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "baseline": 50,
+              "baselineCount": 24,
+              "latest": 50,
+              "mean7": 50
+            }
+          },
+          {
+            "key": "hrv.balanced",
+            "values": {
+              "bandHigh": 65.8,
+              "bandLow": 58.7,
+              "baseline": 62.3,
+              "baselineCount": 24,
+              "latest": 58.1,
+              "mean7": 59.2
+            }
+          },
+          {
+            "key": "sleep.enough",
+            "values": {"latest": 7.3, "mean7": 7.3, "target": 7}
+          },
+          {
+            "key": "vdot.fresh",
+            "values": {"ageDays": 26, "vdot": 48.4}
+          },
+          {
+            "key": "racePrediction.medium",
+            "values": {"distanceM": 10000, "highSec": 2773, "lowSec": 2418, "medianSec": 2589}
+          },
+          {
+            "key": "trainingPaces.race",
+            "values": {
+              "easyFastSecPerKm": 304.445619,
+              "easySlowSecPerKm": 342.751002,
+              "thresholdSecPerKm": 262.003488,
+              "vdot": 48.4
+            }
+          },
+          {
+            "key": "weeklyVolume.normal",
+            "values": {"capPct": 35, "km": 24, "previousKm": 53.1, "rampPct": -60}
+          },
+          {
+            "key": "intensity.onTarget",
+            "values": {"easyPct": 100, "hardPct": 0, "moderatePct": 0, "targetPct": 80}
+          },
+          {
+            "key": "streak.atRisk",
+            "values": {"days": 0, "longestDays": 6, "longestWeeks": 6, "totalActiveDays": 31, "weeks": 6}
+          },
+          {
+            "key": "trainingPaces.race",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "trainingPaces.time_trial",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "trainingPaces.profile",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "trainingPaces.training",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 1609.344, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 5000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 10000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 12000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 21097.5, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 42195, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 50000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.medium",
+            "values": {"distanceM": 5000, "highSec": 3600, "lowSec": 59, "medianSec": 1199.6}
+          },
+          {
+            "key": "racePrediction.low",
+            "values": {"distanceM": 10000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "weeklyVolume.normal",
+            "values": {"km": 50, "previousKm": 32.2}
+          },
+          {
+            "key": "weeklyVolume.rampTooFast",
+            "values": {"capPct": 35, "km": 64.4, "rampPct": 48}
+          },
+          {
+            "key": "weeklyVolume.rest",
+            "values": {"capPct": 35, "km": 0}
+          },
+          {
+            "key": null,
+            "values": {}
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "the explanations, metric",
+      "output": ["Form is -5.7: fitness 32.9 and fatigue 34.1 are close. Normal training, neither rested nor worn down.", "Fitness is 32.9, rising 1.9 a week (your cap is 5.5). Training is building fitness.", "Fatigue is 34.1, above fitness 32.9: the last week was harder than your 6-week average.", "Your last week (20) is well below your 4-week average (44), a ratio of 0.45. Fine for a rest week; fitness slips if it lasts.", "Resting HR 50 bpm is inside your normal range of 47-53 bpm (baseline 50 bpm).", "HRV 7-day mean 59.2 ms is inside your normal range of 58.7-65.8 ms (baseline 62.3 ms).", "You slept 7.3 hours a night over the last 7 days, at or above the 7 hours adults need.", "VDOT 48.4, from evidence 26 days old. Recent enough to set paces and predictions with confidence.", "Estimated 10k time 43:09 (likely 40:18-46:13). The models partly agree.", "Threshold pace 4:22/km, easy 5:43-5:04/km, from VDOT 48.4 set by a race.", "24.0 km in the last 7 days, against 53.1 km the 7 days before.", "100% of your training time in the last 7 days was easy, meeting the 80% target.", "6 weeks in a row with a run. This week is in progress. Longest: 6 weeks.", "Threshold pace 5:09/km, easy 6:43-6:00/km, from VDOT 38 set by a race.", "Threshold pace 5:09/km, easy 6:43-6:00/km, from VDOT 38 set by a time trial.", "Threshold pace 5:09/km, easy 6:43-6:00/km, from the VDOT 38 in your profile.", "Threshold pace 5:09/km, easy 6:43-6:00/km, from VDOT 38 estimated from training runs.", "Estimated 1 mile time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 5k time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 10k time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 12.0 km time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated half marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 50.0 km time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 5k time 20:00 (likely 0:59-1:00:00). The models partly agree.", "Estimated 10k time 2:00:28 (likely 1:56:00-2:05:07). The models disagree; treat it as a rough guide.", "50.0 km in the last 7 days, against 32.2 km the 7 days before.", "64.4 km in the last 7 days. Load is up 48% on the 7 days before, over the 35% weekly cap.", "No running in the last 7 days.", null]
+    },
+    {
+      "fn": "metricExplanation",
+      "input": {
+        "details": [
+          {
+            "key": "form.neutral",
+            "values": {"atl": 34.1, "ctl": 32.9, "tsb": -5.7}
+          },
+          {
+            "key": "fitness.building",
+            "values": {"ctl": 32.9, "rampCap": 5.5, "rampPerWeek": 1.9}
+          },
+          {
+            "key": "fatigue.aboveFitness",
+            "values": {"atl": 34.1, "ctl": 32.9}
+          },
+          {
+            "key": "loadRatio.low",
+            "values": {"acute": 20, "chronic": 44, "ratio": 0.45}
+          },
+          {
+            "key": "restingHr.normal",
+            "values": {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "baseline": 50,
+              "baselineCount": 24,
+              "latest": 50,
+              "mean7": 50
+            }
+          },
+          {
+            "key": "hrv.balanced",
+            "values": {
+              "bandHigh": 65.8,
+              "bandLow": 58.7,
+              "baseline": 62.3,
+              "baselineCount": 24,
+              "latest": 58.1,
+              "mean7": 59.2
+            }
+          },
+          {
+            "key": "sleep.enough",
+            "values": {"latest": 7.3, "mean7": 7.3, "target": 7}
+          },
+          {
+            "key": "vdot.fresh",
+            "values": {"ageDays": 26, "vdot": 48.4}
+          },
+          {
+            "key": "racePrediction.medium",
+            "values": {"distanceM": 10000, "highSec": 2773, "lowSec": 2418, "medianSec": 2589}
+          },
+          {
+            "key": "trainingPaces.race",
+            "values": {
+              "easyFastSecPerKm": 304.445619,
+              "easySlowSecPerKm": 342.751002,
+              "thresholdSecPerKm": 262.003488,
+              "vdot": 48.4
+            }
+          },
+          {
+            "key": "weeklyVolume.normal",
+            "values": {"capPct": 35, "km": 24, "previousKm": 53.1, "rampPct": -60}
+          },
+          {
+            "key": "intensity.onTarget",
+            "values": {"easyPct": 100, "hardPct": 0, "moderatePct": 0, "targetPct": 80}
+          },
+          {
+            "key": "streak.atRisk",
+            "values": {"days": 0, "longestDays": 6, "longestWeeks": 6, "totalActiveDays": 31, "weeks": 6}
+          },
+          {
+            "key": "trainingPaces.race",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "trainingPaces.time_trial",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "trainingPaces.profile",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "trainingPaces.training",
+            "values": {"easyFastSecPerKm": 360, "easySlowSecPerKm": 403, "thresholdSecPerKm": 309, "vdot": 38}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 1609.344, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 5000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 10000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 12000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 21097.5, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 42195, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.high",
+            "values": {"distanceM": 50000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "racePrediction.medium",
+            "values": {"distanceM": 5000, "highSec": 3600, "lowSec": 59, "medianSec": 1199.6}
+          },
+          {
+            "key": "racePrediction.low",
+            "values": {"distanceM": 10000, "highSec": 7507, "lowSec": 6960, "medianSec": 7228}
+          },
+          {
+            "key": "weeklyVolume.normal",
+            "values": {"km": 50, "previousKm": 32.2}
+          },
+          {
+            "key": "weeklyVolume.rampTooFast",
+            "values": {"capPct": 35, "km": 64.4, "rampPct": 48}
+          },
+          {
+            "key": "weeklyVolume.rest",
+            "values": {"capPct": 35, "km": 0}
+          },
+          {
+            "key": null,
+            "values": {}
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "the explanations, imperial",
+      "output": ["Form is -5.7: fitness 32.9 and fatigue 34.1 are close. Normal training, neither rested nor worn down.", "Fitness is 32.9, rising 1.9 a week (your cap is 5.5). Training is building fitness.", "Fatigue is 34.1, above fitness 32.9: the last week was harder than your 6-week average.", "Your last week (20) is well below your 4-week average (44), a ratio of 0.45. Fine for a rest week; fitness slips if it lasts.", "Resting HR 50 bpm is inside your normal range of 47-53 bpm (baseline 50 bpm).", "HRV 7-day mean 59.2 ms is inside your normal range of 58.7-65.8 ms (baseline 62.3 ms).", "You slept 7.3 hours a night over the last 7 days, at or above the 7 hours adults need.", "VDOT 48.4, from evidence 26 days old. Recent enough to set paces and predictions with confidence.", "Estimated 10k time 43:09 (likely 40:18-46:13). The models partly agree.", "Threshold pace 7:02/mi, easy 9:12-8:10/mi, from VDOT 48.4 set by a race.", "14.9 mi in the last 7 days, against 33.0 mi the 7 days before.", "100% of your training time in the last 7 days was easy, meeting the 80% target.", "6 weeks in a row with a run. This week is in progress. Longest: 6 weeks.", "Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 38 set by a race.", "Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 38 set by a time trial.", "Threshold pace 8:17/mi, easy 10:49-9:39/mi, from the VDOT 38 in your profile.", "Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 38 estimated from training runs.", "Estimated 1 mile time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 5k time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 10k time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 7.5 mi time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated half marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 31.1 mi time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.", "Estimated 5k time 20:00 (likely 0:59-1:00:00). The models partly agree.", "Estimated 10k time 2:00:28 (likely 1:56:00-2:05:07). The models disagree; treat it as a rough guide.", "31.1 mi in the last 7 days, against 20.0 mi the 7 days before.", "40.0 mi in the last 7 days. Load is up 48% on the 7 days before, over the 35% weekly cap.", "No running in the last 7 days.", null]
     }
   ],
   "meta": {
-    "caseCount": 6,
+    "caseCount": 8,
     "description": "The Progress hub (NAV-001): the fixed metric catalogue, metricTiles and metricDetail for the demo season at the pinned reference clock, plus empty and sparse inputs. Kotlin (NAV-002) replays every case from its input.",
     "formatVersion": 1,
     "functions": {
       "METRIC_CATALOGUE": "packages/core/src/metrics/catalogue.ts",
       "metricDetail": "packages/core/src/metrics/tiles.ts",
+      "metricExplanation": "packages/core/src/metrics/view.ts",
       "metricTiles": "packages/core/src/metrics/tiles.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["asOf is truncated to YYYY-MM-DD; daily loads, wellness, intensity days and VDOT steps after it are ignored. Wellness is deduped by date (restingHrTrend rule).", "Every value, series point and change is rounded with toFixed(catalogue decimals). change.delta = round(to - from); direction from its sign. change is null when asOf - changeDays is before the metric start or either side is null.", "Sparkline: 28 daily points (asOf-27..asOf) or 8 weekly points (asOf-49, asOf-42, .., asOf); a point before the metric start is null. Weekly points are the 7 days ending on that day (rolling), not calendar weeks.", "Metric start: first load (form, fitness, fatigue, loadRatio, weeklyVolume, streak); first reading of the field (restingHr, hrv, sleep); first intensity day (intensity); the later of the first VDOT step and the first load (vdot, racePrediction, trainingPaces).", "form/fitness/fatigue: buildPmcSeries(loads <= asOf, throughDate asOf) tsb/ctl/atl. form status = classifyForm(tsb).key. fitness status: ramp = rampRatePerWeek(series, 2), cap = ctlRampCap(experienceLevel); ramp > cap rampTooFast, >= 0.5 building, <= -0.5 declining, else steady. fatigue: atl > ctl aboveFitness else belowFitness.", "loadRatio: buildAcwrSeries(..., throughDate asOf) acwr; status = the point flag.", "restingHr/hrv/sleep: series = the reading that day; value = latest reading in asOf-6..asOf (empty: noReadings without any reading, noRecentReadings without one in the window). restingHr status = restingHrTrend flag. hrv: recent asOf-6..asOf, baseline asOf-36..asOf-7; fewer than 5 baseline readings insufficient_data; else margin = 1 * max(population sd, 2), low below baseline - margin, high above baseline + margin, else balanced (7-day mean compared unrounded). sleep: 7-day mean >= 7 enough else short.", "vdot: the last step on or before the day; status = vdotNow.freshness (null without vdotNow). trainingPaces: danielsPaces(vdot).threshold.secPerKm; status = vdotNow.source. racePrediction: value = prediction.medianSec; series and change = predictRaceTimeSec(vdot at the day, prediction.distanceM); status = prediction.confidence.", "weeklyVolume: km in the 7 days ending on the day. Status: 0 km and 0 TSS rest; prior 7 days TSS > 0 and TSS > prior * MAX_WEEKLY_RAMP (1.35) rampTooFast; else normal.", "intensity: easy share of easy+moderate+hard seconds in the 7 days ending on the day, toFixed(1); null without time. Status: easyPct >= EASY_TARGET_PCT (80) onTarget else tooHard.", "streak: streaks(loads, day).currentWeeks. Status: 0 none; the streak includes the week of asOf active; else atRisk.", "tone = METRIC_STATUS_TONES[id.statusKey], neutral without a status or when empty. methodsAnchor is a docs/science/daniels.md anchor, or null where the Methods page has no section yet.", "metricDetail: from = max(asOf - rangeDays + 1, metric start) (all: the metric start); daily points every day to asOf, weekly points every 7 days back from asOf while >= from. explanationKey = id.statusKey (null when empty or without status)."],
+    "notes": ["metricExplanation: the template of the key with its values in the runner units. *SecPerKm are m:ss per km or mile, medianSec/lowSec/highSec m:ss or h:mm:ss, distanceM the standard distance label or its length with 1 decimal, km and previousKm 1 decimal; every other value prints as String(n).", "asOf is truncated to YYYY-MM-DD; daily loads, wellness, intensity days and VDOT steps after it are ignored. Wellness is deduped by date (restingHrTrend rule).", "Every value, series point and change is rounded with toFixed(catalogue decimals). change.delta = round(to - from); direction from its sign. change is null when asOf - changeDays is before the metric start or either side is null.", "Sparkline: 28 daily points (asOf-27..asOf) or 8 weekly points (asOf-49, asOf-42, .., asOf); a point before the metric start is null. Weekly points are the 7 days ending on that day (rolling), not calendar weeks.", "Metric start: first load (form, fitness, fatigue, loadRatio, weeklyVolume, streak); first reading of the field (restingHr, hrv, sleep); first intensity day (intensity); the later of the first VDOT step and the first load (vdot, racePrediction, trainingPaces).", "form/fitness/fatigue: buildPmcSeries(loads <= asOf, throughDate asOf) tsb/ctl/atl. form status = classifyForm(tsb).key. fitness status: ramp = rampRatePerWeek(series, 2), cap = ctlRampCap(experienceLevel); ramp > cap rampTooFast, >= 0.5 building, <= -0.5 declining, else steady. fatigue: atl > ctl aboveFitness else belowFitness.", "loadRatio: buildAcwrSeries(..., throughDate asOf) acwr; status = the point flag.", "restingHr/hrv/sleep: series = the reading that day; value = latest reading in asOf-6..asOf (empty: noReadings without any reading, noRecentReadings without one in the window). restingHr status = restingHrTrend flag. hrv: recent asOf-6..asOf, baseline asOf-36..asOf-7; fewer than 5 baseline readings insufficient_data; else margin = 1 * max(population sd, 2), low below baseline - margin, high above baseline + margin, else balanced (7-day mean compared unrounded). sleep: 7-day mean >= 7 enough else short.", "vdot: the last step on or before the day; status = vdotNow.freshness (null without vdotNow). trainingPaces: danielsPaces(vdot).threshold.secPerKm; status = vdotNow.source. racePrediction: value = prediction.medianSec; series and change = predictRaceTimeSec(vdot at the day, prediction.distanceM); status = prediction.confidence.", "weeklyVolume: km in the 7 days ending on the day. Status: 0 km and 0 TSS rest; prior 7 days TSS > 0 and TSS > prior * MAX_WEEKLY_RAMP (1.35) rampTooFast; else normal.", "intensity: easy share of easy+moderate+hard seconds in the 7 days ending on the day, toFixed(1); null without time. Status: easyPct >= EASY_TARGET_PCT (80) onTarget else tooHard.", "streak: streaks(loads, day).currentWeeks. Status: 0 none; the streak includes the week of asOf active; else atRisk.", "tone = METRIC_STATUS_TONES[id.statusKey], neutral without a status or when empty. methodsAnchor is a docs/science/daniels.md anchor, or null where the Methods page has no section yet.", "metricDetail: from = max(asOf - rangeDays + 1, metric start) (all: the metric start); daily points every day to asOf, weekly points every 7 days back from asOf while >= from. explanationKey = id.statusKey (null when empty or without status)."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

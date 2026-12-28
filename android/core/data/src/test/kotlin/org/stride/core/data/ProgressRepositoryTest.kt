@@ -20,14 +20,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.ProgressRepository
-import org.stride.core.data.insights.normalRange
-import org.stride.core.data.insights.trend
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.metrics.normalRange
+import org.stride.core.shared.metrics.trend
 
 /** What the Progress hub, running load and week review read over Room. */
 @OptIn(ExperimentalCoroutinesApi::class)

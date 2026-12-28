@@ -5,9 +5,12 @@ import SwiftUI
 
 /// The three shares, in stacking order, with their colours (not tied to a view, so the audio graph can read them).
 enum IntensitySegments {
-    static let all: [(name: String, color: ColorToken)] = [
-        ("Easy", ChartColors.zone2), ("Moderate", ChartColors.zone3), ("Hard", ChartColors.zone5),
-    ]
+    static var all: [(name: String, color: ColorToken)] {
+        [
+            (FitnessText.easy, ChartColors.zone2), (FitnessText.moderate, ChartColors.zone3),
+            (FitnessText.hard, ChartColors.zone5),
+        ]
+    }
 }
 
 /// Weekly easy, moderate and hard running time against the 80/20 target (Android `ZonesCard`).
@@ -20,16 +23,11 @@ struct IntensityCard: View {
         return ChartAxisWords.describe(dates: weeks, ticks: card.yTicks)
     }
 
-    private var summary: String {
-        let weeks = card.weeks.count == 1 ? "1 week" : "\(card.weeks.count) weeks"
-        return "Weekly easy, moderate and hard running time over \(weeks). This week \(card.latestEasy) percent "
-            + "easy, \(card.latestModerate) moderate, \(card.latestHard) hard; target \(card.targetText) percent easy."
-    }
-
     var body: some View {
-        StrideCard(
-            title: "Intensity distribution",
-            subtitle: "Easy share this week \(card.latestEasy) % · target ~\(card.targetText) %"
+        let summary = FitnessText.intensitySummary(card)
+        FloodlitCard(
+            title: FitnessText.intensityTitle,
+            subtitle: FitnessText.intensitySubtitle(easy: card.latestEasy, target: card.targetText)
         ) {
             IntensityLegend(card: card)
             IntensityChart(card: card)
@@ -68,7 +66,7 @@ struct IntensityChart: View {
             }
         }
         RuleMark(y: .value("Target", card.targetPct))
-            .foregroundStyle(BrandColors.text.color)
+            .foregroundStyle(FloodlitColors.text.color)
             .lineStyle(StrokeStyle(lineWidth: FitnessLayout.lineWidth, dash: FitnessChartStyle.ruleDash))
     }
 
@@ -115,18 +113,18 @@ struct IntensityLegend: View {
                     .fill(style.color.color)
                     .frame(width: Spacing.step4, height: Spacing.step4)
                     .accessibilityHidden(true)
-                Text("\(style.name) \(latest[segment]) %")
+                Text(FitnessText.share(style.name, latest[segment]))
                     .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(BrandColors.text.color)
+                    .foregroundStyle(FloodlitColors.text.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         // The dashed target line.
         HStack(spacing: Spacing.step2) {
-            LegendSwatch(color: BrandColors.text, dash: FitnessChartStyle.ruleDash)
-            Text("\(card.targetText)/20 target")
+            LegendSwatch(color: FloodlitColors.text, dash: FitnessChartStyle.ruleDash)
+            Text(FitnessText.target(card.targetText))
                 .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -148,28 +146,32 @@ struct IntensityAudioGraph: AXChartDescriptorRepresentable {
             AXDataSeriesDescriptor(
                 name: style.name, isContinuous: false,
                 dataPoints: zip(weeks, values).map { week, share in
-                    AXDataPoint(x: week, y: share.value, label: "\(share.text) %")
+                    AXDataPoint(x: week, y: share.value, label: FitnessText.percent(share.text))
                 })
         }
         return AXChartDescriptor(
-            title: "Intensity distribution", summary: summary,
-            xAxis: AXCategoricalDataAxisDescriptor(title: "Week", categoryOrder: weeks),
-            yAxis: AudioGraphAxis.numeric(title: "Share of running time", ticks: card.yTicks), additionalAxes: [],
-            series: series)
+            title: FitnessText.intensityTitle, summary: summary,
+            xAxis: AXCategoricalDataAxisDescriptor(title: FitnessText.week, categoryOrder: weeks),
+            yAxis: AudioGraphAxis.numeric(title: FitnessText.shareOfTime, ticks: card.yTicks),
+            additionalAxes: [], series: series)
     }
 }
 
-/// Your heart-rate and pace zones (Android `ZoneTablesCard`).
+/// Your heart-rate or pace zones (Android `ZoneTablesCard`).
 struct FitnessZonesCard: View {
+    enum Table {
+        case heartRate
+        case pace
+    }
+
     let card: ZonesCardModel
+    let shows: Table
 
     var body: some View {
-        StrideCard(title: "Your zones") {
-            if !card.hr.isEmpty {
-                ZoneTable(title: "Heart rate (bpm)", rows: card.hr)
-            }
-            if !card.pace.isEmpty {
-                ZoneTable(title: "Pace (\(card.paceUnit))", rows: card.pace)
+        FloodlitCard(title: FitnessText.zonesTitle) {
+            switch shows {
+            case .heartRate: ZoneTable(title: FitnessText.heartRateZones, rows: card.hr)
+            case .pace: ZoneTable(title: FitnessText.paceZones(card.paceUnit), rows: card.pace)
             }
         }
         .accessibilityIdentifier(FitnessID.zones)
@@ -185,7 +187,7 @@ struct ZoneTable: View {
         VStack(alignment: .leading, spacing: Spacing.step3) {
             Text(title)
                 .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
                 .accessibilityAddTraits(.isHeader)
             ForEach(rows, id: \.zone) { row in
                 ZoneTableRow(row: row)
@@ -198,7 +200,7 @@ struct ZoneTableRow: View {
     let row: ZoneRowModel
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var range: String { row.openEnded ? "slower than \(row.range)" : row.range }
+    private var range: String { row.openEnded ? FitnessText.slowerThan(row.range) : row.range }
 
     private var marker: ColorToken {
         ChartColors.zones.indices.contains(row.zone - 1) ? ChartColors.zones[row.zone - 1] : ChartColors.zone1
@@ -222,7 +224,7 @@ struct ZoneTableRow: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(StrideFont.body(TypeScale.medium))
-        .foregroundStyle(BrandColors.text.color)
+        .foregroundStyle(FloodlitColors.text.color)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(row.tag), \(row.name), \(range)")
     }

@@ -443,7 +443,10 @@ val METRIC_EMPTY_TEXT: Map<MetricEmptyReason, String> = linkedMapOf(
     MetricEmptyReason.NO_PREDICTION to "Not enough data for a race estimate yet."
 )
 
-/** Explanation templates, keyed `<metricId>.<statusKey>`; `{name}` reads the detail's `explanationValues[name]`. */
+/**
+ * Explanation templates, keyed `<metricId>.<statusKey>`; `{name}` reads the detail's `explanationValues[name]`
+ * in the runner's units, `{perUnit}` is `/km` or `/mi`, `{distanceUnit}` `km` or `mi` ([metricExplanation]).
+ */
 val METRIC_EXPLANATIONS: Map<String, String> = linkedMapOf(
     "form.fresh" to
         "Form is {tsb}: fitness {ctl} is well above fatigue {atl}. You are rested, a good time to race or test yourself.",
@@ -505,27 +508,27 @@ val METRIC_EXPLANATIONS: Map<String, String> = linkedMapOf(
     "vdot.expired" to
         "VDOT {vdot}, from evidence {ageDays} days old. Too old to trust; run a race or time trial.",
     "racePrediction.high" to
-        "Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models agree closely.",
+        "Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models agree closely.",
     "racePrediction.medium" to
-        "Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models partly agree.",
+        "Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models partly agree.",
     "racePrediction.low" to
-        "Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models disagree; treat it as a rough " +
+        "Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models disagree; treat it as a rough " +
         "guide.",
     "trainingPaces.race" to
-        "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} set by a " +
+        "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} set by a " +
         "race.",
     "trainingPaces.time_trial" to
-        "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} set by a " +
+        "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} set by a " +
         "time trial.",
     "trainingPaces.profile" to
-        "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from the VDOT {vdot} in " +
+        "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from the VDOT {vdot} in " +
         "your profile.",
     "trainingPaces.training" to
-        "Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} " +
+        "Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} " +
         "estimated from training runs.",
     "weeklyVolume.rampTooFast" to
-        "{km} km in the last 7 days. Load is up {rampPct}% on the 7 days before, over the {capPct}% weekly cap.",
-    "weeklyVolume.normal" to "{km} km in the last 7 days, against {previousKm} km the 7 days before.",
+        "{km} {distanceUnit} in the last 7 days. Load is up {rampPct}% on the 7 days before, over the {capPct}% weekly cap.",
+    "weeklyVolume.normal" to "{km} {distanceUnit} in the last 7 days, against {previousKm} {distanceUnit} the 7 days before.",
     "weeklyVolume.rest" to "No running in the last 7 days.",
     "intensity.onTarget" to
         "{easyPct}% of your training time in the last 7 days was easy, meeting the {targetPct}% target.",
@@ -542,9 +545,12 @@ val METRIC_EXPLANATIONS: Map<String, String> = linkedMapOf(
 private val TEMPLATE_FIELD = Regex("""\{(\w+)\}""")
 
 /** Replaces each `{name}` in [template] with `values[name]` as JS `String(n)` prints it (left as is when missing). */
-fun renderMetricText(template: String, values: Map<String, Double>): String = TEMPLATE_FIELD.replace(template) { m ->
-    values[m.groupValues[1]]?.let(::jsNumberString) ?: m.value
-}
+fun renderMetricText(template: String, values: Map<String, Double>): String =
+    fillMetricText(template, values.mapValues { jsNumberString(it.value) })
+
+/** Replaces each `{name}` in [template] with `texts[name]` (left as is when missing). */
+internal fun fillMetricText(template: String, texts: Map<String, String>): String =
+    TEMPLATE_FIELD.replace(template) { m -> texts[m.groupValues[1]] ?: m.value }
 
 /**
  * NAV-004: "How Stride works it out", one fixed template per metric, keyed by the detail's `methodKey` (the metric

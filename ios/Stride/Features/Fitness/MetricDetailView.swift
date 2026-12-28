@@ -1,8 +1,8 @@
 import StrideEngine
 import SwiftUI
 
-/// A metric's page pushed on the Fitness stack (`Route.metric(id:)`): it reads the app's shared hub, loading it
-/// first when the page was restored before the hub ever appeared.
+/// A metric's page pushed on the Progress stack (`Route.metric(id:)`): it reads the app's shared hub, and loads it when
+/// it is not there yet or older than the day or the last answer to "How do you feel?".
 struct MetricDetailRoute: View {
     let id: String
     private let model = ProgressModel.live
@@ -10,13 +10,12 @@ struct MetricDetailRoute: View {
     var body: some View {
         if let metric = MetricId(rawValue: id) {
             MetricDetailScreen(model: model, id: metric)
-                .task {
-                    if model.phase == .loading {
-                        await model.load()
-                    }
-                }
+                .task { await model.loadIfOld() }
+                .reloadsOnDataChange { await model.load() }
         } else {
-            FitnessMessage(title: ProgressText.notFound, message: nil)
+            ErrorState(message: ProgressText.notFound)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(FloodlitColors.background.color.ignoresSafeArea())
         }
     }
 }
@@ -25,41 +24,60 @@ struct MetricDetailRoute: View {
 struct MetricDetailScreen: View {
     let model: ProgressModel
     let id: MetricId
+    var scrubber = ChartScrubber()
 
     var body: some View {
-        MetricDetailView(model: model, id: id)
+        MetricDetailView(model: model, id: id, scrubber: scrubber)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(BrandColors.background.color.ignoresSafeArea())
+            .background(FloodlitColors.background.color.ignoresSafeArea())
             .navigationTitle(ProgressText.name(id, race: model.formatter.race))
             .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 /// One metric's page (docs/design/progress.md §3; Android `MetricDetailScreen`): the headline as on the tile, the
-/// range switch and the engine's series for that range, the Fitness cards that belong to the metric, "What it means"
-/// from the engine's template, how Stride works it out with a link to the Methods page (hidden without an anchor),
-/// the related metrics' tiles and "Ask the coach about this".
+/// range switch, the engine's chart for that range, "What it means", the Fitness cards that belong to the metric, how
+/// Stride works it out with a link to the Methods page, the related metrics' tiles and "Ask the coach about this".
+/// While a check-in stops training, a page of paces or race times has the stop as its headline, and no chart.
 struct MetricDetailView: View {
     let model: ProgressModel
     let id: MetricId
     /// The page's own heading with the metric's name, when no navigation bar shows it (beside the hub on iPad).
-    var showsName = false
+    let showsName: Bool
     /// How a related tile opens its metric.
-    var tileAction: MetricTileAction = .push
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let tileAction: MetricTileAction
+    @State private var scrubber: ChartScrubber
+
+    init(
+        model: ProgressModel, id: MetricId, showsName: Bool = false, tileAction: MetricTileAction = .push,
+        scrubber: ChartScrubber = ChartScrubber()
+    ) {
+        self.model = model
+        self.id = id
+        self.showsName = showsName
+        self.tileAction = tileAction
+        _scrubber = State(initialValue: scrubber)
+    }
 
     var body: some View {
         Group {
             if let page = model.page(id) {
                 GeometryReader { proxy in
-                    content(page, width: proxy.size.width)
+                    content(page, width: ProgressPage.contentWidth(proxy.size.width))
                 }
-            } else if model.phase == .loading {
-                FitnessMessage(title: ProgressText.loading, message: nil, showsProgress: true)
+                // Another range or newer data has other days: the picked one is not among them.
+                .onChange(of: page.detail) {
+                    scrubber.index = nil
+                }
+            } else if model.phase == .loading || model.phase == .calculating {
+                FloodlitPage {
+                    SkeletonScreen(label: ProgressText.loading)
+                }
             } else {
-                FitnessMessage(
-                    title: ProgressText.failedTitle, message: ProgressText.failedMessage,
-                    retry: { Task { await model.retry() } })
+                ErrorState(message: ProgressText.failedMessage, title: ProgressText.failedTitle) {
+                    Task { await model.retry() }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .accessibilityElement(children: .contain)
@@ -68,57 +86,51 @@ struct MetricDetailView: View {
 
     private var name: String { ProgressText.name(id, race: model.formatter.race) }
 
-    private func content(_ page: MetricPage, width: CGFloat) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.step4) {
-                if showsName {
-                    Text(name)
-                        .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
-                        .foregroundStyle(BrandColors.text.color)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                MetricHeadline(text: page.headline, tone: page.detail.headline.tone)
+    private func content(_ page: MetricPageState, width: CGFloat) -> some View {
+        FloodlitPage {
+            if showsName {
+                Text(name)
+                    .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
+                    .foregroundStyle(FloodlitColors.text.color)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            MetricHeadline(page: page, name: name, formatter: model.formatter, scrubber: scrubber)
+            // Nothing to look back over while the headline says that training is stopped.
+            if !page.isStopped {
                 MetricRangeSwitch(id: id, selected: page.range) { range in
                     model.select(range, for: id)
                 }
-                MetricChartSection(
-                    detail: page.detail, formatter: model.formatter, name: name,
-                    rangeSpoken: ProgressText.range(page.range).spoken,
-                    wide: width >= ProgressTileGrid.mediumWidth)
-                if let cards = page.cards {
-                    MetricFitnessCards(id: id, cards: cards)
-                }
-                sections(page)
             }
-            .padding(.horizontal, ProgressPage.sidePadding(width: width))
-            .padding(.vertical, Spacing.step3)
-            .frame(maxWidth: FitnessLayout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            if let chart = page.page.chart {
+                MetricDetailChart(
+                    detail: page.detail, chart: chart, formatter: model.formatter, name: name,
+                    rangeSpoken: ProgressText.range(page.range).spoken, scrubber: scrubber)
+            }
+            if let explanation = page.page.explanation {
+                MetricSection(title: ProgressText.meansHeading, text: explanation)
+            }
+            if let cards = page.cards {
+                MetricFitnessCards(id: id, cards: cards, isStopped: model.isStopped)
+            }
+            sections(page, width: width)
         }
     }
 
-    @ViewBuilder private func sections(_ page: MetricPage) -> some View {
-        MetricSectionHeading(text: ProgressText.meansHeading)
-        if let text = page.explanation ?? page.headline.empty {
-            MetricBodyText(text: text)
-        }
-        MetricSectionHeading(text: ProgressText.methodHeading)
-        if let method = page.method {
-            MetricBodyText(text: method)
-        }
-        if let anchor = page.detail.methodsAnchor {
-            NavigationLink(value: Route.methods(anchor: anchor)) {
-                Text(ProgressText.readMethod)
+    @ViewBuilder private func sections(_ page: MetricPageState, width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
+            MetricSection(title: ProgressText.methodHeading, text: page.page.method)
+            if let anchor = page.detail.methodsAnchor {
+                NavigationLink(value: Route.methods(anchor: anchor)) {
+                    Text(ProgressText.readMethod)
+                }
+                .buttonStyle(.floodlit(.text))
+                .accessibilityIdentifier(ProgressID.methods(id))
             }
-            .buttonStyle(.strideText)
-            .accessibilityIdentifier(ProgressID.methods(id))
         }
         if !page.related.isEmpty {
-            MetricSectionHeading(text: ProgressText.relatedHeading)
-            ProgressTileGrid(oneColumn: dynamicTypeSize.isAccessibilitySize) {
-                ForEach(page.related, id: \.id) { tile in
-                    MetricTileControl(tile: tile, formatter: model.formatter, action: tileAction)
-                }
+            VStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
+                SectionHeader(ProgressText.relatedHeading)
+                ProgressTileGrid(tiles: page.related, model: model, action: tileAction, width: width)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(ProgressID.related(id))
@@ -128,81 +140,107 @@ struct MetricDetailView: View {
             Text(ProgressText.askCoach)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.strideOutlined)
-        .padding(.top, Spacing.step4)
+        .buttonStyle(.floodlit(.tonal))
         .accessibilityIdentifier(ProgressID.askCoach(id))
     }
 }
 
-/// The page's headline: the tile's parts at the larger sizes, one spoken label; the empty reason when the metric has
-/// no data.
+/// What the headline says: today's value with its status and change, or the day picked on the chart.
+struct MetricHeadlineWords: Equatable {
+    /// Why there is no value at all: the engine's empty reason, or that training is stopped.
+    let empty: String?
+    let value: String
+    let unit: String?
+    /// Today's status word, or the picked day's date.
+    let status: String?
+    /// The change, or how to get back from the picked day.
+    let detail: String?
+    let spoken: String
+
+    init(page: MetricPageState, name: String, day index: Int?, formatter: MetricFormatter) {
+        let today = page.headline
+        empty = today.empty
+        guard let index, today.empty == nil, page.detail.series.indices.contains(index) else {
+            value = today.value?.text ?? HeroStatWords.noValue
+            unit = today.value?.unit
+            status = today.status
+            detail = today.change?.shown
+            spoken = today.spoken
+            return
+        }
+        let day = page.detail.series[index]
+        let picked = day.value.map { formatter.value(page.detail.id, $0) }
+        value = picked?.text ?? HeroStatWords.noValue
+        unit = picked?.unit
+        status = FitnessDates.shortDate(day.date)
+        detail = ProgressText.pickedDay
+        spoken = [name, picked?.spoken ?? FloodlitText.noValue, FitnessDates.shortDate(day.date)]
+            .joined(separator: ", ")
+    }
+}
+
+/// The page's headline, one spoken label. Only this and the chart read the scrubber.
 struct MetricHeadline: View {
-    let text: MetricTileText
-    let tone: MetricTone
+    let page: MetricPageState
+    let name: String
+    let formatter: MetricFormatter
+    let scrubber: ChartScrubber
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step1) {
-            if let empty = text.empty {
-                MetricBodyText(text: empty, muted: true)
+        let picked = scrubber.picked(of: page.detail.series.count)
+        let words = MetricHeadlineWords(page: page, name: name, day: picked, formatter: formatter)
+        VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
+            if let empty = words.empty {
+                Text(empty)
+                    .font(StrideFont.body(TypeScale.medium))
+                    .foregroundStyle(FloodlitColors.textMuted.color)
             } else {
-                MetricValueLine(
-                    value: text.value, valueFont: StrideFont.display(TypeScale.display),
-                    unitFont: StrideFont.body(TypeScale.large))
-                if let status = text.status {
+                HeroNumber(value: words.value, unit: words.unit, size: .display, animatesChanges: false)
+                if let status = words.status {
                     Text(status)
                         .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                        .foregroundStyle(tone.textColor.color)
+                        .foregroundStyle(
+                            picked == nil ? page.detail.headline.tone.textColor.color : FloodlitColors.text.color)
                 }
-                if let change = text.change {
-                    Text(change.shown)
+                if let detail = words.detail {
+                    Text(detail)
                         .font(StrideFont.body(TypeScale.small))
-                        .foregroundStyle(BrandColors.textMuted.color)
+                        .foregroundStyle(FloodlitColors.textMuted.color)
                 }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text.spoken)
+        .accessibilityLabel(words.spoken)
     }
 }
 
-/// A page section's heading (type.xl semibold), a heading for assistive technology.
-struct MetricSectionHeading: View {
+/// A heading of the page over a paragraph.
+private struct MetricSection: View {
+    let title: String
     let text: String
 
     var body: some View {
-        Text(text)
-            .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, Spacing.step4)
-            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
+            SectionHeader(title)
+            Text(text)
+                .font(StrideFont.body(TypeScale.medium))
+                .foregroundStyle(FloodlitColors.text.color)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
-/// A paragraph of the page.
-struct MetricBodyText: View {
-    let text: String
-    var muted = false
-
-    var body: some View {
-        Text(text)
-            .font(StrideFont.body(TypeScale.medium))
-            .foregroundStyle((muted ? BrandColors.textMuted : BrandColors.text).color)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The range switch (docs/design/progress.md §4): four equal segments in a track, the selected one filled, bold and
-/// announced as selected; it filters the page, so it is a group of buttons labelled "Range".
-struct MetricRangeSwitch: View {
+/// The range switch (docs/design/progress.md §4): it filters the page, so it is a group of buttons labelled "Range".
+private struct MetricRangeSwitch: View {
     let id: MetricId
     let selected: MetricRange
     let onSelect: (MetricRange) -> Void
 
     var body: some View {
-        SegmentedSwitch(
+        FloodlitSwitch(
             segments: MetricRange.allCases.map { range -> SwitchSegment<MetricRange> in
                 let words = ProgressText.range(range)
                 return SwitchSegment(
@@ -212,32 +250,29 @@ struct MetricRangeSwitch: View {
     }
 }
 
-/// The Fitness cards that belong to a metric (docs/design/progress.md, iOS tab map): the PMC under form, fitness and
-/// fatigue, the ACWR under the load ratio, resting HR under resting HR, the VDOT progression and race estimates
-/// under VDOT and the race estimate, the training calendar under weekly volume and streak, the intensity split and
-/// zones under intensity, and the zones under training paces.
+/// The Fitness cards that belong to a metric (docs/design/progress.md, Android `FitnessCardsFor`): the VDOT
+/// progression and race estimates under VDOT and the race estimate, the training calendar under weekly volume and
+/// streak, the intensity split and heart-rate zones under intensity, and the pace zones under training paces.
 struct MetricFitnessCards: View {
     let id: MetricId
     let cards: FitnessScreenModel
+    /// The race page has nothing but the stop then; the steps stay on the VDOT page.
+    var isStopped = false
 
     var body: some View {
         switch id {
-        case .form, .fitness, .fatigue:
-            if let pmc = cards.pmc { PmcCard(card: pmc) }
-        case .loadRatio:
-            if let acwr = cards.acwr { AcwrCard(card: acwr) }
-        case .restingHr:
-            if let restingHr = cards.restingHr { RestingHrCard(card: restingHr) }
-        case .vdot, .racePrediction:
-            if let vdot = cards.vdot { VdotCard(card: vdot) }
+        case .vdot:
+            if let vdot = cards.vdot { VdotCard(card: vdot, isStopped: isStopped) }
+        case .racePrediction:
+            if let vdot = cards.vdot, !isStopped { VdotCard(card: vdot) }
         case .weeklyVolume, .streak:
             if let calendar = cards.calendar { TrainingCalendarCard(card: calendar) }
         case .intensity:
             if let intensity = cards.intensity { IntensityCard(card: intensity) }
-            if let zones = cards.zones { FitnessZonesCard(card: zones) }
+            if let zones = cards.zones, !zones.hr.isEmpty { FitnessZonesCard(card: zones, shows: .heartRate) }
         case .trainingPaces:
-            if let zones = cards.zones { FitnessZonesCard(card: zones) }
-        case .hrv, .sleep:
+            if let zones = cards.zones, !zones.pace.isEmpty { FitnessZonesCard(card: zones, shows: .pace) }
+        case .form, .fitness, .fatigue, .loadRatio, .restingHr, .hrv, .sleep:
             EmptyView()
         }
     }

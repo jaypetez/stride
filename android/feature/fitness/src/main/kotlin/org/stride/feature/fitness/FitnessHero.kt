@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.component.StrideHero
@@ -45,6 +44,7 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricTile
+import org.stride.core.shared.metrics.SeasonPoint
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.ui.Format
 

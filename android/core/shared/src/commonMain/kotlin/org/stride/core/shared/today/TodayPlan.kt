@@ -61,7 +61,8 @@ internal fun todayPlan(inputs: TodayPlanInputs): TodayPlan {
     val input = todayAdaptationInput(inputs)
     // A warm-up on race day is not the race, as on Android.
     val ran = input.progress?.racesFor(inputs.plan, inputs.request.today)
-    val view = inputs.kept.over(adaptPlanForToday(input), ran)
+    val adapted = inputs.kept.over(adaptPlanForToday(input), ran)
+    val view = adapted.shownIn(inputs.plan, adapted.plan ?: inputs.plan, input.progress)
     val shown = planTodayView(view)
     return if (inputs.kept.hold == null || view.halted) shown else shown.inHold(view, ranKeys(inputs.plan, ran))
 }

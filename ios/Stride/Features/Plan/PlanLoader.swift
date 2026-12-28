@@ -25,6 +25,14 @@ struct PlanContext: Sendable {
         store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units },
         checkIns: .app, asksForDoctor: { OnboardingStore().parqFlagged })
 
+    /// What a load that starts now reads under.
+    func revision() -> LoadRevision {
+        let store = store()
+        return LoadRevision(
+            store: store, writes: store?.writes ?? 0, day: clock.today, zone: clock.zone.identifier,
+            profile: preferences.profile, units: units(), checkInWrites: checkIns.writes)
+    }
+
     /// No database, metric, and a clock stopped on Thursday 10 December 2026 (UTC): previews and snapshots of the
     /// form look the same every day.
     static let preview = PlanContext(

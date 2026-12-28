@@ -332,7 +332,7 @@ private fun noRacing(date: String, title: String?, why: String) =
 internal fun sessionView(s: WorkoutSuggestion, index: Int, entry: PlanProgressEntry?, imperial: Boolean): TodaySessionView {
     val view = PlanViews.session(s, index, imperial)
     val done = entry?.status == PlanSessionStatus.COMPLETED || entry?.status == PlanSessionStatus.PARTIAL
-    // Once done, the number is what was run.
+    // Once done, the number is what was run, and the pace only the run's own: the target is not how it went.
     val metres = entry?.actualDistanceM?.takeIf { done } ?: s.targetDistanceM?.takeIf { it > 0 }
     val seconds = entry?.actualDurationSec?.takeIf { done } ?: s.targetDurationSec?.takeIf { it > 0 }
     return TodaySessionView(
@@ -342,7 +342,7 @@ internal fun sessionView(s: WorkoutSuggestion, index: Int, entry: PlanProgressEn
             ?: seconds?.let { formatFixed(it / SECONDS_PER_MINUTE, 0) },
         unit = if (metres != null) TodayFormat.distanceUnit(imperial) else seconds?.let { "min" },
         durationText = seconds?.takeIf { metres != null }?.let(TodayFormat::durationShort),
-        paceText = entry?.actualPaceSecPerKm?.takeIf { done }?.let { pace(it, imperial) } ?: paceText(s, view, imperial),
+        paceText = if (done) entry?.actualPaceSecPerKm?.let { pace(it, imperial) } else paceText(s, view, imperial),
         workText = if (done) null else workText(s, view, imperial),
         description = s.description,
         steps = steps(view),
@@ -485,6 +485,9 @@ private const val NO_RUN = "No run today"
 
 /** What a check-in makes of race day. */
 internal const val NO_RACING = "No racing today"
+
+/** The same for a race on another day. */
+internal const val NO_RACING_FOR_NOW = "No racing for now"
 
 /** Days with nothing left to run: advice about running today has nothing to change. */
 private val SETTLED = setOf(TodayAnswerKind.DONE, TodayAnswerKind.SKIPPED, TodayAnswerKind.REST, TodayAnswerKind.NONE)

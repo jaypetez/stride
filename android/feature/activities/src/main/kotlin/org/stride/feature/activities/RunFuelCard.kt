@@ -79,7 +79,7 @@ private fun LoggedFuel(entry: FuelLogEntry, onOpenFuel: () -> Unit, modifier: Mo
 
 @Composable
 private fun FuelToLog(draft: FuelLogDraft, onLog: (StomachComfort, Double) -> Unit, asked: Boolean, modifier: Modifier) {
-    val planned = draft.plannedG > 0
+    val planned = draft.plannedG > 0 && !draft.plannedHidden
     val plannedText = Format.number(draft.plannedG, 0)
     var asking by rememberSaveable(draft.run.activityId) { mutableStateOf(asked) }
     // Null until the runner types: then the planned amount counts, to the gram.

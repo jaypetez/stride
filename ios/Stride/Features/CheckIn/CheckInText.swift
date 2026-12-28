@@ -84,7 +84,7 @@ enum CheckInText {
     static var keptHere: String {
         text(
             """
-            Your answers are kept on this phone only. They are never shown in a notification or a widget, and you can \
+            Your answers are kept on this device only. They are never shown in a notification or a widget, and you can \
             delete them. Check in again when your symptoms change.
             """)
     }

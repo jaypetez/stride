@@ -499,13 +499,13 @@
         }
       }
     },
-    "Your time shows here once the run is on this phone.": {
+    "Your time shows here once the run is on this device.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your time shows here once the run is on this phone."
+            "value": "Your time shows here once the run is on this device."
           }
         }
       }
