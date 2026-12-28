@@ -40,7 +40,7 @@ struct OnboardingView: View {
                             OnboardingFinishRoute(model: model, onFinish: onFinish)
                         }
                     case .connectGarmin:
-                        GarminConnectRoute()
+                        GarminConnectRoute(syncsKeyFound: true)
                     }
                 }
         }

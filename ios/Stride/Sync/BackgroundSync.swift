@@ -179,15 +179,10 @@ final class SyncController {
     /// unless its Connect button was tapped for Garmin.
     var maySync: Bool { background.gate.maySync() }
 
-    /// The app has launched: syncs, when it may.
+    /// The app has launched, or the first start is finished: asks for the daily refresh and syncs, when it may.
     func appLaunched() async {
         guard maySync else { return }
         await syncOnLaunch()
-    }
-
-    /// The first start is finished: asks for the daily refresh, which a launch before that did not.
-    func scheduleDaily() {
-        background.schedule()
     }
 
     /// At launch, and once a key is connected: makes sure a background refresh is scheduled, then syncs and

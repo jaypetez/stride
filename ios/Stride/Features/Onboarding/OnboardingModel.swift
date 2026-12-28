@@ -178,11 +178,14 @@ final class OnboardingModel {
 
     // MARK: - The import
 
-    /// Reads what is connected and stored.
+    /// Reads what is connected and stored. A key an earlier install left in the Keychain is not connected before its
+    /// button was tapped: nothing would sync it.
     func refresh() async {
         let services = services.you
         let units: Units = profile.form.unitSystem == .imperial ? .imperial : .metric
-        facts = await Task.detached { OnboardingImportFacts.read(services, units: units) }.value
+        var read = await Task.detached { OnboardingImportFacts.read(services, units: units) }.value
+        read.garminConnected = read.garminConnected && askedForGarmin
+        facts = read
     }
 
     /// Connects the chosen source. The profile is saved first: the import starts as soon as the source is connected,

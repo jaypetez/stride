@@ -123,9 +123,6 @@ struct BackgroundSyncTests {
         #expect(await closed.handleAppRefresh() == nil)
         #expect(closed.lastSyncEpochSec == nil && closed.progress == .idle)
         #expect(scheduler.requests.isEmpty && notifier.posts.isEmpty)
-        // Its end asks for the daily refresh a launch did not ask for.
-        closed.scheduleDaily()
-        #expect(scheduler.requests.count == 1)
 
         // Connected on its last step: runs come in, but nothing suggests a run yet.
         let connected = controller(SyncGate(maySuggest: { false }), RecordingScheduler())
@@ -134,6 +131,27 @@ struct BackgroundSyncTests {
         // Finished: as always.
         await controller(SyncGate(), RecordingScheduler()).appLaunched()
         #expect(notifier.posts.count == 1)
+    }
+
+    @Test("The end of the first start asks for the daily refresh and syncs, which its launch did not (IOS-135)")
+    func theFirstStartEnds() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let fixture = MorningFixture.Defaults()
+        defer { fixture.remove() }
+        let store = OnboardingStore(defaults: fixture.defaults)
+        let scheduler = RecordingScheduler()
+        let controller = SyncController(
+            status: harness.status, syncer: harness.syncer,
+            background: BackgroundSync(
+                syncer: harness.syncer, scheduler: scheduler, clock: harness.clock,
+                gate: SyncGate(maySync: { store.onboardingComplete }, maySuggest: { false })),
+            preferences: harness.preferences)
+        await controller.appLaunched()
+        #expect(scheduler.requests.isEmpty && controller.lastSyncEpochSec == nil)
+        store.complete(profileJSON: "{}", parqFlagged: false)
+        await controller.appLaunched()
+        #expect(scheduler.requests.count == 1 && controller.lastSyncEpochSec != nil)
     }
 
     @Test("The sync status card renders for a live controller")

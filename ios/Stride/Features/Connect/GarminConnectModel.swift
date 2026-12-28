@@ -94,15 +94,20 @@ final class GarminConnectModel {
     private let store: GarminConnectionStore
     private let clock: StrideClock
     private let startSync: @MainActor () -> Void
+    /// Until the first read: a key that is there already is synced too.
+    private var syncsKeyFound: Bool
 
-    /// - Parameter startSync: runs after a key is saved: schedules the daily sync and starts the first one.
+    /// - Parameters:
+    ///   - startSync: runs after a key is saved: schedules the daily sync and starts the first one.
+    ///   - syncsKeyFound: starts it for a key that is there when the page opens too (the first start, IOS-135).
     init(
         client: any GarminClient, store: GarminConnectionStore, clock: StrideClock,
-        startSync: @escaping @MainActor () -> Void = {}
+        syncsKeyFound: Bool = false, startSync: @escaping @MainActor () -> Void = {}
     ) {
         self.client = client
         self.store = store
         self.clock = clock
+        self.syncsKeyFound = syncsKeyFound
         self.startSync = startSync
         today = clock.today
         expiry = GarminKeyLifetime.days90.expiry(from: clock.today)
@@ -169,6 +174,10 @@ final class GarminConnectModel {
         if expiry < today {
             expiry = lifetime.expiry(from: today)
         }
+        guard syncsKeyFound, let connection else { return }
+        syncsKeyFound = false
+        // An expired key too: its sync says that it needs a new one.
+        if connection.hasKey { startSync() }
     }
 
     func setKey(_ key: String) {
