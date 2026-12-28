@@ -147,6 +147,27 @@ struct PlanDayLogTests {
         Self.expectNothingMissed(try Self.weekAfterPain(then: .moderate, on: "2026-12-03", daysAgo: 7))
     }
 
+    @Test("Nor are the days before a note on a run stopped training, and the stop never waits for the log")
+    func stoppedByRunNote() throws {
+        let store = try StrideStore.inMemory(.real)
+        let folder = Folder()
+        defer { folder.remove() }
+        // A folder in the log's place: it can be neither read nor written.
+        try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: true)
+        let clock = FitnessFixture.clock
+        for (checkIns, days) in [
+            (CheckInStore(), Set(["2026-12-08", "2026-12-09"])), (CheckInStore(directory: folder.url), []),
+        ] {
+            let sore = PainReport(area: .knee, severity: .severe, changesStride: false)
+            try checkIns.answer(sore, in: store, clock: Self.later(days: -3))
+            // Stride is not opened on the two days after it.
+            #expect(try Self.excused(checkIns.days(.real)).isEmpty)
+            try checkIns.stop(forRunNote: "severe pain in my shin", .real, clock: clock)
+            #expect(checkIns.summary(.real, clock: clock).stopped)
+            #expect(try days.isSubset(of: Self.excused(checkIns.days(.real))))
+        }
+    }
+
     // MARK: - Keeping it
 
     @Test("Today is noted whenever it is worked out, a take-back ends that, and a day still held stays")
