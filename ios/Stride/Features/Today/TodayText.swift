@@ -107,6 +107,9 @@ enum TodayText {
         case .unknown: text("Getting to know you")
         }
     }
+    /// The card's title on a day a check-in leaves no running.
+    static var readinessRest: String { text("Rest today") }
+    static var readinessNormal: String { text("Your signals look normal.") }
     static var readinessWaiting: String { text("Waiting for today's reading") }
     static func learning(_ progress: String) -> String { text("Learning, \(progress)") }
     static func status(_ word: String, normal: String) -> String { text("\(word), normal \(normal)") }

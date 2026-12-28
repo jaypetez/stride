@@ -684,6 +684,17 @@
         }
       }
     },
+    "Rest today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest today"
+          }
+        }
+      }
+    },
     "Resting HR": {
       "extractionState": "manual",
       "localizations": {
@@ -1043,6 +1054,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your plan can't be read"
+          }
+        }
+      }
+    },
+    "Your signals look normal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your signals look normal."
           }
         }
       }

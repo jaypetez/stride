@@ -332,7 +332,7 @@ struct TodayContent: View {
     @ViewBuilder private func signals(_ page: TodayPage) -> some View {
         let report = page.report
         if let readiness = report.readiness {
-            TodayReadinessCard(model: readiness)
+            TodayReadinessCard(model: readiness, heading: ReadinessHeading(readiness, on: report))
         }
         FeelCard(feel: page.feel, failed: feelFailed, onSave: actions.onFeel)
         SideBySide {
