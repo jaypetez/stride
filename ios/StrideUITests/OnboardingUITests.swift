@@ -58,10 +58,17 @@ final class OnboardingUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS[c] 'hide keyboard' OR identifier CONTAINS[c] 'hide keyboard'")
         ).firstMatch
         // The iPhone keyboard has no such key: there the step scrolls Continue above it, so the keyboard can stay.
-        // With a hardware keyboard connected, which a test that types a key leaves behind, the iPad's keyboard waits
-        // below the screen and covers nothing.
-        guard hide.exists, hide.isHittable else { return }
-        hide.tap()
+        guard hide.exists else { return }
+        if hide.isHittable {
+            hide.tap()
+        } else {
+            // iPadOS shows a number field's keys in a popover at the field, with the key that hides them out of reach.
+            // While it is open a tap anywhere else only closes it, so Continue takes none (run 52240229667). A tap on
+            // the step's title, which does nothing itself, closes it as a person would.
+            let title = app.staticTexts["About you"]
+            title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            wait(for: element("onboarding.continue", in: app), toMatch: "isHittable == true")
+        }
         // iPadOS can leave its shortcuts bar up after hiding, which still counts as a keyboard: give the keyboard a
         // moment to go, and let the next step's own check fail if Continue really stays covered.
         _ = keyboard.waitForNonExistence(timeout: 5)
