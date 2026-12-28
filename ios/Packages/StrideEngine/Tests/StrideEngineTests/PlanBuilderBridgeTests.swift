@@ -176,7 +176,8 @@ import Testing
         let form = longRuns
         let none = KeptCheckIns(stored: nil)
         guard
-            case .built(let plan, _, _, _, _) = try engine.buildFormPlan(form.request, context: form.context, kept: none)
+            case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
+                form.request, context: form.context, kept: none)
         else { throw NotBuilt(name: "a plan to bring back") }
         func back(_ state: String?) throws -> (plan: TrainingPlan, stateJson: String)? {
             try engine.broughtBack(
