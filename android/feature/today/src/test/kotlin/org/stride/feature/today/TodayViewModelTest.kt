@@ -286,6 +286,28 @@ class TodayViewModelTest {
         }
     }
 
+    /** #1322: the pain tab has what it needs to say that the answer is not saved, and to save it. */
+    @Test
+    fun painThatIsNotSavedCanBeSavedFromTheSheet() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            vm.setCheckInOpen(true)
+            fx.checkInDisk.full = true
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false), PainDuration.TODAY)
+            val failed = awaitUntil { it.pain.failed && it.hold.painUnsaved }
+            assertNotNull(failed.hold.pain?.hold, "it holds all the same")
+            fx.checkInDisk.full = false
+            vm.saveAnswers()
+            val saved = awaitUntil { !it.hold.painUnsaved && !it.pain.failed }
+            assertTrue(saved.checkIn.open)
+            assertNotNull(saved.hold.pain?.hold)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun noDataIsTheEmptyState() = runTest {
         val fx = DemoDataFixture(this, tmp.root)

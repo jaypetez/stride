@@ -260,6 +260,8 @@ fun TodayScreen(
                     reportFailed = state.selfReportFailed,
                     start = if (state.painFirst) CheckInTopic.PAIN else CheckInTopic.ILLNESS,
                     note = actions.painNote,
+                    painUnsaved = state.hold.painUnsaved,
+                    onSaveAnswers = actions.onSaveAnswers,
                     onPain = actions.onPain,
                     onSign = actions.onSign,
                     onApplyPain = actions.onApplyPain,

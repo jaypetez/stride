@@ -246,6 +246,28 @@ class RunsListTest {
     }
 
     /** #1313: a warning sign in an old run's note stops nothing, and the page says so only while nothing else does. */
+    /** #1322: a sync that deletes the run takes the note's place away, never the way to save its stop. */
+    @Test
+    fun `a stop is saved also when its run is gone`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            fx.checkInDisk.full = true
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.stopUnsaved && it.feel.unsaved != null }
+            fx.holder.db.activityDao().delete(id)
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            awaitWhere { !it.feel.stopUnsaved && !it.feel.savingStop }
+            assertFalse(fx.adaptation.stopUnsaved())
+            assertTrue(fx.adaptation.holdToday().stopped)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun `an old run's note does not say that training goes on while it is stopped`() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
