@@ -2,6 +2,7 @@ package org.stride.core.data
 
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -59,6 +60,27 @@ import org.stride.core.shared.today.TodayAnswerKind
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class PainKeptTest : PainAppCase() {
+    /** "Nothing hurts" and a milder answer count only once they are saved: until then the hold and the plan's words stay. */
+    @Test
+    fun aMilderAnswerThatCannotBeSavedLiftsNothing() = test { app ->
+        app.plan()
+        app.adaptation.checkInPain(pain(PainSeverity.SEVERE))
+        assertIs<PlanSaveResult.Saved>(app.editing.applyKeptPain())
+        val phase = assertNotNull(app.phase())
+        val words = app.env.plans.current().toString()
+        app.disk.full = true
+        for (severity in listOf(PainSeverity.NONE, PainSeverity.MILD)) {
+            assertFailsWith<IOException> { app.adaptation.checkInPain(pain(severity)) }
+            assertEquals(phase, app.phase(), "$severity")
+            assertEquals(PainSeverity.SEVERE, app.hold().pain?.given?.report?.severity, "$severity")
+            assertEquals(words, app.env.plans.current().toString(), "$severity")
+        }
+        app.disk.full = false
+        app.adaptation.checkInPain(pain(PainSeverity.NONE))
+        assertNull(app.hold().pain?.given)
+        assertNoPain(app.storedText(), "saved: the plan names it no more")
+    }
+
     /** No hard session from today to the end of the stages, and today's answer agrees with the plan. */
     private suspend fun PainApp.assertHeld(what: CheckInPhase, why: String) {
         assertEquals(what, phase(), why)

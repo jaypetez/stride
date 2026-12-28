@@ -28,9 +28,11 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
 import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.plan.SignQuestion
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.CHAT_DAILY_QUESTIONS
 import org.stride.core.shared.coach.ChatFacts
@@ -51,6 +53,10 @@ import org.stride.core.shared.coach.suggestQuestions
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.SignQuestionWords
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.illnessWithoutSign
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.ui.UiText
 
 /** Where the chat was opened from ([org.stride.core.navigation.CoachRoute]). */
@@ -130,6 +136,12 @@ data class ChatUiState(
     val painToo: Boolean = false,
     /** The last check-in was a moment ago, so "that was a mistake" is possible. Later only Today ends a stop. */
     val canTakeBack: Boolean = false,
+    /** The question about a warning sign just typed: coaching is paused until it is answered. */
+    val signQuestion: SignQuestionWords? = null,
+    /** The "no" to it is being saved. */
+    val signSaving: Boolean = false,
+    /** The "no" could not be saved: training is still stopped and the question still open. */
+    val signFailed: Boolean = false,
     val style: AnswerStyle = AnswerStyle.NORMAL,
     val spentNanoUsd: Long = 0,
     val questions: Int = 0,
@@ -176,6 +188,9 @@ sealed interface ChatEvent {
 
     /** "That was a mistake", moments after a check-in. It never ends an older one. */
     data object TakeBack : ChatEvent
+
+    /** The answer to the question about a warning sign just typed. */
+    data class SignAnswered(val had: Boolean) : ChatEvent
 
     data class OpenProposal(val proposal: PlanProposal) : ChatEvent
 
@@ -233,6 +248,12 @@ class ChatViewModel @Inject constructor(
 
     /** The chat whose own stop was already given to the check-in, once. */
     private var handedOver: ChatSpace? = null
+
+    /** The open question about a warning sign typed here. With this screen gone it is not answered: the stop stays. */
+    private var openQuestion: OpenQuestion? = null
+
+    /** [left]: the illness in the rest of the message, for after a "no". The words themselves are not needed. */
+    private class OpenQuestion(val question: SignQuestion, val left: IllnessKind)
 
     /** The chat's own stop that was seen while the check-in was stopped too: it ends with that one. */
     private var stoppedWith: OwnStop? = null
@@ -304,6 +325,8 @@ class ChatViewModel @Inject constructor(
                 checkIn = loaded.checkIn.hold?.takeIf { loaded.checkIn.chatHold() == hold },
                 painToo = loaded.pain != null,
                 // Not for a stop only the chat kept: the last check-in is then another one.
+                // Its stop ended elsewhere: nothing is left to ask.
+                signQuestion = it.signQuestion.takeIf { _ -> hold.closed || !it.halted },
                 canTakeBack = loaded.checkIn.canTakeBack && loaded.checkIn.chatHold() == hold,
                 style = if (loaded.demo) AnswerStyle.NORMAL else stored.style,
                 spentNanoUsd = if (loaded.demo) 0 else stored.spentNanoUsd,
@@ -365,7 +388,7 @@ class ChatViewModel @Inject constructor(
             handedOver != space -> {
                 handedOver = space
                 viewModelScope.launch {
-                    if (quietly("check-in") { checkIn.report(CheckInSymptom.CARDIAC) } != null) store.setHaltedOn(null, space)
+                    if (quietly("check-in") { checkIn.stopForWords() } != null) store.setHaltedOn(null, space)
                 }
             }
         }
@@ -383,9 +406,13 @@ class ChatViewModel @Inject constructor(
         askJob?.cancel()
         recheckJob?.cancel()
         planPreview?.take()
+        openQuestion = null
         state.update {
             it.copy(
                 input = "",
+                signQuestion = null,
+                signSaving = false,
+                signFailed = false,
                 pending = null,
                 setup = ChatSetup(),
                 example = null,
@@ -431,6 +458,8 @@ class ChatViewModel @Inject constructor(
                 // The check-in decides whether it still can; what the chat kept follows it (settle).
                 if (sameSide(space())) quietly("check-in") { checkIn.takeBack() }
             }
+
+            is ChatEvent.SignAnswered -> answerSign(event.had)
 
             is ChatEvent.OpenProposal -> open(event.proposal)
 
@@ -604,10 +633,53 @@ class ChatViewModel @Inject constructor(
             if (clearances != null && sameSide(space)) store.setHaltedOn(day, space, clearances)
         }
         // The halt above stands when the check-in fails or is the other side's; once it has the answer, only it decides.
-        val reasons = screen.symptom?.takeIf { sameSide(space) }?.let { symptom -> quietly("check-in") { checkIn.report(symptom) } }
+        val reasons = screen.symptom?.takeIf { sameSide(space) }?.let { symptom ->
+            quietly("check-in") {
+                if (screen.result == ChatScreening.HALT) stopAndAsk(question, space) else checkIn.report(symptom)
+            }
+        }
         if (reasons != null && sameSide(space)) store.setHaltedOn(null, space)
         val answer = answers.safety(screen, reasons.orEmpty())
         finish(ChatTurn(day = today(), question = question, answer = answer, kind = ReplyKind.SAFETY), space)
+    }
+
+    /** Training stops first; the question about it comes with the answer, when core:shared has one: else the stop just stays. */
+    private suspend fun stopAndAsk(typed: String, space: ChatSpace): List<String> {
+        val stop = checkIn.stopForWords()
+        if (sameSide(space) && shown == space) {
+            val words = stop.question?.let { signQuestion(typed, SignSource.MESSAGE) }
+            openQuestion = stop.question?.takeIf { words != null }?.let { OpenQuestion(it, illnessWithoutSign(typed)) }
+            state.update { it.copy(signQuestion = words, signSaving = false, signFailed = false) }
+        }
+        return stop.reasons
+    }
+
+    /** What was typed is not sent after a "no" either: it still names a warning sign. A fever in it counts as if typed alone. */
+    private fun answerSign(had: Boolean) {
+        val open = openQuestion ?: return
+        if (state.value.signSaving) return
+        if (had) {
+            closeQuestion()
+            return
+        }
+        state.update { it.copy(signSaving = true, signFailed = false) }
+        viewModelScope.launch {
+            val answered = quietly("check-in") { checkIn.denySign(open.question, open.left) } != null
+            when {
+                // Another conversation's by now.
+                openQuestion !== open -> Unit
+
+                answered -> closeQuestion()
+
+                // A "no" that is not saved ends nothing: the stop and its question stay.
+                else -> state.update { it.copy(signSaving = false, signFailed = true) }
+            }
+        }
+    }
+
+    private fun closeQuestion() {
+        openQuestion = null
+        state.update { it.copy(signQuestion = null, signSaving = false, signFailed = false) }
     }
 
     /** Whether the check-in is [space]'s own: a demo's stop never reaches the real one, nor the other way round. */

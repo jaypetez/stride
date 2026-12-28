@@ -828,6 +828,17 @@
         }
       }
     },
+    "Nothing was undone. %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was undone. %@"
+          }
+        }
+      }
+    },
     "Pace ladder at VDOT %@, slow to fast": {
       "extractionState": "manual",
       "localizations": {
@@ -934,6 +945,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan re-planned from %@"
+          }
+        }
+      }
+    },
+    "Plan restored, with shorter long runs. %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan restored, with shorter long runs. %@"
           }
         }
       }

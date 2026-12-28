@@ -4,6 +4,7 @@ import { buildCoachContext } from './coach/context';
 import { matchPlan, mondayOnOrBefore, summarizeProgress } from './coach/matching';
 import { type PlanView, planView } from './coach/plan-view';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
+import { loadKeptCheckIn, planAsHeld } from './kept-check-in';
 import { loadLivePlanProgress } from './plan-progress-view';
 import { addDays, toDateKey } from './science/dates';
 import type { LocalStore } from './store/index';
@@ -81,7 +82,8 @@ export function withVisuals(
 /**
  * Live: the saved plan (or the given `plan`, e.g. one just generated), its
  * progress recomputed in memory (never written), and its view in the
- * profile's units. Null without a plan.
+ * profile's units. Null without a plan. The plan and its view are as a kept illness
+ * leaves them today (#1279); the progress is still counted against the saved plan.
  */
 export async function loadPlanView(
   store: LocalStore,
@@ -90,9 +92,14 @@ export async function loadPlanView(
 ): Promise<StoredPlanView | null> {
   const p = plan ?? (await store.loadPlan());
   if (!p) return null;
-  const [progress, profile] = await Promise.all([
+  const [progress, profile, kept] = await Promise.all([
     loadLivePlanProgress(store, p, nowIso),
     store.loadProfile(),
+    loadKeptCheckIn(store, nowIso),
   ]);
-  return withVisuals(p, progress, nowIso, profile?.units ?? 'metric');
+  const shown = planAsHeld(p, kept, nowIso, progress);
+  return {
+    ...withVisuals(shown, progress, nowIso, profile?.units ?? 'metric'),
+    progress: summarizeProgress(p, progress, nowIso),
+  };
 }
