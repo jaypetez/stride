@@ -31,16 +31,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
-import kotlinx.datetime.LocalDate
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import org.stride.core.common.ApplicationScope
 import org.stride.core.common.StrideLog
 import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.CheckInTexts
 import org.stride.core.shared.today.SickDays
-import org.stride.core.shared.today.checkInHold
 import org.stride.core.shared.today.inReach
 
 /** What is kept of the last check-in. */
@@ -104,7 +100,7 @@ interface CheckInStore {
 
 /** This with the days of the answers before it as far back as they are kept. */
 private fun KeptPain.inReach(today: String): KeptPain =
-    if (this is KeptPain.Answer) KeptPain.Answer(answer.copy(earlier = answer.earlier.inReach(today))) else this
+    if (this is KeptPain.Answer) KeptPain.Answer(answer.inReach(today)) else this
 
 /** Lasts as long as the process (tests). */
 class InMemoryCheckInStore : CheckInStore {
@@ -195,9 +191,9 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
             when (kept) {
                 KeptPain.None -> p.remove(painKey(demo))
                 KeptPain.Unreadable -> p[painKey(demo)] = UNREADABLE
-                is KeptPain.Answer -> p[painKey(demo)] = Json.encodeToString(DayPain.serializer(), kept.answer)
+                is KeptPain.Answer -> p[painKey(demo)] = CheckInTexts.pain(kept.answer)
             }
-            p.keep(painDaysKey(demo), days, HURT)
+            p.keep(painDaysKey(demo), CheckInTexts.painDays(days))
         }
         unsavedPain.update { it - demo }
         unsavedPainDays.update { it - demo }
@@ -219,17 +215,17 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
             when (kept) {
                 KeptCheckIn.None -> p.remove(key(demo))
                 KeptCheckIn.Unreadable -> p[key(demo)] = UNREADABLE
-                is KeptCheckIn.Answer -> p[key(demo)] = Json.encodeToString(CheckInAnswer.serializer(), kept.answer)
+                is KeptCheckIn.Answer -> p[key(demo)] = CheckInTexts.illness(kept.answer)
             }
-            p.keep(sickKey(demo), sick, SICK)
+            p.keep(sickKey(demo), CheckInTexts.sickDays(sick))
             if (cleared) p[clearedKey(demo)] = (p[clearedKey(demo)] ?: 0) + 1
         }
         unsaved.update { it - demo }
         unsavedSick.update { it - demo }
     }
 
-    private fun <T> MutablePreferences.keep(key: Preferences.Key<String>, days: List<T>, spans: KSerializer<List<T>>) {
-        if (days.isEmpty()) remove(key) else this[key] = Json.encodeToString(spans, days)
+    private fun MutablePreferences.keep(key: Preferences.Key<String>, days: String?) {
+        if (days == null) remove(key) else this[key] = days
     }
 
     override suspend fun forgetOldDays(today: String) {
@@ -238,12 +234,12 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         unsavedPain.update { it.mapValues { (_, kept) -> kept.inReach(today) } }
         file.edit { p ->
             for (demo in listOf(false, true)) {
-                p.keep(sickKey(demo), decodeSick(p[sickKey(demo)]).inReach(today), SICK)
-                p.keep(painDaysKey(demo), decodeHurt(p[painDaysKey(demo)]).inReach(today), HURT)
+                p.keep(sickKey(demo), CheckInTexts.sickDays(decodeSick(p[sickKey(demo)]).inReach(today)))
+                p.keep(painDaysKey(demo), CheckInTexts.painDays(decodeHurt(p[painDaysKey(demo)]).inReach(today)))
                 val kept = decodePain(p[painKey(demo)])
                 val recent = kept.inReach(today)
                 if (recent != kept && recent is KeptPain.Answer) {
-                    p[painKey(demo)] = Json.encodeToString(DayPain.serializer(), recent.answer)
+                    p[painKey(demo)] = CheckInTexts.pain(recent.answer)
                 }
             }
         }
@@ -267,10 +263,7 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
     private fun decode(text: String?): KeptCheckIn {
         if (text == null) return KeptCheckIn.None
         return try {
-            val answer = Json.decodeFromString(CheckInAnswer.serializer(), text)
-            // Throws on a date that is not one, so a kept answer is always one the rule can read.
-            checkInHold(answer, answer.answeredOn)
-            KeptCheckIn.Answer(answer)
+            KeptCheckIn.Answer(CheckInTexts.illness(text))
         } catch (e: IllegalArgumentException) {
             // The exception's message quotes the answer: log only its type.
             StrideLog.w(TAG, "the check-in is unreadable: ${e::class.simpleName}")
@@ -278,13 +271,13 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         }
     }
 
-    private fun decodeSick(text: String?) = decodeDays(text, SICK) { listOf(it.from, it.to) }
+    private fun decodeSick(text: String?) = decodeDays(text) { CheckInTexts.sickDays(it) }
 
-    private fun decodeHurt(text: String?) = decodeDays(text, HURT) { listOfNotNull(it.from, it.to) }
+    private fun decodeHurt(text: String?) = decodeDays(text) { CheckInTexts.painDays(it) }
 
-    /** The kept days in [text]; none when one of their [dates] is not a date. */
-    private fun <T> decodeDays(text: String?, spans: KSerializer<List<T>>, dates: (T) -> List<String>): List<T> = try {
-        text?.let { Json.decodeFromString(spans, it) }.orEmpty().onEach { days -> dates(days).forEach { LocalDate.parse(it) } }
+    /** The kept days in [text]; none when they cannot be read. */
+    private fun <T> decodeDays(text: String?, read: (String) -> List<T>): List<T> = try {
+        text?.let(read).orEmpty()
     } catch (e: IllegalArgumentException) {
         // The exception's message quotes the dates: log only its type.
         StrideLog.w(TAG, "the kept days are unreadable: ${e::class.simpleName}")
@@ -294,7 +287,7 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
     private fun decodePain(text: String?): KeptPain {
         if (text == null) return KeptPain.None
         return try {
-            KeptPain.Answer(Json.decodeFromString(DayPain.serializer(), text).checked())
+            KeptPain.Answer(CheckInTexts.pain(text))
         } catch (e: IllegalArgumentException) {
             // The exception's message quotes the answer: log only its type.
             StrideLog.w(TAG, "the pain answer is unreadable: ${e::class.simpleName}")
@@ -307,8 +300,7 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         private const val TAG = "CheckInStore"
         private const val RETRY_MS = 30_000L
 
-        /** Not an answer, so it reads as [KeptCheckIn.Unreadable] until the next one. */
-        private const val UNREADABLE = "unreadable"
+        private const val UNREADABLE = CheckInTexts.UNREADABLE
         private val REAL = stringPreferencesKey("answer")
         private val DEMO = stringPreferencesKey("demo_answer")
 
@@ -316,10 +308,8 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         private val DEMO_PAIN = stringPreferencesKey("demo_pain")
         private val SICK_DAYS = stringPreferencesKey("sick_days")
         private val DEMO_SICK_DAYS = stringPreferencesKey("demo_sick_days")
-        private val SICK = ListSerializer(SickDays.serializer())
         private val PAIN_DAYS = stringPreferencesKey("pain_days")
         private val DEMO_PAIN_DAYS = stringPreferencesKey("demo_pain_days")
-        private val HURT = ListSerializer(PainDays.serializer())
         private val REAL_CLEARED = intPreferencesKey("clearances")
         private val DEMO_CLEARED = intPreferencesKey("demo_clearances")
 

@@ -25,7 +25,6 @@ import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.raceHold
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.today.TodayRepository
@@ -53,7 +52,9 @@ import org.stride.core.shared.race.RaceHold
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceTarget
+import org.stride.core.shared.race.raceDate
 import org.stride.core.shared.today.TodayAnswerKind
+import org.stride.core.shared.today.raceHold
 
 /** Where the runner stands with their goal race. */
 sealed interface RaceHub {

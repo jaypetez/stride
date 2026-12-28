@@ -14,11 +14,11 @@ import org.stride.core.common.StrideClock
 import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.raceHold
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.shared.today.raceHold
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.shared.widget.RaceCountdowns
 
