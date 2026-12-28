@@ -11,6 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -92,8 +93,19 @@ class PainApp(val env: TestEnv, private val file: File, private val dispatcher: 
 class FullDisk(private val disk: DataStore<Preferences>) : DataStore<Preferences> by disk {
     var full = false
 
-    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
-        if (full) throw IOException("full") else disk.updateData(transform)
+    /** While set, every write waits for it. */
+    var gate: CompletableDeferred<Unit>? = null
+
+    /** Done once a write waits at the [gate]. */
+    val reached = CompletableDeferred<Unit>()
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+        gate?.let {
+            reached.complete(Unit)
+            it.await()
+        }
+        return if (full) throw IOException("full") else disk.updateData(transform)
+    }
 }
 
 /** Tests of a kept pain answer over the demo season, on [DAY]. */

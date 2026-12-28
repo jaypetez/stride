@@ -32,9 +32,9 @@ class RunFeelRepository @Inject constructor(
 
     /**
      * Saves how [activityId] felt, replacing what was there; an entry with neither effort nor note is removed. Throws
-     * [IllegalArgumentException] on an effort outside 1..10.
+     * [IllegalArgumentException] on an effort outside 1..10. The pages save through [RunFeelCheckIn], which screens the note.
      */
-    suspend fun save(activityId: Long, effort: Int?, note: String?) {
+    internal suspend fun save(activityId: Long, effort: Int?, note: String?) {
         val feel = RunFeel.of(activityId, effort, note, clock.now().toString())
         withContext(dispatcher) {
             val dao = holder.db.runFeelDao()

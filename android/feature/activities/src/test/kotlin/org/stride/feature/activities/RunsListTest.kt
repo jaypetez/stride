@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -30,6 +31,7 @@ import org.stride.core.model.RecordDistance
 import org.stride.core.model.RecordEffort
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.shared.runs.RunsFilter
+import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.testing.MainDispatcherRule
 import org.stride.core.ui.Format
 
@@ -81,6 +83,115 @@ class RunsListTest {
             assertEquals("Windy", felt.note)
             vm.saveFeel(null, null)
             awaitWhere { it.model != null && it.model.feel == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: training stops first, then the page asks; "yes" keeps the stop and only "no" ends it. */
+    @Test
+    fun `a warning sign in the note is asked about with training stopped`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            vm.saveFeel(7, "chest pain, nearly passed out")
+            val asking = assertNotNull(awaitWhere { it.feel.asking != null }.feel.asking)
+            assertTrue("chest pain" in asking.question)
+            assertTrue(fx.adaptation.holdToday().stopped)
+            vm.answerSign(had = true)
+            assertNull(awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }.feel.asking)
+            assertTrue(fx.adaptation.holdToday().stopped)
+            vm.closeFeel()
+            assertTrue(fx.adaptation.confirmClearedByClinician())
+
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.asking != null }
+            fx.checkInDisk.failures = 1
+            vm.answerSign(had = false)
+            assertNotNull(awaitWhere { it.feel.answerFailed }.feel.asking, "still open")
+            assertTrue(fx.adaptation.holdToday().stopped)
+            vm.answerSign(had = false)
+            awaitWhere { it.feel == FeelState() }
+            assertFalse(fx.adaptation.holdToday().stopped)
+
+            vm.saveFeel(7, "I fainted, windy")
+            awaitWhere { it.feel.asking != null }
+            vm.closeFeel()
+            awaitWhere { it.feel == FeelState() }
+            vm.answerSign(had = false)
+            assertTrue(fx.adaptation.holdToday().stopped, "closed without an answer")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: two quick saves are kept in their order, and the second one leaves the question about the first open. */
+    @Test
+    fun `a second save waits for the first and leaves its question`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            for (second in listOf("I fainted", "Windy")) {
+                val disk = CompletableDeferred<Unit>()
+                fx.checkInDisk.gate = disk
+                vm.saveFeel(7, "I fainted")
+                vm.saveFeel(8, second)
+                fx.checkInDisk.gate = null
+                disk.complete(Unit)
+                val shown = awaitWhere { it.model?.feel?.effort == 8 && it.feel.asking != null }
+                assertEquals(second, shown.model?.feel?.note)
+                vm.answerSign(had = false)
+                awaitWhere { it.feel == FeelState() }
+                assertFalse(fx.adaptation.holdToday().stopped, second)
+                vm.saveFeel(null, null)
+                awaitWhere { it.model != null && it.model.feel == null }
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: "Training is stopped" is said only when it is, whatever happened while the question was open. */
+    @Test
+    fun `a yes stops training again when the stop was cleared meanwhile`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.asking != null }
+            assertTrue(fx.adaptation.confirmClearedByClinician())
+            vm.answerSign(had = true)
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }
+            assertTrue(fx.adaptation.holdToday().stopped)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: a warning sign in an old run's note stops nothing, and the page says so only while nothing else does. */
+    @Test
+    fun `an old run's note does not say that training goes on while it is stopped`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val oldest = fx.activities.observeActivities().first().filter { it.activity.sport.isRun }.minBy { it.activity.startEpochSec }
+        val vm = main.closing(fx.detailViewModel(oldest.activity.id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.notice == RunNoteNotice.OLDER }
+            assertFalse(fx.adaptation.holdToday().stopped)
+            vm.closeFeel()
+            awaitWhere { it.feel == FeelState() }
+
+            fx.adaptation.stopForRunNote("chest pain")
+            vm.saveFeel(7, "I fainted, windy")
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }
+            assertTrue(fx.adaptation.holdToday().stopped)
             cancelAndIgnoreRemainingEvents()
         }
     }
