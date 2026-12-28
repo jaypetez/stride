@@ -116,3 +116,40 @@ struct EfficiencyCard: View {
         }
     }
 }
+
+/// The run page's full-screen message: a run that is gone, or an error with "Try again".
+struct RunsMessage: View {
+    let title: String
+    let message: String
+    let icon: StrideIcon
+    var onRetry: (() -> Void)?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Spacing.step4) {
+                icon.image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Spacing.step10, height: Spacing.step10)
+                    .foregroundStyle(BrandColors.accentText.color)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(StrideFont.display(TypeScale.xxLarge))
+                    .foregroundStyle(BrandColors.text.color)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text(message)
+                    .font(StrideFont.body(TypeScale.medium))
+                    .foregroundStyle(BrandColors.textMuted.color)
+                    .multilineTextAlignment(.center)
+                if let onRetry {
+                    Button("Try again", action: onRetry)
+                        .buttonStyle(.stridePrimary)
+                        .accessibilityIdentifier(RunsID.retry)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(Spacing.step6)
+        }
+    }
+}

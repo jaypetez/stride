@@ -489,10 +489,13 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
-  Features/Runs/       Runs (IOS-042): the month-grouped list with offline route thumbnails, activity detail,
+  Features/Runs/       Runs (IOS-042, IOS-131): the list by month with its totals, the filters, the plan mark and offline
+                       route thumbnails (the window keeps the filter; words in Runs.xcstrings), activity detail,
                        charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
                        and the full-screen map that pans, zooms and rotates with markers and pace colours: a
                        cover on iPhone, beside the stats on iPad where both fit (MAP-022)
+  Features/Races/      Records (IOS-043, IOS-131): the runs that may have been races, the personal records and the races
+                       with the runner's verdicts, all from the engine's RecordsPage; words in Races.xcstrings
   Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
                        Season and Paces behind one switch; the engine builds the plan and every page
     Week/              This week: the hero, one week at a time, the notices and the limits
