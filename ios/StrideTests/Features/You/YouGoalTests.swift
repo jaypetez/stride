@@ -123,6 +123,27 @@ struct YouGoalTests {
         #expect(harness.services.state().goal == nil)
     }
 
+    @Test("After race day the goal page starts without a race, and saves the day it shows")
+    func pastRace() throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        let half = try #require(StrideEngine.shared.profileRaceDistances.first { $0.key == "half" })
+        var profile = RunnerProfile()
+        profile.name = "Ada"
+        profile.birthYear = 1990
+        for (date, isKept) in [("2026-12-09", false), (YouHarness.today, true)] {
+            profile.raceGoal = ProfileRaceGoal(distanceM: half.metres, date: date)
+            harness.services.syncPreferences.profile = profile
+            let model = YouProfileModel(services: harness.services)
+            model.load(forGoal: true)
+            #expect(model.form.raceDistance == (isKept ? "half" : nil) && model.form.raceDate == (isKept ? date : nil))
+            model.selectRace("half")
+            #expect(YouDays.key(model.raceDay) == YouHarness.today)
+            #expect(model.save())
+            #expect(harness.services.syncPreferences.profile.raceGoal?.date == YouHarness.today)
+        }
+    }
+
     @Test("The goal page saves the race alone, and asks for the profile first when there is none")
     func goalPage() throws {
         let harness = try YouHarness()

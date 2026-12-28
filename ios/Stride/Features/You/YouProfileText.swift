@@ -31,7 +31,7 @@ enum YouProfileText {
     static var save: String { text("Save") }
     static var saveNote: String {
         text(
-            joining: "Saving recalculates your zones, training load and fitness ",
+            joining: "Saving works out your zones, training load and fitness again ",
             "from all your runs.")
     }
     static var saveFailed: String { text("Couldn't save your profile. Please try again.") }

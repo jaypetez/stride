@@ -48,11 +48,14 @@ final class YouProfileModel {
         raceDistances = services.engine.profileRaceDistances
     }
 
-    func load() {
+    /// Reads the profile. For the goal page (`forGoal`) a race that has been run is no goal any more: it starts without
+    /// one, so the day it shows is the day it saves.
+    func load(forGoal: Bool = false) {
         guard !loaded else { return }
         base = services.syncPreferences.profile
         base.unitSystem = (services.units.units == .imperial ? ProfileUnits.imperial : .metric).rawValue
         form = (try? services.engine.profileEntry(stored: Self.stored(base))) ?? ProfileEntry()
+        if forGoal, let date = form.raceDate, date < services.clock.today { selectRace(nil) }
         loaded = true
     }
 
@@ -178,7 +181,7 @@ struct YouProfilePage<Content: View>: View {
         .accessibilityIdentifier(route.screenID)
         .task {
             let model = model ?? YouProfileModel(services: services)
-            model.load()
+            model.load(forGoal: route == .goal)
             self.model = model
         }
     }
