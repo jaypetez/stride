@@ -2,7 +2,6 @@ package org.stride.core.data.plan
 
 import java.time.Instant
 import java.time.ZoneId
-import org.stride.core.data.race.raceDate
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.PlanProgress
@@ -15,6 +14,8 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PlannedSession
 import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.race.RaceFinishes
+import org.stride.core.shared.race.raceDate
+import org.stride.core.shared.today.raceHold
 import org.stride.core.shared.today.ranKeys
 
 /**

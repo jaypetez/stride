@@ -1,5 +1,6 @@
 package org.stride.core.shared.plan
 
+import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.editedWeeks
 import org.stride.core.science.plan.plainDate
 
@@ -27,3 +28,23 @@ fun PlanEditPreview.asShown(before: HeldPlan, after: HeldPlan, today: String, im
         notes = if (changes.isNotEmpty() && days.isEmpty()) listOf(SAME_FOR_NOW) + notes else notes
     )
 }
+
+/** This advice with its changes as [PlanEditPreview.asShown] draws them; none while training is stopped, which leaves no run. */
+fun PainCheckIn.asShown(before: HeldPlan, after: HeldPlan, today: String, imperial: Boolean): PainCheckIn {
+    if (before.stopped || after.stopped) return copy(changes = emptyList(), weeks = emptyList())
+    val shown = PlanEditPreview(
+        status = PlanEditStatus.READY,
+        title = "",
+        message = "",
+        limits = emptyList(),
+        changes = changes,
+        weeks = weeks,
+        notes = emptyList(),
+        alternative = null,
+        canApply = canApply
+    ).asShown(before, after, today, imperial)
+    return copy(messages = messages + shown.notes, changes = shown.changes, weeks = shown.weeks)
+}
+
+/** An answer from days ago is saved today: its change is of today too, or it would be too old to undo at once. */
+fun AdaptPlan.appliedOn(day: String) = copy(log = log?.let { it.copy(lastChange = it.lastChange?.copy(date = day)) })

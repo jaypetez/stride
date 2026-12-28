@@ -14,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.database.toEntity
 import org.stride.core.model.Activity
@@ -24,6 +25,8 @@ import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.today.TodayAnswerKind
@@ -45,15 +48,15 @@ class RaceRunDayTest : PainAppCase() {
     /** The next case is a new install. */
     private fun startOver() = tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
 
-    /** The app on the Saturday before the race, with every earlier session run as planned. */
-    private fun raceWeekend(block: suspend TestScope.(PainApp) -> Unit) = test { app ->
+    /** The app on the Saturday before the race, or an earlier day, [from], with every earlier session run as planned. */
+    private fun raceWeekend(from: LocalDate = SATURDAY, block: suspend TestScope.(PainApp) -> Unit) = test { app ->
         val week = PlanPreferences(runDaysPerWeek = 4, unavailableDays = listOf(SATURDAY.dayOfWeek.value))
         assertIs<PlanResult.Created>(app.env.plans.create(PlanRequest(RaceDistance.FIVE_K, SUNDAY, preferences = week)))
         val saved = app.saved()
         assertTrue(saved.on(SATURDAY).all { it.type == WorkoutType.REST }, "nothing is planned on the Saturday")
         assertEquals(WorkoutType.RACE, saved.on(SUNDAY).single().type)
-        app.env.db.activityDao().upsert(planRuns(saved, before = SATURDAY).map { it.toEntity(ZoneOffset.UTC) })
-        app.at(SATURDAY)
+        app.env.db.activityDao().upsert(planRuns(saved, before = from).map { it.toEntity(ZoneOffset.UTC) })
+        app.at(from)
         app.env.progress.refresh()
         block(app)
     }
@@ -162,6 +165,23 @@ class RaceRunDayTest : PainAppCase() {
         }
     }
 
+    /** The pain is saved in the plan and its answer deleted: then only the plan itself still holds the race. */
+    @Test
+    fun aWarmUpDoesNotEndAPainDaySavedInThePlan() = raceWeekend(from = THURSDAY) { app ->
+        val report = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, since = "$THURSDAY")
+        app.adaptation.checkInPain(report)
+        assertIs<PlanSaveResult.Saved>(app.editing.apply(app.editing.previewPain(report)))
+        app.at(SUNDAY)
+        app.logRun(SUNDAY, 4_000.0)
+        app.assertHeld(app.today(), "saved in the plan")
+        assertTrue(app.adaptation.deletePain())
+        val now = app.today()
+        assertEquals(null, now.hold.pain?.given)
+        app.assertHeld(now, "saved in the plan, and the answer deleted")
+        app.markRace()
+        app.assertRun("marked done")
+    }
+
     @Test
     fun theRaceItselfEndsTheHold() {
         for ((name, answer) in answers + ("healthy" to healthy)) {
@@ -190,6 +210,7 @@ class RaceRunDayTest : PainAppCase() {
     private companion object {
         val SUNDAY: LocalDate = DAY.plusWeeks(12)
         val SATURDAY: LocalDate = SUNDAY.minusDays(1)
+        val THURSDAY: LocalDate = SUNDAY.minusDays(3)
         const val SEC_PER_M = 0.3
     }
 }

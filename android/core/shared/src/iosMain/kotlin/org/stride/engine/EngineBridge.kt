@@ -273,8 +273,9 @@ object EngineBridge {
 
     // ---- Documents: the engine's JSON for storage and goldens ------------------------------------------------
 
+    /** A day eased for pain says so in the plan, which a decoding error would quote. */
     @Throws(Throwable::class)
-    fun decodePlan(json: String): TrainingPlan = decode(TrainingPlan.serializer(), json)
+    fun decodePlan(json: String): TrainingPlan = quietly("the plan could not be read") { decode(TrainingPlan.serializer(), json) }
 
     fun encodePlan(plan: TrainingPlan): String = wireJson.encodeToString(TrainingPlan.serializer(), plan)
 
