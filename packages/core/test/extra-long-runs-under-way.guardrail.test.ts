@@ -396,46 +396,49 @@ describe('longer long runs in a plan under way (#1219)', () => {
     });
   });
 
-  it.each([44, 48, 51, 54, 58, 65, 72])('day %i: a moved race puts no longer run next to one that is done', (day) => {
-    const asOf = addDays(START, day);
-    const { runs, progress } = live(PLAN, asOf, 'done');
-    const opts = { asOf, runs, profile, currentVdot: vdot };
-    const longer = (plan: TrainingPlan) =>
-      plan.weeks
-        .filter((w) => isExtraLongRunWeek(plan, w))
-        .flatMap((w) =>
-          w.days
-            .filter((d) =>
-              d.sessions.some(
-                (s) =>
-                  s.type === 'long' &&
-                  ((s.targetDistanceM ?? 0) > longRunLimits(weekM(w)).maxM + CAP_TOLERANCE_M ||
-                    (s.targetDurationSec ?? 0) > longRunLimits(weekM(w)).maxSec),
-              ),
-            )
-            .map((d) => planDayDate(plan, w, d)),
-        )
-        .sort();
-    const close: string[] = [];
-    for (const by of [-14, -7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 14]) {
-      for (const longRunDay of [undefined, 1, 3, 6]) {
-        const request = { kind: 'goal', date: addDays(PLAN.goal.date as string, by) } as const;
-        const moved = editPlan(PLAN, progress, request, opts).plan;
-        const plan =
-          moved && longRunDay
-            ? editPlan(moved, progress, { kind: 'days', longRunDay }, opts).plan
-            : moved;
-        if (!plan) continue;
-        const dates = longer(plan);
-        dates.forEach((d, i) => {
-          const last = dates[i - 1];
-          if (d < asOf || !last || daysBetween(last, d) > 7) return;
-          close.push(`race ${by}, long run ${longRunDay ?? 'as it was'}: ${last} and ${d}`);
-        });
+  it.each([44, 48, 51, 54, 58, 65, 72])(
+    'day %i: a moved race puts no longer run next to one that is done',
+    (day) => {
+      const asOf = addDays(START, day);
+      const { runs, progress } = live(PLAN, asOf, 'done');
+      const opts = { asOf, runs, profile, currentVdot: vdot };
+      const longer = (plan: TrainingPlan) =>
+        plan.weeks
+          .filter((w) => isExtraLongRunWeek(plan, w))
+          .flatMap((w) =>
+            w.days
+              .filter((d) =>
+                d.sessions.some(
+                  (s) =>
+                    s.type === 'long' &&
+                    ((s.targetDistanceM ?? 0) > longRunLimits(weekM(w)).maxM + CAP_TOLERANCE_M ||
+                      (s.targetDurationSec ?? 0) > longRunLimits(weekM(w)).maxSec),
+                ),
+              )
+              .map((d) => planDayDate(plan, w, d)),
+          )
+          .sort();
+      const close: string[] = [];
+      for (const by of [-14, -7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 14]) {
+        for (const longRunDay of [undefined, 1, 3, 6]) {
+          const request = { kind: 'goal', date: addDays(PLAN.goal.date as string, by) } as const;
+          const moved = editPlan(PLAN, progress, request, opts).plan;
+          const plan =
+            moved && longRunDay
+              ? editPlan(moved, progress, { kind: 'days', longRunDay }, opts).plan
+              : moved;
+          if (!plan) continue;
+          const dates = longer(plan);
+          dates.forEach((d, i) => {
+            const last = dates[i - 1];
+            if (d < asOf || !last || daysBetween(last, d) > 7) return;
+            close.push(`race ${by}, long run ${longRunDay ?? 'as it was'}: ${last} and ${d}`);
+          });
+        }
       }
-    }
-    expect(close).toEqual([]);
-  });
+      expect(close).toEqual([]);
+    },
+  );
 
   // Two weeks of the new grouping can end up with runs already done that are over the limit alone. No run ahead mends
   // that, so it refuses nothing, but the days left in such a week get no more than the saved plan had on them.
