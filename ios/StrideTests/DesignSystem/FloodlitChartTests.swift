@@ -57,6 +57,19 @@ struct FloodlitChartTests {
         #expect(bars.model.along(0) == 0.1 && Self.chart().model.along(0) == 0)
     }
 
+    @Test("A picked bar turns to the text's colour, and one in front of it keeps its own")
+    func pickedBars() {
+        let bars = LineChart(
+            series: [
+                LineSeries(name: "All sports", values: [5, 9], color: ChartColors.formBandNeutral) { "\($0)" },
+                LineSeries(name: "Running", values: [3, 4], color: ChartColors.fitness) { "\($0)" },
+            ],
+            summary: "Load over 2 weeks", valueLabels: [], hasBars: true
+        ) { "Week \($0 + 1)" }
+        #expect(PickedMoment.barColor(of: 0, in: bars.model) == FloodlitColors.text)
+        #expect(PickedMoment.barColor(of: 1, in: bars.model) == ChartColors.fitness)
+    }
+
     @Test("A small line keeps its normal range on the plot, and turns over for paces")
     func sparkline() {
         let line = Sparkline(values: [40, nil, 60], color: ChartColors.form, normal: 30...50).places

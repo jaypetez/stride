@@ -16,6 +16,7 @@ import Testing
         let excused: Set<String>
         let plan: Bool
         let empty: Bool
+        let newest: Int?
         let imperial: Bool
     }
 
@@ -81,6 +82,10 @@ import Testing
             request.day.rows.recovery = []
             request.day.rows.loads = []
             request.efforts = []
+        }
+        if let newest = page.newest {
+            let activities = request.day.rows.activities.sorted { $0.startEpochSec < $1.startEpochSec }
+            request.day.rows.activities = activities.suffix(newest)
         }
         request.excused = page.excused
         let session = try engine.reviewSession(

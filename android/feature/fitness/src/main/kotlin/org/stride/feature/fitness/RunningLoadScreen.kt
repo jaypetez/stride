@@ -156,7 +156,7 @@ private fun RatioText(overview: LoadOverview) {
     Text(text = text, style = MaterialTheme.typography.bodyLarge)
 }
 
-/** The longest-run check of the last week: what jumped, or that nothing did, and what the evidence is worth. */
+/** The longest-run check of the last week: what jumped, that nothing did, or that it is too early to say, and what the evidence is worth. */
 @Composable
 private fun SpikeCard(load: RunningLoadInsights) {
     StrideCard(title = stringResource(R.string.running_load_spike_title)) {
@@ -164,7 +164,7 @@ private fun SpikeCard(load: RunningLoadInsights) {
         Text(
             text = spike?.word ?: stringResource(R.string.running_load_no_spike),
             style = MaterialTheme.typography.titleSmall,
-            color = if (spike != null) StrideTheme.colors.warning else MaterialTheme.colorScheme.onSurface
+            color = if (spike?.status?.isSpike == true) StrideTheme.colors.warning else MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = spike?.sentence ?: stringResource(R.string.running_load_no_spike_means),

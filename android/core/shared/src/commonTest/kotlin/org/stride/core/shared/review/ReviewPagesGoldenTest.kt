@@ -96,6 +96,7 @@ class ReviewPagesGoldenTest {
             "three months" to PageCase(range = "3m"),
             "three months in miles" to PageCase(range = "3m", imperial = true),
             "all, with a fever" to PageCase(range = "all", steps = listOf(ReviewPages.ill(IllnessKind.SYSTEMIC))),
+            "three runs, too few to compare the longest with" to PageCase(range = "4w", newest = 3),
             "nothing stored" to PageCase(range = "3m", plan = false, empty = true)
         )
         val others = mapOf("the demo season" to PageCase(), "nothing stored" to PageCase(plan = false, empty = true))
@@ -161,6 +162,14 @@ class ReviewPagesGoldenTest {
     }
 
     /** A day a check-in held is over, and its session is held against nobody; the answer's own words are nowhere in the page. */
+    @Test
+    fun aRunWithNothingToCompareItWithIsNoAllClear() {
+        val check = assertNotNull(ReviewPages.session(PageCase(newest = 3)).runningLoad(MetricRange.FOUR_WEEKS).spike)
+        assertFalse(check.jumped)
+        assertEquals("Not enough data yet", check.word)
+        assertTrue(check.sentence.endsWith("nothing to compare this run with yet."), check.sentence)
+    }
+
     @Test
     fun aHeldDayIsNotJudgedAndNoAnswerIsNamed() {
         val plain = ReviewPages.week(PageCase(lastWeek))

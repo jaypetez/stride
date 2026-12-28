@@ -7,6 +7,14 @@ struct WeekPage: Sendable {
     /// The Monday before and after; nil where there is no week to open.
     let previous: String?
     let next: String?
+    /// The Monday of today's week.
+    let current: String
+
+    /// What to read to open the week of `monday`: nil for this week, so that the page follows today and does not stay
+    /// behind when a new week begins.
+    func target(_ monday: String) -> String? {
+        monday == current ? nil : monday
+    }
 
     /// Reads the week of `monday`, nil for the week of today.
     static func of(_ monday: String?) -> ReviewLoader<WeekPage>.Make {
@@ -15,7 +23,8 @@ struct WeekPage: Sendable {
             let start = page.review.weekStart
             return WeekPage(
                 page: page, previous: page.hasPrevious ? rows.session.monday(of: start, weeks: -1) : nil,
-                next: page.hasNext ? rows.session.monday(of: start, weeks: 1) : nil)
+                next: page.hasNext ? rows.session.monday(of: start, weeks: 1) : nil,
+                current: rows.session.monday(of: nil))
         }
     }
 }
@@ -69,7 +78,7 @@ struct WeekReviewScreen: View {
         let page = shown.page
         let review = page.review
         return FloodlitPage {
-            WeekSwitcher(shown: shown, open: open)
+            WeekSwitcher(shown: shown) { open($0, from: shown) }
             WeekHero(review: review, lines: page.lines)
             WeekFigures(tiles: review.tiles)
             if !review.keySessions.isEmpty {
@@ -91,9 +100,9 @@ struct WeekReviewScreen: View {
     }
 
     /// The week shown stays until the other one is there.
-    private func open(_ monday: String) {
+    private func open(_ monday: String, from shown: WeekPage) {
         Task {
-            await loader.load(WeekPage.of(monday))
+            await loader.load(WeekPage.of(shown.target(monday)))
             guard let page = loader.page?.page, page.review.weekStart == monday else { return }
             let words = [WeekText.name(page.week), WeekText.dates(page.review.weekStart, page.review.weekEnd)]
             AccessibilityNotification.Announcement(words.compactMap { $0 }.joined(separator: ", ")).post()
