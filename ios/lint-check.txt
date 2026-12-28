@@ -5,4 +5,14 @@ enum LintCheck {
         case .rest: text("rest")
         }
     }
+
+    static func rest(_ day: Day) {
+        if day.isRest {
+            sleep()
+        }
+        else {
+            run()
+
+        }
+    }
 }

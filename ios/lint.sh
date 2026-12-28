@@ -6,9 +6,10 @@
 #   ios/lint.sh --fix    apply swift-format, then check
 #
 # Both tools see what they see on a Mac: swift-format is the one in the Swift image, whose version is the pinned Xcode's
-# (an Xcode upgrade changes both), and SwiftLint asks that image's SourceKit which Swift it is for. Without an answer
-# SwiftLint takes Swift 5.0 and leaves out every rule that needs a newer one without a word, so the script first checks
-# that it finds `void_function_in_ternary` in ios/lint-check.txt, a line it once missed.
+# (an Xcode upgrade changes both), and SwiftLint uses that image's SourceKit. Without a SourceKit it takes Swift 5.0 and
+# leaves out every rule for a newer one without a word, and with a warning the rules that read the syntax from it. So the
+# script first checks that it finds one violation of each kind in ios/lint-check.txt, and any warning of SwiftLint's own
+# (a rule it skips, SourceKit missing, a rule or key the configuration names wrong) fails the lint.
 set -euo pipefail
 
 SWIFT_IMAGE="swift:6.3.3-noble@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6"
@@ -46,12 +47,23 @@ swift --version 2>&1
 echo "swift-format $(swift format --version)"
 echo "SwiftLint $(swiftlint version)"
 
-found=$(swiftlint lint --strict --no-cache --quiet --use-stdin < lint-check.txt 2>&1 || true)
-if ! grep -q "(void_function_in_ternary)" <<< "$found"; then
-  echo "::error::SwiftLint leaves out rules here: it does not find void_function_in_ternary in ios/lint-check.txt."
-  echo "$found"
-  exit 1
-fi
+# Fails when SwiftLint warns about itself: a violation's line starts with its file, these do not.
+own_warnings() {
+  if grep -E "^(warning|error): " "$1"; then
+    echo "::error::SwiftLint did not run every rule as configured: see its warnings above."
+    return 1
+  fi
+}
+
+swiftlint lint --strict --no-cache --use-stdin < lint-check.txt > /tmp/check.log 2>&1
+for rule in void_function_in_ternary statement_position vertical_whitespace_closing_braces; do
+  if ! grep -q "($rule)" /tmp/check.log; then
+    echo "::error::SwiftLint leaves out rules here: it does not find $rule in ios/lint-check.txt."
+    status=1
+  fi
+done
+own_warnings /tmp/check.log || status=1
+if [ "$status" -ne 0 ]; then cat /tmp/check.log; exit 1; fi
 
 if [ "$FIX" = true ]; then
   swift format format --in-place --recursive "${sources[@]}" || status=1
@@ -67,7 +79,9 @@ if [ "$status" -ne 0 ]; then
   echo "::error::swift-format: run ios/lint.sh --fix, or 'git apply -p0 --directory=ios' the patch above."
 fi
 swift format lint --strict --recursive "${sources[@]}" || status=1
-swiftlint lint --strict --no-cache || status=1
+swiftlint lint --strict --no-cache > /tmp/lint.log 2>&1 || status=1
+grep -v "^Linting '" /tmp/lint.log
+own_warnings /tmp/lint.log || status=1
 exit "$status"
 }
 IN_IMAGE

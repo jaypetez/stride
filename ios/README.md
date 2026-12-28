@@ -504,7 +504,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules
 .swift-format          swift-format rules
-lint.sh                runs both on Linux (Docker); lint-check.txt is the line it tests SwiftLint with
+lint.sh                runs both on Linux (Docker); lint-check.txt has the violations it tests SwiftLint with
 ```
 
 ## App shell and navigation
