@@ -26,6 +26,10 @@ struct LineChart: View {
     var hasZeroLine = false
     /// Draws larger values lower, for paces: faster is higher.
     var isInverted = false
+    /// Bars instead of a line, for amounts such as weekly distance. For one series, with 0 among its `valueLabels`.
+    var hasBars = false
+    /// False when the screen itself shows the picked moment, e.g. in its headline.
+    var showsPickedWords = true
     /// The plot's height, without the labels under it.
     var height: CGFloat = 160
     /// Nil: the chart keeps a scrubber of its own.
@@ -49,11 +53,12 @@ struct LineChart: View {
         let current = scrubber ?? ownScrubber
         VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
             ScrubbedPlot(
-                model: model, height: height, scrubber: current, showsBubble: hasRoomInPlot,
+                model: model, height: height, scrubber: current,
+                pickedWords: !showsPickedWords ? .elsewhere : hasRoomInPlot ? .bubble : .underPlot,
                 valueLabels: model.isEmpty
                     ? [] : valueLabels.map { PlotLabel(place: scale.place(of: $0.value), text: $0.text) },
                 sampleLabels: sampleLabels.filter { (0..<count).contains($0.index) }
-                    .map { PlotLabel(place: SamplePlaces.along($0.index, of: count), text: $0.text) },
+                    .map { PlotLabel(place: model.along($0.index), text: $0.text) },
                 endLabels: endLabels(model), words: { words(at: $0) })
             let items = keyItems(model)
             if !items.isEmpty && !model.isEmpty {
@@ -70,8 +75,9 @@ struct LineChart: View {
 
     /// The picked moment in words: when it was, then each line's value there.
     func words(at index: Int) -> [String] {
-        let values = strong.compactMap { line in
-            line.words(at: index).map { strong.count > 1 ? "\(line.name) \($0)" : $0 }
+        let read = series.filter(\.isRead)
+        let values = read.compactMap { line in
+            line.words(at: index).map { read.count > 1 ? "\(line.name) \($0)" : $0 }
         }
         let names = marks.filter { $0.index == index }.map(\.name)
         return [moment(index)] + (values.isEmpty ? [FloodlitText.noValue] : values) + names
@@ -112,7 +118,8 @@ struct LineChart: View {
             marks: marks.compactMap { mark in
                 guard first.indices.contains(mark.index), let place = first[mark.index] else { return nil }
                 return PlotModel.Mark(color: mark.color, index: mark.index, place: place)
-            })
+            },
+            hasBars: hasBars)
     }
 
     /// A band with its name in the corner no line runs through, if it is high enough to hold it.
@@ -164,13 +171,13 @@ struct LineChart: View {
             value: { value in
                 labels.min { abs($0.value - value) < abs($1.value - value) }?.text ?? ""
             },
-            series: strong.map { line in
+            series: series.filter(\.isRead).map { line in
                 ChartAudioGraph.Series(
                     name: line.name,
                     points: ChartAudioGraph.thinned(line.values.count).compactMap { index in
                         guard let value = line.values[index], value.isFinite else { return nil }
                         return ChartAudioPoint(index: index, value: value, text: line.text(index))
-                    }, isContinuous: true)
+                    }, isContinuous: !hasBars)
             })
     }
 }

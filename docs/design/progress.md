@@ -268,14 +268,14 @@ Headings are real headings on every platform. The back button reads
 
 | Metric | Web | Android | iOS | Methods anchor |
 |---|---|---|---|---|
-| `form`, `fitness`, `fatigue` | `PmcChart` (focus series emphasised; form with `formBands`) | `PmcCard` chart | `PmcCard` (`FitnessLineCharts`) | `load` |
-| `loadRatio` | new line via `chart-kit` (web has no ACWR chart) | `AcwrCard` chart | `AcwrCard` | `caps` (load guardrails) |
-| `restingHr` | `RhrSparkline`, full size | `RestingHrCard` chart | `RestingHrCard` | `body` |
-| `hrv`, `sleep` | new via `chart-kit` | new | new | `body` |
+| `form`, `fitness`, `fatigue` | `PmcChart` (focus series emphasised; form with `formBands`) | `PmcCard` chart | `MetricDetailChart` (section 8) | `load` |
+| `loadRatio` | new line via `chart-kit` (web has no ACWR chart) | `AcwrCard` chart | `MetricDetailChart` | `caps` (load guardrails) |
+| `restingHr` | `RhrSparkline`, full size | `RestingHrCard` chart | `MetricDetailChart` | `body` |
+| `hrv`, `sleep` | new via `chart-kit` | new | `MetricDetailChart` | `body` |
 | `vdot` | `VdotChart` (+ prediction band) | `VdotCard` | `VdotCard` / `VdotChart` | `vdot` |
 | `racePrediction` | predicted time line + 80% band; `RacePredictionsCard`'s table under it | `VdotCard` predictions | `VdotCard` predictions | `predictions` |
 | `trainingPaces` | threshold pace over time; `PaceLadder` under it | `ZoneTablesCard` pace zones | `FitnessZonesCard` pace zones | `paces` |
-| `weeklyVolume` | `WeeklyVolumeChart` | `CalendarCard` weekly totals | `TrainingCalendarCard` | `season` |
+| `weeklyVolume` | `WeeklyVolumeChart` | `CalendarCard` weekly totals | `MetricDetailChart` bars, `TrainingCalendarCard` | `season` |
 | `intensity` | `ZoneChart` + HR zone table | `ZonesCard` + `ZoneTablesCard` HR zones | `IntensityCard` + `FitnessZonesCard` | `history` |
 | `streak` | `CalendarHeatmap` | `CalendarCard`; with a plan the page is about the weeks on plan (below) | `TrainingCalendarCard` | `history`; `weeks-on-plan` with a plan on Android |
 
@@ -476,16 +476,19 @@ Attribution: views showing Strava data keep "Powered by Strava" and "View on
 Strava" on the run detail; HRV and sleep pages show the existing Garmin
 attribution line.
 
-## 8. The Android revamp (RVP)
+## 8. The Android and iOS revamp (RVP)
 
-Android's Progress tab departs from the sections above; web and iOS do not. The
-engine, the metric ids, the tile test tags and the spoken labels are the same.
+Android's Progress tab departs from the sections above, and so does iOS's
+(#1244); web does not. The engine, the metric ids, the tile test tags and the
+spoken labels are the same. Where Android and iOS still differ, the point below
+says so.
 
 - **Hub.** One hero comes first: a sentence about form, a chart of fitness
   against fatigue for three months, and the three numbers, which are the form,
   fitness and fatigue tiles. Then the week review card and four groups: Load,
   Body, Race fitness and Consistency. The training calendar is the streak tile.
-  A group never leaves a hole in its last row.
+  A group never leaves a hole in its last row. iOS has no week review card, and
+  keeps the streak tile.
 - **Weeks on plan (Android, #1114).** The main streak is the weeks in a row in
   which the runner did what the plan asked
   ([the rule](../science/daniels.md#weeks-on-plan)). It leads the training
@@ -502,10 +505,14 @@ engine, the metric ids, the tile test tags and the spoken labels are the same.
   flipped: up is faster.
 - **Metric page.** One chart. Pressing or dragging picks a day and the headline
   shows it. The second form chart is gone.
-- **Two pages outside the catalogue**, opened by `MetricDetailRoute` with
+- **A check-in's hold.** While training is stopped the tiles and pages for
+  training paces and race times say so in place of a number, and a day of rest
+  has no "What it means". The rule is core:shared's `ProgressHold`; both apps
+  take it from there.
+- **Two pages outside the catalogue** (Android), opened by `MetricDetailRoute` with
   `runningLoad` or `durability`: running load beside total load (Methods section
   `load-series`), and long-run durability with its left-out runs and its caveat.
-- **Week review** (`WeekRoute`). A week off or a session that did not happen is
+- **Week review** (`WeekRoute`, Android). A week off or a session that did not happen is
   stated once, without blame. The shared picture is drawn on the phone and holds
   distance, time, runs, plan kept and records only.
 

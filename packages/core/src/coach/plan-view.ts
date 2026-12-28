@@ -25,6 +25,7 @@ import type {
 import { addDays, toDateKey } from '../science/dates';
 import { sessionDistanceM } from './guardrail-daniels';
 import { DANIELS_DOCS_URL, PACES_DOCS_URL } from './paces';
+import { planAsShown } from './plan-shown';
 import {
   formatPaceRange,
   type LongVsCap,
@@ -215,13 +216,14 @@ export function sessionPaces(session: WorkoutSuggestion, units: Units): PlanView
  * glyphs, steps text, pace ranges and progress status.
  */
 export function planView(
-  plan: TrainingPlan,
+  stored: TrainingPlan,
   progress: PlanProgress | undefined,
   asOf: string,
   units: Units = 'metric',
 ): PlanView {
   const today = toDateKey(asOf);
-  const usable = progress && progress.planId === plan.id ? progress : undefined;
+  const usable = progress && progress.planId === stored.id ? progress : undefined;
+  const plan = planAsShown(stored, usable);
   const strip = seasonStrip(plan, usable, asOf);
   const entries = new Map((usable?.entries ?? []).map((e) => [e.key, e]));
   const byNumber = new Map(plan.weeks.map((w) => [w.weekNumber, w]));

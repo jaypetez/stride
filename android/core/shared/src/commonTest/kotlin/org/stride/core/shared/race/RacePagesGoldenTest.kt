@@ -316,15 +316,15 @@ class RacePagesGoldenTest {
     @Test
     fun aHeldRunIsLoggedWithoutAnAmount() {
         val draft = FuelLogDraft(FuelledRun("2026-12-06", 100.0, 7), 50.0)
-        val held = assertNotNull(RunFuelPage.of(RunFuel(null, draft), held = true).draft)
-        assertTrue(held.plannedHidden)
+        val held = draft.copy(plannedHidden = true)
+        assertEquals(held, RunFuelPage.of(RunFuel(null, held)).draft)
         assertFailsWith<IllegalArgumentException> { RaceEdits.logged(held, StomachComfort.GOOD) }
         assertEquals(50.0 to 20.0, RaceEdits.logged(held, StomachComfort.GOOD, 20.0).let { it.plannedG to it.takenG })
-        assertEquals(draft, RunFuelPage.of(RunFuel(null, draft), held = false).draft)
         assertEquals(50.0, RaceEdits.logged(draft, StomachComfort.GOOD).takenG)
         for ((name, c) in fuelCases) assertEquals(fuelled.fuelLog.first(), pages.read(c).runFuel(c.entries, 7).logged, name)
         val (open, sick, stop) = toLog.values.map { pages.read(it).runFuel(it.entries, LONG_RUN) }
         assertEquals(115.0, open.draft?.run?.durationMin)
+        assertEquals(false, open.draft?.plannedHidden)
         assertEquals(open.draft?.copy(plannedG = 0.0, plannedHidden = true), sick.draft?.copy(plannedG = 0.0))
         assertTrue((stop.draft?.plannedG ?: 0.0) == 0.0, "no amount while training is stopped")
     }

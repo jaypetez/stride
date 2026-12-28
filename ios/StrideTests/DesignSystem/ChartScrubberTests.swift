@@ -26,6 +26,30 @@ struct ChartScrubberTests {
         #expect(second.words(at: 2) == ["Day 3", "form 2"])
     }
 
+    @Test("A faint line that is read says its value beside its trend's")
+    func faintLines() {
+        var days = LineSeries(name: "Each day", values: [48, 50], color: ChartColors.form) { "\($0) bpm" }
+        days.isFaint = true
+        let trend = LineSeries(name: "Average", values: [49, 49], color: ChartColors.form) { _ in "49" }
+        func words() -> [String] {
+            LineChart(series: [days, trend], summary: "", valueLabels: []) { "Day \($0)" }.words(at: 1)
+        }
+        #expect(words() == ["Day 1", "49"])
+        days.isFaintRead = true
+        #expect(words() == ["Day 1", "Each day 1 bpm", "Average 49"])
+    }
+
+    @Test("A tap on the picked bar lets go of it, wherever in its slot")
+    func tappingBars() {
+        let scrubber = ChartScrubber(index: 1)
+        scrubber.tap(at: 0.45, of: 4, reach: 0.01, inSlots: true)
+        #expect(scrubber.index == nil)
+        scrubber.tap(at: 0.45, of: 4, reach: 0.01, inSlots: true)
+        #expect(scrubber.index == 1)
+        scrubber.tap(at: 0.55, of: 4, reach: 0.01, inSlots: true)
+        #expect(scrubber.index == 2)
+    }
+
     @Test("Steps start at the latest sample, stop at both ends and cross a long series in a hundred")
     func steps() {
         let scrubber = ChartScrubber()

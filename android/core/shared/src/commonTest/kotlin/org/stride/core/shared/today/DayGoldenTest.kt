@@ -107,8 +107,8 @@ internal class DayGoldenTest : DayGoldenCases() {
                         assertEquals(WatchWorkouts.workout(assertNotNull(page.model).session.session), week[key], "$name $key")
                         assertTrue(page.model.canSend, "$name $key")
                         sent++
-                    } else if (date == c.today && page.model?.key != null) {
-                        assertEquals("race day with a head cold", name, "only a held race of today is not sent")
+                    } else if (date == c.today) {
+                        assertNull(page.model?.key, "$name: a session of the plan that is not sent")
                     }
                 }
             }

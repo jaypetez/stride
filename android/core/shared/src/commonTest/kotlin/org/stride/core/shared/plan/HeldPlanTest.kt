@@ -197,7 +197,13 @@ class HeldPlanTest {
         val s = h.plan.byDate().getValue(race).first { it.type == WorkoutType.RACE }
         assertTrue(s.steps == null && s.targetPaceSecPerKm == null && s.targetDurationSec == null)
         assertTrue(h.days.getValue(race).race)
-        assertFalse(assertIs<SessionScreenState.Session>(page(race, race, h)).model.canSend)
+        val held = assertIs<SessionScreenState.Session>(page(race, race, h)).model
+        assertFalse(held.canSend)
+        // As Today: a day without the race, with nothing of it to run or to mark.
+        assertTrue(held.isHeldRace && held.key == null && held.detail.actions.isEmpty())
+        assertEquals(listOf(null, null, null, null), held.session.run { listOf(number, unit, durationText, paceText) })
+        assertNull(held.detail.totalsText)
+        assertEquals("No racing today", held.change?.word)
     }
 
     @Test

@@ -130,6 +130,7 @@ import {
   type DailyLoad,
   IsoDate,
   PlanKind,
+  type PlanProgress,
   PlanProgressAction,
   PlanSessionKey,
   RaceGoal,
@@ -1220,6 +1221,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/plan.ics', zValidator('query', DemoQuery, onInvalid), async (c) => {
       const demo = c.req.valid('query').demo === 'true';
       let plan: TrainingPlan | null;
+      let progress: PlanProgress | null = null;
       let now: string;
       if (demo) {
         now = demoNow();
@@ -1244,10 +1246,11 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         const live = await loadPlanAsHeld(store, localNowIso());
         if (live?.kept.stopped) return paused(c, live.kept);
         plan = live?.plan ?? null;
+        progress = live?.progress ?? null;
         now = nowIso();
       }
       if (!plan) return c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
-      return c.body(planToIcs(plan, { now }), 200, {
+      return c.body(planToIcs(plan, { now, progress }), 200, {
         'content-type': 'text/calendar; charset=utf-8',
         'content-disposition': 'attachment; filename="stride-plan.ics"',
       });

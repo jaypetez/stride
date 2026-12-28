@@ -62,13 +62,13 @@ public struct VdotChartModel: Codable, Sendable, Equatable {
 }
 
 /// One piece of evidence for a step. `kind`: "start", "break", "checkpoint", "race" or "time_trial";
-/// `distanceKmText` and `timeText` are both set or both nil.
+/// `distanceText` and `timeText` are both set or both nil.
 public struct VdotEvidenceRow: Codable, Sendable, Equatable {
     public let kind: String
     public let used: Bool
     /// The evidence's VDOT, or "–".
     public let vdotText: String
-    public let distanceKmText: String?
+    public let distanceText: String?
     public let timeText: String?
     /// A break's length in days.
     public let gapDays: Int
@@ -93,11 +93,11 @@ public struct VdotBandRow: Codable, Sendable, Equatable {
 }
 
 /// The goal race: its `name`, else its standard `race` key ("5k", "10k", "half", "marathon"), else
-/// "`distanceKmText` km". `goalTimeText` and `goalVdotText` are both set or both nil.
+/// `distanceText` ("12.0 km", "7.5 mi"). `goalTimeText` and `goalVdotText` are both set or both nil.
 public struct VdotGoalModel: Codable, Sendable, Equatable {
     public let name: String?
     public let race: String?
-    public let distanceKmText: String
+    public let distanceText: String
     public let goalTimeText: String?
     public let goalVdotText: String?
 }
@@ -126,11 +126,11 @@ public struct VdotProgressionModel: Codable, Sendable, Equatable {
     public let band: [VdotBandRow]
 }
 
-/// One fused race estimate: `race` is the standard key ("5k", "10k", "half", "marathon"), else nil ("N km").
+/// One fused race estimate: `race` is the standard key ("5k", "10k", "half", "marathon"), else nil (`distanceText` names it).
 /// `lowText` and `highText` (the 80% range) are both set or both nil.
 public struct VdotEstimateRow: Codable, Sendable, Equatable {
     public let race: String?
-    public let distanceKmText: String
+    public let distanceText: String
     public let timeText: String
     public let lowText: String?
     public let highText: String?

@@ -13,6 +13,7 @@ import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
 import org.stride.core.science.plan.TodayAdaptation
@@ -255,12 +256,20 @@ fun goalFacts(plan: TrainingPlan, today: String, units: UnitSystem): GoalFacts? 
 /** The plan without its free-text re-plan note: the runner may have typed it. */
 fun TrainingPlan.withoutRunnerText(): TrainingPlan = if (replanReason == null) this else copy(replanReason = null)
 
-/** The sessions of [plan] on [date], in the same words the plan facts use. */
-fun planDayFacts(plan: TrainingPlan, date: String, units: UnitSystem): PlanDayFacts =
-    PlanDayFacts(date, weekdayName(date), buildPlanFacts(plan.withoutRunnerText(), date, units).plan?.today.orEmpty())
+/** The sessions of [plan] on [date], in the same words the plan facts use. A run [progress] has as done keeps its name. */
+fun planDayFacts(plan: TrainingPlan, date: String, units: UnitSystem, progress: PlanProgress? = null): PlanDayFacts {
+    val facts = buildPlanFacts(plan.withoutRunnerText(), date, units, progress = progress).plan
+    return PlanDayFacts(date, weekdayName(date), facts?.today.orEmpty())
+}
 
 /** Week [week] of [plan] (null: the week holding [today]); null when the plan has no such week. */
-fun planWeekFacts(plan: TrainingPlan, today: String, units: UnitSystem, week: Int? = null): PlanWeekFacts? {
+fun planWeekFacts(
+    plan: TrainingPlan,
+    today: String,
+    units: UnitSystem,
+    week: Int? = null,
+    progress: PlanProgress? = null
+): PlanWeekFacts? {
     val number = week ?: currentPlanWeekNumber(plan, today)
     val planWeek = plan.weeks.firstOrNull { it.weekNumber == number } ?: return null
     val dates = planWeek.days.mapNotNull { it.date }.map(DateKeys::toDateKey).distinct().sorted()
@@ -271,21 +280,27 @@ fun planWeekFacts(plan: TrainingPlan, today: String, units: UnitSystem, week: In
         phase = head.phase,
         weekFocus = head.weekFocus,
         weekDistance = head.weekDistance,
-        days = dates.map { planDayFacts(plan, it, units) }
+        days = dates.map { planDayFacts(plan, it, units, progress) }
     )
 }
 
 /** Today after the disruption rules ([view], what the Today screen shows); the saved plan's day when there is no view. */
-fun todayFacts(plan: TrainingPlan, view: TodayAdaptation?, today: String, units: UnitSystem): TodayFacts {
-    val saved = planDayFacts(plan, today, units).sessions
+fun todayFacts(
+    plan: TrainingPlan,
+    view: TodayAdaptation?,
+    today: String,
+    units: UnitSystem,
+    progress: PlanProgress? = null
+): TodayFacts {
+    val saved = planDayFacts(plan, today, units, progress).sessions
     if (view?.halted == true) return TodayFacts(today, weekdayName(today), halted = true, adaptations = view.reasons)
-    val adapted = view?.plan?.let { planDayFacts(it, today, units).sessions } ?: saved
+    val adapted = view?.plan?.let { planDayFacts(it, today, units, progress).sessions } ?: saved
     val held = view != null && view.illness != IllnessKind.NONE
     return TodayFacts(
         date = today,
         weekday = weekdayName(today),
         sessions = adapted,
-        plannedBefore = saved.takeIf { it != adapted }?.map { if (held) it.withoutLength() else it },
+        plannedBefore = saved.takeUnless { it.sameAs(adapted) }?.map { if (held) it.withoutLength() else it },
         adaptations = view?.reasons.orEmpty().map { it.withoutLongRunCause() }
     )
 }

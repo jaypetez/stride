@@ -35,7 +35,7 @@ data class MetricFacts(
     val change: MetricChangeFacts? = null,
     /** Why the metric has no value (`noReadings`, …); null when it has one. */
     @SerialName("no_data_reason") val noDataReason: String? = null,
-    /** "What it means" on the metric page, the engine's template filled with [explanationValues]. */
+    /** "What it means" on the metric page, distances and paces in the runner's unit. */
     val explanation: String? = null,
     @SerialName("explanation_values") val explanationValues: Map<String, Double> = emptyMap(),
     val series: MetricSeriesFacts? = null
@@ -79,7 +79,7 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
     /** An engine value in the runner's unit (the engine's own number for every other unit). */
     fun inUnits(v: Double): Double = when {
         imperial && def.unit == MetricUnit.KM -> jsToFixed(v / KM_PER_MILE, decimals) + 0.0
-        imperial && def.unit == MetricUnit.SEC_PER_KM -> jsToFixed(v * KM_PER_MILE, 0) + 0.0
+        def.unit == MetricUnit.SEC_PER_KM -> jsToFixed(if (imperial) v * KM_PER_MILE else v, 0) + 0.0
         else -> v
     }
     val value = tile.value?.let(::inUnits)
@@ -102,8 +102,8 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
                 MetricChangeFacts(c.days, from, to, jsToFixed(to - from, decimals) + 0.0, c.direction.name.lowercase())
             },
             noDataReason = tile.emptyReason?.wire,
-            explanation = metricExplanation(detail),
-            explanationValues = detail.explanationValues,
+            explanation = metricExplanation(detail, units),
+            explanationValues = wholePaces(detail.explanationValues),
             series = detail.from?.let { from ->
                 MetricSeriesFacts(
                     range = detail.range.wire,
@@ -120,6 +120,10 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
         )
     )
 }
+
+/** [values] with the paces in whole seconds: they keep decimals only until they are printed. */
+private fun wholePaces(values: Map<String, Double>): Map<String, Double> =
+    values.mapValues { (name, v) -> if (name.endsWith("SecPerKm")) jsToFixed(v, 0) else v }
 
 /** Seconds as m:ss, or h:mm:ss from an hour up. */
 private fun clock(seconds: Double): String {

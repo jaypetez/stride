@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.asShown
 import org.stride.core.shared.today.CheckInHoldState
 import org.stride.core.shared.widget.RaceCountdown
 
@@ -63,7 +64,7 @@ data class HeldChange(
 fun HeldDay.change(index: Int): HeldChange? {
     val was = planned.getOrNull(index) ?: return null
     val s = now.getOrNull(index)?.takeIf { it != was } ?: return null
-    val title = PlanModels.titleOf(was)
+    val title = PlanModels.titleOf(names[index])
     val from = cutFrom(index)
     return when {
         // After a break a race is run, at another pace.
@@ -160,7 +161,8 @@ data class PlanPage(
             val subject = planHeroSubject(weeks, today, countdown, raceRun)
             val over = subject == PlanHeroSubject.OVER || subject == PlanHeroSubject.RACE_RUN
             return PlanPage(
-                weeks = weeks.map { page(it, held, today, plan, imperial) },
+                // Against the limits by the names the screens show: a run called easy is not held to the long run's.
+                weeks = weeks.map { page(it, held, today, plan.asShown(progress), imperial) },
                 openWeek = open,
                 hero = PlanHero(
                     subject = subject,

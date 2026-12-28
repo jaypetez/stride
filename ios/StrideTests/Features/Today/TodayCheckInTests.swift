@@ -254,10 +254,11 @@ struct TodayCheckInTests {
         let fixture = try TodayFixture.demoAfterSync()
         defer { fixture.cleanUp() }
         try fixture.store.deletePlan()
+        let checkIns = CheckInStore()
         let model = PlanModel(
             context: PlanContext(
                 store: { fixture.store }, clock: fixture.clock, units: { .metric }, preferences: fixture.preferences,
-                checkIns: CheckInStore()))
+                checkIns: checkIns))
         model.setCheckInOpen(true)
         await model.runCheckIn(.cardiac)
         #expect(model.checkIn.result?.halted == true)
@@ -265,6 +266,7 @@ struct TodayCheckInTests {
         await model.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) }
         // Nothing of the ended answer stays on the sheet, which closes.
         #expect(model.checkIn == PlanCheckInState())
-        #expect(model.checkInRevision == 2)
+        // Today and every other screen listen to these.
+        #expect(checkIns.writes == 2)
     }
 }

@@ -610,16 +610,26 @@ describe('longer long runs in a plan under way (#1219)', () => {
     ).toEqual([]);
   });
 
+  // What the saved rest day after the last long run takes (#1314): the run that landed on it, and what the long run
+  // of that week loses to its share. No other metre may go, so the floor below stays as it was.
+  const rested = {
+    date: '2026-05-09',
+    runM: 15_018,
+    long: '2026-05-10',
+    longM: 18_188,
+    lessM: 1_346,
+  };
+
   // Every limit is repaired on the whole plan. A finished week made shorter there took the ramp of the weeks ahead down.
   it.each([
-    [34, 2, 844_000],
-    [36, -5, 774_500],
-    [40, -5, 825_500],
-    [66, -5, 609_500],
-    [66, 2, 694_800],
+    [34, 2, 844_000, undefined],
+    [36, -5, 774_500, undefined],
+    [40, -5, 825_500, undefined],
+    [66, -5, 609_500, rested],
+    [66, 2, 694_800, rested],
   ])(
     'day %i, the race moved by %i days: a week that is over takes nothing from the runs ahead',
-    (day, by, atLeastM) => {
+    (day, by, atLeastM, rest) => {
       const asOf = addDays(START, day);
       const { runs, progress } = live(PLAN, asOf, 'done');
       const date = addDays(PLAN.goal.date as string, by);
@@ -628,7 +638,13 @@ describe('longer long runs in a plan under way (#1219)', () => {
       const m = planSessions(plan)
         .filter((s) => s.date >= asOf)
         .reduce((t, s) => t + (s.session.targetDistanceM ?? 0), 0);
-      expect(m).toBeGreaterThanOrEqual(atLeastM);
+      expect(m + (rest ? rest.runM + rest.lessM : 0)).toBeGreaterThanOrEqual(atLeastM);
+      if (!rest) return;
+      const on = (date: string) => planSessions(plan).filter((s) => s.date === date);
+      expect(on(rest.date)).toEqual([]);
+      expect(on(rest.long).map((s) => Math.round(s.session.targetDistanceM ?? 0))).toEqual([
+        rest.longM,
+      ]);
     },
   );
 

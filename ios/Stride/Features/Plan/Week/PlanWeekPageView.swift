@@ -92,7 +92,7 @@ struct PlanWeekPageView: View {
         {
             PlanSelectedDay(
                 week: week, day: day, paceUnit: saved.view.paceUnit, totals: shown?.week, held: held(on: day.date),
-                onMark: actions.onMark, titleFocus: actions.titleFocus)
+                canBeDone: page.canBeDone, onMark: actions.onMark, titleFocus: actions.titleFocus)
         }
     }
 

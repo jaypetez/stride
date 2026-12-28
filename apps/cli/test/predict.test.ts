@@ -97,14 +97,28 @@ describe('predictCommand VDOT history (PLAN-045)', () => {
   });
 
   it('says a profile VDOT set inside the window was set, not carried in', () => {
-    printVdotHistory(
-      vdotHistory({
+    printVdotHistory({
+      ...vdotHistory({
         asOf: '2026-07-09',
         races: [],
         profile: { vdot: 48, updatedAt: '2026-06-01' },
       }),
-    );
+      units: 'metric',
+    });
     expect(output()).toMatch(/2026-06-01\s+48\.0\s+set in the profile/);
+  });
+
+  it('names the races in miles for a runner who uses miles', async () => {
+    const store = new LocalStore(dir);
+    await store.saveProfile(AthleteProfile.parse({ vdot: 40, units: 'imperial' }));
+    await store.upsertTimeTrial({
+      id: 'tt',
+      date: '2026-06-20',
+      distanceM: 5000,
+      timeSec: 1230,
+    });
+    await predictCommand({});
+    expect(output()).toMatch(/time trial 3\.1 mi in 20:30/);
   });
 
   it('adds the history to the JSON as vdotHistory', async () => {

@@ -84,7 +84,7 @@ enum RaceText {
     static func finished(_ race: String) -> String { text("Congratulations, you finished \(race)!") }
     static var finishedUnnamed: String { text("Congratulations, you finished!") }
     static var ownTime: String { text("From your own run. The official time may differ a little.") }
-    static var finishWaiting: String { text("Your time shows here once the run is on this phone.") }
+    static var finishWaiting: String { text("Your time shows here once the run is on this device.") }
     static var notFinishedTitle: String { text("Not every race goes to plan") }
     static var notFinishedMessage: String {
         text("Stopping can be the right call. Take the time you need before you decide what is next.")
