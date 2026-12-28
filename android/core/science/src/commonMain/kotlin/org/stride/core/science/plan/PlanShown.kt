@@ -8,8 +8,8 @@ import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.util.jsString
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.util.jsString
 
 /*
  * What a plan's short long runs are called where a plan is shown (#1223). Mirrors packages/core/src/coach/plan-shown.ts,

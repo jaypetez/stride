@@ -380,7 +380,7 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
                       </td>
                     )}
                     <td className="muted sessions-col">
-                      {(v ?? w).days
+                      {((v ?? w).days as { sessions: { type: string; title: string }[] }[])
                         .flatMap((d) => d.sessions)
                         .filter((s) => s.type !== 'rest')
                         .map((s) => s.title.replace(/\s*\(.*\)$/, ''))

@@ -168,9 +168,9 @@ fun dayPicture(p: DayParts): DayPicture {
     }
     val painPlan = if (saved == null || heldPlan == null) null else p.hold.painPlan(saved, heldPlan, ran, day, p.view?.plan)
     // Today's sessions by the names the plan's screens show, which draw the week after every rule.
-    val drawn = saved?.takeIf { !p.hold.stopped }?.let { p.hold.over(it, ran, day, p.view?.plan).plan }
-    val view = if (saved == null || drawn == null) p.view else p.view?.shownIn(saved, drawn, progress)
-    val data = if (view == p.view || p.hold.unreadable) raw else raw.copy(plan = today.toTodayData(view, p.wellness, illness, phase).plan)
+    val drawn = p.drawn(ran, day)
+    val view = p.view?.shownIn(saved, drawn, progress)
+    val data = if (p.hold.unreadable) raw else raw.copy(plan = today.toTodayData(view, p.wellness, illness, phase).plan)
     val change = today.readinessScreen(view).change
     val run = p.hold.ranUnder(saved, ran, day)
     val before = todayAnswer(data, run, change, p.imperial, painHeld = p.hold.painInPlan != null, saved = saved)
@@ -183,7 +183,7 @@ fun dayPicture(p: DayParts): DayPicture {
         p.imperial,
         pain?.shareLeft(saved.takeIf { !suggested }) ?: 1.0,
         held = painPlan?.takeIf { ill && !suggested }?.sessionsOn(day)
-    ).let { if (drawn == null || suggested) it else it.shownIn(drawn, progress) }
+    ).shownIn(drawn.takeIf { !suggested }, progress)
     return DayPicture(
         data = data,
         answer = answer,
@@ -221,15 +221,21 @@ private fun CheckInHoldState.painPlan(
     }
 }
 
+/** The saved plan as the plan's screens draw it; null without one and while training is stopped. */
+private fun DayParts.drawn(ran: PlanProgress?, today: String): TrainingPlan? =
+    saved?.takeIf { !hold.stopped }?.let { hold.over(it, ran, today, view?.plan).plan }
+
 /** This view with today's sessions by the names the screens show: what was planned as in [saved], what is left as in [drawn]. */
-internal fun TodayAdaptation.shownIn(saved: TrainingPlan, drawn: TrainingPlan, progress: PlanProgress?): TodayAdaptation {
+internal fun TodayAdaptation.shownIn(saved: TrainingPlan?, drawn: TrainingPlan?, progress: PlanProgress?): TodayAdaptation {
+    if (saved == null || drawn == null) return this
     val left = today?.shownIn(drawn, date, progress)
     // A day no rule changed must not look changed by its name.
     return copy(planned = if (planned == today) left else planned?.shownIn(saved, date, progress), today = left)
 }
 
 /** This answer with its sessions by the names [drawn] shows them by. */
-private fun TodayAnswer.shownIn(drawn: TrainingPlan, progress: PlanProgress?): TodayAnswer {
+private fun TodayAnswer.shownIn(drawn: TrainingPlan?, progress: PlanProgress?): TodayAnswer {
+    if (drawn == null) return this
     fun shown(v: TodaySessionView): TodaySessionView {
         val s = listOf(v.session).shownIn(drawn, date, progress, first = v.index).single()
         return if (s == v.session) v else v.copy(title = PlanModels.titleOf(s), description = s.description, session = s)
