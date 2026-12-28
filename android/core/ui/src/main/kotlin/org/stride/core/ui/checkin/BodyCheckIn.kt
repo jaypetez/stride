@@ -183,7 +183,11 @@ internal fun PainCheckInForm(body: BodyCheckIn) {
             modifier = Modifier.fillMaxWidth().testTag("checkin.pain.submit")
         )
         // The answer holds, but not for long: that is what to do something about.
-        if (body.painUnsaved) NotSavedYet(body.onSaveAnswers) else if (state.failed) Failed(R.string.checkin_failed)
+        if (body.painUnsaved) {
+            NotSavedYet(body.onSaveAnswers)
+        } else if (state.failed) {
+            Failed(R.string.checkin_failed)
+        }
         Text(
             text = stringResource(R.string.checkin_kept),
             style = MaterialTheme.typography.bodySmall,

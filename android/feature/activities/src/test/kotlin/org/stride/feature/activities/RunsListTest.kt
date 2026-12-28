@@ -245,7 +245,6 @@ class RunsListTest {
         }
     }
 
-    /** #1313: a warning sign in an old run's note stops nothing, and the page says so only while nothing else does. */
     /** #1322: a sync that deletes the run takes the note's place away, never the way to save its stop. */
     @Test
     fun `a stop is saved also when its run is gone`() = runTest {
@@ -268,6 +267,7 @@ class RunsListTest {
         }
     }
 
+    /** #1313: a warning sign in an old run's note stops nothing, and the page says so only while nothing else does. */
     @Test
     fun `an old run's note does not say that training goes on while it is stopped`() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
