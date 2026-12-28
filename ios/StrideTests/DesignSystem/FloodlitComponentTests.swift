@@ -182,6 +182,25 @@ struct FloodlitComponentTests {
         #expect(large.height == large.width)
     }
 
+    /// The snapshots allow for more pixels than two letters have, so they would not miss them.
+    @Test("An avatar draws its letters, at every text size", arguments: [DynamicTypeSize.large, .accessibility5])
+    func avatarDrawsItsLetters(text: DynamicTypeSize) throws {
+        func picture(_ name: String) throws -> Data {
+            let avatar = Avatar(name: name, size: 64).environment(\.dynamicTypeSize, text)
+            return try #require(ImageRenderer(content: avatar).uiImage?.pngData())
+        }
+        #expect(try picture("Sam Rivers") == picture("Sam Rivers"))
+        #expect(try picture("Sam Rivers") != picture("Ida Lund"))
+    }
+
+    @Test("Initials too wide for their circle shrink into it, others keep their size")
+    func initialsFit() {
+        #expect(Avatar.shrink(lettersOf: 31, in: 64) == 1)
+        #expect(Avatar.shrink(lettersOf: 56, in: 64) == 1)
+        #expect(Avatar.shrink(lettersOf: 112, in: 64) == 0.5)
+        #expect(Avatar.shrink(lettersOf: 0, in: 64) == 1)
+    }
+
     @Test("The samples show every hero tone and button the design has")
     func samplesAreComplete() {
         #expect(HeroTone.allCases.count == 4)
