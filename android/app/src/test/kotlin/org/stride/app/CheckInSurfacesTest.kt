@@ -1,9 +1,11 @@
 package org.stride.app
 
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -117,7 +119,7 @@ class CheckInSurfacesTest {
         private val d = fx.dispatcher
         val plans = PlanRepository(fx.plansStore, fx.holder, fx.prefs, fx.clock, fx.recomputer, d)
         private val progress = PlanProgressRepository(plans, fx.holder, fx.clock, fx.recomputer, d)
-        val adaptation = PlanAdaptation(plans, progress, fx.holder, fx.clock, fx.recomputer, d, fx.checkIns)
+        val adaptation = PlanAdaptation(plans, progress, fx.holder, fx.clock, fx.recomputer, d, fx.checkInDisk)
         private val insights = InsightsRepository(fx.holder, fx.prefs, fx.clock, fx.recomputer, plans, adaptation, d)
         private val racePlans = RacePlanRepository(fx.holder, d)
         private val recoveries =
@@ -572,6 +574,24 @@ class CheckInSurfacesTest {
             assertFalse(HEALTH_WORDS.containsMatchIn(outside), "$name: $outside")
             if (name == "a sign") assertTrue(app.adaptation.confirmClearedByClinician())
         }
+    }
+
+    /** #1322: every surface asks [PlanAdaptation], and a stop the disk did not take is in force there until the app closes. */
+    @Test
+    fun aStopThatIsNotSavedStopsEverySurface() = runTest(main.testDispatcher) {
+        val app = openOnAHardDay(low = false)
+        app.assertAgree(Allowed.AS_PLANNED, "before")
+        app.fx.checkInDisk.full = true
+        assertFailsWith<IOException> { app.adaptation.checkIn(CheckInSymptom.CARDIAC) }
+        assertTrue(app.adaptation.stopUnsaved())
+        app.assertAgree(Allowed.NOTHING, "a warning sign")
+        app.fx.checkInDisk.full = false
+        assertTrue(app.adaptation.confirmClearedByClinician())
+        app.fx.checkInDisk.full = true
+        val severe = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, note = "chest pain")
+        assertFailsWith<IOException> { app.adaptation.checkInPain(severe) }
+        assertTrue(app.adaptation.stopUnsaved())
+        app.assertAgree(Allowed.NOTHING, "a sign in a pain note")
     }
 
     private class Pain(val name: String, val report: PainReport, val leaves: Allowed)

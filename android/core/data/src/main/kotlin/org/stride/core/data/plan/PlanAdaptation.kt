@@ -200,12 +200,12 @@ class PlanAdaptation @Inject constructor(
     val hold: Flow<CheckInHoldState> =
         combine(
             holds.state,
-            combine(pains.state, pains.days, ::Pair).flowOn(dispatcher),
+            combine(pains.state, pains.days, pains.unsaved, ::Triple).flowOn(dispatcher),
             plans.stored,
             plans.namesPain.flowOn(dispatcher),
             clock.dates()
-        ) { ill, (pain, hurt), stored, named, _ ->
-            ill.andPain(pain, hurt, stored?.plan, named, today())
+        ) { ill, (pain, hurt, painUnsaved), stored, named, _ ->
+            ill.andPain(pain, hurt, stored?.plan, named, today()).copy(painUnsaved = painUnsaved)
         }.distinctUntilChanged()
 
     /**
@@ -298,18 +298,37 @@ class PlanAdaptation @Inject constructor(
         val db = holder.db
         val stored = plans.current() ?: return null
         val inputs = inputs(stored.plan)
-        val spell = spell(note)
+        val spell = holds.now().spell(note)
         return view(stored, inputs, spell).also {
             publish(stored.plan, it)
             noteToday(db, stored, inputs, spell, it)
         }
     }
 
-    /** What the illness rules read today: the kept check-in, unless [given] is worse. No note lifts a hold. */
-    private suspend fun spell(given: String?): IllnessSpell = holds.now().spell(given)
-
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
+
+    /**
+     * A stop could not be saved, so it is gone once the app was closed. Illness and pain each count alone: a stop for pain on
+     * file does not keep the one for a warning sign.
+     */
+    suspend fun stopUnsaved(): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            (holds.now().stopped && !holds.stopSaved()) || (pains.now()?.stopped == true && !pains.stopSaved())
+        }
+    }
+
+    /** "Try again": saves the kept answers the file has not taken ([CheckInHoldState.unsaved]). Throws when that fails again. */
+    suspend fun saveAnswers(): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            try {
+                holds.save()
+            } finally {
+                pains.save()
+            }
+            true
+        }
+    }
 
     /**
      * [stored], the saved plan or one about to be saved, as every screen draws it once it is saved: the kept check-ins over
@@ -321,20 +340,18 @@ class PlanAdaptation @Inject constructor(
             val pain = if (painToo) pains.on(stored) else null
             val hold = holds.now().andPain(pain, pains.days.first(), stored.plan, plans.namesPain.first(), today())
             val inputs = inputs(stored.plan)
-            val view = bestEffort { view(stored, inputs, spell(given = null)) { hold.painPhase } }
+            val view = bestEffort { view(stored, inputs, holds.now().spell(null)) { hold.painPhase } }
             hold.over(stored.plan, progress.done.first().ran, clock.today().toString(), view?.plan)
         }
     }
 
     private suspend fun holdNow(): CheckInHoldState =
         holds.now().andPain(pains.now(), pains.days.first(), plans.current()?.plan, plans.namesPain.first(), today())
+            .copy(painUnsaved = pains.unsaved.first())
 
     private fun today(): String = clock.today().toString()
 
-    /** What the kept [checkIn] for an illness means today, with or without a plan. Surfaces that show a workout must keep to it. */
-    suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { holds.now().illness } }
-
-    /** [illnessToday], again at each answer, when the date changes and between demo and real data: the one place to read it. */
+    /** What the kept [checkIn] for an illness means today: again at each answer, on a new day and between demo and real data. */
     val illness: Flow<IllnessKind> = holds.state.map { it.illness }.distinctUntilChanged()
 
     /**
@@ -631,7 +648,7 @@ class PlanAdaptation @Inject constructor(
     private suspend fun run(given: String?): AdaptationRun? {
         val db = holder.db
         val stored = plans.current() ?: return null
-        val spell = spell(given)
+        val spell = holds.now().spell(given)
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val sore = pains.now()?.unsavedDays.orEmpty()

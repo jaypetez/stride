@@ -211,14 +211,17 @@ internal fun HoldCard(state: PlanUiState, actions: PlanActions, emergency: Boole
     canTakeBack = state.hold.canTakeBack,
     painToo = state.hold.painPhase != null,
     actions = actions.hold,
-    emergency = emergency
+    emergency = emergency,
+    unsaved = state.hold.unsaved
 )
 
 /** The kept pain answer: a new one is given on Today. A stop only a clinician ends stands alone. */
 internal fun LazyListScope.painItem(state: PlanUiState, actions: PlanActions) {
     val pain = state.hold.pain?.takeIf { state.hold.illness != IllnessKind.CARDIAC } ?: return
     if (pain.unreadable || pain.hold != null) {
-        item(key = "pain") { PainHoldCard(hold = pain.hold, unreadable = pain.unreadable, actions = actions.pain) }
+        item(key = "pain") {
+            PainHoldCard(hold = pain.hold, unreadable = pain.unreadable, actions = actions.pain, unsaved = state.hold.painUnsaved)
+        }
     }
 }
 

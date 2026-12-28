@@ -231,7 +231,7 @@ describe('a rest day after a long run (#1314)', () => {
     expect(plans).toBeGreaterThan(100);
     // 45 without the rule.
     expect(tooHeavy.length, tooHeavy.join('\n')).toBeLessThanOrEqual(11);
-  });
+  }, 120_000); // many plans changed and checked: about 25 s under coverage instrumentation
 
   it('takes nothing from another week, no long run and nothing close to the race', () => {
     const seen: Record<string, number> = {};

@@ -101,6 +101,7 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 | `checkin.hold.takeback` | "I tapped this by mistake", only for ten minutes after the answer |
 | `checkin.hold.delete` | Delete the saved answer, never on a cardiac stop. It asks first |
 | `checkin.hold.confirm` | The confirm button of either question |
+| `checkin.unsaved` / `checkin.unsaved.save` | An answer or a stop the phone could not save, and its "Try again" (also under a run's note) |
 | `checkin.hold.again` | Check in, when the saved answer could not be read or the stop is for pain |
 | `checkin.delete.all` | Delete every saved answer, in force or not (the check-in sheet, and under a cardiac stop with a pain answer). It asks first |
 | `checkin.pain.hold` | The card for a pain answer that still holds (Today, and the plan's weeks it covers) |

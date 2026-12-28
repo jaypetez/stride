@@ -50,6 +50,7 @@ import org.stride.core.model.RunFeel
 import org.stride.core.shared.runs.RunFeelView
 import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.ui.checkin.Emergency
+import org.stride.core.ui.checkin.NotSavedYet
 import org.stride.core.ui.checkin.SignQuestionCard
 
 const val RUN_FEEL_TAG = "run.feel"
@@ -162,6 +163,7 @@ internal fun RunNoteContent(state: FeelState, actions: RunDetailActions, modifie
         val notice = state.notice
         if (asking != null) {
             SignQuestionCard(asking, onAnswer = actions.onSign, busy = state.answering, failed = state.answerFailed)
+            if (state.stopUnsaved) NotSavedYet(actions.onSaveStop, busy = state.savingStop)
         } else if (notice != null) {
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
@@ -175,6 +177,7 @@ internal fun RunNoteContent(state: FeelState, actions: RunDetailActions, modifie
                 Emergency()
                 Text(text = notice.text, style = MaterialTheme.typography.bodyLarge)
             }
+            if (state.stopUnsaved && notice == RunNoteNotice.STOPPED) NotSavedYet(actions.onSaveStop, busy = state.savingStop)
             StrideButton(
                 text = notice.action,
                 onClick = {

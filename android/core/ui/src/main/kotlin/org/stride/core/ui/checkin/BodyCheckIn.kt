@@ -98,6 +98,9 @@ class BodyCheckIn(
     /** An answer already picked in the pain form. */
     val startPain: PainSeverity? = null,
     val note: PainNote = PainNote(),
+    /** The kept pain answer could not be saved, as on [PainHoldCard]; [onSaveAnswers] tries again. */
+    val painUnsaved: Boolean = false,
+    val onSaveAnswers: () -> Unit = {},
     /** `since` is left out of the report: the screen turns [PainDuration] into a date with its clock. */
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
     /** The answer to [PainState.asking]: whether the runner has or had the sign. */
@@ -124,6 +127,7 @@ internal fun PainCheckInForm(body: BodyCheckIn) {
     if (state.advice != null && !again) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PainAdvice(state.advice, state, body.onApplyPain)
+            if (body.painUnsaved) NotSavedYet(body.onSaveAnswers)
             StrideTextButton(
                 text = stringResource(R.string.checkin_pain_again),
                 onClick = { again = true },
@@ -178,9 +182,14 @@ internal fun PainCheckInForm(body: BodyCheckIn) {
             loading = state.running,
             modifier = Modifier.fillMaxWidth().testTag("checkin.pain.submit")
         )
-        if (state.failed) Failed(R.string.checkin_failed)
+        // The answer holds, but not for long: that is what to do something about.
+        if (body.painUnsaved) {
+            NotSavedYet(body.onSaveAnswers)
+        } else if (state.failed) {
+            Failed(R.string.checkin_failed)
+        }
         Text(
-            text = stringResource(R.string.checkin_saved),
+            text = stringResource(R.string.checkin_kept),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

@@ -173,6 +173,72 @@ class RunsListTest {
         }
     }
 
+    /** #1322: a stop that is in memory only ends when the app closes, and the page says so until one is saved. */
+    @Test
+    fun `a stop that could not be saved says that it ends when Stride is closed`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            fx.checkInDisk.full = true
+            repeat(2) {
+                vm.saveFeel(7, "I fainted")
+                awaitWhere { it.feel.notice == RunNoteNotice.STOPPED && it.feel.stopUnsaved && it.feel.unsaved != null }
+                assertTrue(fx.adaptation.holdToday().stopped)
+                vm.closeFeel()
+                awaitWhere { it.feel.notice == null && !it.feel.stopUnsaved }
+            }
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED && it.feel.stopUnsaved && it.feel.unsaved != null }
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            val asking = awaitWhere { it.feel.asking != null }.feel
+            assertFalse(asking.stopUnsaved || asking.savingStop, "saved now")
+            assertNull(asking.unsaved, "the note too")
+
+            // The stop was ended while the question was open, and the "yes" cannot be saved.
+            assertTrue(fx.adaptation.confirmClearedByClinician())
+            fx.checkInDisk.full = true
+            vm.answerSign(had = true)
+            val yes = awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }.feel
+            assertTrue(yes.stopUnsaved)
+            assertNull(yes.unsaved, "the note was kept before")
+            assertTrue(fx.adaptation.holdToday().stopped)
+
+            // "Try again" saves the stop alone.
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            val saved = awaitWhere { !it.feel.stopUnsaved && !it.feel.savingStop }.feel
+            assertEquals(RunNoteNotice.STOPPED, saved.notice, "what to do now stays on the page")
+            assertFalse(fx.adaptation.stopUnsaved())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1322: a sync that deletes the run takes the note's place away, never the way to save its stop. */
+    @Test
+    fun `a stop is saved also when its run is gone`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            fx.checkInDisk.full = true
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.stopUnsaved && it.feel.unsaved != null }
+            fx.holder.db.activityDao().delete(id)
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            awaitWhere { !it.feel.stopUnsaved && !it.feel.savingStop }
+            assertFalse(fx.adaptation.stopUnsaved())
+            assertTrue(fx.adaptation.holdToday().stopped)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** #1313: a warning sign in an old run's note stops nothing, and the page says so only while nothing else does. */
     @Test
     fun `an old run's note does not say that training goes on while it is stopped`() = runTest {
