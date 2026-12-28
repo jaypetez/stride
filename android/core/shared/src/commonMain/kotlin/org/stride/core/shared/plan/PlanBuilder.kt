@@ -330,12 +330,14 @@ object PlanBuilder {
     fun seedText(seed: FitnessSeed): Pair<String, String> =
         formatFixed(seed.weeklyMinutes / MINUTES_PER_HOUR, 1) to formatFixed(seed.longestRunMin, 0)
 
+    internal fun sportOf(row: PlanActivityRow): AppSport = runCatching { AppSport.valueOf(row.sport) }.getOrDefault(AppSport.OTHER)
+
     /**
      * A stored activity as the plan inputs read it: its local day, distance, moving time and sport (treadmill runs are
      * `trainer`, as Android maps them). Nothing else of an activity reaches the plan.
      */
     private fun scienceActivity(row: PlanActivityRow): Activity {
-        val sport = runCatching { AppSport.valueOf(row.sport) }.getOrDefault(AppSport.OTHER)
+        val sport = sportOf(row)
         return Activity(
             id = row.id,
             source = ActivitySource.UPLOAD,

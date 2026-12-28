@@ -7,6 +7,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.vdot.RacePredictions
 import org.stride.core.shared.race.CockpitGoal
@@ -50,7 +51,8 @@ data class PlanFormPreview(
  * The plan form with everything a plan is made from: the history, the [kept] check-ins and the plan it replaces ([before]).
  * Without one, [deleted] is the plan deleted last: longer long runs wait for what it knows of (#1219), and no day of the new
  * plan is eased for it, as on Android. [beforeState] and [progress] are the stored adaptation and the progress of either. What
- * is shown before the plan is made ([preview]) and what is saved ([build]) come from the same steps.
+ * is shown before the plan is made ([preview]) and what is saved ([build]) come from the same steps. [log] has the days of
+ * the plans before: longer long runs wait for a break it tells of too.
  */
 class PlanForm(
     private val request: PlanFormRequest,
@@ -59,23 +61,36 @@ class PlanForm(
     private val before: TrainingPlan? = null,
     beforeState: String? = null,
     progress: PlanProgress? = null,
-    private val deleted: TrainingPlan? = null
+    private val deleted: TrainingPlan? = null,
+    log: PlanDayLog = PlanDayLog()
 ) {
     private val today = context.today
     private val held = kept.heldDays(today, before)
-    private val easedUntil: String? =
+    private val eased: String? =
         (held.map { it.to } + listOfNotNull(kept.lastHeldDay(today), adaptationLogOrNull(beforeState)?.easedUntil)).maxOrNull()
-    private val replaces = ReplacedPlan(before ?: deleted, progress, easedUntil)
+
+    /** The last break in the plans' days ([lastLongRunBreak]). A deleted plan is not asked: the log has its days up to then. */
+    private val broke: String? by lazy {
+        val saved = before?.let { AdaptPlan(it, PlanGuardrailContext(), adaptationLogOrNull(beforeState)) }
+        val runs = context.activities.filter { PlanBuilder.sportOf(it).isRun }.mapTo(mutableSetOf()) { it.localDate }
+        lastLongRunBreak(log.daysWith(saved, progress, today), runs, today)
+    }
+
+    /** The last day longer long runs wait for; only a plan that asks for them waits for a break. */
+    private fun PlanFormRequest.easedUntil(): String? =
+        listOfNotNull(eased, if (preferences?.extraLongRuns == true) broke else null).maxOrNull()
 
     /**
      * The plan to save. The days the check-ins hold are eased, and get no more than [before] had on them. Longer long runs
      * wait for what the check-ins and the plan before know of a break, an illness or pain (#1219).
      */
-    fun build(): PlanBuildOutcome = made(request).eased()
+    fun build(): PlanBuildOutcome = made(request).eased(request)
 
-    private fun made(request: PlanFormRequest): PlanBuildOutcome = PlanBuilder.build(request, context, replaces)
+    private fun made(request: PlanFormRequest): PlanBuildOutcome =
+        PlanBuilder.build(request, context, ReplacedPlan(before ?: deleted, progress, request.easedUntil()))
 
-    private fun PlanBuildOutcome.eased(): PlanBuildOutcome = easedOn(held, before, today, easedUntil, deleted)
+    private fun PlanBuildOutcome.eased(request: PlanFormRequest): PlanBuildOutcome =
+        easedOn(held, before, today, request.easedUntil(), deleted)
 
     /**
      * What [build] would save now, as the screens would show it, with the goal time judged by [predictions]. Null while a
@@ -84,11 +99,11 @@ class PlanForm(
     fun preview(imperial: Boolean, predictions: RacePredictions?): PlanFormPreview? {
         val hold = kept.state(today)
         if (hold.stopped) return null
-        val longRuns = LongRunSwitch.of(request, imperial) { made(it).eased() }
+        val longRuns = LongRunSwitch.of(request, imperial) { made(it).eased(it) }
         // As "Build my plan" asks: never for longer long runs that the switch refuses.
         val asked = if (longRuns?.available == false) request.withNormalLongRuns() else request
         val first = made(asked)
-        val saved = first.eased()
+        val saved = first.eased(asked)
         val plan = (saved as? PlanBuildOutcome.Built)?.plan
         val shown = plan?.let { hold.over(it, null, today) }
         val raceDate = request.raceDate.takeIf { request.kind == PlanKind.RACE }

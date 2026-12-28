@@ -41,9 +41,13 @@ struct PlanBuilderCreateTests {
     @Test("The safety message comes from the plan that was saved, also when a second read takes over")
     func changedDuringASecondRead() async throws {
         let read = HeldRead(turn: 1)
-        let model = PlanModel(context: PlanFixture.context(try PlanFixture.storeWithPlan()), read: read.reader)
+        let store = try PlanFixture.storeWithPlan()
+        let model = PlanModel(context: PlanFixture.context(store), read: read.reader)
         let shown = Task { await model.finish(.created(repairs: [], isChanged: true), asksForLongRuns: false) }
         await read.isHeld()
+        // Only a change makes a second read.
+        let saved = try #require(try store.savedPlan())
+        try store.savePlan(id: saved.planId, json: saved.planJson, state: saved.stateJson, keepingPrevious: false)
         await model.load()
         read.letGo()
         await shown.value
@@ -67,6 +71,28 @@ struct PlanBuilderCreateTests {
             let season = try #require(try PlanLoader.load(context: context).saved?.season)
             #expect(isChanged == !season.safety.isEmpty)
         }
+    }
+
+    @Test("A new plan asks for no longer long run soon after planned runs that did not happen (#1243)")
+    func waitsForTheLoggedBreak() throws {
+        let store = try PlanFixture.store()
+        let context = PlanFixture.context(store)
+        let marathon = PlanFormRequest(
+            kind: .race, distance: .marathon, raceDate: "2027-04-18", preferences: PlanPreferences(extraLongRuns: true))
+        // The last day of the season before today without a run: both runs planned for it were missed.
+        let ran = Set(try PlanLoader.activityRows(store).map(\.localDate))
+        let off = try #require((1...9).reversed().map { "2026-12-0\($0)" }.first { !ran.contains($0) })
+        context.checkIns.changeDays(store.mode) { _ in
+            PlanDayLog(stored: #"{"days":[{"date":"\#(off)","missed":2,"open":0}],"since":"2026-09-01"}"#)
+        }
+        guard case .created = try PlanLoader.create(marathon, context: context) else {
+            Issue.record("the plan was not created")
+            return
+        }
+        let json = try #require(try store.savedPlan()).planJson
+        let plan = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let until = try #require(PlanDates.date(fromKey: try #require(plan["longRunsNotUntil"] as? String)))
+        #expect(until.timeIntervalSince(try #require(PlanDates.date(fromKey: off))) >= 14 * 86_400)
     }
 
     @Test("The button is busy until the saved plan is on the screen: a second tap makes no second plan")

@@ -143,7 +143,7 @@ public struct PlanSeed: Sendable, Equatable {
     public let longestRunMinText: String
 }
 
-/// What ``StrideEngine/buildFormPlan(_:context:kept:replacing:state:progress:deleted:)`` made of a request.
+/// What ``StrideEngine/buildFormPlan(_:context:kept:replacing:state:progress:deleted:log:)`` made of a request.
 public enum FormPlanBuild: Sendable {
     /// Passed the guardrails, possibly after the `repairs`. `adaptState` is the state to store with the plan (the
     /// guardrail context it passed), which the adaptation loop reads (IOS-047). `isChanged`: runs or weeks were changed
@@ -224,20 +224,20 @@ extension StrideEngine {
     /// Builds the form's Daniels plan from the stored history (Android `generatePlan`). The plan passed the
     /// guardrails; nothing is stored. The days the `kept` check-ins hold are eased, and get no more than `before`, the
     /// plan it replaces, had on them. Longer long runs wait for what they, `before`, its stored adaptation `state` and
-    /// its `progress` know of a break, an illness or pain (#1219). Without a plan to replace, `deleted` is the one deleted
-    /// last, or what ``longerLongRunsOnly(_:)`` kept of it, with its state and progress: only longer long runs wait for
-    /// it, and no day is eased for it.
+    /// its `progress` know of a break, an illness or pain (#1219). Without a plan to replace, `deleted` is the one
+    /// deleted last, or what ``longerLongRunsOnly(_:)`` kept of it, with its state and progress: only longer long runs wait for
+    /// it, and no day is eased for it. Of the `log` of the plans' days they wait for the last break.
     public func buildFormPlan(
         _ request: PlanFormRequest, context: PlanBuildContext, kept: KeptCheckIns,
         replacing before: TrainingPlan? = nil, state: String? = nil, progress: PlanProgress? = nil,
-        deleted: TrainingPlan? = nil
+        deleted: TrainingPlan? = nil, log: PlanDayLog
     ) throws -> FormPlanBuild {
         let requestJson = try Bridge.json(request)
         let contextJson = try Bridge.json(context)
         let k = try Bridge.call {
             try Self.plans.buildFormPlan(
                 requestJson: requestJson, contextJson: contextJson, kept: kept.kotlin, before: before?.ref.value,
-                beforeState: state, progress: progress?.ref.value, deleted: deleted?.ref.value)
+                beforeState: state, progress: progress?.ref.value, deleted: deleted?.ref.value, log: log.stored)
         }
         switch k.outcome {
         case "built":

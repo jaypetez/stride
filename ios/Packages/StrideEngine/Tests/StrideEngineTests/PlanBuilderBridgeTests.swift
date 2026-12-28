@@ -56,7 +56,7 @@ import Testing
     private func build(_ c: GoldenCase) throws -> FormPlanBuild {
         try engine.buildFormPlan(
             try c.decode(PlanFormRequest.self, "request"), context: try c.decode(PlanBuildContext.self, "context"),
-            kept: KeptCheckIns(stored: nil))
+            kept: KeptCheckIns(stored: nil), log: noDays)
     }
 
     @Test func planBuilderGoldenMatches() throws {
@@ -90,7 +90,7 @@ import Testing
                     let preview = try engine.planFormPreview(
                         try c.decode(PlanFormRequest.self, "request"),
                         context: try c.decode(PlanBuildContext.self, "context"),
-                        kept: KeptCheckIns(stored: c.string("kept")),
+                        kept: KeptCheckIns(stored: c.string("kept")), log: noDays,
                         rows: try c.decode(PlanAdaptRows.self, "rows"), zone: "UTC",
                         units: imperial ? .imperial : .metric)
                     return try preview.map { try Golden.tree($0) } ?? NSNull()
@@ -105,6 +105,9 @@ import Testing
         let build = try engine.planFormLength(raceDate: nil, weeks: 6, today: "2026-12-10")
         #expect(build == PlanFormLength(weeks: 6, startDate: "2026-12-14"))
     }
+
+    /// Nothing is known of the days of earlier plans.
+    private let noDays = PlanDayLog(stored: nil)
 
     /// Four weeks of 70 km before Monday 2026-12-14, and a marathon with longer long runs asked for (#1219).
     /// Fast enough for them: at 5:30 per km, 28 km would take over 3 hours (core:shared's `KeptAnswerLongRunsTest`).
@@ -132,7 +135,7 @@ import Testing
         func build(_ kept: KeptCheckIns, replacing old: TrainingPlan? = nil) throws -> TrainingPlan {
             guard
                 case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
-                    form.request, context: form.context, kept: kept, replacing: old)
+                    form.request, context: form.context, kept: kept, replacing: old, log: noDays)
             else { throw NotBuilt(name: "longer long runs") }
             return plan
         }
@@ -171,13 +174,33 @@ import Testing
         #expect(try !again(told.stateJson, fine).logChanged)
     }
 
+    /// Two planned runs in a row that did not happen are a break: no longer long run comes within 14 days of them (#1219).
+    @Test func longerLongRunsWaitForTheLoggedDays() throws {
+        let form = longRuns
+        var context = form.context
+        context.activities.removeAll { $0.localDate == "2026-12-10" }
+        let missed = PlanDayLog(
+            stored: """
+                {"days":[{"date":"2026-12-09","missed":1,"open":0},{"date":"2026-12-10","missed":1,"open":0}]}
+                """)
+        func wait(_ log: PlanDayLog) throws -> Bool {
+            guard
+                case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
+                    form.request, context: context, kept: KeptCheckIns(stored: nil), log: log)
+            else { throw NotBuilt(name: "after two missed runs") }
+            return plan.json.contains("\"longRunsNotUntil\":\"2026-12-24\"")
+        }
+        #expect(try !wait(noDays))
+        #expect(try wait(missed))
+    }
+
     /// A deleted plan comes back whole; after an illness its state knows of, not with a longer long run too soon.
     @Test func aPlanBroughtBackKeepsItsWait() throws {
         let form = longRuns
         let none = KeptCheckIns(stored: nil)
         guard
             case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
-                form.request, context: form.context, kept: none)
+                form.request, context: form.context, kept: none, log: noDays)
         else { throw NotBuilt(name: "a plan to bring back") }
         func back(_ state: String?) throws -> (plan: TrainingPlan, stateJson: String)? {
             try engine.broughtBack(
@@ -201,7 +224,7 @@ import Testing
         func build(deleted: TrainingPlan?) throws -> TrainingPlan {
             guard
                 case .built(let plan, _, _, _, _) = try engine.buildFormPlan(
-                    form.request, context: form.context, kept: none, deleted: deleted)
+                    form.request, context: form.context, kept: none, deleted: deleted, log: noDays)
             else { throw NotBuilt(name: "after a deleted plan") }
             return plan
         }

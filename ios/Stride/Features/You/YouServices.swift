@@ -16,8 +16,8 @@ struct YouServices: @unchecked Sendable {
     var clock: StrideClock
     var scheduler: any BackgroundTaskSubmitting
     var lock: SyncLock
-    /// The kept answers: an Apple Health read keeps the plan to them and notes the sync with them. You never shows them, only
-    /// keeps the goal race to them.
+    /// The kept answers: an Apple Health read keeps the plan to them and notes the sync with them. You never shows
+    /// them, only keeps the goal race to them.
     var checkIns: CheckInStore
     /// The morning report's notifications (IOS-105).
     var notifier: any MorningNotifying = SystemMorningNotifier()
