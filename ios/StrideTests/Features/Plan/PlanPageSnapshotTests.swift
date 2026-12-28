@@ -184,6 +184,26 @@ struct PlanPageSnapshotTests: PlanSnapshotting {
         try Self.assertPage(.season, on: .iPhone, style: .light, size: .accessibility5)
     }
 
+    /// A page from top to bottom at the largest text size: the screen's own picture ends after the first card or two.
+    @Test("Whole page, iPhone, largest accessibility text size", arguments: PlanSegment.allCases)
+    func wholePageAccessibility5(segment: PlanSegment) throws {
+        guard Self.runsHere(.iPhone) else { return }
+        let context = PlanFixture.context(try PlanFixture.storeWithPlan(), at: PlanFixture.midPlan)
+        let model = PlanModel(snapshot: try PlanLoader.load(context: context), context: context)
+        model.segment = segment
+        let saved = try #require(model.snapshot?.saved)
+        let view = PlanPagesView(model: model, saved: saved, page: try #require(saved.page)) {}
+        assertSnapshot(
+            of: UIHostingController(rootView: Self.styled(view, .iPhone, style: .light, size: .accessibility5)),
+            as: .image(
+                // Higher than the pages, and under the 16,384 pixels a picture can have at 2x.
+                on: ViewImageConfig(
+                    safeArea: .zero, size: CGSize(width: 390, height: 7_000), traits: UITraitCollection()),
+                precision: 0.99, perceptualPrecision: 0.98,
+                traits: Self.traits(.iPhone, style: .light, size: .accessibility5)),
+            named: segment.rawValue)
+    }
+
     // MARK: - Paces
 
     /// The Paces view in the heat, with a time trial and what its change did.
