@@ -30,7 +30,7 @@ class EditScene(val plan: TrainingPlan, val progress: PlanProgress, val opts: Pl
         replan(p, progress, ReplanOptions(opts.asOf, opts.profile, opts.runs, currentVdot = opts.currentVdot)).plan
 
     /** The title and text of every session on [date], shortened to [minutes] in a plan in miles (#1209). */
-    fun shortenedInMiles(date: String, minutes: Int): List<List<String>> {
+    fun shortenedInMiles(date: String, minutes: Double): List<List<String>> {
         val inMiles = plan.copy(goal = plan.goal.copy(preferences = PlanPreferences(units = "mi")))
         val next = saved(inMiles, PlanEditRequest.Shorten(date, minutes))
         return next.weeks.flatMap { it.days }.first { it.date == date }.sessions.map { listOf(it.title, it.description) }
