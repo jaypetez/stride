@@ -3,6 +3,7 @@ package org.stride.core.shared.plan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -89,6 +90,21 @@ class LongerLongRunsAdaptTest {
     fun anIllnessTakesThemOut() {
         val d = decide(lived(ReplanPast.DONE), note = "fever")
         assertEquals(0, marksAhead(assertNotNull(d.next).plan))
+    }
+
+    /** "Re-plan now" says why the longer long runs went, and nothing about them while they stay or were never asked for. */
+    @Test
+    fun rePlanNowSaysWhyTheyWent() {
+        fun reasons(p: LivedPlan, held: List<HeldDays> = emptyList()): List<String> {
+            val r = PlanAdapt.replanNow(AdaptPlan(p.plan, PlanGuardrailContext()), inputs(p), null, p.asOf, held)
+            return assertIs<ManualReplan.Replanned>(r).change.reasons
+        }
+        val p = lived(ReplanPast.DONE)
+        assertEquals(emptyList(), reasons(p))
+        val ill = listOf(HeldDays(DateKeys.addDays(p.asOf, -1), p.asOf, stop = true))
+        assertEquals(listOf(EXTRA_LONG_RUNS_PAUSED), reasons(p, ill))
+        val off = p.plan.goal.copy(preferences = p.plan.goal.preferences?.copy(extraLongRuns = null))
+        assertEquals(emptyList(), reasons(p.copy(plan = p.plan.copy(goal = off)), ill))
     }
 
     /** What leaves the app says neither that the runner was ill nor until when, whatever is deleted (#1219). */

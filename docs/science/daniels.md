@@ -405,7 +405,9 @@ Neither does a single run more than 1.5 times every other run of the 30 days
 around it: that is most often a ride saved as a run or a GPS error.
 
 Every marked long run says: stop after 3 hours, even if you have not reached the
-distance.
+distance. The app, the calendar and the CLI show this. A watch does not: the run
+has no steps, so there is no Garmin workout file of it, and the Apple Watch
+workout ends by the planned time, which is never more than 3 hours.
 
 **In a plan under way.** Every rebuild (a re-plan, a new race date or run day, a
 pace raise) marks the weeks again, and only if 28 km (26.6 km when the plan has
@@ -433,6 +435,10 @@ runner's wish stays in the plan's goal.
 - Known limit: missed runs belong to the plan they were missed in. A plan made
   without the option does not keep the wait. So when such a plan was made in
   between, a break of 2 missed runs that was shorter than 5 days is forgotten.
+- The Android app knows more. Its day log keeps the missed runs of earlier plans
+  for 8 weeks, and it also reads the plan the runner just deleted. Known limit:
+  an illness or pain answer that was deleted before the option was on leaves no
+  date. If it cost at most 1 planned run, the new plan does not wait for it.
 - The CLI, the API and the MCP server read the replaced plan only when the
   option is on. If they cannot read it or its progress, the new plan waits 14 days from today.
 - An undo brings back the plan as it was, but no longer long run that is too

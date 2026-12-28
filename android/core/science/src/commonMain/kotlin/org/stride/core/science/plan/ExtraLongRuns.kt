@@ -81,6 +81,9 @@ const val EXTRA_LONG_RUN_BREAK_RUNS = 2
 /** See [EXTRA_LONG_RUN_BREAK_RUNS]. */
 const val EXTRA_LONG_RUN_BREAK_DAYS = 5
 
+/** [ExtraLongRunRefusal.RACE_TOO_CLOSE] in words. */
+const val EXTRA_LONG_RUN_RACE_TOO_CLOSE = "The race is too close. The last of these long runs comes 3 weeks before race day."
+
 /** Said with the option when it is on: the plan's distances are no promise. */
 const val EXTRA_LONG_RUN_MAY_BE_SHORTER = "They may end up a little shorter, depending on what you really run."
 
@@ -145,7 +148,11 @@ enum class ExtraLongRunRefusal {
     PAUSED
 }
 
-/** Said with every marked long run, in the app, the exports and the CLI. Mirrors extra-long-runs.ts#EXTRA_LONG_RUN_STOP. */
+/**
+ * Said with every marked long run, in the app, the calendar and the CLI. A watch cannot show it: such a run has no steps, so
+ * there is no Garmin workout file of it, and the Apple Watch ends it by its planned time, 3 hours at most. Mirrors
+ * extra-long-runs.ts#EXTRA_LONG_RUN_STOP.
+ */
 const val EXTRA_LONG_RUN_STOP = "Stop after 3 hours, even if you have not reached the distance."
 
 /** Why the longer long runs go after a break, an illness or pain. Mirrors extra-long-runs.ts#EXTRA_LONG_RUNS_PAUSED. */
@@ -303,8 +310,7 @@ fun extraLongRunReason(refusal: ExtraLongRunRefusal, c: ExtraLongRunCheck): Stri
     return when (refusal) {
         ExtraLongRunRefusal.NOT_MARATHON -> "Longer long runs are only for marathon plans."
 
-        ExtraLongRunRefusal.RACE_TOO_CLOSE ->
-            "The race is too close. The last of these long runs comes 3 weeks before race day."
+        ExtraLongRunRefusal.RACE_TOO_CLOSE -> EXTRA_LONG_RUN_RACE_TOO_CLOSE
 
         ExtraLongRunRefusal.RUN_DAYS -> "Longer long runs need at least $EXTRA_LONG_RUN_MIN_RUN_DAYS run days a week."
 

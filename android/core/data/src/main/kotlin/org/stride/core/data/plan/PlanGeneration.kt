@@ -11,6 +11,7 @@ import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.ExtraLongRuns
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.MarathonPlanInfo
@@ -85,7 +86,9 @@ sealed interface PlanResult {
         /** What the marathon builder found (advisories, 30 km runs, volume tier); null for other plans. */
         val marathon: MarathonPlanInfo? = null,
         /** What [repairs] came down to for the runner: the runs and weeks that changed, and why. */
-        val safety: List<SafetyChange> = emptyList()
+        val safety: List<SafetyChange> = emptyList(),
+        /** What became of the longer long runs (#1219); null when the runner did not ask for them. */
+        val extraLongRuns: ExtraLongRuns? = null
     ) : PlanResult
 
     /** Still violates the guardrails after repair; nothing is saved. */
@@ -157,7 +160,17 @@ fun generatePlan(
     )
 ) {
     is PlanBuildOutcome.Invalid -> PlanResult.Invalid(outcome.message)
-    is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context, outcome.marathon, outcome.safety)
+
+    is PlanBuildOutcome.Built -> PlanResult.Created(
+        plan = outcome.plan,
+        repairs = outcome.repairs,
+        seed = seed,
+        context = outcome.context,
+        marathon = outcome.marathon,
+        safety = outcome.safety,
+        extraLongRuns = outcome.extraLongRuns
+    )
+
     is PlanBuildOutcome.Failed -> generateLegacyPlan(request, profile, today, ctx, planId, createdAt, seed)
 }
 
