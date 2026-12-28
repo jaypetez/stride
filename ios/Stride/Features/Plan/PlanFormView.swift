@@ -59,7 +59,7 @@ struct PlanFormView: View {
 
     @ViewBuilder private var raceFields: some View {
         PlanHeading(text: PlanText.raceDistance)
-        PlanFlow {
+        FlowRows {
             ForEach(RaceDistance.allCases, id: \.self) { distance in
                 PlanChip(label: PlanText.distance(distance), selected: model.form.distance == distance) {
                     model.setDistance(distance)
@@ -136,7 +136,7 @@ struct PlanFormView: View {
 
     @ViewBuilder private var availability: some View {
         PlanHeading(text: PlanText.runDays)
-        PlanFlow {
+        FlowRows {
             ForEach(snapshot.defaults.minRunDays...snapshot.defaults.maxRunDays, id: \.self) { days in
                 PlanChip(
                     label: String(days), selected: model.form.runDays == days,
@@ -146,7 +146,7 @@ struct PlanFormView: View {
             }
         }
         PlanHeading(text: PlanText.longRunDay)
-        PlanFlow {
+        FlowRows {
             ForEach(1...7, id: \.self) { day in
                 PlanChip(
                     label: PlanDates.weekdayName(isoDay: day), selected: model.form.longRunDay == day,
@@ -200,59 +200,5 @@ struct PlanTextField: View {
                 }
                 .accessibilityIdentifier(identifier)
         }
-    }
-}
-
-/// Chips that wrap onto as many lines as they need (Android `FlowRow`).
-struct PlanFlow: Layout {
-    var spacing: CGFloat = Spacing.step3
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = arrange(subviews, width: proposal.width ?? .infinity)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
-        let width = rows.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var top = bounds.minY
-        for row in arrange(subviews, width: bounds.width) {
-            var left = bounds.minX
-            for index in row.indices {
-                let size = Self.size(of: subviews[index], width: bounds.width)
-                subviews[index].place(at: CGPoint(x: left, y: top), proposal: ProposedViewSize(size))
-                left += size.width + spacing
-            }
-            top += row.height + spacing
-        }
-    }
-
-    private struct Row {
-        var indices: [Int] = []
-        var width: CGFloat = 0
-        var height: CGFloat = 0
-    }
-
-    /// A chip's size, never wider than the row: a long label wraps instead of running off the screen.
-    private static func size(of subview: LayoutSubview, width: CGFloat) -> CGSize {
-        let ideal = subview.sizeThatFits(.unspecified)
-        guard ideal.width > width, width.isFinite else { return ideal }
-        return subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
-    }
-
-    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
-        var rows: [Row] = [Row()]
-        for index in subviews.indices {
-            let size = Self.size(of: subviews[index], width: width)
-            let needed = rows[rows.count - 1].indices.isEmpty ? size.width : size.width + spacing
-            if rows[rows.count - 1].width + needed > width && !rows[rows.count - 1].indices.isEmpty {
-                rows.append(Row())
-            }
-            let gap = rows[rows.count - 1].indices.isEmpty ? 0 : spacing
-            rows[rows.count - 1].indices.append(index)
-            rows[rows.count - 1].width += size.width + gap
-            rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
-        }
-        return rows
     }
 }
