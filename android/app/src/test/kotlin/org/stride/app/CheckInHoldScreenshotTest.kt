@@ -31,6 +31,19 @@ class CheckInHoldScreenshotTest {
     @Test
     fun dark() = snap(dark = true)
 
+    /** #1322: the phone could not save the answer. */
+    @Test
+    fun notSaved() = captureScreenshot("src/test/screenshots/checkin_hold_unsaved_light.png") {
+        val hold = checkInHold(CheckInAnswer(IllnessKind.CARDIAC, DAY, DAY), DAY)
+        StrideTheme {
+            Surface {
+                Column(Modifier.padding(16.dp)) {
+                    CheckInHoldCard(hold, false, canTakeBack = false, CheckInHoldActions({}, {}, {}, {}), unsaved = true)
+                }
+            }
+        }
+    }
+
     private fun snap(dark: Boolean) = captureScreenshot("src/test/screenshots/checkin_holds_${if (dark) "dark" else "light"}.png") {
         val none = CheckInHoldActions({}, {}, {}, {})
         StrideTheme(darkTheme = dark) {

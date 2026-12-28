@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
@@ -62,6 +63,16 @@ internal class PainHolds(
     /** The days that hurt before the last "no pain": only the recovery block after a race counts them, nothing is held by them. */
     val days: Flow<List<PainDays>> = holder.current.flatMapLatest { store.painDays(holder.isDemo) }.distinctUntilChanged()
 
+    /** The kept answer could not be saved: it ends when the app is closed. */
+    val unsaved: Flow<Boolean> =
+        holder.current.flatMapLatest { store.unsavedAnswers(holder.isDemo) }.map { it.pain }.distinctUntilChanged()
+
+    /** Saves what is kept when the file has not taken it. */
+    suspend fun save() {
+        val now = kept()
+        if (store.saved(holder.isDemo).pain != now.kept()) write(now)
+    }
+
     suspend fun now(): PainToday? {
         val kept = store.keptPain(holder.isDemo).first()
         return if (kept == KeptPain.None) null else stateOf(kept, plans.current())
@@ -69,6 +80,9 @@ internal class PainHolds(
 
     /** The kept answer as it would stand with [stored] as the saved plan. */
     suspend fun on(stored: StoredPlan): PainToday? = stateOf(store.keptPain(holder.isDemo).first(), stored)
+
+    /** The answer in the file stops training, as [CheckInHolds.stopSaved]. */
+    suspend fun stopSaved(): Boolean = stateOf(store.saved(holder.isDemo).pain, plans.current())?.stopped == true
 
     /** [report], answered now, stops, rests or eases today. */
     fun holdsToday(report: PainReport): Boolean = DayPain.of(report, clock.today().toString()).holds
@@ -82,7 +96,7 @@ internal class PainHolds(
      */
     suspend fun answer(report: PainReport) {
         val before = kept()
-        val next = before.answered(report, clock.today().toString()) ?: return
+        val next = before.answered(report, clock.today().toString()) ?: return save()
         keepHeldDays(before)
         write(next)
         if (next.answer == null) plans.forgetPain()
@@ -122,9 +136,11 @@ internal class PainHolds(
     /** Keeps [next]. What ends or eases the hold in force counts only once it is saved; anything else holds at once. */
     private suspend fun write(next: PainAnswers) {
         val eases = kept().easedBy(next, clock.today().toString())
-        val kept = if (next.unreadable) KeptPain.Unreadable else next.answer?.let { KeptPain.Answer(it) } ?: KeptPain.None
-        store.writePain(kept, holder.isDemo, next.days, onlyIfSaved = eases)
+        store.writePain(next.kept(), holder.isDemo, next.days, onlyIfSaved = eases)
     }
+
+    private fun PainAnswers.kept(): KeptPain =
+        if (unreadable) KeptPain.Unreadable else answer?.let { KeptPain.Answer(it) } ?: KeptPain.None
 
     private fun KeptPain.with(days: List<PainDays> = emptyList()) =
         PainAnswers((this as? KeptPain.Answer)?.answer, unreadable = this == KeptPain.Unreadable, days = days)

@@ -95,9 +95,10 @@ fun PlanRoute(
                     onCleared = viewModel::confirmCleared,
                     onTakeBack = viewModel::takeBackCheckIn,
                     onDelete = viewModel::deleteCheckIn,
-                    onCheckIn = { viewModel.setCheckInOpen(true) }
+                    onCheckIn = { viewModel.setCheckInOpen(true) },
+                    onSave = viewModel::saveAnswers
                 ),
-                pain = PainHoldActions(onApply = viewModel::applyPain, onDelete = viewModel::deletePain),
+                pain = PainHoldActions(viewModel::applyPain, viewModel::deletePain, onSave = viewModel::saveAnswers),
                 onDeleteAnswers = viewModel::deleteAnswers,
                 onSafety = { safetyOpen = it }
             ),

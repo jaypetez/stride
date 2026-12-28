@@ -44,6 +44,8 @@ import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.StepStatus
 import org.stride.core.shared.fuel.RunFuel
 import org.stride.core.shared.today.RunNoteNotice
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
 
@@ -198,6 +200,32 @@ class RunPageTest {
         compose.onNodeWithText("call your local emergency number", substring = true).assertExists()
         compose.onNodeWithTag(RUN_NOTE_ACTION_TAG).assertTextContains("Open Today").performClick()
         assertEquals(listOf("close", "check-in", "close", "today"), opened)
+    }
+
+    /** #1322: under the question and with the notice; an older run's note stopped nothing. */
+    @Test
+    fun `a stop that is not saved says so`() {
+        val asking = signQuestion("I fainted", SignSource.NOTE)
+        var tries = 0
+        var state by mutableStateOf(FeelState(asking = asking, stopUnsaved = true))
+        compose.setContent { StrideTheme { RunNoteContent(state, RunDetailActions(onSaveStop = { tries++ })) } }
+        val unsaved = compose.onNodeWithTag(TestTags.CHECK_IN_UNSAVED, useUnmergedTree = true)
+        unsaved.assertTextContains("not saved yet", substring = true)
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performScrollTo().performClick()
+        state = FeelState(notice = RunNoteNotice.STOPPED, stopUnsaved = true)
+        unsaved.assertTextContains("If you close Stride now, it is lost", substring = true)
+        compose.onAllNodesWithText("check in again", substring = true, ignoreCase = true).assertCountEquals(0)
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performScrollTo().performClick()
+        assertEquals(2, tries)
+        for (other in listOf(
+            FeelState(asking = asking),
+            FeelState(notice = RunNoteNotice.STOPPED),
+            FeelState(notice = RunNoteNotice.OLDER, stopUnsaved = true)
+        )) {
+            state = other
+            unsaved.assertDoesNotExist()
+            compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).assertDoesNotExist()
+        }
     }
 
     @Test

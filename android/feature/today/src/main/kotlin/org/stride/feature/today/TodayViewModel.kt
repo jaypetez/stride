@@ -147,6 +147,9 @@ class TodayViewModel @Inject constructor(
     /** Deletes every saved answer that can be, in force or not. */
     fun deleteAnswers() = changeHold { today.deleteAnswers() }
 
+    /** "Try again" on an answer that could not be saved. */
+    fun saveAnswers() = changeHold(stayOpen = true) { today.saveAnswers() }
+
     /** Saves the eased plan of the kept pain answer; when the plan has just changed, its card shows the new one to confirm. */
     fun applyKeptPain() = changeHold { today.applyKeptPain() is PlanSaveResult.Saved }
 

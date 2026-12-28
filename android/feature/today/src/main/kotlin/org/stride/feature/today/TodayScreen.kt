@@ -115,6 +115,8 @@ class TodayActions(
     val onApplyKeptPain: () -> Unit = {},
     val onDeletePain: () -> Unit = {},
     val onDeleteAnswers: () -> Unit = {},
+    /** Saves an answer that could not be saved before. */
+    val onSaveAnswers: () -> Unit = {},
     /** Opens the check-in at the question about pain. */
     val onPainOpen: () -> Unit = {},
     val onSelfReport: (energy: Int, soreness: Int, stress: Int) -> Unit = { _, _, _ -> }
@@ -155,6 +157,7 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onApplyKeptPain = viewModel::applyKeptPain,
             onDeletePain = viewModel::deletePain,
             onDeleteAnswers = viewModel::deleteAnswers,
+            onSaveAnswers = viewModel::saveAnswers,
             onPainOpen = viewModel::openPainCheckIn,
             onSelfReport = viewModel::saveSelfReport
         ),
@@ -257,6 +260,8 @@ fun TodayScreen(
                     reportFailed = state.selfReportFailed,
                     start = if (state.painFirst) CheckInTopic.PAIN else CheckInTopic.ILLNESS,
                     note = actions.painNote,
+                    painUnsaved = state.hold.painUnsaved,
+                    onSaveAnswers = actions.onSaveAnswers,
                     onPain = actions.onPain,
                     onSign = actions.onSign,
                     onApplyPain = actions.onApplyPain,
@@ -301,7 +306,8 @@ private fun LazyListScope.holdItem(state: TodayUiState, actions: TodayActions) {
             PainHoldCard(
                 hold = pain.hold,
                 unreadable = pain.unreadable,
-                actions = PainHoldActions(actions.onApplyKeptPain, actions.onDeletePain, actions.onPainOpen)
+                actions = PainHoldActions(actions.onApplyKeptPain, actions.onDeletePain, actions.onPainOpen, actions.onSaveAnswers),
+                unsaved = state.hold.painUnsaved
             )
         }
     }
@@ -317,11 +323,13 @@ private fun HoldCard(hold: CheckInHoldState, actions: TodayActions, emergency: B
     canTakeBack = hold.canTakeBack,
     painToo = hold.painPhase != null,
     emergency = emergency,
+    unsaved = hold.unsaved,
     actions = CheckInHoldActions(
         onCleared = actions.onCleared,
         onTakeBack = actions.onTakeBack,
         onDelete = actions.onDeleteCheckIn,
-        onCheckIn = { actions.onCheckInOpen(true) }
+        onCheckIn = { actions.onCheckInOpen(true) },
+        onSave = actions.onSaveAnswers
     )
 )
 

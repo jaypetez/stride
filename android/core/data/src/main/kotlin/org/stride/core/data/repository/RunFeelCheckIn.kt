@@ -26,7 +26,9 @@ class RunFeelSaved(
     /** To ask, with training stopped already; null when there is nothing to ask. */
     val question: SignQuestion?,
     /** False: the note, or the stop for it, could not be saved. The stop holds all the same until the app closes. */
-    val saved: Boolean
+    val saved: Boolean,
+    /** A stop could not be saved and holds only until the app closes ([PlanAdaptation.stopUnsaved]). */
+    val stopUnsaved: Boolean
 )
 
 /** Saves how a run felt, with its note screened as the check-in's note is (#1313). It logs nothing of the note. */
@@ -58,7 +60,7 @@ class RunFeelCheckIn @Inject constructor(
             run = holder.db.activityDao().get(activityId)
             kept = holder.db.runFeelDao().get(activityId)?.note
         }
-        if (read && run == null) return RunFeelSaved(RunNoteScreen.CLEAR, question = null, saved = false)
+        if (read && run == null) return RunFeelSaved(RunNoteScreen.CLEAR, question = null, saved = false, stopUnsaved = stopUnsaved())
         val today = clock.today().toString()
         // A run whose day cannot be read may be a recent one.
         val screen = screenRunNote(note, kept, run?.localDate ?: today, today)
@@ -68,7 +70,7 @@ class RunFeelCheckIn @Inject constructor(
             check(read) { "the run could not be read" }
             feels.save(activityId, effort, note)
         }
-        return RunFeelSaved(screen, question, saved)
+        return RunFeelSaved(screen, question, saved, stopUnsaved())
     }
 
     /**
@@ -83,6 +85,16 @@ class RunFeelCheckIn @Inject constructor(
     /** Training is stopped at the moment. */
     suspend fun stopped(): Boolean = adaptation.holdToday().stopped
 
+    /** "Try again" for a stop that is not saved. True once it is on file; also when the page is left meanwhile. */
+    suspend fun saveStop(): Boolean = withContext(NonCancellable) { succeeds { adaptation.saveAnswers() } } && !stopUnsaved()
+
+    /** [PlanAdaptation.stopUnsaved]. False when that cannot be told: the stop itself holds. */
+    suspend fun stopUnsaved(): Boolean {
+        var unsaved = false
+        succeeds { unsaved = adaptation.stopUnsaved() }
+        return unsaved
+    }
+
     @Suppress("TooGenericExceptionCaught") // the page says it was not saved; cancellation is rethrown
     private suspend fun succeeds(save: suspend () -> Unit): Boolean = try {
         save()
@@ -91,7 +103,7 @@ class RunFeelCheckIn @Inject constructor(
         throw cancelled
     } catch (e: Exception) {
         // Only the type: a message could quote the note.
-        StrideLog.w("RunFeel", "how a run felt was not saved: ${e::class.simpleName}")
+        StrideLog.w("RunFeel", "how a run felt was not saved or checked: ${e::class.simpleName}")
         false
     }
 }
