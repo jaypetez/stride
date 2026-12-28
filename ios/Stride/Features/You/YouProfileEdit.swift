@@ -6,6 +6,8 @@ import SwiftUI
 /// Accessibility identifiers shared with the tests.
 enum YouProfileID {
     static let raceDate = "profile.raceDate"
+    static let pickRaceDate = "profile.raceDate.pick"
+    static let useRaceDate = "profile.raceDate.use"
     static let save = "profile.save"
 
     /// A text field: `profile.name`, `profile.birthYear`, `profile.maxHr`...
@@ -62,20 +64,16 @@ final class YouProfileModel {
     /// Today in the app's clock: the earliest race day.
     var today: Date { YouDays.date(services.clock.today) ?? services.clock.now }
 
-    /// The race day for the date picker; unset reads as today.
+    /// The race day for the date picker, which only shows once there is one.
     var raceDay: Date {
         get { form.raceDate.flatMap { YouDays.date($0) } ?? today }
         set { form.raceDate = YouDays.key(newValue) }
     }
 
-    /// Picks a race distance (or none); a new goal starts on today until the user picks its day.
+    /// Picks a race distance, or none. A new goal has no day until the runner picks it: saving asks for it.
     func selectRace(_ key: String?) {
         form.raceDistance = key
-        if key == nil {
-            form.raceDate = nil
-        } else if form.raceDate == nil {
-            form.raceDate = services.clock.today
-        }
+        if key == nil { form.raceDate = nil }
     }
 
     /// The goal page cannot save because of a field that is on the profile form.

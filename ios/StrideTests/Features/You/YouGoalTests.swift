@@ -123,7 +123,7 @@ struct YouGoalTests {
         #expect(harness.services.state().goal == nil)
     }
 
-    @Test("After race day the goal page starts without a race, and saves the day it shows")
+    @Test("After race day the goal page starts without a race, and a new one has no day until it is picked")
     func pastRace() throws {
         let harness = try YouHarness()
         defer { harness.remove() }
@@ -137,9 +137,14 @@ struct YouGoalTests {
             let model = YouProfileModel(services: harness.services)
             model.load(forGoal: true)
             #expect(model.form.raceDistance == (isKept ? "half" : nil) && model.form.raceDate == (isKept ? date : nil))
+            guard !isKept else { continue }
             model.selectRace("half")
-            #expect(YouDays.key(model.raceDay) == YouHarness.today)
-            #expect(model.save())
+            #expect(model.form.raceDate == nil, "no day until the runner picks one")
+            #expect(!model.save() && model.error(.raceDate) == "Pick the race date" && !model.missesProfile)
+            #expect(harness.services.syncPreferences.profile.raceGoal?.date == date, "nothing was saved")
+            model.raceDay = model.today
+            model.changed()
+            #expect(model.error(.raceDate) == nil && model.save())
             #expect(harness.services.syncPreferences.profile.raceGoal?.date == YouHarness.today)
         }
     }

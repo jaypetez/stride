@@ -28,6 +28,8 @@ enum YouProfileText {
     static var raceGoal: String { text("Race goal (optional)") }
     static var raceNone: String { text("None") }
     static var raceDay: String { text("Race day") }
+    static var pickRaceDay: String { text("Pick race date") }
+    static func useRaceDay(_ day: String) -> String { text("Use \(day)") }
     static var save: String { text("Save") }
     static var saveNote: String {
         text(

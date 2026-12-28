@@ -36,7 +36,7 @@ struct YouGoalForm: View {
                 }, selected: [model.form.raceDistance], groupLabel: YouProfileText.raceGoal,
                 onTap: { model.selectRace($0) })
             if model.form.raceDistance != nil {
-                raceDay
+                YouRaceDay(model: model)
             }
             if model.missesProfile {
                 Text(YouText.goalNeedsProfile)
@@ -46,18 +46,6 @@ struct YouGoalForm: View {
             }
             YouProfileSave(
                 model: model, note: planHasRace ? YouText.goalPlanNote : YouText.goalNote, onSave: onSave)
-        }
-    }
-
-    @ViewBuilder private var raceDay: some View {
-        DatePicker(YouProfileText.raceDay, selection: $model.raceDay, in: model.today..., displayedComponents: .date)
-            .font(StrideFont.body(TypeScale.medium))
-            .foregroundStyle(FloodlitColors.text.color)
-            .tint(FloodlitColors.action.color)
-            .frame(minHeight: Spacing.step10)
-            .accessibilityIdentifier(YouProfileID.raceDate)
-        if let error = model.error(.raceDate) {
-            YouProfileError(text: error, field: .raceDate)
         }
     }
 

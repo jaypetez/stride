@@ -969,6 +969,17 @@
         }
       }
     },
+    "Pick race date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick race date"
+          }
+        }
+      }
+    },
     "Privacy": {
       "extractionState": "manual",
       "localizations": {
@@ -1350,6 +1361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Units and appearance"
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@"
           }
         }
       }
