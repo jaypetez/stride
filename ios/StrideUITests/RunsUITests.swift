@@ -35,8 +35,7 @@ final class RunsUITests: XCTestCase {
 
     @MainActor
     private func firstRun(in app: XCUIApplication) -> XCUIElement {
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'runs.row.'"))
-            .firstMatch
+        let row = rows(in: app).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "the demo season has runs")
         return row
     }
@@ -48,6 +47,33 @@ final class RunsUITests: XCTestCase {
         firstRun(in: app).tap()
         XCTAssertTrue(app.descendants(matching: .any)["screen.run"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
+    }
+
+    /// The filter stays when the runner looks at another view and comes back (IOS-131).
+    @MainActor
+    func testTheFilterSurvivesLeavingTheList() {
+        let app = launch()
+        _ = openRuns(in: app)
+        let all = rows(in: app)
+        let rides = app.buttons["progress.runs.filter.cycle"].firstMatch
+        XCTAssertTrue(rides.waitForExistence(timeout: Self.timeout), "the demo season has rides")
+        XCTAssertGreaterThanOrEqual(rides.frame.height, 44)
+        let newest = firstRun(in: app).identifier
+        rides.tap()
+        XCTAssertTrue(rides.waitForSelected(timeout: Self.timeout))
+        XCTAssertNotEqual(all.firstMatch.identifier, newest, "the list still starts with a run")
+
+        app.buttons["progress.segment.records"].firstMatch.tap()
+        let records = app.descendants(matching: .any)["screen.races"].firstMatch
+        XCTAssertTrue(records.waitForExistence(timeout: Self.timeout))
+        app.buttons["progress.segment.runs"].firstMatch.tap()
+        XCTAssertTrue(rides.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(rides.isSelected, "the list went back to all runs")
+    }
+
+    @MainActor
+    private func rows(in app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'runs.row.'"))
     }
 
     @MainActor
@@ -105,5 +131,18 @@ final class RunsUITests: XCTestCase {
         try AuditRules.audit(app)
         app.buttons["run.map.close"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
+    }
+}
+
+extension XCUIElement {
+    /// True once the element says that it is selected.
+    @MainActor
+    fileprivate func waitForSelected(timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !isSelected, Date() < deadline {
+            _ = waitForExistence(timeout: 0.5)
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return isSelected
     }
 }

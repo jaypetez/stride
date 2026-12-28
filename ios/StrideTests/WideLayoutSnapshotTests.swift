@@ -98,7 +98,7 @@ struct WideLayoutSnapshotTests {
         let detail = try #require(try RunsLoader.detail(activityId: run.id, context: context))
         let selection: Binding<Int64?> = .constant(run.id)
         return RunsLayout(
-            load: .loaded(list), selection: selection,
+            load: .loaded(list), filter: .constant(RunsFilterModel.everything), selection: selection,
             detail: { _ in RunDetailView(load: .loaded(detail), embedded: true, mapOpen: mapOpen) })
     }
 
