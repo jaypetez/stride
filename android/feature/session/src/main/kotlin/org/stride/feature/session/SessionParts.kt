@@ -40,6 +40,7 @@ import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.SessionStepModel
 import org.stride.core.shared.plan.SessionStepPart
 import org.stride.core.shared.race.ExpectedConditions
@@ -102,12 +103,18 @@ private fun StepRow(part: SessionStepPart, modifier: Modifier = Modifier) {
     }
 }
 
-/** What the session is for; for a suggestion, or a day that changed, also the reason it is this one today. */
+/**
+ * What the session is for; for a suggestion, or a day that changed, also the reason it is this one today, and for a longer
+ * long run (#1219) why it is longer and when to stop.
+ */
 @Composable
 internal fun WhyCard(model: SessionScreenModel, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag("session.why"), title = stringResource(R.string.session_why)) {
         Text(text = model.detail.purpose, style = MaterialTheme.typography.bodyLarge)
-        val why = model.detail.why.takeIf { it.isNotBlank() && (model.source == SessionSource.SUGGESTION || model.change != null) }
+        val longer = PlanModels.isLongerLongRun(model.session.session)
+        val why = model.detail.why.takeIf {
+            it.isNotBlank() && (longer || model.source == SessionSource.SUGGESTION || model.change != null)
+        }
         // The hero has said it already.
         if (why != null && why != model.change?.sentence) {
             Text(text = why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

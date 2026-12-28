@@ -91,6 +91,7 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 | `checkin.tab.illness`, `.pain`, `.energy` | The topics (Today only) |
 | `checkin.pain.severity.<none, mild, moderate, severe>`, `checkin.pain.area.<area>`, `checkin.pain.since.<today, days, week, longer>` | The pain answers |
 | `checkin.pain.stride`, `checkin.pain.note`, `checkin.pain.submit` | The switch, the note and the button |
+| `checkin.sign`, `checkin.sign.yes`, `checkin.sign.no` | The question about a warning sign the runner wrote in the pain note or to the coach, and its answers |
 | `checkin.pain.advice`, `checkin.pain.apply` | The advice, and the button that changes the plan |
 | `checkin.pain.again`, `checkin.pain.changed` | Answer again; the plan changed meanwhile, so the advice is fresh |
 | `checkin.stop` | The safety message. With it, no option, no tab and no submit may be on screen |

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as checkpoints from '../packages/core/src/coach/checkpoints.ts';
 import * as danielsPlan from '../packages/core/src/coach/daniels-plan.ts';
+import * as extraLong from '../packages/core/src/coach/extra-long-runs.ts';
 import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.ts';
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
 import * as longRuns from '../packages/core/src/coach/long-runs.ts';
@@ -365,6 +366,32 @@ const VALUES: Record<string, string> = {
   MARATHON_LONG_RUN_TARGET_M: `${num(marathonPlan.MARATHON_LONG_RUN_TARGET_M)} m`,
   MARATHON_LONG_30K_COUNT: `${marathonPlan.MARATHON_LONG_30K_COUNT} runs`,
   MARATHON_PERFORMANCE_TIER_KM: `${marathonPlan.MARATHON_PERFORMANCE_TIER_KM} km/week`,
+  EXTRA_LONG_RUN_MAX_SEC: `${num(extraLong.EXTRA_LONG_RUN_MAX_SEC)} s`,
+  EXTRA_LONG_RUN_FRACTION: pct(extraLong.EXTRA_LONG_RUN_FRACTION),
+  EXTRA_LONG_RUN_MIN_M: `${num(extraLong.EXTRA_LONG_RUN_MIN_M)} m`,
+  EXTRA_LONG_RUN_MAX_M: `${num(extraLong.EXTRA_LONG_RUN_MAX_M)} m`,
+  EXTRA_LONG_RUN_WEEKS_OUT: `${extraLong.EXTRA_LONG_RUN_WEEKS_OUT.join(', ')} weeks`,
+  EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT: `${extraLong.EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT.join(', ')} weeks`,
+  EXTRA_LONG_RUN_MIN_DAYS_OUT: `${extraLong.EXTRA_LONG_RUN_MIN_DAYS_OUT} days`,
+  EXTRA_LONG_RUN_BUILDUP_MAX_M: `${num(extraLong.EXTRA_LONG_RUN_BUILDUP_MAX_M)} m`,
+  EXTRA_LONG_RUN_NEXT_WEEK_FRACTION: pct(extraLong.EXTRA_LONG_RUN_NEXT_WEEK_FRACTION),
+  EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE: `${extraLong.EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE * 100}%`,
+  EXTRA_LONG_RUN_MISSED_SHARE: pct(extraLong.EXTRA_LONG_RUN_MISSED_SHARE),
+  EXTRA_LONG_RUN_KEEP_MIN_M: `${num(extraLong.EXTRA_LONG_RUN_KEEP_MIN_M)} m`,
+  EXTRA_LONG_RUN_HISTORY_WEEKS: `${extraLong.EXTRA_LONG_RUN_HISTORY_WEEKS} weeks`,
+  EXTRA_LONG_RUN_MIN_FULL_WEEKS: `${extraLong.EXTRA_LONG_RUN_MIN_FULL_WEEKS} weeks`,
+  EXTRA_LONG_RUN_FAR_ABOVE: `${extraLong.EXTRA_LONG_RUN_FAR_ABOVE}`,
+  EXTRA_LONG_RUN_REAL_SHARE: pct(extraLong.EXTRA_LONG_RUN_REAL_SHARE),
+  EXTRA_LONG_RUN_CHECK_DAYS: `${extraLong.EXTRA_LONG_RUN_CHECK_DAYS} days`,
+  EXTRA_LONG_RUN_SHARE_DAYS: `${extraLong.EXTRA_LONG_RUN_SHARE_DAYS} day`,
+  EXTRA_LONG_RUN_SYNC_DAYS: `${extraLong.EXTRA_LONG_RUN_SYNC_DAYS} days`,
+  EXTRA_LONG_RUN_BREAK_RUNS: `${extraLong.EXTRA_LONG_RUN_BREAK_RUNS} runs`,
+  EXTRA_LONG_RUN_BREAK_DAYS: `${extraLong.EXTRA_LONG_RUN_BREAK_DAYS} days`,
+  EXTRA_LONG_RUN_WAIT_DAYS: `${extraLong.EXTRA_LONG_RUN_WAIT_DAYS} days`,
+  EXTRA_LONG_RUN_APART_DAYS: `${extraLong.EXTRA_LONG_RUN_APART_DAYS} days`,
+  EXTRA_LONG_RUN_MIN_WEEKLY_KM: `${extraLong.EXTRA_LONG_RUN_MIN_WEEKLY_KM} km/week`,
+  EXTRA_LONG_RUN_MIN_RUN_DAYS: `${extraLong.EXTRA_LONG_RUN_MIN_RUN_DAYS} days`,
+  EXTRA_LONG_RUN_MIN_LONGEST_KM: `${extraLong.EXTRA_LONG_RUN_MIN_LONGEST_KM.join(', ')} km`,
   MATCH_WINDOW_DAYS: `${matching.MATCH_WINDOW_DAYS} day`,
   COMPLETED_MIN_RATIO: pct(matching.COMPLETED_MIN_RATIO),
   PARTIAL_MIN_RATIO: pct(matching.PARTIAL_MIN_RATIO),
