@@ -197,6 +197,26 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(element("checkin.pain.hold", in: app).waitForNonExistence(timeout: Self.timeout))
     }
 
+    /// Pulls the sheet down by its title, twice for the iPhone's half height, and on the iPad taps beside it.
+    @MainActor
+    private func leaveBySwipeAndTap(_ app: XCUIApplication) {
+        let window = app.windows.firstMatch.frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<2 {
+            let close = element("checkin.close", in: app)
+            XCTAssertTrue(close.exists, "a swipe closed the sheet")
+            let title = origin.withOffset(CGVector(dx: window.midX, dy: close.frame.midY))
+            title.press(
+                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: window.midX, dy: window.maxY - 20)))
+            settle()
+        }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            origin.withOffset(CGVector(dx: window.maxX - 12, dy: window.midY)).tap()
+            settle()
+        }
+        XCTAssertTrue(element("checkin.sheet", in: app).exists, "the sheet closed with a note in it")
+    }
+
     /// A warning sign in the note is asked about alone, with when to call for help; a "no" gives the advice for the pain.
     @MainActor
     func testAWarningSignInTheNoteIsAskedAbout() throws {
@@ -212,6 +232,8 @@ final class CheckInUITests: XCTestCase {
         scroll(to: note, in: app)
         note.tap()
         note.typeText("I fainted on Tuesday")
+        leaveBySwipeAndTap(app)
+        XCTAssertEqual(note.value as? String, "I fainted on Tuesday", "the sheet closed and lost the note")
         let submit = element("checkin.pain.submit", in: app)
         scroll(to: submit, in: app)
         submit.tap()

@@ -140,9 +140,9 @@ enum AuditRules {
         /// audit, so only these frames show where it measured. A long screen runs those two checks apart from the
         /// others (see `FitnessUITests`).
         private(set) var framesBefore: [String: [CGRect]] = [:]
-        /// The frames of those that reached out of their own scroll view, where nothing of them is drawn. The iPad's
-        /// check-in sheet ends half way down the screen: the audit measured the texts below its edge against the page
-        /// behind it (run 52252008610: "Since today", "Easy running only").
+        /// The frames of those that reached out of their own scroll view, where nothing of them is drawn. When the
+        /// iPad's check-in sheet ended half way down the screen, the audit measured the texts below
+        /// its edge against the page behind it (run 52252008610: "Since today", "Easy running only").
         private(set) var cutOff: [String: [CGRect]] = [:]
 
         @MainActor

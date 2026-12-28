@@ -104,6 +104,13 @@ extension PlanCheckInState {
         return result?.halted == true || pain.advice?.level == .halt
     }
 
+    /// Something is typed or chosen that was not sent: only Close may throw it away. `illness` is the choice on
+    /// screen. While training is stopped, and beside an answer's advice, there is no form left to lose.
+    func hasUnsent(illness: CheckInSymptom? = nil) -> Bool {
+        if isStopped || pain.asking != nil { return false }
+        return (illness != nil && illness != selected) || (pain.advice == nil && form != PainForm())
+    }
+
     /// The kept pain answer, or one that cannot be read, stops training.
     var stoppedForPain: Bool { kept?.painPhase == .stopped }
 
