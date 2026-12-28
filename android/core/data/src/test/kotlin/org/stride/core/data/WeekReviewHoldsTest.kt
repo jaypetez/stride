@@ -168,6 +168,23 @@ class WeekReviewHoldsTest : PainAppCase() {
         }
     }
 
+    /** #1320: the app stayed closed after severe pain, and the next answer ends or replaces it before Today was opened. */
+    @Test
+    fun theRestDaysOfAPainAnswerAreKeptWhenItIsReplaced() {
+        for (next in listOf(PainSeverity.NONE, PainSeverity.MODERATE, PainSeverity.SEVERE)) {
+            test { app ->
+                app.plan()
+                app.adaptation.checkInPain(pain(PainSeverity.SEVERE))
+                val day = DAY.plusDays(4)
+                app.at(day)
+                app.adaptation.checkInPain(pain(next).copy(since = day.toString()))
+                val rested = (0L..3L).map { DAY.plusDays(it).toString() }
+                val excused = app.env.plans.dayLog.first().excused
+                assertTrue(excused.containsAll(rested), "$next: $excused")
+            }
+        }
+    }
+
     /** Saves the plan with only this session on each of these days. */
     private suspend fun PainApp.planWith(sessions: Map<LocalDate, WorkoutSuggestion>) {
         val stored = assertNotNull(env.plans.current())
