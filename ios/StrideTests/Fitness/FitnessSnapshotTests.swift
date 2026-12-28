@@ -62,7 +62,8 @@ struct FitnessSnapshotTests {
 
     private static func hub(imperial: Bool = false) throws -> FitnessScreen {
         FitnessScreen(
-            model: try FitnessFixture.syncedModel(imperial: imperial), review: try ReviewFixture.hub(imperial: imperial))
+            model: try FitnessFixture.syncedModel(imperial: imperial), review: try ReviewFixture.hub(imperial: imperial)
+        )
     }
 
     @Test("Hub, iPhone, light")

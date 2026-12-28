@@ -40,7 +40,8 @@ struct WeekReviewSnapshotTests {
             traits.preferredContentSizeCategory = UIContentSizeCategory(size)
             traits.displayScale = displayScale
         }
-        let root = view
+        let root =
+            view
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
             .environment(\.horizontalSizeClass, config.traits.userInterfaceIdiom == .pad ? .regular : .compact)

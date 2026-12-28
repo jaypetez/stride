@@ -75,7 +75,9 @@ enum HubReviews {
 
 extension ReviewLoader<HubReview> {
     /// The week card's line.
-    var weekText: String { page?.weekHeadline ?? (phase == .failed ? ProgressText.failedMessage : WeekText.cardLoading) }
+    var weekText: String {
+        page?.weekHeadline ?? (phase == .failed ? ProgressText.failedMessage : WeekText.cardLoading)
+    }
 
     /// The tile that ends `group`; nil for a group without one.
     func tile(in group: MetricGroup) -> ExtraTile? {

@@ -38,8 +38,8 @@ final class WeekReviewUITests: XCTestCase {
         for _ in 0..<16 where target.frame.minY <= top || target.frame.minY >= bottom {
             // On iPad the hub is the leading column: swipe there.
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.35))
-            from.press(forDuration: 0.05, thenDragTo: to)
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.35))
+            from.press(forDuration: 0.05, thenDragTo: end)
         }
         settle()
         target.tap()
