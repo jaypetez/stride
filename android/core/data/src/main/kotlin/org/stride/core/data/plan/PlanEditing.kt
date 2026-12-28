@@ -26,7 +26,6 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.remeasureMarathonInfo
-import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.PainCheckIn
@@ -37,7 +36,7 @@ import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.appliedOn
 import org.stride.core.shared.plan.asShown
-import org.stride.core.shared.plan.noLongerThan
+import org.stride.core.shared.plan.noLongerToday
 
 /** An edit shown to the athlete and not saved yet: hand it back to [PlanEditing.apply] on confirmation. */
 class PlanEditDraft internal constructor(
@@ -157,8 +156,7 @@ class PlanEditing @Inject constructor(
         val hold = adaptation.holdToday()
         val view = adaptation.todayView()?.plan
         val shown = hold.over(from.plan, progress.done.first().ran, today(), view)
-        val kept = next.plan.noLongerThan(shown.plan, today(), hold.hold?.symptom)
-        if (!shown.stopped && kept != next.plan && validatePlan(kept, next.context).valid) next.copy(plan = kept) else next
+        next.copy(plan = next.toAdapt().noLongerToday(shown, today(), hold.hold?.symptom).plan)
     }
 
     /** Saves the eased plan of the kept pain answer, the one every screen already shows, also days after it was given. */

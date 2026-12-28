@@ -17,7 +17,6 @@ import org.stride.core.shared.today.TodayScreenModel
 import org.stride.core.shared.today.TodayWeekProgress
 import org.stride.core.shared.today.ranToday
 import org.stride.core.shared.today.todayScreen
-import org.stride.core.shared.today.todayWeek
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.ui.checkin.CheckInState
@@ -88,7 +87,7 @@ internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): 
         screen = todayScreen(data, now.imperial),
         answer = now.answer,
         readiness = now.readiness,
-        week = todayWeek(data, now.answer, now.weekPlan, now.progress, now.imperial),
+        week = now.week,
         race = RaceCountdowns.build(data.today, now.plan, profileGoal, now.imperial, halted, now::raceHeld),
         lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
         hasPlan = now.plan != null,

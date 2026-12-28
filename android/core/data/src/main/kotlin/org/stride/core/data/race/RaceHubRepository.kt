@@ -43,6 +43,8 @@ import org.stride.core.shared.fuel.RaceWeekModel
 import org.stride.core.shared.fuel.RaceWeekScreens
 import org.stride.core.shared.fuel.RecoveryModel
 import org.stride.core.shared.fuel.asToday
+import org.stride.core.shared.fuel.outcomeWith
+import org.stride.core.shared.fuel.wantsBlock
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.race.RaceCockpit
 import org.stride.core.shared.race.RaceDayModel

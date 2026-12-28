@@ -84,13 +84,14 @@ object CheckInAnswersBridge {
 
     /**
      * What the answers mean on [today], the request's day, with [plan] saved, and that plan as they leave it, to draw. It never
-     * fails: when the request cannot be read it is a stop ([CheckInSummary.planUnreadable]), with every day ahead at rest.
+     * fails, and it does not know what low readiness or a break leaves of today: [DayBridge] does, and is what the screens draw.
+     * When the request cannot be read it is a stop ([CheckInSummary.planUnreadable]), with every day ahead at rest.
      */
     fun day(kept: EngineKeptCheckIns, plan: TrainingPlan, requestJson: String, today: String, imperial: Boolean): EngineCheckInDay =
         orNull {
             val (r, stored, inputs) = PlanAdaptBridge.read(plan, requestJson)
             val state = read(kept).state(r.today, stored, inputs, imperial)
-            EngineCheckInDay(summary(CheckInSummary.of(state)), state.shown(plan, inputs.progress, r.today))
+            EngineCheckInDay(summary(CheckInSummary.of(state)), state.shown(plan, inputs.ran, r.today))
         } ?: EngineCheckInDay(
             summary((orNull { CheckInSummary.of(read(kept).state(today)) } ?: CheckInSummary.STOPPED).withPlanUnreadable()),
             orNull { CheckInHoldState(unreadable = true).shown(plan, progress = null, today = today) }
@@ -106,7 +107,7 @@ object CheckInAnswersBridge {
         imperial: Boolean
     ): EnginePainPlan = quietly {
         val (r, stored, inputs) = PlanAdaptBridge.read(plan, requestJson)
-        painPlan(read(kept).eased(report(reportJson), r.today, r.today, stored, inputs, imperial))
+        painPlan(read(kept).easedToSave(report(reportJson), r.today, r.today, stored, inputs, imperial, r.now))
     }
 
     /** The same for the kept answer, also days after it was given; null without one that can be read. */
@@ -115,7 +116,7 @@ object CheckInAnswersBridge {
         val answers = read(kept)
         val (r, stored, inputs) = PlanAdaptBridge.read(plan, requestJson)
         answers.pain.on(r.today, stored.plan)?.takeIf { it.waits }?.given
-            ?.let { painPlan(answers.eased(it.report, it.date, r.today, stored, inputs, imperial)) }
+            ?.let { painPlan(answers.easedToSave(it.report, it.date, r.today, stored, inputs, imperial, r.now)) }
     }
 
     private fun painPlan(p: PreparedPain) = EnginePainPlan(

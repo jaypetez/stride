@@ -1,5 +1,6 @@
 package org.stride.core.shared.session
 
+import kotlinx.serialization.Serializable
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
@@ -24,6 +25,7 @@ import org.stride.core.shared.today.TodaySessionView
 import org.stride.core.shared.today.sessionView
 
 /** Where the page's session comes from. */
+@Serializable
 enum class SessionSource {
     /** The saved plan. On today's date it is the session after the adaptation rules. */
     PLAN,
@@ -33,9 +35,11 @@ enum class SessionSource {
 }
 
 /** A day the session could go to. [taken]: it holds a run already, so the two days would swap. */
+@Serializable
 data class SessionMoveDay(val date: String, val taken: Boolean)
 
 /** The session page (RVP-022): [session] as the hero draws it, and the plan's own [detail] of the same session. */
+@Serializable
 data class SessionScreenModel(
     /** YYYY-MM-DD. */
     val date: String,

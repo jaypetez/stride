@@ -22,9 +22,8 @@ import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.ReadinessFacts
 import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.buildMetricFacts
-import org.stride.core.shared.coach.buildPlanFacts
+import org.stride.core.shared.coach.planFacts
 import org.stride.core.shared.coach.readinessFacts
-import org.stride.core.shared.coach.withoutPlannedLength
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.today.CHECK_IN_UNREADABLE
 
@@ -141,21 +140,9 @@ class RepositoryCoachFactsSource @Inject constructor(
     override suspend fun plan(): CoachFacts? {
         val saved = plans.plan.first() ?: return null
         val now = today.current()
-        val hold = now.chatHold()
-        val view = now.shownView?.withoutHealthAnswer()
-        // Without a view the saved day would be explained as today's: pain has eased it all the same.
-        val plan = (if (view == null && now.painHold != null) now.shownDays else null) ?: saved
-        var facts = buildPlanFacts(
-            plan.withoutPainNote(),
-            clock.today().toString(),
-            prefs.current().unitSystem,
-            insights.currentVdot(),
-            adapted = view
-        )
+        val facts = now.day.planFacts(saved, clock.today().toString(), prefs.current().unitSystem, insights.currentVdot())
         // On a stopped day the facts hold the safety message and nothing else.
-        if (facts.safetyMessage() != null) return facts
-        if (hold != ChatHold.NONE) facts = facts.copy(plan = facts.plan?.withoutPlannedLength())
-        return facts.copy(plan = facts.plan?.let { it.copy(paces = it.paces?.allowedBy(hold)) }, readiness = readinessFor(now))
+        return if (facts.safetyMessage() != null) facts else facts.copy(readiness = readinessFor(now))
     }
 }
 
