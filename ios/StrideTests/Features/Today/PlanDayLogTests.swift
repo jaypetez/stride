@@ -36,8 +36,12 @@ struct PlanDayLogTests {
         }
     }
 
-    private static func log(_ day: String) -> PlanDayLog {
+    private static func eased(_ day: String) -> PlanDayLog {
         PlanDayLog(stored: #"{"excused":["\#(day)"],"since":"2026-09-01"}"#)
+    }
+
+    private static func later(days: Double, _ clock: StrideClock = FitnessFixture.clock) -> StrideClock {
+        .pinned(at: clock.now.addingTimeInterval(days * 86_400), zone: .gmt)
     }
 
     private static func works(_ checkIns: CheckInStore, _ fixture: TodayFixture.Synced, days: Int = 0) throws {
@@ -65,7 +69,7 @@ struct PlanDayLogTests {
         #expect(try state() == .partlyDone)
         #expect(try mark() == "Plan: Partly done")
 
-        checkIns.changeDays(.real) { _ in Self.log(short.date) }
+        checkIns.changeDays(.real) { _ in Self.eased(short.date) }
         #expect(try state() == .done)
         #expect(try mark() == nil)
         // The demo has a log of its own.
@@ -84,7 +88,7 @@ struct PlanDayLogTests {
         #expect(try Self.excused(checkIns.days(.real)).contains("2026-12-10"))
 
         // The Monday after, with the runs in.
-        let clock = StrideClock.pinned(at: fixture.clock.now.addingTimeInterval(4 * 86_400), zone: .gmt)
+        let clock = Self.later(days: 4, fixture.clock)
         try Self.works(checkIns, fixture, days: 4)
         checkIns.changeDays(.real) { StrideEngine.shared.planDaysSynced($0, today: clock.today) }
         try checkIns.deleteAnswers(in: fixture.store, clock: clock)
@@ -135,9 +139,9 @@ struct PlanDayLogTests {
         let clock = FitnessFixture.clock
         let before = checkIns.kept(.real)
         try checkIns.answer(.systemic, .real, clock: clock)
-        checkIns.noteDay(.real, under: before) { _ in Self.log(clock.today) }
+        checkIns.noteDay(.real, under: before) { _ in Self.eased(clock.today) }
         #expect(checkIns.days(.real).stored == nil)
-        checkIns.noteDay(.real, under: checkIns.kept(.real)) { _ in Self.log(clock.today) }
+        checkIns.noteDay(.real, under: checkIns.kept(.real)) { _ in Self.eased(clock.today) }
         #expect(try Self.excused(checkIns.days(.real)) == [clock.today])
     }
 
@@ -177,7 +181,7 @@ struct PlanDayLogTests {
         #expect(!text.contains(#/(?i)(ill|fever|sick|systemic|pain|rest)/#))
         #expect(try YouDataExporter.json(fixture.store, profile: profile, at: fixture.clock.nowISO) == export)
 
-        checkIns.changeDays(.demo) { _ in Self.log("2026-12-01") }
+        checkIns.changeDays(.demo) { _ in Self.eased("2026-12-01") }
         checkIns.endDemo()
         #expect(checkIns.days(.demo).stored == nil && folder.exists)
         try checkIns.removeAll()
@@ -187,12 +191,12 @@ struct PlanDayLogTests {
     @Test("Deleting a head cold takes its days, and a cardiac answer that stays keeps them")
     func deleting() throws {
         let store = try StrideStore.inMemory(.real)
-        let clock = StrideClock.pinned(at: FitnessFixture.clock.now.addingTimeInterval(7 * 86_400), zone: .gmt)
+        let clock = Self.later(days: 7)
         let answers: [(symptom: CheckInSymptom, stays: Bool)] = [(.aboveNeck, false), (.cardiac, true)]
         for answer in answers {
             let checkIns = CheckInStore()
             try checkIns.answer(answer.symptom, .real, clock: FitnessFixture.clock)
-            checkIns.changeDays(.real) { _ in Self.log(FitnessFixture.today) }
+            checkIns.changeDays(.real) { _ in Self.eased(FitnessFixture.today) }
             try checkIns.deleteIllness(in: store, clock: clock)
             #expect(try Self.excused(checkIns.days(.real)).isEmpty != answer.stays, "\(answer.symptom)")
         }
@@ -203,10 +207,10 @@ struct PlanDayLogTests {
         let folder = Folder()
         defer { folder.remove() }
         let checkIns = CheckInStore(directory: folder.url)
-        checkIns.changeDays(.real) { _ in Self.log(FitnessFixture.today) }
+        checkIns.changeDays(.real) { _ in Self.eased(FitnessFixture.today) }
         var reads = 0
         func open(days: Double) throws {
-            let clock = StrideClock.pinned(at: FitnessFixture.clock.now.addingTimeInterval(days * 86_400), zone: .gmt)
+            let clock = Self.later(days: days)
             try checkIns.forgetOldPlanDays(clock: clock) {
                 reads += 1
                 return .bare(clock)
@@ -232,7 +236,7 @@ struct PlanDayLogTests {
 
         try FileManager.default.removeItem(at: folder.file)
         try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: false)
-        checkIns.changeDays(.real) { _ in Self.log("2026-12-10") }
+        checkIns.changeDays(.real) { _ in Self.eased("2026-12-10") }
         #expect(checkIns.days(.real).stored == nil && folder.exists)
     }
 }
