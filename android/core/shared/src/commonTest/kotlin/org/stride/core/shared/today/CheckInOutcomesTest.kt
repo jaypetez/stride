@@ -27,7 +27,7 @@ import org.stride.core.shared.plan.sources
 
 /** What the card under an illness answer says beside a kept pain answer, with the plan and rows of check-in-answers.json. */
 class CheckInOutcomesTest {
-    private val json = Json
+    private val json = Json { explicitNulls = false }
     private val fixture = json.parseToJsonElement(readGoldenText("check-in-answers.json")).jsonObject.getValue("fixture").jsonObject
     private val plan = json.decodeFromJsonElement(TrainingPlan.serializer(), fixture.getValue("plan"))
     private val rows = json.decodeFromJsonElement(AdaptRows.serializer(), fixture.getValue("rows"))
