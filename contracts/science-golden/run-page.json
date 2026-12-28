@@ -13,6 +13,9 @@
         "imperial": false,
         "trimMetres": 0,
         "vdot": 50.0,
+        "resting": false,
+        "race": false,
+        "treadmill": false,
         "every": 40
       },
       "output": {
@@ -491,6 +494,9 @@
         "imperial": false,
         "trimMetres": 0,
         "vdot": 50.0,
+        "resting": false,
+        "race": false,
+        "treadmill": false,
         "every": 40
       },
       "output": {
@@ -542,6 +548,9 @@
         "imperial": true,
         "trimMetres": 200,
         "vdot": 50.0,
+        "resting": false,
+        "race": false,
+        "treadmill": false,
         "every": 40
       },
       "output": {
@@ -1128,6 +1137,9 @@
         "imperial": true,
         "trimMetres": 200,
         "vdot": 50.0,
+        "resting": false,
+        "race": false,
+        "treadmill": false,
         "every": 40
       },
       "output": {
@@ -1174,6 +1186,9 @@
         "imperial": false,
         "trimMetres": 0,
         "vdot": null,
+        "resting": false,
+        "race": false,
+        "treadmill": false,
         "every": 40
       },
       "output": {
@@ -1277,6 +1292,1657 @@
         "imperial": false,
         "trimMetres": 0,
         "vdot": null,
+        "resting": false,
+        "race": false,
+        "treadmill": false,
+        "every": 40
+      },
+      "output": null
+    },
+    {
+      "name": "the longest demo run while a check-in rests today",
+      "fn": "runPage",
+      "input": {
+        "activityId": 9000000113,
+        "imperial": false,
+        "trimMetres": 0,
+        "vdot": 50.0,
+        "resting": true,
+        "race": false,
+        "treadmill": false,
+        "every": 40
+      },
+      "output": {
+        "activityId": 9000000113,
+        "name": "Long run",
+        "sport": "RUN",
+        "sportLabel": "Run",
+        "isRun": true,
+        "isRace": false,
+        "startEpochSec": 1796544660,
+        "timeZone": "Europe/London",
+        "source": "DEMO",
+        "lead": {
+          "kind": "DISTANCE",
+          "value": "20.53",
+          "unit": "km"
+        },
+        "figures": [
+          {
+            "kind": "TIME",
+            "value": "1:55:00"
+          },
+          {
+            "kind": "PACE",
+            "value": "5:36",
+            "unit": "/km"
+          },
+          {
+            "kind": "HEART_RATE",
+            "value": "146",
+            "unit": "bpm"
+          },
+          {
+            "kind": "CLIMB",
+            "value": "284",
+            "unit": "m"
+          },
+          {
+            "kind": "CADENCE",
+            "value": "175",
+            "unit": "spm"
+          },
+          {
+            "kind": "LOAD",
+            "value": "162"
+          }
+        ],
+        "detail": {
+          "activityId": 9000000113,
+          "headline": [
+            {
+              "label": "Distance",
+              "valueText": "20.53",
+              "unit": "km"
+            },
+            {
+              "label": "Time",
+              "valueText": "1:55:00",
+              "unit": ""
+            },
+            {
+              "label": "Average pace",
+              "valueText": "5:36",
+              "unit": "/km"
+            },
+            {
+              "label": "Average heart rate",
+              "valueText": "146",
+              "unit": "bpm"
+            },
+            {
+              "label": "Climb",
+              "valueText": "284 m",
+              "unit": ""
+            },
+            {
+              "label": "Training load",
+              "valueText": "162",
+              "unit": ""
+            }
+          ],
+          "session": {
+            "key": "2026-12-06.0",
+            "date": "2026-12-06",
+            "title": "Long run (80 min)",
+            "statusText": "Done"
+          },
+          "execution": {
+            "status": "on_target",
+            "statusText": "On target",
+            "summary": "Longer than planned.",
+            "steps": [
+              {
+                "label": "Easy running",
+                "key": false,
+                "plannedText": "13.2 km",
+                "targetPaceText": "5:23–6:03 /km",
+                "actualText": "20.5 km",
+                "actualPaceText": "5:36 /km",
+                "heartRateText": "146 bpm",
+                "status": "on_target",
+                "statusText": "On target"
+              }
+            ],
+            "notes": []
+          },
+          "splitUnit": "km",
+          "splits": [
+            {
+              "label": "1",
+              "paceText": "5:39",
+              "heartRateText": "137 bpm",
+              "fraction": 0.941,
+              "partial": false
+            },
+            {
+              "label": "2",
+              "paceText": "5:42",
+              "heartRateText": "141 bpm",
+              "fraction": 0.918,
+              "partial": false
+            },
+            {
+              "label": "3",
+              "paceText": "5:39",
+              "heartRateText": "142 bpm",
+              "fraction": 0.941,
+              "partial": false
+            },
+            {
+              "label": "4",
+              "paceText": "5:31",
+              "heartRateText": "142 bpm",
+              "fraction": 0.988,
+              "partial": false
+            },
+            {
+              "label": "5",
+              "paceText": "5:30",
+              "heartRateText": "144 bpm",
+              "fraction": 0.992,
+              "partial": false
+            },
+            {
+              "label": "6",
+              "paceText": "5:34",
+              "heartRateText": "143 bpm",
+              "fraction": 0.967,
+              "partial": false
+            },
+            {
+              "label": "7",
+              "paceText": "5:40",
+              "heartRateText": "144 bpm",
+              "fraction": 0.931,
+              "partial": false
+            },
+            {
+              "label": "8",
+              "paceText": "5:42",
+              "heartRateText": "145 bpm",
+              "fraction": 0.921,
+              "partial": false
+            },
+            {
+              "label": "9",
+              "paceText": "5:34",
+              "heartRateText": "146 bpm",
+              "fraction": 0.97,
+              "partial": false
+            },
+            {
+              "label": "10",
+              "paceText": "5:29",
+              "heartRateText": "147 bpm",
+              "fraction": 1.0,
+              "partial": false
+            },
+            {
+              "label": "11",
+              "paceText": "5:31",
+              "heartRateText": "147 bpm",
+              "fraction": 0.986,
+              "partial": false
+            },
+            {
+              "label": "12",
+              "paceText": "5:37",
+              "heartRateText": "147 bpm",
+              "fraction": 0.952,
+              "partial": false
+            },
+            {
+              "label": "13",
+              "paceText": "5:41",
+              "heartRateText": "148 bpm",
+              "fraction": 0.929,
+              "partial": false
+            },
+            {
+              "label": "14",
+              "paceText": "5:39",
+              "heartRateText": "149 bpm",
+              "fraction": 0.937,
+              "partial": false
+            },
+            {
+              "label": "15",
+              "paceText": "5:33",
+              "heartRateText": "148 bpm",
+              "fraction": 0.977,
+              "partial": false
+            },
+            {
+              "label": "16",
+              "paceText": "5:29",
+              "heartRateText": "150 bpm",
+              "fraction": 0.999,
+              "partial": false
+            },
+            {
+              "label": "17",
+              "paceText": "5:33",
+              "heartRateText": "149 bpm",
+              "fraction": 0.973,
+              "partial": false
+            },
+            {
+              "label": "18",
+              "paceText": "5:39",
+              "heartRateText": "149 bpm",
+              "fraction": 0.941,
+              "partial": false
+            },
+            {
+              "label": "19",
+              "paceText": "5:43",
+              "heartRateText": "151 bpm",
+              "fraction": 0.917,
+              "partial": false
+            },
+            {
+              "label": "20",
+              "paceText": "5:38",
+              "heartRateText": "152 bpm",
+              "fraction": 0.943,
+              "partial": false
+            },
+            {
+              "label": "0.52",
+              "paceText": "5:33",
+              "heartRateText": "153 bpm",
+              "fraction": 0.974,
+              "partial": true
+            }
+          ],
+          "fade": {
+            "comparable": true,
+            "word": "held",
+            "title": "Held steady to the end",
+            "text": "The last third was 3 s /km faster than the first, with a heart rate 5% higher. The weather was not recorded, so Stride does not know if heat played a part.",
+            "caveat": "The research behind this measured races. Reading it from training runs is an estimate, so use it as a hint, not a score."
+          }
+        },
+        "splitBands": [
+          "slow",
+          "slow",
+          "slow",
+          "E",
+          "E",
+          "E",
+          "slow",
+          "slow",
+          "E",
+          "E",
+          "E",
+          "slow",
+          "slow",
+          "slow",
+          "E",
+          "E",
+          "E",
+          "slow",
+          "slow",
+          "slow",
+          "E"
+        ],
+        "laps": [
+          {
+            "number": 1,
+            "distance": "1.00",
+            "pace": "5:39",
+            "heartRate": "136",
+            "climb": "38 m"
+          },
+          {
+            "number": 2,
+            "distance": "1.01",
+            "pace": "5:42",
+            "heartRate": "141",
+            "climb": "5 m"
+          },
+          {
+            "number": 3,
+            "distance": "1.00",
+            "pace": "5:39",
+            "heartRate": "142",
+            "climb": "0 m"
+          },
+          {
+            "number": 4,
+            "distance": "1.01",
+            "pace": "5:31",
+            "heartRate": "142",
+            "climb": "0 m"
+          },
+          {
+            "number": 5,
+            "distance": "1.01",
+            "pace": "5:30",
+            "heartRate": "144",
+            "climb": "14 m"
+          },
+          {
+            "number": 6,
+            "distance": "1.00",
+            "pace": "5:35",
+            "heartRate": "143",
+            "climb": "41 m"
+          },
+          {
+            "number": 7,
+            "distance": "1.01",
+            "pace": "5:41",
+            "heartRate": "144",
+            "climb": "21 m"
+          },
+          {
+            "number": 8,
+            "distance": "1.01",
+            "pace": "5:42",
+            "heartRate": "145",
+            "climb": "0 m"
+          },
+          {
+            "number": 9,
+            "distance": "1.00",
+            "pace": "5:34",
+            "heartRate": "146",
+            "climb": "0 m"
+          },
+          {
+            "number": 10,
+            "distance": "1.00",
+            "pace": "5:29",
+            "heartRate": "147",
+            "climb": "1 m"
+          },
+          {
+            "number": 11,
+            "distance": "1.01",
+            "pace": "5:31",
+            "heartRate": "147",
+            "climb": "28 m"
+          },
+          {
+            "number": 12,
+            "distance": "1.01",
+            "pace": "5:37",
+            "heartRate": "147",
+            "climb": "40 m"
+          },
+          {
+            "number": 13,
+            "distance": "1.01",
+            "pace": "5:41",
+            "heartRate": "148",
+            "climb": "10 m"
+          },
+          {
+            "number": 14,
+            "distance": "1.00",
+            "pace": "5:39",
+            "heartRate": "149",
+            "climb": "0 m"
+          },
+          {
+            "number": 15,
+            "distance": "1.01",
+            "pace": "5:32",
+            "heartRate": "148",
+            "climb": "0 m"
+          },
+          {
+            "number": 16,
+            "distance": "1.00",
+            "pace": "5:30",
+            "heartRate": "150",
+            "climb": "9 m"
+          },
+          {
+            "number": 17,
+            "distance": "1.00",
+            "pace": "5:34",
+            "heartRate": "149",
+            "climb": "42 m"
+          },
+          {
+            "number": 18,
+            "distance": "1.00",
+            "pace": "5:39",
+            "heartRate": "150",
+            "climb": "33 m"
+          },
+          {
+            "number": 19,
+            "distance": "1.01",
+            "pace": "5:42",
+            "heartRate": "151",
+            "climb": "2 m"
+          },
+          {
+            "number": 20,
+            "distance": "1.01",
+            "pace": "5:37",
+            "heartRate": "152",
+            "climb": "0 m"
+          },
+          {
+            "number": 21,
+            "distance": "0.38",
+            "pace": "5:33",
+            "heartRate": "153",
+            "climb": "0 m"
+          }
+        ],
+        "zones": [
+          {
+            "number": 1,
+            "fraction": 0.031100478468899524,
+            "shareText": "2%",
+            "timeText": "2m"
+          },
+          {
+            "number": 2,
+            "fraction": 1.0,
+            "shareText": "61%",
+            "timeText": "1h 10m"
+          },
+          {
+            "number": 3,
+            "fraction": 0.6196172248803827,
+            "shareText": "38%",
+            "timeText": "43m"
+          },
+          {
+            "number": 4,
+            "fraction": 0.0,
+            "shareText": "0%",
+            "timeText": "0m"
+          },
+          {
+            "number": 5,
+            "fraction": 0.0,
+            "shareText": "0%",
+            "timeText": "0m"
+          }
+        ],
+        "load": {
+          "method": "rtss",
+          "figures": [
+            {
+              "kind": "LOAD",
+              "value": "162"
+            },
+            {
+              "kind": "INTENSITY",
+              "value": "0.92"
+            },
+            {
+              "kind": "EFFICIENCY",
+              "value": "1.23"
+            },
+            {
+              "kind": "DECOUPLING",
+              "value": "1.2",
+              "unit": "%"
+            }
+          ]
+        },
+        "traces": [
+          {
+            "kind": "PACE",
+            "unit": "/km",
+            "inverted": true,
+            "values": [
+              334.42951926330693,
+              330.74251635939027,
+              342.05576189457753,
+              332.31791624565966,
+              334.11293119951137,
+              342.11426408132365
+            ],
+            "texts": [
+              "5:34",
+              "5:31",
+              "5:42",
+              "5:32",
+              "5:34",
+              "5:42"
+            ],
+            "from": "5:46",
+            "to": "5:27",
+            "ticks": [
+              {
+                "value": 300.0,
+                "label": "5:00"
+              },
+              {
+                "value": 320.0,
+                "label": "5:20"
+              },
+              {
+                "value": 340.0,
+                "label": "5:40"
+              },
+              {
+                "value": 360.0,
+                "label": "6:00"
+              }
+            ]
+          },
+          {
+            "kind": "HEART_RATE",
+            "unit": "bpm",
+            "inverted": false,
+            "values": [
+              135.6833330790202,
+              142.13333638509116,
+              144.46666971842447,
+              148.1500015258789,
+              147.6999994913737,
+              150.51666768391928
+            ],
+            "texts": [
+              "111",
+              "142",
+              "144",
+              "148",
+              "148",
+              "151"
+            ],
+            "from": "139",
+            "to": "152",
+            "ticks": [
+              {
+                "value": 130.0,
+                "label": "130"
+              },
+              {
+                "value": 140.0,
+                "label": "140"
+              },
+              {
+                "value": 150.0,
+                "label": "150"
+              },
+              {
+                "value": 160.0,
+                "label": "160"
+              }
+            ]
+          },
+          {
+            "kind": "ELEVATION",
+            "inverted": false,
+            "values": [
+              41.75,
+              16.199999809265137,
+              81.38333257039388,
+              11.683333079020182,
+              29.133333524068195,
+              79.38333257039388
+            ],
+            "texts": [
+              "42 m",
+              "16 m",
+              "81 m",
+              "12 m",
+              "29 m",
+              "79 m"
+            ],
+            "from": "-3 m",
+            "to": "84 m",
+            "ticks": [
+              {
+                "value": -50.0,
+                "label": "-50 m"
+              },
+              {
+                "value": 0.0,
+                "label": "0 m"
+              },
+              {
+                "value": 50.0,
+                "label": "50 m"
+              },
+              {
+                "value": 100.0,
+                "label": "100 m"
+              }
+            ]
+          }
+        ],
+        "timeLabels": [
+          {
+            "index": 0,
+            "text": "0:00"
+          },
+          {
+            "index": 114,
+            "text": "57:00"
+          },
+          {
+            "index": 229,
+            "text": "1:54:30"
+          }
+        ],
+        "moments": [
+          "0.00 km · 0:00",
+          "3.54 km · 20:00",
+          "7.13 km · 40:00",
+          "10.73 km · 1:00:00",
+          "14.27 km · 1:20:00",
+          "17.88 km · 1:40:00"
+        ],
+        "silhouette": [
+          0.547770371516421,
+          0.6399454441143376,
+          0.3571143057346561,
+          0.6005604469576028,
+          0.5556850731113101,
+          0.3556517510660029
+        ]
+      }
+    },
+    {
+      "name": "the longest demo run while a check-in rests today",
+      "fn": "runPageRoute",
+      "input": {
+        "activityId": 9000000113,
+        "imperial": false,
+        "trimMetres": 0,
+        "vdot": 50.0,
+        "resting": true,
+        "race": false,
+        "treadmill": false,
+        "every": 40
+      },
+      "output": {
+        "points": 170,
+        "bands": [
+          "slow",
+          "E"
+        ],
+        "markers": 20,
+        "heroMarkers": [
+          "5",
+          "10",
+          "15",
+          "20"
+        ],
+        "positions": [
+          {
+            "lat": 51.46422,
+            "lng": -0.15856
+          },
+          {
+            "lat": 51.46335527565577,
+            "lng": -0.13834038369298557
+          },
+          {
+            "lat": 51.471592664832684,
+            "lng": -0.13821914324079962
+          },
+          {
+            "lat": 51.4652479107183,
+            "lng": -0.15252808275947474
+          },
+          {
+            "lat": 51.463356063885634,
+            "lng": -0.14510382495532878
+          },
+          {
+            "lat": 51.469761391471906,
+            "lng": -0.13181014352312445
+          }
+        ]
+      }
+    },
+    {
+      "name": "a race",
+      "fn": "runPage",
+      "input": {
+        "activityId": 9000000076,
+        "imperial": false,
+        "trimMetres": 0,
+        "vdot": 50.0,
+        "resting": false,
+        "race": true,
+        "treadmill": false,
+        "every": 40
+      },
+      "output": {
+        "activityId": 9000000076,
+        "name": "Harbour 10K race",
+        "sport": "RUN",
+        "sportLabel": "Run",
+        "isRun": true,
+        "isRace": true,
+        "startEpochSec": 1791444900,
+        "timeZone": "Europe/London",
+        "source": "DEMO",
+        "lead": {
+          "kind": "DISTANCE",
+          "value": "8.57",
+          "unit": "km"
+        },
+        "figures": [
+          {
+            "kind": "TIME",
+            "value": "43:00"
+          },
+          {
+            "kind": "PACE",
+            "value": "5:01",
+            "unit": "/km"
+          },
+          {
+            "kind": "HEART_RATE",
+            "value": "154",
+            "unit": "bpm"
+          },
+          {
+            "kind": "CLIMB",
+            "value": "119",
+            "unit": "m"
+          },
+          {
+            "kind": "CADENCE",
+            "value": "176",
+            "unit": "spm"
+          },
+          {
+            "kind": "LOAD",
+            "value": "80"
+          }
+        ],
+        "detail": {
+          "activityId": 9000000076,
+          "headline": [
+            {
+              "label": "Distance",
+              "valueText": "8.57",
+              "unit": "km"
+            },
+            {
+              "label": "Time",
+              "valueText": "43:00",
+              "unit": ""
+            },
+            {
+              "label": "Average pace",
+              "valueText": "5:01",
+              "unit": "/km"
+            },
+            {
+              "label": "Average heart rate",
+              "valueText": "154",
+              "unit": "bpm"
+            },
+            {
+              "label": "Climb",
+              "valueText": "119 m",
+              "unit": ""
+            },
+            {
+              "label": "Training load",
+              "valueText": "80",
+              "unit": ""
+            }
+          ],
+          "splitUnit": "km",
+          "splits": [
+            {
+              "label": "1",
+              "paceText": "5:40",
+              "heartRateText": "133 bpm",
+              "fraction": 0.414,
+              "partial": false
+            },
+            {
+              "label": "2",
+              "paceText": "5:44",
+              "heartRateText": "137 bpm",
+              "fraction": 0.383,
+              "partial": false
+            },
+            {
+              "label": "3",
+              "paceText": "4:39",
+              "heartRateText": "163 bpm",
+              "fraction": 0.879,
+              "partial": false
+            },
+            {
+              "label": "4",
+              "paceText": "4:26",
+              "heartRateText": "169 bpm",
+              "fraction": 0.979,
+              "partial": false
+            },
+            {
+              "label": "5",
+              "paceText": "4:23",
+              "heartRateText": "169 bpm",
+              "fraction": 1.0,
+              "partial": false
+            },
+            {
+              "label": "6",
+              "paceText": "4:26",
+              "heartRateText": "170 bpm",
+              "fraction": 0.972,
+              "partial": false
+            },
+            {
+              "label": "7",
+              "paceText": "4:46",
+              "heartRateText": "167 bpm",
+              "fraction": 0.824,
+              "partial": false
+            },
+            {
+              "label": "8",
+              "paceText": "5:43",
+              "heartRateText": "145 bpm",
+              "fraction": 0.391,
+              "partial": false
+            },
+            {
+              "label": "0.56",
+              "paceText": "5:40",
+              "heartRateText": "145 bpm",
+              "fraction": 0.414,
+              "partial": true
+            }
+          ]
+        },
+        "splitBands": [
+          "slow",
+          "slow",
+          "M",
+          "M",
+          "T",
+          "M",
+          "E",
+          "slow",
+          "slow"
+        ],
+        "laps": [
+          {
+            "number": 1,
+            "distance": "1.00",
+            "pace": "5:40",
+            "heartRate": "133",
+            "climb": "38 m"
+          },
+          {
+            "number": 2,
+            "distance": "1.00",
+            "pace": "5:44",
+            "heartRate": "137",
+            "climb": "5 m"
+          },
+          {
+            "number": 3,
+            "distance": "1.01",
+            "pace": "4:38",
+            "heartRate": "162",
+            "climb": "0 m"
+          },
+          {
+            "number": 4,
+            "distance": "1.02",
+            "pace": "4:25",
+            "heartRate": "169",
+            "climb": "0 m"
+          },
+          {
+            "number": 5,
+            "distance": "1.01",
+            "pace": "4:23",
+            "heartRate": "169",
+            "climb": "14 m"
+          },
+          {
+            "number": 6,
+            "distance": "1.01",
+            "pace": "4:27",
+            "heartRate": "170",
+            "climb": "41 m"
+          },
+          {
+            "number": 7,
+            "distance": "1.00",
+            "pace": "4:50",
+            "heartRate": "166",
+            "climb": "21 m"
+          },
+          {
+            "number": 8,
+            "distance": "1.01",
+            "pace": "5:43",
+            "heartRate": "145",
+            "climb": "0 m"
+          },
+          {
+            "number": 9,
+            "distance": "0.50",
+            "pace": "5:39",
+            "heartRate": "145",
+            "climb": "0 m"
+          }
+        ],
+        "zones": [
+          {
+            "number": 1,
+            "fraction": 0.5291666666666667,
+            "shareText": "25%",
+            "timeText": "11m"
+          },
+          {
+            "number": 2,
+            "fraction": 0.5166666666666667,
+            "shareText": "24%",
+            "timeText": "10m"
+          },
+          {
+            "number": 3,
+            "fraction": 0.05416666666666667,
+            "shareText": "3%",
+            "timeText": "1m"
+          },
+          {
+            "number": 4,
+            "fraction": 0.05,
+            "shareText": "2%",
+            "timeText": "1m"
+          },
+          {
+            "number": 5,
+            "fraction": 1.0,
+            "shareText": "47%",
+            "timeText": "20m"
+          }
+        ],
+        "load": {
+          "method": "rtss",
+          "figures": [
+            {
+              "kind": "LOAD",
+              "value": "80"
+            },
+            {
+              "kind": "INTENSITY",
+              "value": "1.06"
+            },
+            {
+              "kind": "EFFICIENCY",
+              "value": "1.31"
+            },
+            {
+              "kind": "DECOUPLING",
+              "value": "-4.1",
+              "unit": "%"
+            }
+          ]
+        },
+        "traces": [
+          {
+            "kind": "PACE",
+            "unit": "/km",
+            "inverted": true,
+            "values": [
+              337.4957745678754,
+              342.6613319001168,
+              263.59722247069857,
+              270.4408201152121,
+              339.82781792771584
+            ],
+            "texts": [
+              "5:37",
+              "5:43",
+              "4:24",
+              "4:30",
+              "5:40"
+            ],
+            "from": "5:49",
+            "to": "4:20",
+            "ticks": [
+              {
+                "value": 240.0,
+                "label": "4:00"
+              },
+              {
+                "value": 300.0,
+                "label": "5:00"
+              },
+              {
+                "value": 360.0,
+                "label": "6:00"
+              }
+            ]
+          },
+          {
+            "kind": "HEART_RATE",
+            "unit": "bpm",
+            "inverted": false,
+            "values": [
+              126.56666819254558,
+              138.33333333333334,
+              166.8000030517578,
+              169.9333292643229,
+              144.13333638509116
+            ],
+            "texts": [
+              "105",
+              "138",
+              "167",
+              "170",
+              "144"
+            ],
+            "from": "127",
+            "to": "171",
+            "ticks": [
+              {
+                "value": 120.0,
+                "label": "120"
+              },
+              {
+                "value": 140.0,
+                "label": "140"
+              },
+              {
+                "value": 160.0,
+                "label": "160"
+              },
+              {
+                "value": 180.0,
+                "label": "180"
+              }
+            ]
+          },
+          {
+            "kind": "ELEVATION",
+            "inverted": false,
+            "values": [
+              40.70000076293945,
+              80.8000005086263,
+              8.600000063578287,
+              65.63333384195964,
+              57.800000508626304
+            ],
+            "texts": [
+              "41 m",
+              "81 m",
+              "9 m",
+              "66 m",
+              "58 m"
+            ],
+            "from": "6 m",
+            "to": "83 m",
+            "ticks": [
+              {
+                "value": 0.0,
+                "label": "0 m"
+              },
+              {
+                "value": 50.0,
+                "label": "50 m"
+              },
+              {
+                "value": 100.0,
+                "label": "100 m"
+              }
+            ]
+          }
+        ],
+        "timeLabels": [
+          {
+            "index": 0,
+            "text": "0:00"
+          },
+          {
+            "index": 85,
+            "text": "21:15"
+          },
+          {
+            "index": 171,
+            "text": "42:45"
+          }
+        ],
+        "moments": [
+          "0.00 km · 0:00",
+          "1.76 km · 10:00",
+          "3.89 km · 20:00",
+          "6.16 km · 30:00",
+          "8.04 km · 40:00"
+        ],
+        "silhouette": [
+          0.129934009227904,
+          0.071998488922145,
+          0.9587605598248046,
+          0.8820045846614981,
+          0.10377842973512519
+        ]
+      }
+    },
+    {
+      "name": "a race",
+      "fn": "runPageRoute",
+      "input": {
+        "activityId": 9000000076,
+        "imperial": false,
+        "trimMetres": 0,
+        "vdot": 50.0,
+        "resting": false,
+        "race": true,
+        "treadmill": false,
+        "every": 40
+      },
+      "output": {
+        "points": 68,
+        "bands": [
+          "slow",
+          "E",
+          "M",
+          "T"
+        ],
+        "markers": 8,
+        "heroMarkers": [
+          "2",
+          "4",
+          "6",
+          "8"
+        ],
+        "positions": [
+          {
+            "lat": 51.46419,
+            "lng": -0.15858
+          },
+          {
+            "lat": 51.46442277520757,
+            "lng": -0.1639329734366754
+          },
+          {
+            "lat": 51.464413649452425,
+            "lng": -0.16396289314578955
+          },
+          {
+            "lat": 51.46418552991801,
+            "lng": -0.1623205553292459
+          },
+          {
+            "lat": 51.465590812116695,
+            "lng": -0.16426490215252892
+          }
+        ]
+      }
+    },
+    {
+      "name": "a treadmill run",
+      "fn": "runPage",
+      "input": {
+        "activityId": 9000000097,
+        "imperial": false,
+        "trimMetres": 0,
+        "vdot": 50.0,
+        "resting": false,
+        "race": false,
+        "treadmill": true,
+        "every": 40
+      },
+      "output": {
+        "activityId": 9000000097,
+        "name": "Easy run",
+        "sport": "TREADMILL_RUN",
+        "sportLabel": "Treadmill run",
+        "isRun": true,
+        "isRace": false,
+        "startEpochSec": 1794294120,
+        "timeZone": "Europe/London",
+        "source": "DEMO",
+        "lead": {
+          "kind": "DISTANCE",
+          "value": "9.58",
+          "unit": "km"
+        },
+        "figures": [
+          {
+            "kind": "TIME",
+            "value": "53:00"
+          },
+          {
+            "kind": "PACE",
+            "value": "5:32",
+            "unit": "/km"
+          },
+          {
+            "kind": "HEART_RATE",
+            "value": "139",
+            "unit": "bpm"
+          },
+          {
+            "kind": "CADENCE",
+            "value": "175",
+            "unit": "spm"
+          },
+          {
+            "kind": "LOAD",
+            "value": "74"
+          }
+        ],
+        "detail": {
+          "activityId": 9000000097,
+          "headline": [
+            {
+              "label": "Distance",
+              "valueText": "9.58",
+              "unit": "km"
+            },
+            {
+              "label": "Time",
+              "valueText": "53:00",
+              "unit": ""
+            },
+            {
+              "label": "Average pace",
+              "valueText": "5:32",
+              "unit": "/km"
+            },
+            {
+              "label": "Average heart rate",
+              "valueText": "139",
+              "unit": "bpm"
+            },
+            {
+              "label": "Training load",
+              "valueText": "74",
+              "unit": ""
+            }
+          ],
+          "session": {
+            "key": "2026-11-10.0",
+            "date": "2026-11-10",
+            "title": "Easy run (44 min)",
+            "statusText": "Done"
+          },
+          "execution": {
+            "status": "on_target",
+            "statusText": "On target",
+            "summary": "Longer than planned. Keep the next easy day easy.",
+            "steps": [
+              {
+                "label": "Easy running",
+                "key": false,
+                "plannedText": "41:27",
+                "actualText": "53:00",
+                "actualPaceText": "5:32 /km",
+                "heartRateText": "139 bpm",
+                "status": "on_target",
+                "statusText": "On target"
+              }
+            ],
+            "notes": [
+              "Treadmill and manual distances are estimates, so only the time is compared."
+            ]
+          },
+          "splitUnit": "km",
+          "splits": [
+            {
+              "label": "1",
+              "paceText": "5:35",
+              "heartRateText": "133 bpm",
+              "fraction": 0.938,
+              "partial": false
+            },
+            {
+              "label": "2",
+              "paceText": "5:37",
+              "heartRateText": "138 bpm",
+              "fraction": 0.924,
+              "partial": false
+            },
+            {
+              "label": "3",
+              "paceText": "5:33",
+              "heartRateText": "138 bpm",
+              "fraction": 0.946,
+              "partial": false
+            },
+            {
+              "label": "4",
+              "paceText": "5:27",
+              "heartRateText": "138 bpm",
+              "fraction": 0.987,
+              "partial": false
+            },
+            {
+              "label": "5",
+              "paceText": "5:25",
+              "heartRateText": "139 bpm",
+              "fraction": 1.0,
+              "partial": false
+            },
+            {
+              "label": "6",
+              "paceText": "5:29",
+              "heartRateText": "140 bpm",
+              "fraction": 0.971,
+              "partial": false
+            },
+            {
+              "label": "7",
+              "paceText": "5:36",
+              "heartRateText": "139 bpm",
+              "fraction": 0.927,
+              "partial": false
+            },
+            {
+              "label": "8",
+              "paceText": "5:38",
+              "heartRateText": "141 bpm",
+              "fraction": 0.919,
+              "partial": false
+            },
+            {
+              "label": "9",
+              "paceText": "5:31",
+              "heartRateText": "141 bpm",
+              "fraction": 0.961,
+              "partial": false
+            },
+            {
+              "label": "0.57",
+              "paceText": "5:26",
+              "heartRateText": "141 bpm",
+              "fraction": 0.992,
+              "partial": true
+            }
+          ],
+          "fade": {
+            "comparable": false,
+            "title": "Early against late",
+            "text": "Not comparable: treadmill pace is an estimate."
+          }
+        },
+        "splitBands": [
+          "slow",
+          "slow",
+          "E",
+          "E",
+          "E",
+          "E",
+          "slow",
+          "slow",
+          "E",
+          "E"
+        ],
+        "laps": [
+          {
+            "number": 1,
+            "distance": "1.00",
+            "pace": "5:35",
+            "heartRate": "132",
+            "climb": "38 m"
+          },
+          {
+            "number": 2,
+            "distance": "1.01",
+            "pace": "5:37",
+            "heartRate": "138",
+            "climb": "5 m"
+          },
+          {
+            "number": 3,
+            "distance": "1.00",
+            "pace": "5:33",
+            "heartRate": "138",
+            "climb": "0 m"
+          },
+          {
+            "number": 4,
+            "distance": "1.01",
+            "pace": "5:26",
+            "heartRate": "138",
+            "climb": "0 m"
+          },
+          {
+            "number": 5,
+            "distance": "1.00",
+            "pace": "5:25",
+            "heartRate": "139",
+            "climb": "14 m"
+          },
+          {
+            "number": 6,
+            "distance": "1.00",
+            "pace": "5:29",
+            "heartRate": "140",
+            "climb": "40 m"
+          },
+          {
+            "number": 7,
+            "distance": "1.01",
+            "pace": "5:37",
+            "heartRate": "139",
+            "climb": "22 m"
+          },
+          {
+            "number": 8,
+            "distance": "1.01",
+            "pace": "5:37",
+            "heartRate": "141",
+            "climb": "0 m"
+          },
+          {
+            "number": 9,
+            "distance": "1.01",
+            "pace": "5:31",
+            "heartRate": "141",
+            "climb": "0 m"
+          },
+          {
+            "number": 10,
+            "distance": "0.51",
+            "pace": "5:25",
+            "heartRate": "141",
+            "climb": "0 m"
+          }
+        ],
+        "zones": [
+          {
+            "number": 1,
+            "fraction": 0.8488372093023256,
+            "shareText": "46%",
+            "timeText": "24m"
+          },
+          {
+            "number": 2,
+            "fraction": 1.0,
+            "shareText": "54%",
+            "timeText": "29m"
+          },
+          {
+            "number": 3,
+            "fraction": 0.0,
+            "shareText": "0%",
+            "timeText": "0m"
+          },
+          {
+            "number": 4,
+            "fraction": 0.0,
+            "shareText": "0%",
+            "timeText": "0m"
+          },
+          {
+            "number": 5,
+            "fraction": 0.0,
+            "shareText": "0%",
+            "timeText": "0m"
+          }
+        ],
+        "load": {
+          "method": "rtss",
+          "figures": [
+            {
+              "kind": "LOAD",
+              "value": "74"
+            },
+            {
+              "kind": "INTENSITY",
+              "value": "0.92"
+            },
+            {
+              "kind": "EFFICIENCY",
+              "value": "1.29"
+            },
+            {
+              "kind": "DECOUPLING",
+              "value": "0.9",
+              "unit": "%"
+            }
+          ]
+        },
+        "traces": [
+          {
+            "kind": "PACE",
+            "unit": "/km",
+            "inverted": true,
+            "values": [
+              329.3446054099215,
+              340.63813178589106,
+              326.4773136896556,
+              329.8878431166924,
+              337.30604699639235,
+              328.8031538983554
+            ],
+            "texts": [
+              "5:29",
+              "5:41",
+              "5:26",
+              "5:30",
+              "5:37",
+              "5:29"
+            ],
+            "from": "5:43",
+            "to": "5:22",
+            "ticks": [
+              {
+                "value": 300.0,
+                "label": "5:00"
+              },
+              {
+                "value": 320.0,
+                "label": "5:20"
+              },
+              {
+                "value": 340.0,
+                "label": "5:40"
+              },
+              {
+                "value": 360.0,
+                "label": "6:00"
+              }
+            ]
+          },
+          {
+            "kind": "HEART_RATE",
+            "unit": "bpm",
+            "inverted": false,
+            "values": [
+              125.71666463216145,
+              138.23332722981772,
+              139.66666666666666,
+              139.6999969482422,
+              140.5,
+              141.16666666666666
+            ],
+            "texts": [
+              "105",
+              "138",
+              "140",
+              "140",
+              "141",
+              "141"
+            ],
+            "from": "129",
+            "to": "142",
+            "ticks": [
+              {
+                "value": 120.0,
+                "label": "120"
+              },
+              {
+                "value": 130.0,
+                "label": "130"
+              },
+              {
+                "value": 140.0,
+                "label": "140"
+              },
+              {
+                "value": 150.0,
+                "label": "150"
+              }
+            ]
+          }
+        ],
+        "timeLabels": [
+          {
+            "index": 0,
+            "text": "0:00"
+          },
+          {
+            "index": 105,
+            "text": "26:15"
+          },
+          {
+            "index": 211,
+            "text": "52:45"
+          }
+        ],
+        "moments": [
+          "0.00 km · 0:00",
+          "1.79 km · 10:00",
+          "3.60 km · 20:00",
+          "5.44 km · 30:00",
+          "7.23 km · 40:00",
+          "9.03 km · 50:00"
+        ],
+        "silhouette": [
+          0.5798637844632125,
+          0.29752562506397306,
+          0.6515460774698596,
+          0.5662828417939394,
+          0.38082774480144077,
+          0.5934000722523649
+        ]
+      }
+    },
+    {
+      "name": "a treadmill run",
+      "fn": "runPageRoute",
+      "input": {
+        "activityId": 9000000097,
+        "imperial": false,
+        "trimMetres": 0,
+        "vdot": 50.0,
+        "resting": false,
+        "race": false,
+        "treadmill": true,
         "every": 40
       },
       "output": null
