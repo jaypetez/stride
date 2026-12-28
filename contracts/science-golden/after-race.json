@@ -1,0 +1,1492 @@
+{
+  "meta": {
+    "generator": "android/core/shared AfterRaceGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The days after the race (AfterRacePage, IOS-144) over the plan and rows of today-day.json's fixture, with every kind of check-in. Every answer is made up."
+  },
+  "cases": [
+    {
+      "name": "after the race, not asked yet",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "recoveryCard": "none"
+      }
+    },
+    {
+      "name": "after a finish",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-02",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-02T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 2,
+          "today": {
+            "kind": "rest",
+            "maxMinutes": 0
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "today"
+            },
+            {
+              "date": "2027-02-03",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-05",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-07",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-08",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-09",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-10",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 7,
+          "extendedByDays": 0,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-15"
+        }
+      }
+    },
+    {
+      "name": "after a finish, with a fever",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-03",
+        "steps": [
+          {
+            "today": "2027-02-03",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-03T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 3,
+          "today": {
+            "kind": "held",
+            "maxMinutes": 0
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-03",
+              "place": "today"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-05",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-06",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-07",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-08",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-09",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-10",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-15",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 9,
+          "extendedByDays": 1,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-16"
+        }
+      }
+    },
+    {
+      "name": "after a finish, with a cardiac sign",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-03",
+        "steps": [
+          {
+            "today": "2027-02-03",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-03T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": true,
+        "outcome": "finished",
+        "recoveryCard": "paused"
+      }
+    },
+    {
+      "name": "after a finish, without the gentle days",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-02",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished",
+          "recoveryWanted": false
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-02T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "offer",
+        "nextGoal": {}
+      }
+    },
+    {
+      "name": "a race finished today",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-01-31",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-31T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "tomorrow"
+      }
+    },
+    {
+      "name": "a race that was not finished",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "not_finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "not_finished",
+        "correction": "change",
+        "recoveryCard": "offer",
+        "nextGoal": {}
+      }
+    },
+    {
+      "name": "a race that was not started",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "not_started"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "not_started",
+        "correction": "change",
+        "recoveryCard": "none",
+        "nextGoal": {}
+      }
+    },
+    {
+      "name": "a race finished today, with a fever",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-01-31",
+        "steps": [
+          {
+            "today": "2027-01-31",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-01-31T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "rest"
+      }
+    },
+    {
+      "name": "the first day for running",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-03",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-03T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 3,
+          "today": {
+            "kind": "easy",
+            "maxMinutes": 10
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-03",
+              "maxMinutes": 10,
+              "place": "today"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-05",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-07",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-08",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-09",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-10",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 7,
+          "extendedByDays": 0,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-15"
+        }
+      }
+    },
+    {
+      "name": "the last day of the block",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-14",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-14T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 14,
+          "today": {
+            "kind": "rest",
+            "maxMinutes": 0
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-03",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-05",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-07",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-08",
+              "maxMinutes": 15,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-09",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-10",
+              "maxMinutes": 15,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-11",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-12",
+              "maxMinutes": 20,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-14",
+              "place": "today"
+            }
+          ],
+          "restDays": 7,
+          "extendedByDays": 0,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-15"
+        }
+      }
+    },
+    {
+      "name": "the day after the block",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-15",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-15T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": true,
+          "dayNumber": 14,
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-03",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-05",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-07",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-08",
+              "maxMinutes": 15,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-09",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-10",
+              "maxMinutes": 15,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-11",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-12",
+              "maxMinutes": 20,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-14",
+              "place": "today"
+            }
+          ],
+          "restDays": 7,
+          "extendedByDays": 0,
+          "seeProfessional": false
+        },
+        "nextGoal": {}
+      }
+    },
+    {
+      "name": "a head cold on a day for running",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-04",
+        "steps": [
+          {
+            "today": "2027-02-04",
+            "do": "illness",
+            "symptom": "above_neck"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-04T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 4,
+          "today": {
+            "kind": "held",
+            "maxMinutes": 0
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-03",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "today"
+            },
+            {
+              "date": "2027-02-05",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-06",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-07",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-08",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-09",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-10",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-15",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 8,
+          "extendedByDays": 1,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-16"
+        }
+      }
+    },
+    {
+      "name": "after a fever in the block",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-09",
+        "steps": [
+          {
+            "today": "2027-02-03",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-09T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 9,
+          "today": {
+            "kind": "easy",
+            "maxMinutes": 10
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-03",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-05",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-07",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-08",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-09",
+              "maxMinutes": 10,
+              "place": "today"
+            },
+            {
+              "date": "2027-02-10",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-15",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-16",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-17",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-18",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 11,
+          "extendedByDays": 4,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-19"
+        }
+      }
+    },
+    {
+      "name": "pain on a day for running",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-04",
+        "steps": [
+          {
+            "today": "2027-02-04",
+            "do": "pain",
+            "report": {
+              "area": "knee",
+              "severity": "moderate",
+              "changesStride": false
+            }
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-04T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 4,
+          "today": {
+            "kind": "held",
+            "maxMinutes": 0
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "past"
+            },
+            {
+              "date": "2027-02-03",
+              "maxMinutes": 10,
+              "place": "past"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "today"
+            },
+            {
+              "date": "2027-02-05",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-07",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-08",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-09",
+              "maxMinutes": 11,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-10",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "maxMinutes": 11,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-15",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 10,
+          "extendedByDays": 1,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-16"
+        }
+      }
+    },
+    {
+      "name": "pain with the race",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [
+          {
+            "today": "2027-02-01",
+            "do": "pain",
+            "report": {
+              "area": "knee",
+              "severity": "severe",
+              "changesStride": false
+            }
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 1,
+          "today": {
+            "kind": "held",
+            "maxMinutes": 0
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "today"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-03",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-05",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-07",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-08",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-09",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-10",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "maxMinutes": 11,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 14,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-15",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 12,
+          "extendedByDays": 1,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-16"
+        }
+      }
+    },
+    {
+      "name": "a race that was not finished, with the gentle days",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "not_finished",
+          "recoveryWanted": true
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "outcome": "not_finished",
+        "correction": "change",
+        "recoveryCard": "block",
+        "block": {
+          "done": false,
+          "dayNumber": 1,
+          "today": {
+            "kind": "rest",
+            "maxMinutes": 0
+          },
+          "days": [
+            {
+              "date": "2027-02-01",
+              "place": "today"
+            },
+            {
+              "date": "2027-02-02",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-03",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-04",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-05",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-06",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-07",
+              "maxMinutes": 10,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-08",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-09",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-10",
+              "maxMinutes": 15,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-11",
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-12",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-13",
+              "maxMinutes": 20,
+              "place": "ahead"
+            },
+            {
+              "date": "2027-02-14",
+              "place": "ahead"
+            }
+          ],
+          "restDays": 7,
+          "extendedByDays": 0,
+          "seeProfessional": false
+        },
+        "nextGoal": {
+          "hardFrom": "2027-02-15"
+        }
+      }
+    },
+    {
+      "name": "not asked yet, with a cardiac sign",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [
+          {
+            "today": "2027-02-01",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": true,
+        "recoveryCard": "paused"
+      }
+    },
+    {
+      "name": "a race that was not started, with a cardiac sign",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [
+          {
+            "today": "2027-02-01",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "not_started"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": true,
+        "outcome": "not_started",
+        "recoveryCard": "paused"
+      }
+    },
+    {
+      "name": "after a finish, with an answer that cannot be read",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-02",
+        "steps": [
+          {
+            "today": "2027-02-02",
+            "do": "damaged",
+            "stored": "not a check-in"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "splitsReady": false,
+          "outcome": "finished"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-02T07:00:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": true,
+        "outcome": "finished",
+        "recoveryCard": "paused"
+      }
+    }
+  ]
+}

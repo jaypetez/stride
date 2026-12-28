@@ -82,9 +82,13 @@ data class NextGoalOffer(
             return when {
                 // The gentle days are still to come, and what is logged today may move them.
                 passed.recoveryCard == RecoveryCard.TOMORROW || passed.recoveryCard == RecoveryCard.REST -> null
+
                 recovery == null -> NextGoalOffer(null)
+
                 recovery.block.status == RecoveryStatus.ACTIVE -> NextGoalOffer(recovery.nextPlanFrom)
+
                 recovery.offerNextGoal -> NextGoalOffer(null)
+
                 // The days are over, but what was logged today asks for rest first.
                 else -> null
             }
