@@ -84,7 +84,13 @@ data class WeekReviewInput(
     /** Execution of matched runs, by session key. */
     val execution: Map<String, ReviewExecution> = emptyMap(),
     /** A check-in rests today or stops training: the review keeps its facts and gives no advice for the next runs. */
-    val resting: Boolean = false
+    val resting: Boolean = false,
+    /**
+     * Dates (YYYY-MM-DD) a check-in held or eased, or on which the runner was told to do less for another reason. What they
+     * were asked to do instead is not known, so once such a day is over its session is left out of the review: it is not
+     * compared with the harder session of the plan (#1269).
+     */
+    val notJudged: Set<String> = emptySet()
 )
 
 /** How a planned session stands in the review. */
@@ -391,12 +397,16 @@ fun weekReview(input: WeekReviewInput): WeekReview {
     val runningLoads = activities.mapNotNull { it.runningLoad }
 
     val all = input.plan?.let(::planSessions).orEmpty()
-    val planned = all.filter { it.date in week.start..week.end }
+    val inWeek = all.filter { it.date in week.start..week.end }
+    // Today's session is already the eased one in the plan given here.
+    val planned = inWeek.filterNot { it.date < week.asOf && it.date in input.notJudged }
+    val allJudged = planned.size == inWeek.size
     val states = sessionsOf(input, planned)
     val rest = restDays(input.plan, week)
     val sessions = countSessions(states, rest, runs.map { it.date }.toSet(), week)
     val keptDone = sessions.done + sessions.partlyDone
-    val kept = ReviewKept(keptDone, keptDone + sessions.notDone + sessions.skipped)
+    // "2 of 3 runs" next to five runs would be about some of the days only: with a day not judged nothing is said.
+    val kept = if (allJudged) ReviewKept(keptDone, keptDone + sessions.notDone + sessions.skipped) else ReviewKept(0, 0)
 
     val sleep = vital(input.wellness.mapNotNull { w -> w.sleepHours?.let { w.date to it } }, week, REVIEW_SLEEP_HOURS) {
         sleepText(it, input.resting)
@@ -414,17 +424,20 @@ fun weekReview(input: WeekReviewInput): WeekReview {
     // The matcher gives every past session a status: one without is a sync that has not caught up.
     val unmatched = states.any { it.state == ReviewSessionState.TO_COME && it.planned.date < week.asOf }
 
+    // The runs of a day that is not judged count, so there is nothing to hold the week's total against.
+    val asked = if (allJudged) planned else emptyList()
+
     return WeekReview(
         weekStart = week.start,
         weekEnd = week.end,
         inProgress = week.inProgress,
-        hasPlan = planned.isNotEmpty() || rest.isNotEmpty(),
+        hasPlan = inWeek.isNotEmpty() || rest.isNotEmpty(),
         running = ReviewRunning(
             count = runs.size,
             distanceM = jsMathRound(runs.sumOf { it.distanceM }),
             durationSec = jsMathRound(runs.sumOf { it.durationSec }),
-            plannedDistanceM = planned.sumOf { it.session.targetDistanceM ?: 0.0 }.takeIf { it > 0 }?.let(::jsMathRound),
-            plannedDurationSec = planned.sumOf { it.session.targetDurationSec ?: 0.0 }.takeIf { it > 0 }?.let(::jsMathRound)
+            plannedDistanceM = asked.sumOf { it.session.targetDistanceM ?: 0.0 }.takeIf { it > 0 }?.let(::jsMathRound),
+            plannedDurationSec = asked.sumOf { it.session.targetDurationSec ?: 0.0 }.takeIf { it > 0 }?.let(::jsMathRound)
         ),
         load = ReviewLoad(
             total = jsToFixed(activities.sumOf { it.load }, 1),
@@ -440,7 +453,7 @@ fun weekReview(input: WeekReviewInput): WeekReview {
         records = records,
         planChanges = planChanges,
         nextWeek = nextWeek(all, week),
-        headline = headline(week, runs.size, kept, unmatched, input.resting),
+        headline = headline(week, runs.size, kept, unmatched, input.resting || !allJudged),
         lines = lines
     )
 }

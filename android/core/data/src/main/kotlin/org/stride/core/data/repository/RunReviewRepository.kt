@@ -20,12 +20,14 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.plan.NotJudged
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanDone
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.plan.over
+import org.stride.core.data.plan.without
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
@@ -69,14 +71,23 @@ class RunReviewRepository @Inject constructor(
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     /** The plan with its progress, and the weather recorded for runs, by activity id. */
-    private class Saved(val stored: StoredPlan?, val done: PlanDone, val weather: Map<Long, RunConditions>) {
-        val progress: PlanProgress? get() = done.all
+    private class Saved(
+        val stored: StoredPlan?,
+        val done: PlanDone,
+        val weather: Map<Long, RunConditions>,
+        not: NotJudged
+    ) {
+        /** Without the past days a check-in held or eased, and their runs: none is held against a harder saved session (#1269). */
+        val progress: PlanProgress? = done.all?.without(not)
+
+        /** The days whose sessions the week review leaves out: those, and the day of a session that one of their runs was given to. */
+        val notJudged: Set<String> = not.days + done.all?.entries.orEmpty().filter { it in not }.map { it.date }
     }
 
     private val weather: Flow<Map<Long, RunConditions>> = holder.current.flatMapLatest { it.raceInputDao().observeConditions() }
         .map { rows -> rows.mapNotNull { row -> row.toConditions().weather()?.let { row.activityId to it } }.toMap() }
 
-    private val savedRows: Flow<Saved> = combine(plans.stored, progress.done, weather, ::Saved)
+    private val savedRows: Flow<Saved> = combine(plans.stored, progress.done, weather, progress.notJudged, ::Saved)
 
     /** The [saved] rows with the [plan] as the check-ins leave it, and whether they rest today, with or without a plan. */
     private class Held(val saved: Saved, val plan: HeldPlan?, val rests: Boolean)
@@ -148,7 +159,8 @@ class RunReviewRepository @Inject constructor(
                 held = held.plan,
                 progress = saved.progress,
                 adaptation = saved.stored?.adaptation,
-                resting = held.rests
+                resting = held.rests,
+                notJudged = saved.notJudged
             )
             Triple(rows, saved.weather, settings.unitSystem)
         }.mapLatest { (rows, weather, units) ->
