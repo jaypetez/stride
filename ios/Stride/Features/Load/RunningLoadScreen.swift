@@ -134,7 +134,8 @@ private struct LongestRunCard: View {
             VStack(alignment: .leading, spacing: FloodlitSpacing.xSmall) {
                 Text(page.spike?.word ?? RunningLoadText.noSpike)
                     .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                    .foregroundStyle((page.spike?.jumped == true ? StrideTone.caution.textColor : FloodlitColors.text).color)
+                    .foregroundStyle(
+                        (page.spike?.jumped == true ? StrideTone.caution.textColor : FloodlitColors.text).color)
                 Text(page.spike?.sentence ?? RunningLoadText.noSpikeMeans)
                     .font(StrideFont.body(TypeScale.small))
                 Text(page.spikeEvidence)

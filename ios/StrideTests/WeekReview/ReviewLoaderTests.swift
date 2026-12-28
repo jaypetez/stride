@@ -127,7 +127,8 @@ struct ReviewLoaderTests {
         for kept in [cleared, try sore(.severe), try sore(.mild, note: "severe pain at night")] {
             // From the text, as after a restart.
             let held = try #require(try ReviewFixture.week(under: KeptCheckIns(stored: kept.stored)))
-            #expect(held.review.keptText == nil && held.share.keptText == nil && !held.review.headline.contains("did not"))
+            #expect(
+                held.review.keptText == nil && held.share.keptText == nil && !held.review.headline.contains("did not"))
             #expect(held.share.figures == plain.share.figures)
             #expect(!String(describing: held).contains(#/(?i)\b(pain|knee|ill|illness|sick|clinician|symptoms?)\b/#))
         }
