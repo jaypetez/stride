@@ -84,7 +84,7 @@ class RunOnAnotherDayTest {
             val day = DateKeys.addDays(s.date, shift)
             val r = metresRunByDay(plan, ran, listOf(RecentRun(day, 12_000.0)))
             assertEquals(mapOf(day to 12_000.0), r.byDay, "$shift")
-            assertEquals(if (shift == 0) emptySet() else setOf(s.key), r.doneElsewhere, "$shift")
+            assertEquals(if (shift == 0) emptyMap() else mapOf(s.key to day), r.doneElsewhere, "$shift")
         }
         assertEquals(mapOf(s.date to 12_000.0), metresRunByDay(plan, ran, emptyList()).byDay)
     }

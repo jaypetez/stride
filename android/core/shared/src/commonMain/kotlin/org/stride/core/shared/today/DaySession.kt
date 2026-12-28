@@ -13,6 +13,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.RecoveryDay
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.wellness.ReadinessV2Input
@@ -403,10 +404,11 @@ class DayReader(
     fun morningReport(): MorningReport = of { morningReport(it.shownData, session?.wellness.orEmpty(), imperial) }
 
     /** The plan as a calendar file, stamped at [now] (an ISO-8601 instant); null without one and while training is stopped. */
-    fun ics(timeZone: String?, now: String): String? = of { day -> day.exported?.let { PlanCalendar.heldIcs(it, timeZone, now, imperial) } }
+    fun ics(timeZone: String?, now: String): String? =
+        of { day -> day.exported?.let { PlanCalendar.heldIcs(it, timeZone, now, imperial, day.progress) } }
 
     /** The plan whose sessions become calendar events; null without one and while training is stopped. */
-    fun exportedPlan(): TrainingPlan? = of { it.exported?.plan?.withoutPainWords() }
+    fun exportedPlan(): TrainingPlan? = of { it.exported?.plan?.withoutPainWords()?.asShown(it.progress) }
 
     /** The coming week for the watch; empty without a plan and while training is stopped. */
     fun watchWeek(): List<WatchSession> = of { it.watchWeek }

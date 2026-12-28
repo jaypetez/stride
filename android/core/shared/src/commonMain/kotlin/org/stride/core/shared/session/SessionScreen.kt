@@ -10,8 +10,10 @@ import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.asEasyRun
 import org.stride.core.science.plan.canEditDay
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.shownIn
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanModels
@@ -151,14 +153,15 @@ object SessionScreens {
                 return SessionScreenState.None(date, session?.rationale?.takeIf { ruledOut != null && it.isNotBlank() })
             }
             val entry = progress?.entries?.firstOrNull { it.date == date && it.index == index }
-            return page(sessionView(session, index, entry, imperial), SessionSource.PLAN, heldChange(session))
+            val named = plan?.let { listOf(session).shownIn(it, date, progress, first = index) }?.single() ?: session
+            return page(sessionView(named, index, entry, imperial), SessionSource.PLAN, heldChange(session))
         }
 
         /** What the check-in made of the planned session; null when it is as planned. */
         private fun heldChange(now: WorkoutSuggestion): SessionChange? {
             val was = heldDay?.planned?.getOrNull(index)?.takeIf { it != now } ?: return null
             val kind = SessionChangeKind.EASED
-            return SessionChange(kind, kind.word, now.rationale, planned = PlanModels.titleOf(was))
+            return SessionChange(kind, kind.word, now.rationale, planned = PlanModels.titleOf(heldDay.names.getOrElse(index) { was }))
         }
 
         private fun savedSession(day: String) = saved?.on(day)?.sessions?.getOrNull(index)
@@ -170,7 +173,8 @@ object SessionScreens {
             val shown = planned?.with(date, index, s) ?: only(s)
             val key = "$date.$index"
             val detail = PlanModels.session(shown, progress, key, today, imperial) ?: return SessionScreenState.None(date)
-            val asSaved = savedSession(date) == s
+            // The page may show the session under another name ([asShown]).
+            val asSaved = savedSession(date)?.let { it == s || it.asEasyRun() == s } == true
             val actions = when {
                 planned == null -> emptyList()
                 asSaved && heldDay == null -> detail.actions
