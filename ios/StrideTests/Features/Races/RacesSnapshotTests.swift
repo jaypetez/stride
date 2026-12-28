@@ -6,7 +6,7 @@ import UIKit
 
 @testable import Stride
 
-/// Snapshots of Races & records (IOS-043): the PR table with its medals and the races with their verdicts and
+/// Snapshots of the Records page (IOS-043, IOS-131): the question, the records and the races with their verdicts and
 /// buttons, on iPhone and iPad, light and dark, and at the largest accessibility Dynamic Type size. The data is the
 /// shared demo season on a pinned day, recomputed as the app's demo mode does, with one race rejected by the user.
 ///
@@ -48,7 +48,7 @@ struct RacesSnapshotTests {
         let store = try RacesFixture.store()
         let context = RacesFixture.context(store)
         let first = try RacesLoader.load(context: context)
-        if let race = first.races.first(where: \.isRace) {
+        if let race = first.history.first {
             try RacesLoader.setVerdict(.rejected, activityId: race.id, context: context)
         }
         return try RacesLoader.load(context: context)
@@ -70,23 +70,35 @@ struct RacesSnapshotTests {
         device.idiom == UIDevice.current.userInterfaceIdiom
     }
 
-    /// The whole screen's content, every record and race (near-misses shown), at the device's width.
+    /// The whole page, the rejected run shown, in a window high enough for all of it. In a scroll view as in the app:
+    /// `layout: .sizeThatFits` measures with no height at all, which squeezed the old rows until their texts lay over
+    /// each other (IOS-131).
     private static func assertScreen(
         on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large, testName: String = #function
     ) throws {
         guard runsHere(device) else { return }
-        let width = device.config.size?.width ?? 0
         let screen = try model()
-        let view = RacesContent(model: screen, showPossible: .constant(true))
-            .frame(width: width)
-            .background(BrandColors.background.color)
+        let height: CGFloat =
+            switch (device, size.isAccessibilitySize) {
+            case (.iPhone, false), (.iPad, false): 2_100
+            case (.iPhone, true): 8_000
+            case (.iPad, true): 6_000
+            }
+        let config = ViewImageConfig(
+            safeArea: .zero, size: CGSize(width: device.config.size?.width ?? 0, height: height),
+            traits: UITraitCollection(userInterfaceIdiom: device.idiom))
+        let page = NavigationStack {
+            RacesListView(load: .loaded(screen), showsRejected: .constant(true))
+        }
+        let view =
+            page
             .environment(\.horizontalSizeClass, device.sizeClass)
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
         assertSnapshot(
-            of: view,
+            of: UIHostingController(rootView: view),
             as: .image(
-                precision: 0.99, perceptualPrecision: 0.98, layout: .sizeThatFits,
+                on: config, precision: 0.99, perceptualPrecision: 0.98,
                 traits: traits(device, style: style, size: size)),
             testName: testName)
     }
@@ -126,13 +138,13 @@ struct RacesSnapshotTests {
         guard Self.runsHere(.iPhone) else { return }
         let layout = SwiftUISnapshotLayout.device(config: .iPhone13Pro)
         let traits = Self.traits(.iPhone, style: .light, size: .large)
-        let empty = RacesModel(records: [], missing: nil, races: [], attribution: RacesText.attribution(demo: true))
+        let empty = RacesModel(attribution: RacesText.attribution(demo: true))
         assertSnapshot(
-            of: NavigationStack { RacesListView(load: .loaded(empty), showPossible: .constant(false)) },
+            of: NavigationStack { RacesListView(load: .loaded(empty), showsRejected: .constant(false)) },
             as: .image(precision: 0.99, perceptualPrecision: 0.98, layout: layout, traits: traits),
             named: "empty")
         assertSnapshot(
-            of: NavigationStack { RacesListView(load: .failed, showPossible: .constant(false)) },
+            of: NavigationStack { RacesListView(load: .failed, showsRejected: .constant(false)) },
             as: .image(precision: 0.99, perceptualPrecision: 0.98, layout: layout, traits: traits),
             named: "failed")
     }

@@ -21,6 +21,12 @@ object RunPlanLinks {
     fun sessionOf(activityId: Long, plan: TrainingPlan?, progress: PlanProgress?): PlannedSessionLink? =
         match(activityId, plan, progress)?.first
 
+    /** The planned session of every run that was matched to one, by activity id. */
+    fun sessions(plan: TrainingPlan?, progress: PlanProgress?): Map<Long, PlannedSessionLink> =
+        progress?.entries.orEmpty().mapNotNull { it.activityId?.toLongOrNull() }
+            .mapNotNull { id -> sessionOf(id, plan, progress)?.let { id to it } }
+            .toMap()
+
     /** The link and the session itself. */
     fun match(activityId: Long, plan: TrainingPlan?, progress: PlanProgress?): Pair<PlannedSessionLink, WorkoutSuggestion>? {
         if (plan == null || progress == null || progress.planId != plan.id) return null

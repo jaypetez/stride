@@ -30,6 +30,7 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.science.run.DurabilityWord
 import org.stride.core.shared.runs.RunFadeView
 import org.stride.core.shared.runs.RunFeelView
+import org.stride.core.shared.runs.runsFilters
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -77,6 +78,7 @@ class ActivitiesScreenshotTest {
                 isLoading = false,
                 races = fx.races.observeRaces().first(),
                 records = fx.races.observePersonalRecords().first(),
+                today = fx.clock.today().toString(),
                 demo = true
             )
         }
@@ -292,7 +294,7 @@ class ActivitiesScreenshotTest {
             raceIds = races,
             thumbnails = listOf(0, 3, 4, 6).associate { ids[it] to thumb },
             sessions = mapOf(ids[0] to DEMO_SESSION.copy(statusText = "Done"), ids[2] to DEMO_SESSION),
-            filters = runsFilters(items, races)
+            filters = runsFilters(items.map { it.activity }, races)
         )
     }
 
