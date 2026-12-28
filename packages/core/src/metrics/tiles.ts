@@ -654,9 +654,7 @@ function sparklineOf(def: MetricDefinition, e: MetricEngine, asOf: string): Metr
     def.cadence === 'daily'
       ? METRIC_SPARKLINE_DAILY_POINTS - 1
       : METRIC_WEEK_DAYS * (METRIC_SPARKLINE_WEEKLY_POINTS - 1);
-  return pointDays(def.cadence, addDays(asOf, -span), asOf).map((d) =>
-    pointOf(e, d, def.decimals),
-  );
+  return pointDays(def.cadence, addDays(asOf, -span), asOf).map((d) => pointOf(e, d, def.decimals));
 }
 
 function changeOf(def: MetricDefinition, e: MetricEngine, asOf: string): MetricChange | null {

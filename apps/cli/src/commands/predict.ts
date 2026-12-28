@@ -6,8 +6,8 @@ import {
   loadRacePredictionsView,
   loadVdotHistoryView,
   PROFILE_SET_NOTE,
-  raceLengthText,
   type RacePredictionsView,
+  raceLengthText,
   type VdotEvidence,
   type VdotHistoryView,
 } from '@stride/core';

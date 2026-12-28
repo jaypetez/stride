@@ -67,12 +67,6 @@ export async function loadVdotHistoryView(
     store.loadPlan(),
     store.loadProfile(),
   ]);
-  const history = vdotHistoryView(
-    inputs,
-    predictions.goal,
-    predictions,
-    weeks,
-    plan?.checkpoints,
-  );
+  const history = vdotHistoryView(inputs, predictions.goal, predictions, weeks, plan?.checkpoints);
   return { ...history, units: profile?.units ?? 'metric' };
 }
