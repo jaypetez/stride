@@ -168,6 +168,8 @@ enum PlanAdaptLoader {
         let undo = try engine.undo(
             plan ?? before, request: request, previous: before, previousState: previous.stateJson)
         switch undo {
+        case .stays(let reasons) where reasons.isEmpty:
+            return .nothing
         case .stays(let reasons):
             return .stays(message: PlanAdaptText.undoStays(reasons.joined(separator: " ")))
         case .restored(let plan, let state, let reasons):

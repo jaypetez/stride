@@ -79,6 +79,44 @@ struct PlanAdaptTests {
         #expect(model.snapshot?.saved?.adapt.banner.lastChange == nil)
     }
 
+    @Test("An undo makes no day longer that a fever or severe pain holds (#1277)", arguments: ["fever", "pain"])
+    func undoKeepsHeldDays(_ answer: String) async throws {
+        let (store, context) = try Self.setUp("undo-\(answer)")
+        let before = try #require(try store.savedPlan()).planJson
+        if answer == "fever" {
+            try context.checkIns.answer(.systemic, store.mode, clock: context.clock)
+        } else {
+            let knee = PainReport(area: .knee, severity: .severe, changesStride: false, since: Self.today)
+            try context.checkIns.answer(knee, in: store, clock: context.clock)
+        }
+        let model = PlanModel(context: context)
+        await model.load()
+        await model.replanNow()
+        let replanned = try Self.minutes(try #require(try store.savedPlan()).planJson)
+        await model.undo()
+        #expect(model.adaptMessage == PlanAdaptText.undone)
+        let after = try #require(try store.savedPlan()).planJson
+        #expect(after != before, "the plan as it was saved asks more of a held day")
+        // Tomorrow is held by both answers; the plan's last week by neither.
+        let tomorrow = "2027-01-14"
+        let restored = try Self.minutes(after)
+        #expect(try #require(restored[tomorrow]) <= (try #require(replanned[tomorrow])) + 0.01)
+        let last = try #require(restored.keys.max())
+        #expect(restored[last] == (try Self.minutes(before))[last])
+        // It can be opened again.
+        #expect(try PlanLoader.load(context: context).saved != nil)
+    }
+
+    /// The minutes planned on each day.
+    private static func minutes(_ planJson: String) throws -> [String: Double] {
+        let days = try TrainingPlan(json: planJson).weeks.flatMap(\.days)
+        return Dictionary(
+            days.compactMap { day in
+                day.date.map { ($0, day.sessions.reduce(0) { $0 + ($1.targetDurationSec ?? 0) / 60 }) }
+            },
+            uniquingKeysWith: +)
+    }
+
     @Test("Re-plan now and undo each write the shared .ics again (#926)")
     func replanRewritesTheIcs() async throws {
         let (store, context) = try Self.setUp("replan-ics")

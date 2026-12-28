@@ -46,6 +46,7 @@ import org.stride.core.science.plan.breakSettled
 import org.stride.core.science.plan.breaksOverlap
 import org.stride.core.science.plan.checkpointVdot
 import org.stride.core.science.plan.detectRunningGap
+import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.evaluateCheckpoint
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.gapCurrentVdot
@@ -386,18 +387,32 @@ object PlanAdapt {
     }
 
     /**
-     * An undo of the last change of [stored]: [previous] comes back, but no longer long run (#1219) that is too soon after
-     * [held] days or too long for what the runner really runs ([restoreLongRuns]).
+     * An undo of the last change of [stored]: [previous] comes back. When that change had [rebuilt] the plan, no day of [held]
+     * gets more running than it has now, or anything hard. And no longer long run (#1219) comes back that is too soon after
+     * [held] days or too long for what the runner really runs ([restoreLongRuns]). No plan and no reason: nothing can be undone.
      */
+    @Suppress("ReturnCount") // one early return per refusal
     fun undo(stored: AdaptPlan, previous: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): UndoDecision {
         val log = stored.log?.afterUndo()
         val opts = ReplanOptions(today, inputs.profile, inputs.runs, held = held, easedUntil = easedUntil(stored, held))
-        val back = restoreLongRuns(previous.plan, stored.plan, inputs.progress, opts)
-        if (back.reasons.isEmpty()) return UndoDecision(AdaptPlan(back.plan, previous.context, log))
-        val accepted = acceptedFindings(back.plan, inputs.progress, today, previous.context, before = previous.plan)
+        val before = if (stored.log?.lastChange?.rebuilt == true) previous.easedOn(held, stored.plan, inputs.progress, today) else previous
+        if (before == null) return UndoDecision(null)
+        val back = restoreLongRuns(before.plan, stored.plan, inputs.progress, opts)
+        if (back.reasons.isEmpty()) return UndoDecision(AdaptPlan(back.plan, before.context, log))
+        val accepted = acceptedFindings(back.plan, inputs.progress, today, before.context, before = before.plan)
         val shortened = stored.log?.lastChange?.key?.startsWith(LONG_RUNS_KEY) == true
         if (shortened || accepted == null || back.plan.weeks == stored.plan.weeks) return UndoDecision(null, back.reasons)
-        return UndoDecision(AdaptPlan(back.plan, previous.context.copy(accepted = accepted.ifEmpty { null }), log), back.reasons)
+        return UndoDecision(AdaptPlan(back.plan, before.context.copy(accepted = accepted.ifEmpty { null }), log), back.reasons)
+    }
+
+    /**
+     * This plan with no more on the [held] days than [now] has, and nothing hard. A finding about days already run that the eased
+     * week leaves is kept in its context, as for an edit. Null when the eased plan breaks a limit.
+     */
+    private fun AdaptPlan.easedOn(held: List<HeldDays>, now: TrainingPlan, progress: PlanProgress?, today: String): AdaptPlan? {
+        val eased = easeHeldDays(plan, now, held, progress, today, context)?.plan ?: return this
+        val accepted = acceptedFindings(eased, progress, today, context, before = plan)?.ifEmpty { null }
+        return AdaptPlan(eased, context.copy(accepted = accepted)).takeIf { validatePlan(it.plan, it.context).valid }
     }
 
     /**

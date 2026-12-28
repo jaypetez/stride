@@ -3,8 +3,10 @@ package org.stride.core.shared.plan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
@@ -21,14 +23,23 @@ import org.stride.core.model.AthleteProfile as AppProfile
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.DisruptionChange
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.ReplanErrorCode
+import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.science.plan.validatePlan
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.golden.checkKotlinGolden
 import org.stride.core.shared.metrics.PlanMatcher
 import org.stride.core.shared.metrics.localDate
+import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.today.heldTo
+import org.stride.core.shared.today.lastHeldDay
 
 /**
  * `plan-adapt.json` (IOS-047): the adaptive plan's decisions, Kotlin-generated (no TypeScript twin). A 10K plan built
@@ -74,12 +85,13 @@ class PlanAdaptGoldenTest {
 
     private fun stored(s: AdaptState) = AdaptPlan(plan, s.context ?: PlanGuardrailContext(), s.adaptation)
 
-    private fun request(s: AdaptState): JsonObject = buildJsonObject {
+    private fun request(s: AdaptState, kept: CheckInAnswers? = null): JsonObject = buildJsonObject {
         put("stateJson", state(s))
         put("rows", json.encodeToJsonElement(AdaptRows.serializer(), rows))
         put("today", TODAY)
         put("now", NOW)
         put("zone", "UTC")
+        kept?.let { put("checkIns", it.stored) }
     }
 
     private fun case(name: String, fn: String, input: JsonObject, output: JsonElement) = buildJsonObject {
@@ -159,6 +171,71 @@ class PlanAdaptGoldenTest {
         )
     }
 
+    /** The check-ins of today whose days an undo may not make harder (#1277). */
+    private val fever = CheckInAnswers().ill(IllnessKind.SYSTEMIC, TODAY, at = 0)
+    private val severePain = CheckInAnswers().sore(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false), TODAY)
+
+    /** "Re-plan now" on the day of the [kept] answers, and what is stored after it. */
+    private fun replannedUnder(kept: CheckInAnswers): AdaptPlan {
+        val known = stored(builtState).heldTo(kept.lastHeldDay(TODAY))
+        val m = PlanAdapt.replanNow(known, inputs(), null, TODAY, kept.heldDays(TODAY, plan))
+        return assertIs<ManualReplan.Replanned>(m).next
+    }
+
+    private fun undoUnder(kept: CheckInAnswers, replanned: AdaptPlan): UndoDecision {
+        val inputs = PlanAdapt.inputs(replanned.plan, rows.sources(replanned.plan, TODAY, TimeZone.UTC), TODAY, NOW)
+        val known = replanned.heldTo(kept.lastHeldDay(TODAY))
+        return PlanAdapt.undo(known, stored(builtState), inputs, TODAY, kept.heldDays(TODAY, replanned.plan))
+    }
+
+    private fun undoCase(name: String, kept: CheckInAnswers): JsonObject {
+        val replanned = replannedUnder(kept)
+        val u = undoUnder(kept, replanned)
+        val next = assertNotNull(u.next)
+        return case(
+            name,
+            "undo",
+            buildJsonObject {
+                put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), replanned.plan))
+                put("request", request(AdaptState(replanned.context, replanned.log), kept))
+                put("previous", json.encodeToJsonElement(TrainingPlan.serializer(), plan))
+                put("previousState", state(builtState))
+            },
+            buildJsonObject {
+                put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), next.plan))
+                put("state", json.encodeToJsonElement(AdaptState.serializer(), AdaptState(next.context, next.log)))
+                put("reasons", json.encodeToJsonElement(ListSerializer(String.serializer()), u.reasons))
+            }
+        )
+    }
+
+    /** Undoing a re-plan brings the plan back, but a day a check-in holds gets no more than it has now, and nothing hard. */
+    @Test
+    fun anUndoAddsNothingToAHeldDay() {
+        fun TrainingPlan.minutes() = weeks.flatMap { it.days }
+            .associate { d -> d.date.orEmpty() to d.sessions.sumOf { it.targetDurationSec ?: 0.0 } / 60 }
+        for ((name, kept) in listOf("fever" to fever, "severe pain" to severePain)) {
+            val held = kept.heldDays(TODAY, plan)
+            fun isHeld(date: String) = date >= TODAY && held.any { date in it.from..it.to }
+            val replanned = replannedUnder(kept)
+            val back = assertNotNull(undoUnder(kept, replanned).next, name).plan
+            assertNotEquals(plan, back, "$name: the plan as it was saved asks more of a held day")
+            val now = replanned.plan.minutes()
+            for ((date, minutes) in back.minutes().filterKeys(::isHeld)) {
+                assertTrue(minutes <= now.getValue(date) + 0.01, "$name: $date has $minutes min, not ${now[date]}")
+            }
+            val hard = back.weeks.flatMap { it.days }.filter { d -> isHeld(d.date.orEmpty()) && d.sessions.any(::isPlannedQuality) }
+            assertEquals(emptyList(), hard.map { it.date }, name)
+            assertTrue(validatePlan(back, assertNotNull(undoUnder(kept, replanned).next).context).valid, "$name: it can be saved")
+
+            // An edit that rebuilt nothing is undone exactly: the plan had those days all along, and the hold eases them.
+            val skip = replanned.log?.lastChange?.copy(key = "edit:$TODAY:2")
+            val edited = replanned.copy(log = replanned.log?.copy(lastChange = skip))
+            assertEquals(plan, undoUnder(kept, edited).next?.plan, "$name: an edit")
+        }
+        assertEquals(plan, undoUnder(CheckInAnswers(), replannedUnder(CheckInAnswers())).next?.plan, "without an answer it is exact")
+    }
+
     @Test
     fun planAdaptGolden() {
         val adapted = PlanAdapt.decide(stored(builtState), inputs(), null, TODAY)
@@ -187,7 +264,9 @@ class PlanAdaptGoldenTest {
             decideCase("the loop runs again the same day: the log is unchanged", afterBreak),
             replanCase("re-plan now with a reason", builtState, "Back from a cold"),
             replanCase("re-plan now without a reason", afterBreak, null),
-            undo
+            undo,
+            undoCase("undo a re-plan during a fever: no held day gets longer or hard again", fever),
+            undoCase("undo a re-plan with severe pain: no held day gets longer or hard again", severePain)
         ) + CheckInSymptom.entries.map(::checkInCase)
         checkKotlinGolden(
             "plan-adapt.json",
