@@ -85,6 +85,29 @@ struct RunDetailPlanTests {
         }
     }
 
+    /// As on Android's page: the runner was told to do less, so the harder session says nothing of the run.
+    @Test("A run of a day that was eased is not compared with its session, and the runs list agrees")
+    func anEasedDayHoldsNothingAgainstTheRun() throws {
+        let planned = try RunsFixture.planned("eased")
+        let (store, plan, run) = (planned.store, planned.plan, planned.run)
+        func mark() throws -> String? {
+            try RunsLoader.list(context: RunsFixture.context(store, plan: plan)).rows.first { $0.id == run }?.session
+        }
+        let before = try #require(try page(run, store, plan: plan)).page.detail
+        #expect(before.execution != nil)
+        #expect(try mark() != nil)
+        let key = try #require(before.session?.key)
+        let entries = try store.planProgress(planId: try #require(try store.savedPlan()).planId).entries
+        let date = try #require(entries.first { $0.sessionKey == key }?.date)
+        #expect(date < plan.clock.today)
+
+        plan.checkIns.changeDays(store.mode) { _ in PlanDayLog(stored: #"{"excused":["\#(date)"]}"#) }
+        let eased = try #require(try page(run, store, plan: plan)).page.detail
+        #expect(eased.session == nil && eased.execution == nil)
+        #expect(eased.headline == before.headline && eased.splits == before.splits)
+        #expect(try mark() == nil)
+    }
+
     /// Longer than their sessions, which the page answers with advice for the next easy day.
     private static func lengthenRuns(in store: StrideStore) throws {
         try store.write { db in

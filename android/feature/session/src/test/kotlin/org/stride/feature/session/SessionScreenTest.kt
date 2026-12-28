@@ -155,6 +155,30 @@ class SessionScreenTest {
         compose.onNodeWithTag(CLEAR_TAG).assertIsDisplayed()
     }
 
+    /** #1320: cut short in a week too long ago to know more. It was run, so it is not "Planned", and its run can be taken off. */
+    @Test
+    fun aRunWithoutAVerdictIsARunAndCanBeUnlinked() {
+        val marks = mutableListOf<PlanProgressAction>()
+        show(
+            SessionSamples.edit {
+                it.copy(
+                    status = null,
+                    session = it.session.copy(done = true, runId = 7),
+                    isToday = false,
+                    isPast = true,
+                    moveDays = emptyList(),
+                    shorterMinutes = emptyList()
+                )
+            },
+            SessionActions(onMark = { _, action -> marks += action })
+        )
+        compose.onNodeWithText("Run").assertIsDisplayed()
+        compose.onAllNodesWithText("Planned").assertCountEquals(0)
+        compose.onNodeWithTag("session.run").assertIsDisplayed()
+        compose.onNodeWithTag(CLEAR_TAG).performClick()
+        assertEquals(listOf(PlanProgressAction.UNLINK), marks)
+    }
+
     @Test
     fun aSuggestionHasNoMarks() {
         show(

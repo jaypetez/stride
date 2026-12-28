@@ -270,6 +270,70 @@ struct LineChartSamples: View {
     }
 }
 
+/// Weekly bars, a trend over the days it is made of, and the small lines of tiles.
+struct TrendSamples: View {
+    @State private var week = ChartScrubber(index: 4)
+    @State private var coveredWeek = ChartScrubber(index: 5)
+
+    private static let load: [Double?] = [42, 38, 0, 45, 51, 47, nil, 55]
+    private static let running: [Double?] = [30, 38, 0, 20, 36, 47, nil, 41]
+    private static let days: [Double?] = [49, 52, 47, 50, 46, 48, 51, 45, 47, 44, 46, 43]
+    private static let trend: [Double?] = [nil, nil, nil, 49.5, 49, 48.5, 48, 47.5, 47, 46.5, 46, 45.5]
+
+    private static func text(_ values: [Double?]) -> @Sendable (Int) -> String {
+        { StrideEngine.shared.number(values[$0] ?? 0, decimals: 0) }
+    }
+
+    private static let ticks = [0, 20, 40, 60].map { ValueLabel(value: $0, text: text([$0])(0)) }
+
+    var body: some View {
+        FloodlitCard(title: "Weekly distance", subtitle: "Week 5 is picked, and shown here") {
+            LineChart(
+                series: [
+                    LineSeries(
+                        name: "Distance", values: Self.load, color: ChartColors.fitness, text: Self.text(Self.load))
+                ],
+                summary: "Weekly distance over 8 weeks", valueLabels: Self.ticks,
+                sampleLabels: [SampleLabel(index: 0, text: "1 Nov"), SampleLabel(index: 7, text: "20 Dec")],
+                hasBars: true, showsPickedWords: false, height: 120, scrubber: week
+            ) { "Week \($0 + 1)" }
+        }
+        FloodlitCard(title: "A part of the whole", subtitle: "The picked week, 6, has nothing but its part") {
+            LineChart(
+                series: [
+                    LineSeries(
+                        name: "All sports", values: Self.load, color: ChartColors.formBandNeutral,
+                        text: Self.text(Self.load)),
+                    LineSeries(
+                        name: "Running", values: Self.running, color: ChartColors.fitness, text: Self.text(Self.running)
+                    ),
+                ],
+                summary: "Load over 8 weeks", valueLabels: Self.ticks, hasBars: true, showsPickedWords: false,
+                height: 120, scrubber: coveredWeek
+            ) { "Week \($0 + 1)" }
+        }
+        FloodlitCard(title: "A trend over its days") {
+            LineChart(
+                series: [
+                    LineSeries(
+                        name: "Each day", values: Self.days, color: ChartColors.fatigue, isFaint: true,
+                        isFaintRead: true, text: Self.text(Self.days)),
+                    LineSeries(
+                        name: "7-day average", values: Self.trend, color: ChartColors.fatigue,
+                        text: Self.text(Self.trend)),
+                ],
+                summary: "Resting heart rate over 12 days", valueLabels: Self.ticks.suffix(2),
+                marks: [SampleMark(index: 11, name: "Latest day", color: FloodlitColors.text)], height: 120
+            ) { "Day \($0 + 1)" }
+        }
+        FloodlitCard(title: "Small lines", subtitle: "With a normal range, with a gap, and with one value") {
+            Sparkline(values: Self.days, color: ChartColors.fatigue, normal: 44...50)
+            Sparkline(values: Self.load, color: ChartColors.fitness, height: 56)
+            Sparkline(values: [48], color: ChartColors.fitness)
+        }
+    }
+}
+
 /// A sample on the page, for the previews.
 private struct ChartPreview: View {
     let sample: FloodlitSample
@@ -302,6 +366,10 @@ private struct ChartPreview: View {
 #Preview("Gaps, one value, none") { ChartPreview(sample: .lineChartStates) }
 
 #Preview("Linked charts") { ChartPreview(sample: .linkedCharts) }
+
+#Preview("Trends") { ChartPreview(sample: .trends) }
+
+#Preview("Trends, dark") { ChartPreview(sample: .trends).preferredColorScheme(.dark) }
 
 #Preview("Largest text") {
     ChartPreview(sample: .lineCharts)

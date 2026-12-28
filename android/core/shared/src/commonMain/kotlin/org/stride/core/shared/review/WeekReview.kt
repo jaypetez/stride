@@ -368,9 +368,13 @@ private fun nextWeek(all: List<PlannedSession>, week: Week): ReviewNextWeek? {
     )
 }
 
+/** The week in its number of [runs] alone. */
+internal fun runsHeadline(runs: Int, inProgress: Boolean): String =
+    "${if (runs == 0) "No runs" else count(runs, "run", "runs")} ${if (inProgress) "so far this week" else "this week"}."
+
 private fun headline(week: Week, runs: Int, kept: ReviewKept, unmatched: Boolean, resting: Boolean): String = when {
     unmatched -> "This week is not lined up with your plan yet."
-    kept.of == 0 && runs > 0 -> "${count(runs, "run", "runs")} ${if (week.inProgress) "so far this week" else "this week"}."
+    kept.of == 0 && runs > 0 -> runsHeadline(runs, week.inProgress)
     kept.of == 0 && !week.inProgress -> "A week without running. Rest counts too."
     kept.of == 0 -> if (resting) "No runs so far this week." else "Your week is just starting."
     kept.done == kept.of -> if (week.inProgress) "Everything planned so far is done." else "You did the whole week as planned."

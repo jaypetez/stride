@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.abs
-import org.stride.core.data.insights.DURABILITY_BLOCK_WEEKS
 import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.designsystem.chart.HorizontalBand
 import org.stride.core.designsystem.chart.LineChart
@@ -50,12 +49,11 @@ import org.stride.core.science.run.DurabilityDirection
 import org.stride.core.science.run.DurabilityPoint
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.shared.metrics.MetricTone
+import org.stride.core.shared.runs.DURABILITY_BLOCK_WEEKS
+import org.stride.core.shared.runs.DURABILITY_MAX_LEFT_OUT
 import org.stride.core.ui.Format
 
 internal const val DURABILITY_TAG = "metric.${MetricDetailRoute.DURABILITY}"
-
-/** Left-out runs listed on the page, newest first. */
-private const val MAX_LEFT_OUT = 5
 
 @Composable
 internal fun DurabilityFlow(modifier: Modifier = Modifier, viewModel: DurabilityViewModel = hiltViewModel()) {
@@ -194,7 +192,7 @@ private fun RunList(trend: DurabilityTrend, onOpenRun: (Long) -> Unit) {
             title = stringResource(R.string.durability_left_out),
             subtitle = pluralStringResource(R.plurals.durability_left_out_count, trend.leftOut.size, trend.leftOut.size)
         ) {
-            trend.leftOut.takeLast(MAX_LEFT_OUT).asReversed().forEach {
+            trend.leftOut.takeLast(DURABILITY_MAX_LEFT_OUT).asReversed().forEach {
                 RunRow(shortDate(it.date), it.reason.text, it.activityId, onOpenRun)
             }
         }

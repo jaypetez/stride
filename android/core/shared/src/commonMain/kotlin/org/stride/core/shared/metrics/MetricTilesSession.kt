@@ -113,6 +113,8 @@ fun metricWellness(rows: List<DailyWellness>): List<WellnessDay> = rows.mapNotNu
  * [tiles] and any [detail]: the input is gathered once.
  */
 class MetricTilesSession(private val request: MetricTilesRequest, private val plan: TrainingPlan? = null) {
+    /** The day the hub is for, YYYY-MM-DD. */
+    val asOf: String = request.today
     private val today: LocalDate = LocalDate.parse(request.today)
     private val zone: TimeZone = zoneOrNull(request.zone) ?: TimeZone.UTC
     private val activities = request.activities.sortedWith(compareBy<Activity> { it.startEpochSec }.thenBy { it.id })

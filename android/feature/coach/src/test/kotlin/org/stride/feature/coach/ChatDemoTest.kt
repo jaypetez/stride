@@ -113,6 +113,10 @@ class ChatDemoTest {
                 val answer = answers.scripted(question, facts)
                 assertEquals(emptyList(), checkChatReply(answer, facts).removed, "$question in $units: $answer")
                 assertFalse("null" in answer, answer)
+                if (question == CoachQuestion.THIS_METRIC) {
+                    val perUnit = if (units == UnitSystem.IMPERIAL) "/mi, easy" else "/km, easy"
+                    assertTrue("Threshold pace " in answer && perUnit in answer && "Estimated " in answer, answer)
+                }
             }
         }
     }

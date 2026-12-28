@@ -40,7 +40,7 @@ fun DeleteSavedAnswers(saved: SavedAnswers?, modifier: Modifier = Modifier) {
     val strength = if (saved.then.strengthReturns) stringResource(R.string.checkin_delete_all_strength) else null
     Confirm(
         title = R.string.checkin_delete_all_title,
-        text = listOfNotNull(today, strength).joinToString("\n\n"),
+        text = listOfNotNull(today, strength, stringResource(R.string.checkin_delete_all_dates)).joinToString("\n\n"),
         confirm = R.string.checkin_delete_confirm,
         onClose = { asking = false },
         onConfirm = saved.onDelete

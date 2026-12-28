@@ -31,6 +31,7 @@ import {
   type MetricInput,
   metricDefinition,
   metricDetail,
+  metricExplanation,
   metricMethodText,
   metricPrediction,
   metricTiles,
@@ -196,7 +197,11 @@ describe('metricTiles on the demo season', () => {
       expect(t.tone).toBe(METRIC_STATUS_TONES[`${id}.${t.statusKey}`]);
       expect(t.change).not.toBeNull();
       expect(t.change?.days).toBe(def.changeDays);
-      expect(t.change?.delta).toBeCloseTo((t.change?.to ?? 0) - (t.change?.from ?? 0), 6);
+      // A pace keeps its decimals; its delta is the difference of the paces in whole seconds.
+      const [from, to] = [t.change?.from ?? 0, t.change?.to ?? 0].map((v) =>
+        def.unit === 'secPerKm' ? Math.round(v) : v,
+      );
+      expect(t.change?.delta).toBeCloseTo((to ?? 0) - (from ?? 0), 6);
       expect(t.unit).toBe(def.unit);
       expect(t.group).toBe(def.group);
       const n =
@@ -493,11 +498,11 @@ describe('metricDetail', () => {
           expect(daysBetween(d.from ?? '', AS_OF)).toBeLessThan(METRIC_RANGE_DAYS[range]);
         }
         expect(d.explanationKey).toBe(`${id}.${d.headline.statusKey}`);
-        const text = renderMetricText(
-          METRIC_EXPLANATIONS[d.explanationKey ?? ''] ?? '',
-          d.explanationValues,
-        );
-        expect(text, text).not.toMatch(/\{\w+\}/);
+        for (const units of ['metric', 'imperial'] as const) {
+          const text = metricExplanation(d.explanationKey, d.explanationValues, units);
+          expect(text).toBeTruthy();
+          expect(text).not.toMatch(/\{\w+\}/);
+        }
         lengths.push(d.series.length);
       }
       // Wider ranges never have fewer points.

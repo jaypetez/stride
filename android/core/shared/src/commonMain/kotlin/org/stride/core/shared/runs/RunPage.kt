@@ -25,7 +25,10 @@ import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
+import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.race.RaceConditions
+import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.today.notJudged
 
 /*
  * The whole run page as text and places to draw, for an app that hands its rows over at once (iOS, IOS-130). Android's page
@@ -44,6 +47,9 @@ data class RunPageMetrics(
     /** Seconds per zone with commas between them. */
     val hrZoneSeconds: String? = null
 )
+
+/** What is known on [today] of the days a check-in or tired readings asked for less than the plan: the answers and the plan's log. */
+class RunPagePast(val kept: CheckInAnswers, val log: PlanDayLog, val today: String)
 
 /** One run as stored. The streams, the route and the saved plan come beside it ([RunPage.build]). */
 @Serializable
@@ -148,8 +154,9 @@ data class RunPage(
     val silhouette: List<Double?>
 ) {
     companion object {
-        fun build(request: RunPageRequest, plan: TrainingPlan?, streams: ActivityStreams?): RunPage {
-            val rows = request.rows(plan, streams)
+        /** With the [past], the run is not compared with the session of a day that was eased, as on Android's page ([fair]). */
+        fun build(request: RunPageRequest, plan: TrainingPlan?, streams: ActivityStreams?, past: RunPagePast? = null): RunPage {
+            val rows = request.rows(plan, streams).let { past?.fair(it) ?: it }
             val charts = streams?.let(::streamCharts)
             val traces = charts?.let { runTraces(it, request.units) }.orEmpty()
             val a = request.activity
@@ -192,6 +199,10 @@ private fun RunPageRequest.rows(plan: TrainingPlan?, streams: ActivityStreams?) 
     feel = feel,
     resting = resting
 )
+
+/** The rule needs only the page's own run: every other run's session is not on it. */
+private fun RunPagePast.fair(rows: RunDetailRows): RunDetailRows =
+    rows.fair(kept.notJudged(log, today, listOf(rows.activity), rows.zone), log, today)
 
 /** The pace band of each split of the run page: the same bands as the route's colours. Empty without a [vdot] or splits. */
 fun splitPaceBands(rows: RunDetailRows, units: UnitSystem, vdot: Double?): List<RoutePaceBand> {

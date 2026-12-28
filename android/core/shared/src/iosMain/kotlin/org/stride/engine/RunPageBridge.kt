@@ -6,6 +6,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.ProjectedRoute
 import org.stride.core.shared.runs.RunPage
+import org.stride.core.shared.runs.RunPagePast
 import org.stride.core.shared.runs.RunPageRequest
 import org.stride.core.shared.runs.RunPageRoute
 import org.stride.core.shared.today.DayReader
@@ -32,11 +33,22 @@ class EngineRunPageRoute internal constructor(private val route: RunPageRoute) {
  * [RunPageRoute]. The page crosses as JSON, decoded by the `StrideEngine` package (`RunPage.swift`).
  */
 object RunPageBridge {
-    /** The [RunPage] of a [RunPageRequest] with the run's [streams], beside the saved [plan]. */
+    /**
+     * The [RunPage] of a [RunPageRequest] with the run's [streams], beside the saved [plan]. With the [log] of the plan's days it
+     * is not compared with the session of a day until [today] that the log or the check-ins [kept] name.
+     */
     @Throws(Throwable::class)
-    fun page(requestJson: String, plan: TrainingPlan?, streams: ActivityStreams?): String {
+    fun page(
+        requestJson: String,
+        plan: TrainingPlan?,
+        streams: ActivityStreams?,
+        kept: EngineKeptCheckIns,
+        log: String?,
+        today: String
+    ): String {
         val request = wireJson.decodeFromString(RunPageRequest.serializer(), requestJson)
-        return wireJson.encodeToString(RunPage.serializer(), RunPage.build(request, plan, streams))
+        val past = log?.let { RunPagePast(CheckInAnswersBridge.read(kept), PlanEditBridge.read(it), today) }
+        return wireJson.encodeToString(RunPage.serializer(), RunPage.build(request, plan, streams, past))
     }
 
     /** The run's stored route; null when "Hide start and finish" leaves nothing of it. */

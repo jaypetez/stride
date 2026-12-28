@@ -182,7 +182,12 @@ too: out of backups and device transfer, out of the JSON export, eight weeks at
 most, and gone with "Delete all data". Deleting the answers removes the dates of
 every week that is over. Those of the running week, and of a week that waits for
 a sync, go once it is judged and the limit is reached or answers are deleted
-again. The dates go before the answer does: if they cannot be removed, the
+again, and the app says so before it deletes. A finished Garmin, Health Connect
+or Apple Health read is a sync, also without a new run. A log that never saw a
+sync has none to wait for, so deleting the answers takes every week that is over.
+The picture of a week that can be shared never says how much of the plan was
+kept: a count missing from some weeks would tell of a held day.
+The dates go before the answer does: if they cannot be removed, the
 deletion fails and the answer is still there to try again. The eight weeks hold
 for the real log in demo mode too. What stays is one word for each week: kept,
 not kept or not counted.

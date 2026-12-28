@@ -162,7 +162,12 @@ import {
   replanWeekStart,
   restoreLongRuns,
 } from '../packages/core/src/coach/replan.ts';
-import { recentRunSpike, runSpike } from '../packages/core/src/coach/run-spike.ts';
+import {
+  longestRunCheck,
+  type RunDistance,
+  recentRunSpike,
+  runSpike,
+} from '../packages/core/src/coach/run-spike.ts';
 import {
   classifierWarnings,
   classifyIllness,
@@ -282,6 +287,7 @@ import {
 } from '../packages/core/src/metrics/input.ts';
 import { metricDetail, metricTiles } from '../packages/core/src/metrics/tiles.ts';
 import { metricTrend, weeklyLoadSplit } from '../packages/core/src/metrics/trends.ts';
+import { metricExplanation } from '../packages/core/src/metrics/view.ts';
 import {
   activitySegmentEfforts,
   bestEfforts,
@@ -507,7 +513,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, CheckInAnswersGoldenTest, PlanModelsGoldenTest, RunFeelGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, ProgressScreenGoldenTest, ReviewPagesGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, CheckInAnswersGoldenTest, PlanModelsGoldenTest, RunFeelGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * The check cases of `coach-facts.json`, `coach-number-check.json` and `coach-hold-check.json` do have a TypeScript twin,
  * which only replays them (`packages/core/test/number-check.test.ts`, #1144, and `hold-check.test.ts`, #1195); Kotlin stays their owner.
  * `--check` leaves them alone instead of reporting them as unexpected.
@@ -517,6 +523,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'run-feel.json',
   'run-page.json',
   'week-review-screen.json',
+  'review-pages.json',
   'check-in-answers.json',
   'coach-facts.json',
   'coach-hold-check.json',
@@ -533,6 +540,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-models.json',
   'plan-paces.json',
   'profile-rules.json',
+  'progress-screen.json',
   'race-cockpit.json',
   'race-day.json',
   'race-evidence.json',
@@ -3464,6 +3472,31 @@ function loadSeriesFile(): GoldenFile {
     { runs: week, asOf: '2026-06-25', units: 'metric', resting: true },
     (i) => recentRunSpike(i.runs, i.asOf, i.units as Units, 7, i.resting),
   );
+  const few = [
+    { date: '2026-06-03', distanceM: 5000 },
+    { date: '2026-06-10', distanceM: 5000 },
+    { date: '2026-06-22', distanceM: 18000 },
+    { date: '2026-06-24', distanceM: 5000 },
+  ];
+  const checks: Array<[string, RunDistance[], string, boolean]> = [
+    ['a spike comes first', week, '2026-06-25', false],
+    ['a spike on a day of rest', week, '2026-06-25', true],
+    ['every run as long as usual', runs, '2026-06-20', false],
+    ['no run in the last 7 days', week, '2026-07-05', false],
+    ['a long run after only two short ones is no all-clear', few, '2026-06-25', false],
+    ['the first run ever', few, '2026-06-05', false],
+    [
+      'a run without a distance is not checked',
+      [{ date: '2026-06-24', distanceM: 0 }],
+      '2026-06-25',
+      false,
+    ],
+  ];
+  for (const [name, checked, asOf, resting] of checks) {
+    run(cases, name, 'longestRunCheck', { runs: checked, asOf, units: 'metric', resting }, (i) =>
+      longestRunCheck(i.runs, i.asOf, i.units as Units, 7, i.resting),
+    );
+  }
 
   return {
     file: 'load-series.json',
@@ -3473,10 +3506,12 @@ function loadSeriesFile(): GoldenFile {
       loadOverview: 'packages/core/src/science/load-series.ts',
       runSpike: 'packages/core/src/coach/run-spike.ts',
       recentRunSpike: 'packages/core/src/coach/run-spike.ts',
+      longestRunCheck: 'packages/core/src/coach/run-spike.ts',
     },
     notes: [
       'splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.',
       'runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps.',
+      'longestRunCheck: the biggest spike of the last 7 days, else the longest run with status no_data, which is no all-clear; null when every run was usual.',
     ],
     cases,
   };
@@ -10439,6 +10474,37 @@ function metricTilesFile(now: string): GoldenFile {
     (i) => i.ids.map((id) => metricDetail(id, '4w', i.input as MetricInput, i.asOf)),
   );
 
+  const race = { medianSec: 7228, lowSec: 6960, highSec: 7507 };
+  const paces = { thresholdSecPerKm: 309, easyFastSecPerKm: 360, easySlowSecPerKm: 403, vdot: 38 };
+  const details: { key: string | null; values: Record<string, number> }[] = [
+    ...METRIC_IDS.map((id) => {
+      const d = metricDetail(id, '4w', demo, now);
+      return { key: d.explanationKey, values: d.explanationValues };
+    }),
+    ...['race', 'time_trial', 'profile', 'training'].map((source) => ({
+      key: `trainingPaces.${source}`,
+      values: paces,
+    })),
+    ...[1609.344, 5000, 10_000, 12_000, 21_097.5, 42_195, 50_000].map((distanceM) => ({
+      key: 'racePrediction.high',
+      values: { distanceM, ...race },
+    })),
+    {
+      key: 'racePrediction.medium',
+      values: { distanceM: 5000, medianSec: 1199.6, lowSec: 59, highSec: 3600 },
+    },
+    { key: 'racePrediction.low', values: { distanceM: 10_000, ...race } },
+    { key: 'weeklyVolume.normal', values: { km: 50, previousKm: 32.2 } },
+    { key: 'weeklyVolume.rampTooFast', values: { km: 64.4, rampPct: 48, capPct: 35 } },
+    { key: 'weeklyVolume.rest', values: { km: 0, capPct: 35 } },
+    { key: null, values: {} },
+  ];
+  for (const units of ['metric', 'imperial'] as const) {
+    run(cases, `the explanations, ${units}`, 'metricExplanation', { units, details }, (i) =>
+      i.details.map((d) => metricExplanation(d.key, d.values, i.units)),
+    );
+  }
+
   return {
     file: 'metric-tiles.json',
     description:
@@ -10447,8 +10513,10 @@ function metricTilesFile(now: string): GoldenFile {
       METRIC_CATALOGUE: 'packages/core/src/metrics/catalogue.ts',
       metricTiles: 'packages/core/src/metrics/tiles.ts',
       metricDetail: 'packages/core/src/metrics/tiles.ts',
+      metricExplanation: 'packages/core/src/metrics/view.ts',
     },
     notes: [
+      'metricExplanation: the template of the key with its values in the runner units. *SecPerKm are m:ss per km or mile, medianSec/lowSec/highSec m:ss or h:mm:ss, distanceM the standard distance label or its length with 1 decimal, km and previousKm 1 decimal; every other value prints as String(n).',
       'asOf is truncated to YYYY-MM-DD; daily loads, wellness, intensity days and VDOT steps after it are ignored. Wellness is deduped by date (restingHrTrend rule).',
       'Every value, series point and change is rounded with toFixed(catalogue decimals). change.delta = round(to - from); direction from its sign. change is null when asOf - changeDays is before the metric start or either side is null.',
       'Sparkline: 28 daily points (asOf-27..asOf) or 8 weekly points (asOf-49, asOf-42, .., asOf); a point before the metric start is null. Weekly points are the 7 days ending on that day (rolling), not calendar weeks.',

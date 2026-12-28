@@ -264,12 +264,17 @@ public struct RunPageRoute: Sendable, Equatable {
 }
 
 extension StrideEngine {
-    /// The whole run page beside the saved `plan`.
-    public func runPage(_ request: RunPageRequest, plan: TrainingPlan?, streams: ActivityStreams?) throws -> RunPage {
+    /// The whole run page beside the saved `plan`. With what `past` knows, the run is not compared with the session of a
+    /// day that a check-in or tired readings eased, nor held against one of a week nothing is known of any more.
+    public func runPage(
+        _ request: RunPageRequest, plan: TrainingPlan?, streams: ActivityStreams?, past: PlanPast? = nil
+    ) throws -> RunPage {
         let json = try Bridge.json(request)
+        let kept = past?.kept ?? .nothing
         let page = try Bridge.call {
             try RunPageBridge.shared.page(
-                requestJson: json, plan: plan?.ref.value, streams: streams?.kotlin)
+                requestJson: json, plan: plan?.ref.value, streams: streams?.kotlin, kept: kept.kotlin,
+                log: past?.log.text, today: past?.today ?? "")
         }
         return try MetricsJSON.decode(RunPage.self, page, "run page")
     }

@@ -42,7 +42,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('VdotChart', () => {
   it('is an image named by its title, described by a computed summary', () => {
-    render(<VdotChart history={history()} />);
+    render(<VdotChart history={history()} units="metric" />);
     const img = screen.getByRole('img', { name: /VDOT progression chart/ });
     expect(img).toHaveAttribute('aria-labelledby', 'vdot-title vdot-desc');
     const desc = document.getElementById('vdot-desc');
@@ -54,7 +54,7 @@ describe('VdotChart', () => {
 
   it('draws a step line, a band area, a dashed goal line and one dot per evidence point', () => {
     prefersReducedMotion();
-    const { container } = render(<VdotChart history={history()} />);
+    const { container } = render(<VdotChart history={history()} units="metric" />);
     expect(container.querySelector('.vdot .recharts-line-curve')).not.toBeNull();
     expect(container.querySelector('.band-area .recharts-area-area')).not.toBeNull();
     const goal = container.querySelector('.goal-line line');
@@ -66,7 +66,7 @@ describe('VdotChart', () => {
   });
 
   it('labels the right axis with goal-distance times from core', () => {
-    const { container } = render(<VdotChart history={history()} />);
+    const { container } = render(<VdotChart history={history()} units="metric" />);
     const texts = [...container.querySelectorAll('.recharts-cartesian-axis-tick-value')].map(
       (t) => t.textContent,
     );
@@ -75,7 +75,7 @@ describe('VdotChart', () => {
   });
 
   it('has a screen-reader table of steps with their evidence, and one for the band', () => {
-    render(<VdotChart history={history()} />);
+    render(<VdotChart history={history()} units="metric" />);
     const steps = screen.getByRole('table', { name: /VDOT steps and the evidence/ });
     const rows = within(steps).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(3);
@@ -86,6 +86,13 @@ describe('VdotChart', () => {
     expect(within(band).getAllByRole('row').at(-1)).toHaveTextContent('2026-09-06');
   });
 
+  it('names the races in miles for a runner who uses miles', () => {
+    render(<VdotChart history={history()} units="imperial" />);
+    const steps = screen.getByRole('table', { name: /VDOT steps and the evidence/ });
+    expect(steps).toHaveTextContent('Race 3.1 mi in 20:30, VDOT 48.4');
+    expect(steps).not.toHaveTextContent(/\d km/);
+  });
+
   it('says a profile VDOT set inside the window was set, not carried in', () => {
     const { steps } = vdotHistory({
       asOf: AS_OF,
@@ -93,44 +100,50 @@ describe('VdotChart', () => {
       profile: { vdot: 48, updatedAt: '2026-06-01' },
     });
     const evidence = steps.flatMap((s) => s.evidence);
-    expect(evidence.map(describeEvidence)).toEqual(['Set in the profile']);
+    expect(evidence.map((e) => describeEvidence(e, 'metric'))).toEqual(['Set in the profile']);
   });
 
   it('without a goal: no band, no goal line, no time axis', () => {
-    const { container } = render(<VdotChart history={history(false)} />);
+    const { container } = render(<VdotChart history={history(false)} units="metric" />);
     expect(container.querySelector('.band-area')).toBeNull();
     expect(container.querySelector('.goal-line')).toBeNull();
     expect(screen.queryByRole('table', { name: /race day/ })).toBeNull();
   });
 
   it('shows core reason when there is no history', () => {
-    render(<VdotChart history={vdotHistory({ asOf: AS_OF })} />);
+    render(<VdotChart history={vdotHistory({ asOf: AS_OF })} units="metric" />);
     expect(screen.getByText(/start the VDOT history/)).toBeInTheDocument();
     expect(screen.queryByRole('img')).toBeNull();
   });
 
   it('describes breaks and checkpoints in words', () => {
     expect(
-      describeEvidence({
-        kind: 'break',
-        ref: 'break',
-        date: AS_OF,
-        vdot: null,
-        used: true,
-        gapDays: 20,
-        factor: 0.955,
-        note: '',
-      }),
+      describeEvidence(
+        {
+          kind: 'break',
+          ref: 'break',
+          date: AS_OF,
+          vdot: null,
+          used: true,
+          gapDays: 20,
+          factor: 0.955,
+          note: '',
+        },
+        'metric',
+      ),
     ).toBe('20-day break (× 0.955)');
     expect(
-      describeEvidence({
-        kind: 'checkpoint',
-        ref: 'checkpoint',
-        date: AS_OF,
-        vdot: 50,
-        used: true,
-        note: 'Raise',
-      }),
+      describeEvidence(
+        {
+          kind: 'checkpoint',
+          ref: 'checkpoint',
+          date: AS_OF,
+          vdot: 50,
+          used: true,
+          note: 'Raise',
+        },
+        'metric',
+      ),
     ).toBe('Checkpoint: Raise');
   });
 });

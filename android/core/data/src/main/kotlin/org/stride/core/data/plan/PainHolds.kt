@@ -18,8 +18,10 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainReport
 import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.plan.PreparedPain
+import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.PainAnswers
 import org.stride.core.shared.today.easedBy
+import org.stride.core.shared.today.heldInto
 import org.stride.core.shared.today.painStages as sharedPainStages
 
 /** The last pain check-in as it is kept (core:shared, shared with iOS since IOS-114). */
@@ -75,11 +77,27 @@ internal class PainHolds(
      * Keeps [report] in place of the last answer. "No pain" ends that one, and what the plan says of it: the eased days stay
      * without saying why, as after [delete]. The days it hurt are kept, as dates alone: "no pain" today does not undo them.
      * The answer comes first: one that cannot be saved ends nothing, and then the plan still says why its days are easy.
+     * Before it, the days the last answer rested or eased go into the plan's day log: what is kept of an answer that ended is
+     * only when it hurt.
      */
     suspend fun answer(report: PainReport) {
-        val next = kept().answered(report, clock.today().toString()) ?: return
+        val before = kept()
+        val next = before.answered(report, clock.today().toString()) ?: return
+        keepHeldDays(before)
         write(next)
         if (next.answer == null) plans.forgetPain()
+    }
+
+    /** Best effort: whatever fails here, the new answer still has to count. */
+    @Suppress("TooGenericExceptionCaught") // logged by its type alone; cancellation is rethrown
+    private suspend fun keepHeldDays(before: PainAnswers) {
+        try {
+            plans.noteDays { CheckInAnswers(pain = before).heldInto(it, clock.today().toString()) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            StrideLog.w("PainHolds", "the held days could not be kept: ${e::class.simpleName}")
+        }
     }
 
     /**

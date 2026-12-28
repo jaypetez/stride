@@ -17,6 +17,9 @@ struct RunsContext: Sendable {
     var clock = AppServices.clock
     var checkIns = CheckInStore()
 
+    /// The days no run is held against the runner.
+    func past(_ mode: StoreMode) -> PlanPast { checkIns.past(mode, clock: clock) }
+
     static let live = RunsContext(
         store: { AppServices.holder?.current },
         units: { UnitsSetting().units },

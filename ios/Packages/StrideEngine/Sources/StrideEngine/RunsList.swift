@@ -155,10 +155,18 @@ public struct RecordsBest: Codable, Sendable, Equatable {
 }
 
 extension StrideEngine {
-    /// The runs list with its filters, month totals and plan marks; `plan` is the saved plan.
-    public func runsList(_ request: RunsListRequest, plan: TrainingPlan? = nil) throws -> RunsList {
+    /// The runs list with its filters, month totals and plan marks; `plan` is the saved plan. With what `past` knows, no
+    /// run of a day that a check-in or tired readings eased is marked as less than the plan.
+    public func runsList(_ request: RunsListRequest, plan: TrainingPlan? = nil, past: PlanPast? = nil) throws
+        -> RunsList
+    {
         let json = try Bridge.json(request)
-        let list = try Bridge.call { try RunsListBridge.shared.list(requestJson: json, plan: plan?.ref.value) }
+        let kept = past?.kept ?? .nothing
+        let list = try Bridge.call {
+            try RunsListBridge.shared.list(
+                requestJson: json, plan: plan?.ref.value, kept: kept.kotlin, log: past?.log.text,
+                today: past?.today ?? "")
+        }
         return try MetricsJSON.decode(RunsList.self, list, "runs list")
     }
 

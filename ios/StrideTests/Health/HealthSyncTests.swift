@@ -25,7 +25,8 @@ struct HealthSyncTests {
     private func syncer(_ harness: SyncHarness, _ source: FakeHealthStore, isOn: Bool = true) throws -> HealthSyncer {
         HealthSyncer(
             source: source, holder: harness.holder, preferences: harness.preferences,
-            setting: try setting(harness, isOn: isOn), clock: harness.clock, lock: harness.lock)
+            setting: try setting(harness, isOn: isOn), clock: harness.clock, lock: harness.lock,
+            adapter: NoPlanAdaptation())
     }
 
     private func healthId() throws -> Int64 {

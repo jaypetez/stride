@@ -54,13 +54,16 @@ extension RunsLoader {
         request.progress = try plan.map { try store.planProgress(planId: $0.id).entries } ?? []
         request.trimMetres = context.trimMetres()
         request.imperial = units == .imperial
+        var past = context.past(store.mode)
         // Until today is known, nothing is said about the next runs and the pace colours are left out.
         if let day = try? today(store, context: context, engine: engine) {
             request.resting = day.isResting
             request.vdot = day.currentVdot
+            // The page can be opened before Today noted what today asks.
+            past = PlanPast(kept: past.kept, log: day.noted(past.log), today: past.today)
         }
         let streams = try store.streams(of: activityId)
-        let page = try engine.runPage(request, plan: plan, streams: streams)
+        let page = try engine.runPage(request, plan: plan, streams: streams, past: past)
         let when = dayTime(page.startEpochSec, zone: page.timeZone, context: context)
         return RunDetailModel(
             page: page, route: try route(rows.route, request, streams: streams, units: units, engine: engine),
