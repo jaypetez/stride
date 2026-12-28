@@ -65,7 +65,9 @@ class RestAfterLongRunTest {
         late: Int,
         f: Double = 1.0
     ): Pair<List<PlanHistoryRun>, PlanProgress> {
-        val past = planSessions(plan).filter { it.date < asOf && (it.session.targetDistanceM ?: 0.0) > 0 }
+        // A long run done early is over before its day.
+        val past = planSessions(plan)
+            .filter { (it.date < asOf || (late < 0 && it.date == long)) && (it.session.targetDistanceM ?: 0.0) > 0 }
         val runs = replanHistory(km) + past.map {
             val date = if (it.date == long) DateKeys.addDays(long, late) else it.date
             PlanHistoryRun(date, (it.session.targetDistanceM ?: 0.0) * f, "run")
@@ -211,6 +213,38 @@ class RestAfterLongRunTest {
             runDays(plan).filter { (day, run) -> run && day >= from }.keys.map { halfRun(c, plan, it) }
         }
         assertTrue(seen.count { it == null } > 20, "${seen.groupingBy { it }.eachCount()}")
+    }
+
+    /** The days after the long run of [long], run a day early, that are too heavy only when it counts on both days. */
+    private fun heavyWhenTwice(c: Case, plan: TrainingPlan, long: String): Int {
+        val (runs, progress) = lived(plan, c.km, long, long, -1)
+        val ctx = PlanGuardrailContext(recentRuns = runs.map { RecentRun(it.date, jsRound(it.distanceM)) })
+        // The plan as it is still ahead: the long run of today is done.
+        val ahead = plan.copy(
+            weeks = plan.weeks.map { w ->
+                w.copy(days = w.days.map { if (planDayDate(plan, w, it) == long) it.copy(sessions = emptyList()) else it })
+            }
+        )
+        val saved = byDate(plan)
+        val days = (1..7).map { DateKeys.addDays(long, it) }
+            .filter { day -> runDays(plan)[day] == true && saved[day]?.sessions.orEmpty().none { it.type == WorkoutType.LONG } }
+            .filter { load(ahead, runs, long, it) <= REPLAN_REST_OVER - 1e-3 }
+        for (day in days) {
+            assertEquals(RunStays.NOT_HEAVY, restOneDay(plan, day, progress, long, ctx)?.stays, "$c long $long, $day")
+        }
+        return days.count { load(plan, runs, long, it) > REPLAN_REST_OVER }
+    }
+
+    @Test
+    fun aLongRunDoneADayEarlyCountsOnceOnTheDayItWasPlannedFor() {
+        val from = DateKeys.addDays(REPLAN_START, 28)
+        val twice = cases.sumOf { c ->
+            val plan = build(c)
+            planSessions(plan).filter { it.session.type == WorkoutType.LONG && it.date >= from }.map { it.date }
+                .filter { DateKeys.daysBetween(it, race) >= 28 }
+                .sumOf { heavyWhenTwice(c, plan, it) }
+        }
+        assertTrue(twice > 5, "$twice")
     }
 
     @Test

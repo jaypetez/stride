@@ -833,14 +833,14 @@ internal class RestedDay(val plan: TrainingPlan, val validation: PlanValidation?
  * replan.ts#heavyAround.
  */
 private fun heavyAround(plan: TrainingPlan, day: String, progress: PlanProgress?, asOf: String, runs: List<RecentRun>): Boolean {
-    val past = metresRunByDay(plan, progress, runs).byDay
+    val done = metresRunByDay(plan, progress, runs)
     val ahead = sessionsByDate(plan)
+
+    /** A session of today or tomorrow that was run yesterday is not still ahead. */
+    fun left(date: String) = ahead[date].orEmpty()
+        .filterIndexed { i, s -> isAdaptableRun(s) && sessionKey(date, i) !in done.doneElsewhere }
     fun dayM(date: String): Double =
-        if (date < asOf) {
-            past[date] ?: 0.0
-        } else {
-            ahead[date].orEmpty().filter(::isAdaptableRun).sumOf { it.targetDistanceM ?: 0.0 }
-        }
+        if (date < asOf) done.byDay[date] ?: 0.0 else left(date).sumOf { it.targetDistanceM ?: 0.0 }
 
     /** The metres of the 7 days up to [last]. */
     fun sevenM(last: String) = (0..6).sumOf { dayM(DateKeys.addDays(last, -it)) }

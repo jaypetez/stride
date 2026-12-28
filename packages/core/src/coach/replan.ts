@@ -1224,12 +1224,17 @@ function heavyAround(
   asOf: string,
   runs: readonly RecentRun[],
 ): boolean {
-  const past = metresRunByDay(plan, progress, runs).byDay;
+  const { byDay, doneElsewhere } = metresRunByDay(plan, progress, runs);
   const ahead = sessionsByDate(plan);
+  // A session of today or tomorrow that was run yesterday is not still ahead.
+  const left = (date: string) =>
+    (ahead.get(date) ?? []).filter(
+      (s, i) => kit.isRun(s) && !doneElsewhere.has(sessionKey(date, i)),
+    );
   const dayM = (date: string) =>
     date < asOf
-      ? (past.get(date) ?? 0)
-      : (ahead.get(date) ?? []).filter(kit.isRun).reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
+      ? (byDay.get(date) ?? 0)
+      : left(date).reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
   /** The metres of the 7 days up to `last`. */
   const sevenM = (last: string) =>
     [0, 1, 2, 3, 4, 5, 6].reduce((t, k) => t + dayM(addDays(last, -k)), 0);

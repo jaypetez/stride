@@ -73,7 +73,9 @@ function lived(plan: TrainingPlan, km: number, asOf: string, long: string, late:
   const entries: PlanProgressEntry[] = [];
   for (const s of planSessions(plan)) {
     const distanceM = (s.session.targetDistanceM ?? 0) * f;
-    if (s.date >= asOf || distanceM <= 0) continue;
+    // A long run done early is over before its day.
+    const early = late < 0 && s.date === long;
+    if ((s.date >= asOf && !early) || distanceM <= 0) continue;
     runs.push({
       date: s.date === long ? addDays(long, late) : s.date,
       distanceM,
@@ -255,6 +257,43 @@ describe('a rest day after a long run (#1314)', () => {
       }
     }
     expect(seen.rested, JSON.stringify(seen)).toBeGreaterThan(20);
+  });
+
+  it('counts a long run done a day early once, on the day it was planned for', () => {
+    let twice = 0;
+    for (const c of CASES) {
+      const plan = build(c);
+      const saved = dayMap(plan);
+      const longs = [...saved].filter(([, d]) => d.sessions.some((s) => s.type === 'long'));
+      for (const [long] of longs) {
+        if (long < addDays(START, 28) || daysBetween(long, RACE) < 28) continue;
+        const { runs: done, progress } = lived(plan, c.km, long, long, -1);
+        const ctx = {
+          recentRuns: done.map((x) => ({ date: x.date, distanceM: Math.round(x.distanceM) })),
+        };
+        // The plan as it is still ahead: the long run of today is done.
+        const ahead: TrainingPlan = {
+          ...plan,
+          weeks: plan.weeks.map((w) => ({
+            ...w,
+            days: w.days.map((d) =>
+              planDayDate(plan, w, d) === long ? { ...d, sessions: [] } : d,
+            ),
+          })),
+        };
+        for (const day of next7(addDays(long, 1))) {
+          const d = saved.get(day);
+          if (!runs(d) || d?.sessions.some((s) => s.type === 'long')) continue;
+          const once = load(ahead, done, long, next7(day));
+          if (once > REPLAN_REST_OVER - 1e-3) continue;
+          const next = restOneDay(plan, day, progress, long, ctx);
+          expect(next?.stays, `${JSON.stringify(c)} long ${long}, ${day}`).toBe('not-heavy');
+          if (load(plan, done, long, next7(day)) > REPLAN_REST_OVER) twice++;
+        }
+      }
+    }
+    // Days that are too heavy only when the long run counts on both days.
+    expect(twice).toBeGreaterThan(5);
   });
 
   it('may become a run when the runner chose other days', () => {
