@@ -13,8 +13,8 @@ struct PlanMoveView: View {
                     PlanMoveRow(
                         day: day, others: week.days.filter { $0.date != day.date && $0.canEdit },
                         isBusy: model.change.isChecking
-                    ) { from, to in
-                        Task { await model.move(from: from, to: to) }
+                    ) { day, target in
+                        Task { await model.move(from: day, to: target) }
                     }
                 }
             }

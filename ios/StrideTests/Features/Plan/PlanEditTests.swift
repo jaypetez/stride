@@ -16,7 +16,7 @@ struct PlanEditTests {
         let model: PlanEditModel
         /// A run ahead, and a day of its week it may go to.
         let from: String
-        let to: String
+        let target: String
 
         func plan() throws -> TrainingPlan {
             try TrainingPlan(json: try #require(try store.savedPlan()).planJson)
@@ -38,7 +38,7 @@ struct PlanEditTests {
                     if case .shown(let shown) = PlanChangeStore(context: context).preview({ _ in request }),
                         shown.preview.canApply
                     {
-                        return Fixture(store: store, context: context, model: model, from: run.date, to: rest.date)
+                        return Fixture(store: store, context: context, model: model, from: run.date, target: rest.date)
                     }
                 }
             }
@@ -57,7 +57,7 @@ struct PlanEditTests {
     func previewSavesNothing() async throws {
         let fixture = try await Self.fixture("confirm")
         let before = try #require(try fixture.store.savedPlan())
-        await fixture.model.move(from: fixture.from, to: fixture.to)
+        await fixture.model.move(from: fixture.from, to: fixture.target)
         let shown = try #require(fixture.model.change.shown)
         #expect(fixture.model.change.isOpen && shown.preview.canApply && !shown.preview.changes.isEmpty)
         #expect(shown.movedNote == .untilRebuild)
@@ -68,7 +68,7 @@ struct PlanEditTests {
         await fixture.model.apply()
         #expect(try fixture.store.savedPlan() == before && fixture.model.change.notice == nil)
 
-        await fixture.model.move(from: fixture.from, to: fixture.to)
+        await fixture.model.move(from: fixture.from, to: fixture.target)
         await fixture.model.apply()
         #expect(fixture.model.change.notice == .saved(title: shown.preview.title))
         #expect(!fixture.model.change.isOpen)
@@ -76,7 +76,7 @@ struct PlanEditTests {
         var previous = before
         previous.slot = .previous
         #expect(try fixture.store.previousPlan() == previous)
-        let day = try #require(fixture.model.content?.weeks.flatMap(\.days).first { $0.date == fixture.to })
+        let day = try #require(fixture.model.content?.weeks.flatMap(\.days).first { $0.date == fixture.target })
         #expect(day.hasRun)
     }
 
@@ -112,7 +112,7 @@ struct PlanEditTests {
     @Test("When the plan changed under the preview nothing is saved, and the same change is shown again")
     func planChangedMeanwhile() async throws {
         let fixture = try await Self.fixture("stale")
-        await fixture.model.move(from: fixture.from, to: fixture.to)
+        await fixture.model.move(from: fixture.from, to: fixture.target)
         // Another window rebuilds the plan.
         _ = try PlanAdaptLoader.replanNow(
             fixture.store, preferences: fixture.context.preferences, clock: fixture.context.clock)
@@ -129,7 +129,7 @@ struct PlanEditTests {
     func stopped() async throws {
         let fixture = try await Self.fixture("stopped")
         let before = try fixture.store.savedPlan()
-        await fixture.model.move(from: fixture.from, to: fixture.to)
+        await fixture.model.move(from: fixture.from, to: fixture.target)
         try fixture.context.checkIns.answer(.cardiac, fixture.store.mode, clock: fixture.context.clock)
         // Confirmed before the page heard of it.
         await fixture.model.change.apply()
@@ -191,7 +191,7 @@ struct PlanEditTests {
     func undo() async throws {
         let fixture = try await Self.fixture("undo")
         let before = try fixture.plan().json
-        await fixture.model.move(from: fixture.from, to: fixture.to)
+        await fixture.model.move(from: fixture.from, to: fixture.target)
         await fixture.model.apply()
         #expect(try fixture.plan().json != before)
         await fixture.model.undo()
@@ -205,7 +205,7 @@ struct PlanEditTests {
     @Test("A change is not undone once the plan changed again, and it says so")
     func undoRefused() async throws {
         let fixture = try await Self.fixture("undo-refused")
-        await fixture.model.move(from: fixture.from, to: fixture.to)
+        await fixture.model.move(from: fixture.from, to: fixture.target)
         await fixture.model.apply()
         _ = try PlanAdaptLoader.replanNow(
             fixture.store, preferences: fixture.context.preferences, clock: fixture.context.clock)
@@ -214,7 +214,9 @@ struct PlanEditTests {
         #expect(try fixture.plan().json == now)
         #expect(fixture.model.change.notice == .undoRefused && fixture.model.change.failures == 1)
     }
+}
 
+extension PlanEditTests {
     // MARK: - The form
 
     @Test("The fields open on the plan, keep the break in order, and say what cannot be read")
@@ -285,17 +287,17 @@ struct PlanEditTests {
             Issue.record("no session")
             return
         }
-        #expect(session.moveDays.contains { $0.date == fixture.to && !$0.taken })
+        #expect(session.moveDays.contains { $0.date == fixture.target && !$0.taken })
         page.openEdit(.move)
-        await page.previewMove(to: fixture.to)
+        await page.previewMove(to: fixture.target)
         #expect(page.date == fixture.from && page.edit == .move && page.change.shown?.preview.canApply == true)
         await page.applyEdit()
-        #expect(page.date == fixture.to && page.edit == nil)
+        #expect(page.date == fixture.target && page.edit == nil)
         guard case .loaded(let moved) = page.state else {
             Issue.record("the page did not follow")
             return
         }
-        #expect(moved.page.kind == .session && moved.page.model?.date == fixture.to)
+        #expect(moved.page.kind == .session && moved.page.model?.date == fixture.target)
         await page.undoEdit()
         #expect(page.date == fixture.from && page.change.notice == .undone)
         #expect(page.state == .loaded(content))

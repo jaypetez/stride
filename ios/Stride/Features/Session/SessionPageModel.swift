@@ -172,9 +172,9 @@ final class SessionPageModel {
         message = nil
         movedFrom = nil
         switch request {
-        case .move(let from, let to) where from == date, .swap(let from, let to) where from == date:
+        case .move(let from, let target) where from == date, .swap(let from, let target) where from == date:
             movedFrom = date
-            date = to
+            date = target
         default: break
         }
         await load()

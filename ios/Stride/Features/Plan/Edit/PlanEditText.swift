@@ -124,9 +124,11 @@ enum PlanEditText {
         switch problem {
         case .goalTime: text("Enter the goal time as h:mm:ss or mm:ss.")
         case .distance:
-            units == .imperial
-                ? text("Enter a distance from 1 to 62 miles.")
-                : text("Enter a distance from 1 to 100 km.")
+            if units == .imperial {
+                text("Enter a distance from 1 to 62 miles.")
+            } else {
+                text("Enter a distance from 1 to 100 km.")
+            }
         }
     }
 

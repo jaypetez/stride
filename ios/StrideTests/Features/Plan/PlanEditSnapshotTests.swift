@@ -94,9 +94,9 @@ struct PlanEditSnapshotTests {
         if sample == .tuneUp {
             let race = PlanEditRequest.addTuneUp(date: "2027-02-07", distanceM: 5_000, name: "Park 5K")
             let changes = PlanChangeStore(context: context)
-            guard case .shown(let shown) = changes.preview({ _ in race }), case .saved = changes.save(shown.draft) else {
-                throw NoPreview()
-            }
+            guard case .shown(let shown) = changes.preview({ _ in race }),
+                case .saved = changes.save(shown.draft)
+            else { throw NoPreview() }
         }
         return try PlanEditLoader.load(context: context)
     }

@@ -16,7 +16,8 @@ import Testing
     @Test func planEditFormGoldenMatches() throws {
         let plans = try plans()
         func plan(_ c: GoldenCase) throws -> TrainingPlan {
-            try #require(plans[try #require(c.string("plan"))])
+            let name = try #require(c.string("plan"))
+            return try #require(plans[name])
         }
         func form(_ c: GoldenCase) throws -> PlanEditForm { try c.decode(PlanEditForm.self, "form") }
         func text(_ c: GoldenCase, _ key: String) throws -> String { try #require(c.string(key)) }

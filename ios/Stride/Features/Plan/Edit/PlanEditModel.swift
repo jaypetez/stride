@@ -178,10 +178,10 @@ final class PlanEditModel {
     // MARK: - Changes
 
     /// Shows the day's run on another day; onto another run they change places.
-    func move(from: String, to: String) async {
+    func move(from day: String, to target: String) async {
         guard from != to else { return }
         let engine = engine
-        await change.preview { try engine.planMove($0, from: from, to: to) }
+        await change.preview { try engine.planMove($0, from: day, to: target) }
     }
 
     /// Shows what a part of the form asks for, or says what cannot be read.
