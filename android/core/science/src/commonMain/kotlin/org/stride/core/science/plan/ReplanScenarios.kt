@@ -119,7 +119,9 @@ data class ReplanScenario(
     /** The race is this many days after a Sunday, in a plan saved with its long run on the race's weekday (#1162). */
     val raceLater: Int? = null,
     /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
-    val gone: Int? = null
+    val gone: Int? = null,
+    /** The race moved this many weeks nearer: the plan ends there (#1219). */
+    val cutWeeks: Int = 0
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -182,7 +184,11 @@ fun scenarioPlan(c: ReplanScenario): TrainingPlan {
             kind = if (c.goal.isBuild) PlanKind.BUILD else null
         )
     ).result.plan
-    return if (old == null) plan else plan.copy(goal = plan.goal.copy(preferences = old.copy(longRunDay = 7)))
+    val saved = if (old == null) plan else plan.copy(goal = plan.goal.copy(preferences = old.copy(longRunDay = 7)))
+    if (c.cutWeeks == 0) return saved
+    val weeks = saved.weeks.dropLast(c.cutWeeks)
+    val end = DateKeys.addDays(REPLAN_START, weeks.size * 7 - 1)
+    return saved.copy(weeks = weeks, endDate = end, goal = saved.goal.copy(date = end))
 }
 
 /** The plan of [c] lived up to its asOf. */

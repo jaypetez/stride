@@ -352,12 +352,15 @@ private class PlanEditor(
         extra: (TrainingPlan) -> TrainingPlan = { it }
     ): PlanEditResult {
         val applied = extra(applyEdits(plan, edits, asOf, ran))
-        // #1219: longer long runs go back to the normal limits after a break, or when what was run no longer leads up to them.
-        val less = when {
-            breakFrom != null -> dropExtraLongRuns(applied, progress, breakFrom)
-            opts.runs.isNotEmpty() -> fitExtraLongRuns(applied, progress, asOf, opts.runs).less
-            else -> LessExtra(applied, emptyMap())
+        // #1219: longer long runs go back to the normal limits near the race, after a break, or when what was run no longer
+        // leads up to them.
+        val far = dropLongRunsNearRace(applied, progress, asOf, opts.runs)
+        val rest = when {
+            breakFrom != null -> dropExtraLongRuns(far.plan, progress, breakFrom)
+            opts.runs.isNotEmpty() -> fitExtraLongRuns(far.plan, progress, asOf, opts.runs).less
+            else -> LessExtra(far.plan, emptyMap())
         }
+        val less = LessExtra(rest.plan, far.reasons + rest.reasons)
         val edited = less.plan
         val done = finalize(plan, edited, progress, asOf, ctx)
         // A finding about running already done is no limit this edit could keep.
@@ -1172,6 +1175,8 @@ private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: 
         } else {
             danielsWeekTotals(
                 from.copy(
+                    // The mark for a longer long run (#1219) goes with its run, into whichever week that is now.
+                    extraLongRun = true.takeIf { dates.any { days[it]?.isMarkedLongRun() == true } },
                     weekNumber = w + 1,
                     days = dates.mapIndexed { i, date ->
                         kept(date)?.copy(day = i + 1)

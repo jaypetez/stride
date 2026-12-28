@@ -647,7 +647,7 @@ internal fun fitPass(
                         if (s.type != WorkoutType.LONG) return@map s
                         val d = s.targetDistanceM ?: 0.0
                         // L' <= p * (W - L + L'), p the cap share of the lighter week.
-                        val p = longRunLimits(weekM, isExtraLongRunWeek(plan, week)).maxM / max(1.0, weekM)
+                        val p = longRunLimits(weekM, isExtraLongRunDay(plan, week, target)).maxM / max(1.0, weekM)
                         val fit = p * (weekM - d) / (1 - p) * FIT_MARGIN
                         if (d > 0 && fit < d) scaledSession(s, fit / d, "Shortened: the long run's share of a lighter week.") else s
                     },
@@ -758,7 +758,8 @@ private fun aboutHistory(p: TrainingPlan, v: GuardrailViolation, asOf: String, r
 
         else -> null
     }
-    return week.days.all(::kept) || (about != null && kept(about))
+    return week.days.all(::kept) || (about != null && kept(about)) ||
+        (v.rule == CapRules.LONG_RECOVERY && recoveryWeekOver(p, week, ::kept))
 }
 
 private val NAMED_DAY = Regex("""week (\d+) day (\d)""", RegexOption.IGNORE_CASE)
@@ -892,7 +893,8 @@ internal fun finalize(
     pass = 0
     while (pass++ < DISRUPTION_REPAIR_PASSES) {
         if (actionable(plan).isEmpty()) break
-        val repaired = repairPlan(plan, ctx).plan
+        val current = plan
+        val repaired = repairPlan(plan, ctx) { w, d -> editable(planDayDate(current, w, d), d, asOf, ran) }.plan
         val fixed = HashMap<String, PlanDay>()
         for (w in repaired.weeks) for (d in w.days) fixed[planDayDate(repaired, w, d)] = d
         val edits = LinkedHashMap<String, Edit>()

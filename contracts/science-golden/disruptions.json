@@ -3549,6 +3549,125 @@
       }
     },
     {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "raceMoved": -1,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, the race a day earlier, 20 days after the last one: no change",
+      "output": {
+        "after": [3, 6, 9, 12, 15],
+        "before": [3, 6, 9, 12, 15],
+        "changed": false,
+        "changes": [],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "build", "build", "build", "build", "peak", "peak", "peak", "taper", "taper", "taper"],
+        "reasons": [],
+        "revision": null,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 90.997, "quality": 1, "tss": 409, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 97.499, "quality": 1, "tss": 441, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 95.305, "quality": 2, "tss": 429, "weekNumber": 14},
+          {"km": 97.497, "quality": 1, "tss": 436, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
+      "fn": "longerLongRuns",
+      "input": {
+        "gapDays": 0,
+        "raceMoved": -2,
+        "scenario": {
+          "asOfDay": 58,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, the race 2 days earlier: the last one goes",
+      "output": {
+        "after": [3, 6, 9, 12],
+        "before": [3, 6, 9, 12, 15],
+        "changed": true,
+        "changes": [
+          {
+            "after": "Easy run (71 min), 12.8 km",
+            "before": "Cruise intervals: 3 × 2 miles T w/2 min, 15.5 km",
+            "date": "2026-06-11",
+            "reason": "Back to the normal limits: your race is less than 20 days after this run."
+          },
+          {
+            "after": "Long run (118 min), 21.3 km",
+            "before": "Long run (178 min), 32.0 km",
+            "date": "2026-06-14",
+            "reason": "Back to the normal limits: your race is less than 20 days after this run."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["base", "base", "base", "build", "build", "build", "build", "build", "build", "build", "build", "build", "peak", "peak", "recovery", "taper", "taper", "taper"],
+        "reasons": ["Back to the normal limits: your race is less than 20 days after this run."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 1},
+          {"km": 74.999, "quality": 0, "tss": 336, "weekNumber": 2},
+          {"km": 75.002, "quality": 0, "tss": 340, "weekNumber": 3},
+          {"km": 67.505, "quality": 2, "tss": 300, "weekNumber": 4},
+          {"km": 83, "quality": 2, "tss": 384, "weekNumber": 5},
+          {"km": 82.997, "quality": 1, "tss": 383, "weekNumber": 6},
+          {"km": 74.702, "quality": 2, "tss": 328, "weekNumber": 7},
+          {"km": 90.996, "quality": 2, "tss": 419, "weekNumber": 8},
+          {"km": 90.997, "quality": 1, "tss": 409, "weekNumber": 9},
+          {"km": 78.002, "quality": 2, "tss": 341, "weekNumber": 10},
+          {"km": 97.501, "quality": 2, "tss": 443, "weekNumber": 11},
+          {"km": 97.499, "quality": 1, "tss": 441, "weekNumber": 12},
+          {"km": 78.001, "quality": 2, "tss": 336, "weekNumber": 13},
+          {"km": 95.305, "quality": 2, "tss": 429, "weekNumber": 14},
+          {"km": 84.06, "quality": 0, "tss": 368, "weekNumber": 15},
+          {"km": 65.812, "quality": 1, "tss": 294, "weekNumber": 16},
+          {"km": 48.26, "quality": 1, "tss": 213, "weekNumber": 17},
+          {"km": 35.102, "quality": 1, "tss": 173, "weekNumber": 18}
+        ]
+      }
+    },
+    {
       "fn": "newPlanLongerLongRuns",
       "input": {"km": 80, "vdot": 50, "weeks": 10},
       "name": "longer long runs, a new plan of 10 weeks: no break",
@@ -3812,6 +3931,37 @@
         ],
         "notUntil": null,
         "reasons": ["Back to the normal limits: you ran less in the last 4 weeks than a longer long run needs."]
+      }
+    },
+    {
+      "fn": "restoreLongRuns",
+      "input": {
+        "paused": false,
+        "scenario": {
+          "asOfDay": 81,
+          "cutWeeks": 4,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "longer long runs, undo: the race 14 days after this one",
+      "output": {
+        "longRuns": [
+          [3, 24746],
+          [6, 27216],
+          [9, 29932]
+        ],
+        "notUntil": null,
+        "reasons": ["Back to the normal limits: your race is less than 20 days after this run."]
       }
     },
     {
@@ -4735,7 +4885,7 @@
     }
   ],
   "meta": {
-    "caseCount": 206,
+    "caseCount": 209,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {

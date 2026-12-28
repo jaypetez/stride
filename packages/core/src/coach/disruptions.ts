@@ -52,8 +52,10 @@ import {
   EXTRA_LONG_RUN_FRACTION,
   EXTRA_LONG_RUN_HISTORY_WEEKS,
   EXTRA_LONG_RUN_KEEP_MIN_M,
+  EXTRA_LONG_RUN_MIN_DAYS_OUT,
   EXTRA_LONG_RUN_MIN_WEEKLY_KM,
   EXTRA_LONG_RUN_MISSED_SHARE,
+  EXTRA_LONG_RUN_NEAR_RACE,
   EXTRA_LONG_RUN_REAL_SHARE,
   EXTRA_LONG_RUN_SHARE_DAYS,
   EXTRA_LONG_RUN_STOP,
@@ -79,10 +81,12 @@ import {
   CAP_TOLERANCE_M,
   capSessionDistance,
   easeWeeksAfterLongRuns,
+  isExtraLongRunDay,
   isExtraLongRunWeek,
   LOAD_RULES,
   longRunLimits,
   type RecentRun,
+  recoveryWeekOver,
   SINGLE_RUN_SPIKE_WINDOW_DAYS,
   sessionWorkVolume,
   singleRunLimitM,
@@ -690,7 +694,8 @@ function fitPass(
           if (s.type !== 'long') return s;
           const d = s.targetDistanceM ?? 0;
           // L' <= p * (W - L + L'), p the cap share of the lighter week.
-          const p = longRunLimits(weekM, isExtraLongRunWeek(plan, week)).maxM / Math.max(1, weekM);
+          const p =
+            longRunLimits(weekM, isExtraLongRunDay(plan, week, target)).maxM / Math.max(1, weekM);
           const fit = ((p * (weekM - d)) / (1 - p)) * FIT_MARGIN;
           return d > 0 && fit < d
             ? scaledSession(s, fit / d, "Shortened: the long run's share of a lighter week.")
@@ -920,6 +925,7 @@ function breaksOf(
 /**
  * Holds the longer long runs (#1219) still ahead to what the runner really did.
  *
+ * - None stays less than {@link EXTRA_LONG_RUN_MIN_DAYS_OUT} days before the race.
  * - None stays up to the day the plan waits for (`longRunsNotUntil`), or 14 days
  *   after {@link EXTRA_LONG_RUN_BREAK_DAYS} days without a run. The runs of days
  *   off that are not over yet may still be on the watch: they count from
@@ -937,6 +943,45 @@ function breaksOf(
  * Only shortens; `plan` itself when nothing changes.
  */
 function fitExtraLongRuns(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  runs: readonly PlanHistoryRun[],
+): { plan: TrainingPlan; reasons: Map<string, string>; why: string } {
+  const far = dropLongRunsNearRace(plan, progress, asOf, runs);
+  if (far.plan === plan) return fitFarLongRuns(plan, progress, asOf, runs);
+  const rest = fitFarLongRuns(far.plan, progress, asOf, runs);
+  return {
+    plan: rest.plan,
+    reasons: new Map([...far.reasons, ...rest.reasons]),
+    why: rest.plan === far.plan ? EXTRA_LONG_RUN_NEAR_RACE : rest.why,
+  };
+}
+
+/**
+ * The longer long runs (#1219) still ahead that are too near the race go back to
+ * the normal limits and lose their mark: the race moved, or the plan is from
+ * before this rule. As {@link dropExtraLongRuns}.
+ */
+function dropLongRunsNearRace(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  runs?: readonly PlanHistoryRun[],
+): { plan: TrainingPlan; reasons: Map<string, string> } {
+  const race = plan.goal.date ?? plan.endDate;
+  const near = markedLongRuns(plan).some(
+    (l) => l.date >= asOf && !isExtraLongRunDay(plan, l.week, l.day),
+  );
+  if (!race || !near) return { plan, reasons: new Map() };
+  const from = addDays(toDateKey(race), 1 - EXTRA_LONG_RUN_MIN_DAYS_OUT);
+  // Without any run known there is nothing to measure.
+  const real = runs?.length ? runs : undefined;
+  return dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUN_NEAR_RACE, real, from);
+}
+
+/** {@link fitExtraLongRuns} without the rule about the race. */
+function fitFarLongRuns(
   plan: TrainingPlan,
   progress: PlanProgress | null,
   asOf: string,
@@ -1132,6 +1177,7 @@ function aboutHistory(
   if (!week) return false;
   const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
   if (week.days.every(kept)) return true;
+  if (v.rule === CAP_RULES.longRecovery) return recoveryWeekOver(p, week, kept);
   const at = findingDay(v.message);
   if (at !== undefined) {
     const day = week.days.find((d) => d.day === at);
@@ -1342,7 +1388,10 @@ function finalize(
   }
   for (let pass = 0; pass < DISRUPTION_REPAIR_PASSES; pass++) {
     if (actionable(plan).length === 0) break;
-    const repaired = repairPlan(plan, ctx).plan;
+    const current = plan;
+    const repaired = repairPlan(plan, ctx, (w, d) =>
+      editable(planDayDate(current, w, d), d, asOf, ran),
+    ).plan;
     const fixed = new Map<string, PlanDay>();
     for (const w of repaired.weeks) {
       for (const d of w.days) fixed.set(planDayDate(repaired, w, d), d);
@@ -2092,6 +2141,35 @@ function noMoreThanPlanned(
   if (!whole || !pace || cut.some(isRun)) return cut;
   const run = planned.map((s) => easyAtPaceOf(s, pace, 1));
   return dayWork(run).every((x, i) => x <= (was[i] as number) + 1e-6) ? run : cut;
+}
+
+/**
+ * `plan` with the days left in a week that holds too much already
+ * ({@link recoveryWeekOver}) no longer and no harder than in `most`: rest when
+ * they were rest there. Easing them more would mend nothing, but no step of a
+ * re-plan may put running on them. A race stays. `plan` itself when they already are.
+ */
+function noMoreInFullWeeks(
+  plan: TrainingPlan,
+  most: TrainingPlan,
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+): TrainingPlan {
+  const old = daysByDate(most);
+  const edits: Edits = new Map();
+  for (const week of plan.weeks) {
+    const kept = (d: PlanDay) => !editable(planDayDate(plan, week, d), d, asOf, ran);
+    if (week.days.every(kept) || !recoveryWeekOver(plan, week, kept)) continue;
+    for (const day of week.days) {
+      if (kept(day) || day.sessions.some((s) => s.type === 'race')) continue;
+      const date = planDayDate(plan, week, day);
+      const had = old.get(date)?.day.sessions ?? [];
+      const planned = had.some((s) => s.type === 'race') ? [] : had;
+      const sessions = noMoreThanPlanned(day.sessions, planned, planned.length > 0, false);
+      if (sessions !== day.sessions) edits.set(date, { sessions, reason: HELD_DAY });
+    }
+  }
+  return edits.size === 0 ? plan : applyEdits(plan, edits, asOf, ran);
 }
 
 /**
@@ -3015,6 +3093,7 @@ export const planEditKit = {
   editable,
   applyEdits,
   dropExtraLongRuns,
+  dropLongRunsNearRace,
   fitExtraLongRuns,
   runsEnoughNow,
   isLongRunBreak,
@@ -3032,6 +3111,7 @@ export const planEditKit = {
   asksMore,
   longRunAhead,
   easeHeldDays,
+  noMoreInFullWeeks,
   keepFewRuns,
 };
 /** @internal Per-date session edits, with the reason for each. */

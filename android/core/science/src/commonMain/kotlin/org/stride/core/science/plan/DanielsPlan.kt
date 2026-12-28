@@ -156,7 +156,10 @@ data class DanielsPlanParams(
     val extraLongRunsDone: ExtraLongRunsDone? = null
 )
 
-/** Longer long runs (#1219) already done in a plan whose rest is rebuilt. Mirrors daniels-plan.ts#ExtraLongRunsDone. */
+/**
+ * Longer long runs (#1219) already done, or still ahead in a week that stays, in a plan whose rest is rebuilt.
+ * Mirrors daniels-plan.ts#ExtraLongRunsDone.
+ */
 @Serializable
 data class ExtraLongRunsDone(
     /** What the normal limits would have given on those days: the other runs are measured by it. */
@@ -1297,12 +1300,16 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
         built.lastOrNull()?.takeIf { it.extraLongRun == true }?.let {
             km = min(km, round1((it.targetDistanceKm ?: 0.0) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION))
         }
-        params.extraLongRunsDone?.easierWeek?.takeIf { it.index == i }?.let { km = min(km, it.maxKm) }
+        val easierWeek = params.extraLongRunsDone?.easierWeek
+        if (easierWeek?.index == i) km = min(km, easierWeek.maxKm)
         val plannedKm = km
         // Not in a week held under its level after missed training.
         val heldBack = (params.weekMaxKm?.getOrNull(i) ?: Double.POSITIVE_INFINITY) < fullKm
         val longDay = fills[i].find { it.kind == FillKind.L }?.day ?: 7
         val tooSoon = DateKeys.addDays(startDate, i * 7 + longDay - 1) <= params.extraLongRunsNotUntil.orEmpty()
+        // Not beside a longer long run that is done or stays, when the race moved: its week and the easier one after it get no other.
+        val beside = easierWeek != null && i <= easierWeek.index
+        val noLonger = heldBack || tooSoon || beside
         val ctx = WeekContext(
             weekNumber = i + 1,
             phase = phase,
@@ -1316,7 +1323,7 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
             uses = uses,
             mPaceSecPerKm = weekMPace(i),
             marathonLongMaxM = weekLongMaxM(i),
-            extraLongMaxM = if (extraLongRuns && !heldBack && !tooSoon) extraLongRunMaxM(weeks - i) else null,
+            extraLongMaxM = if (extraLongRuns && !noLonger) extraLongRunMaxM(weeks - i) else null,
             otherLimitM = weekLimitM(otherHistory, i * 7),
             extraLimitM = extraHistory?.let { weekLimitM(it, i * 7) },
             extraShare = seen?.share

@@ -371,9 +371,13 @@ private fun savedWeekdays(before: TrainingPlan, plan: TrainingPlan, asOf: String
  */
 fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
     val asOf = DateKeys.toDateKey(opts.asOf)
-    if (!extraLongRunsPaused(plan, opts, asOf)) return replanFrom(plan, progress, opts, asOf)
-    // #1219: the longer long runs go first, also from the days that stay.
-    val normal = dropExtraLongRuns(plan, progress, asOf).plan
+    // #1219: the longer long runs that cannot stay go first, also from the days that stay.
+    val less = if (extraLongRunsPaused(plan, opts, asOf)) {
+        dropExtraLongRuns(plan, progress, asOf)
+    } else {
+        dropLongRunsNearRace(plan, progress, asOf)
+    }
+    val normal = less.plan
     return replanFrom(normal, progress, opts.copy(before = opts.before?.let { if (it == plan) normal else it }), asOf)
 }
 
@@ -1016,7 +1020,7 @@ private fun rebuildRemainder(
         extraLongRunsHistory = ExtraLongRunsHistory(realRuns(opts.runs, now.asOf), DateKeys.addDays(now.asOf, -1)),
         extraLongRunsNotUntil = extraLongRunsNotUntil(plan, now.progress, opts, now.asOf),
         extraLongRunsPaused = extraLongRunsPaused(plan, opts, now.asOf).takeIf { it },
-        extraLongRunsDone = extraLongRunsDone(plan, weeks, from, now.realRuns)
+        extraLongRunsDone = extraLongRunsDone(plan, weeks, from, now.realRuns, now.asOf)
     )
     return try {
         // Too little running for the builder: build its smallest weeks, which the join then eases.
@@ -1493,9 +1497,9 @@ private fun attemptReplan(
     }
 
     /**
-     * True when a finding is about kept history only, which no re-plan can change: anything in a past week, a
-     * session finding on a kept day, or a long-run share whose longest run is on a kept day. [offset] maps a
-     * slice's week numbers back to the joined plan's.
+     * True when a finding is about kept history only, which no re-plan can change: anything in a past week, a week
+     * after a longer long run whose days already over are too much alone, a session finding on a kept day, or a
+     * long-run share whose longest run is on a kept day. [offset] maps a slice's week numbers back to the joined plan's.
      */
     fun onHistory(v: GuardrailViolation, offset: Int): Boolean {
         val wi = (v.weekNumber ?: return false) - 1 + offset
@@ -1510,7 +1514,9 @@ private fun attemptReplan(
 
             else -> null
         }
-        return day != null && planDayDate(joined, week, day) !in regenerated
+        fun done(d: PlanDay) = !editable(planDayDate(joined, week, d), d, asOf, ran)
+        return (day != null && planDayDate(joined, week, day) !in regenerated) ||
+            (v.rule == CapRules.LONG_RECOVERY && recoveryWeekOver(joined, week, ::done))
     }
 
     fun actionable(vs: List<GuardrailViolation>, offset: Int) = vs.filter { it.severity == ERROR && !onHistory(it, offset) }
@@ -1523,7 +1529,10 @@ private fun attemptReplan(
     }
 
     val ends = joinEnds(regenerated, rebuiltDays, asOf)
-    fun join(p: TrainingPlan) = JoinEaser(p, rebuiltDays, regenerated, asOf, ran, load).ease()
+    // A week whose days already over are too much alone gets no more running than it had, from no step (#1219).
+    joined = noMoreInFullWeeks(joined, opts.before ?: plan, asOf, ran)
+    val first = joined
+    fun join(p: TrainingPlan) = JoinEaser(noMoreInFullWeeks(p, first, asOf, ran), rebuiltDays, regenerated, asOf, ran, load).ease()
     fun jump(p: TrainingPlan) = joinJump(p, regenerated, ends, opts.before ?: plan, load)
     val hadRuns = runsAhead(joined, asOf)
     var eased = false
@@ -1538,6 +1547,9 @@ private fun attemptReplan(
     }
 
     val repairs = mutableListOf<GuardrailViolation>()
+
+    /** The days of [p] that are rebuilt. */
+    fun freeIn(p: TrainingPlan) = { w: PlanWeek, d: PlanDay -> planDayDate(p, w, d) in regenerated }
     ease()
     var state = check()
     var pass = 0
@@ -1545,13 +1557,13 @@ private fun attemptReplan(
     while (moved && pass++ < REPLAN_REPAIR_PASSES && state.count > 0) {
         val was = joined
         if (state.wholeErrors.isNotEmpty()) {
-            val r = repairPlan(joined, joinedCtx)
+            val r = repairPlan(joined, joinedCtx, freeIn(joined))
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         }
         val tail = slice(joined, from, real = false)
         if (actionable(validateDanielsPlan(tail, tailCtx).violations, from).isNotEmpty()) {
-            val r = repairPlan(tail, tailCtx)
+            val r = repairPlan(tail, tailCtx, freeIn(tail))
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         }
@@ -1564,7 +1576,7 @@ private fun attemptReplan(
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         } else if (real.isNotEmpty()) {
-            val r = repairPlan(view, viewCtx)
+            val r = repairPlan(view, viewCtx, freeIn(view))
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         }

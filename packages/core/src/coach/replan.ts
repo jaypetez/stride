@@ -69,11 +69,13 @@ import {
 } from './extra-long-runs';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import {
+  CAP_RULES,
   easeWeeksAfterLongRuns,
   isExtraLongRunWeek,
   LOAD_RULES,
   longRunLimits,
   type RecentRun,
+  recoveryWeekOver,
   repairDanielsLoad,
 } from './guardrail-daniels';
 import { TAPER_GUARDRAIL_MIN_MEAN_CUT } from './guardrail-taper';
@@ -421,16 +423,16 @@ export function replan(
   opts: ReplanOptions,
 ): ReplanResult {
   const asOf = toDateKey(opts.asOf);
-  if (extraLongRunsPaused(plan, opts, asOf)) {
-    // #1219: the longer long runs go first, also from the days that stay.
-    const { plan: normal } = kit.dropExtraLongRuns(plan, progress, asOf);
-    if (normal !== plan) {
-      const { before } = opts;
-      return replan(normal, progress, {
-        ...opts,
-        ...(before === undefined ? {} : { before: before === plan ? normal : before }),
-      });
-    }
+  // #1219: the longer long runs that cannot stay go first, also from the days that stay.
+  const { plan: normal } = extraLongRunsPaused(plan, opts, asOf)
+    ? kit.dropExtraLongRuns(plan, progress, asOf)
+    : kit.dropLongRunsNearRace(plan, progress, asOf);
+  if (normal !== plan) {
+    const { before } = opts;
+    return replan(normal, progress, {
+      ...opts,
+      ...(before === undefined ? {} : { before: before === plan ? normal : before }),
+    });
   }
   const weeks = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
   const c = Math.max(0, weekIndexOf(plan, asOf));
@@ -657,13 +659,15 @@ export function newPlanOnHeldDays(
 /**
  * The longer long runs (#1219) of `weeks` the runner has done, for the builder
  * that rebuilds the weeks from index `from`: their size within the normal
- * limits, and the easier week after the last of them.
+ * limits, and the easier week after the last of them. That week also follows one
+ * that was no big share of its week, or that is still ahead in a week that stays.
  */
 function extraLongRunsDone(
   plan: TrainingPlan,
   weeks: readonly PlanWeek[],
   from: number,
   realRuns: readonly RecentRun[],
+  asOf: string,
 ): ExtraLongRunsDone | undefined {
   const normalM: RecentRun[] = [];
   let easierWeek: ExtraLongRunsDone['easierWeek'];
@@ -675,14 +679,14 @@ function extraLongRunsDone(
     if (!long) continue;
     const date = planDayDate(plan, week, long);
     const did = Math.max(0, ...realRuns.filter((r) => r.date === date).map((r) => r.distanceM));
-    if (did <= normal) continue;
-    normalM.push({ date, distanceM: Math.round(normal) });
-    if (i + 1 >= from) {
+    if (did > normal) normalM.push({ date, distanceM: Math.round(normal) });
+    const stays = i < from && date >= asOf;
+    if (i + 1 >= from && (did > 0 || stays)) {
       const maxKm = Number(((planned / 1000) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION).toFixed(1));
       easierWeek = { index: i + 1 - from, maxKm };
     }
   }
-  if (normalM.length === 0) return undefined;
+  if (normalM.length === 0 && !easierWeek) return undefined;
   return { normalM, ...(easierWeek ? { easierWeek } : {}) };
 }
 
@@ -1478,7 +1482,7 @@ function attemptReplan(
   });
   const slow = weekMaxKm.some((km) => km < inputs.recentWeeklyKm);
   const notUntil = extraLongRunsNotUntil(plan, progress, opts, asOf);
-  const longDone = extraLongRunsDone(plan, weeks, from, realRuns);
+  const longDone = extraLongRunsDone(plan, weeks, from, realRuns, asOf);
   let extraLongRuns: ExtraLongRuns | undefined;
   const buildFrom = (climb: boolean) => {
     const { result } = buildAthletePlan(inputs, {
@@ -1605,7 +1609,11 @@ function attemptReplan(
   // With every day ahead kept as planned, those are the ones to hold to the limit. Not when nothing changed.
   const rebuiltDays = new Set(built.length > 0 || unchanged ? built : regenerated);
   const ends = joinEnds(regenerated, rebuiltDays, asOf);
-  const join = (p: TrainingPlan) => easeJoin(p, rebuiltDays, regenerated, asOf, ran, load);
+  // A week whose days already over are too much alone gets no more running than it had, from no step (#1219).
+  joined = kit.noMoreInFullWeeks(joined, opts.before ?? plan, asOf, ran);
+  const first = joined;
+  const join = (p: TrainingPlan) =>
+    easeJoin(kit.noMoreInFullWeeks(p, first, asOf, ran), rebuiltDays, regenerated, asOf, ran, load);
   const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, opts.before ?? plan, load);
   const runsAhead = (p: TrainingPlan) =>
     p.weeks.some((w) =>
@@ -1704,7 +1712,8 @@ function attemptReplan(
   };
   /**
    * True when a finding is about kept history only, which no re-plan can
-   * change: anything in a past week, a session finding ("Week n day d: ...")
+   * change: anything in a past week, a week after a longer long run whose days
+   * already over are too much alone, a session finding ("Week n day d: ...")
    * on a kept day, or a long-run share whose longest run is on a kept day.
    * `offset` maps a slice's week numbers back to the joined plan's.
    */
@@ -1715,6 +1724,10 @@ function attemptReplan(
     const week = joined.weeks[wi];
     if (!week) return false;
     const isKept = (d: PlanDay) => !regenerated.has(planDayDate(joined, week, d));
+    if (v.rule === CAP_RULES.longRecovery) {
+      const done = (d: PlanDay) => !kit.editable(planDayDate(joined, week, d), d, asOf, ran);
+      return recoveryWeekOver(joined, week, done);
+    }
     const at = /^Week \d+ day (\d)\b/.exec(v.message);
     if (at) {
       const day = week.days.find((d) => d.day === Number(at[1]));
@@ -1753,6 +1766,9 @@ function attemptReplan(
   };
 
   const repairs: GuardrailViolation[] = [];
+  /** The days of `p` that are rebuilt. */
+  const freeIn = (p: TrainingPlan) => (w: PlanWeek, d: PlanDay) =>
+    regenerated.has(planDayDate(p, w, d));
   ease();
   let state = check();
   for (let pass = 0; pass < REPLAN_REPAIR_PASSES; pass++) {
@@ -1760,13 +1776,13 @@ function attemptReplan(
     if (e.whole.length + e.tail.length + e.real.length === 0) break;
     const was = JSON.stringify(joined.weeks);
     if (e.whole.length > 0) {
-      const r = repairPlan(joined, joinedCtx);
+      const r = repairPlan(joined, joinedCtx, freeIn(joined));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }
     const tail = slice(joined, from, 'season');
     if (actionable(validateDanielsPlan(tail, tailCtx).violations, from).length > 0) {
-      const r = repairPlan(tail, tailCtx);
+      const r = repairPlan(tail, tailCtx, freeIn(tail));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }
@@ -1780,7 +1796,7 @@ function attemptReplan(
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     } else if (real.length > 0) {
-      const r = repairPlan(view, viewCtx);
+      const r = repairPlan(view, viewCtx, freeIn(view));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }

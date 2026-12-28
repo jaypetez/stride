@@ -50,6 +50,44 @@ internal fun overRecoveryWeek(plan: TrainingPlan, week: PlanWeek, next: PlanWeek
     return maxM.takeIf { next.phase != PlanPhase.TAPER && weekVolumeM(next) > maxM * (1 + slack) }
 }
 
+/**
+ * Whether the days of [week] that are over ([done]) hold too much by themselves for the week after a longer long run: no run
+ * still ahead can mend that. Only a race on another weekday, which draws the weeks from another day, makes one. Mirrors
+ * guardrail-daniels.ts#recoveryWeekOver.
+ */
+internal fun recoveryWeekOver(plan: TrainingPlan, week: PlanWeek, done: (PlanDay) -> Boolean): Boolean {
+    val maxM = plan.weeks.find { it.weekNumber == week.weekNumber - 1 }?.let { recoveryWeekMaxM(plan, it) }
+    return maxM != null && weekVolumeM(week.copy(days = week.days.filter(done))) > maxM - RECOVERY_MARGIN_M
+}
+
+/**
+ * [plan] with the days left in a week that holds too much already ([recoveryWeekOver]) no longer and no harder than in [most]:
+ * rest when they were rest there. Easing them more would mend nothing, but no step of a re-plan may put running on them. A race
+ * stays. Mirrors disruptions.ts#noMoreInFullWeeks.
+ */
+internal fun noMoreInFullWeeks(
+    plan: TrainingPlan,
+    most: TrainingPlan,
+    asOf: String,
+    ran: Map<String, PlanProgressEntry>
+): TrainingPlan {
+    val old = daysByDate(most)
+    val edits = LinkedHashMap<String, Edit>()
+    fun race(d: PlanDay?) = d?.sessions.orEmpty().any { it.type == WorkoutType.RACE }
+    for (week in plan.weeks) {
+        fun kept(d: PlanDay) = !editable(planDayDate(plan, week, d), d, asOf, ran)
+        val left = week.days.filterNot(::kept)
+        if (left.isEmpty() || !recoveryWeekOver(plan, week, ::kept)) continue
+        for (day in left.filterNot(::race)) {
+            val date = planDayDate(plan, week, day)
+            val planned = old[date]?.day?.takeUnless(::race)?.sessions.orEmpty()
+            val sessions = noMoreThanPlanned(day.sessions, planned, keep = planned.isNotEmpty(), whole = false)
+            if (sessions !== day.sessions) edits[date] = Edit(sessions, HELD_DAY)
+        }
+    }
+    return if (edits.isEmpty()) plan else applyEdits(plan, edits, asOf, ran)
+}
+
 /** Eases one week on its [free] days; with [all], every run gives and not only the easy ones. */
 private class WeekEaser(val free: (PlanDay) -> Boolean, val all: Boolean) {
     private fun gives(s: WorkoutSuggestion) =
