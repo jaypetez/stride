@@ -31,22 +31,34 @@ class RunPageGoldenTest {
     private val runs = DemoDataGenerator.generate(LocalDate.parse(SyncRecomputeGolden.TODAY)).activities.associateBy { it.activity.id }
     private val tables = SyncRecomputeGolden.compute()
 
-    private class Case(val name: String, val id: Long, val imperial: Boolean = false, val trimMetres: Int = 0, val vdot: Double? = VDOT)
+    private class Case(
+        val name: String,
+        val id: Long,
+        val imperial: Boolean = false,
+        val trimMetres: Int = 0,
+        val vdot: Double? = VDOT,
+        val resting: Boolean = false,
+        val race: Boolean = false,
+        /** The run as a treadmill gives it: no route and no climb. */
+        val treadmill: Boolean = false
+    )
 
     private val ride = runs.values.first { it.activity.sport == SportType.CYCLE }.activity.id
+    private val race = runs.values.first { it.activity.isRaceFlagged }.activity.id
 
     private fun request(c: Case): RunPageRequest {
         val run = runs.getValue(c.id)
         return RunPageRequest(
-            activity = run.activity,
+            activity = if (c.treadmill) run.activity.copy(sport = SportType.TREADMILL_RUN, elevationGainM = null) else run.activity,
             metrics = tables.metrics.firstOrNull { it.activityId == c.id }
                 ?.let {
                     RunPageMetrics(it.load, it.loadMethod, it.intensityFactor, it.efficiencyFactor, it.decouplingPct, it.hrZoneSeconds)
                 },
             laps = run.laps,
             progress = tables.progress,
+            isRace = c.race,
             vdot = c.vdot,
-            resting = false,
+            resting = c.resting,
             zone = SyncRecomputeGolden.ZONE,
             trimMetres = c.trimMetres,
             imperial = c.imperial
@@ -55,11 +67,14 @@ class RunPageGoldenTest {
 
     private fun streams(run: DemoActivity): ActivityStreams? = run.streams?.let(SyncRecomputeGolden::float32)
 
-    private fun page(c: Case) = RunPage.build(request(c), SyncRecomputeGolden.plan, streams(runs.getValue(c.id)))
+    private fun page(c: Case): RunPage {
+        val streams = streams(runs.getValue(c.id))
+        return RunPage.build(request(c), SyncRecomputeGolden.plan, if (c.treadmill) streams?.copy(altitudeM = null) else streams)
+    }
 
     private fun route(c: Case): RunPageRoute? {
         val run = runs.getValue(c.id)
-        return run.route?.let { RunPageRoute.build(request(c), ActivityRoute(c.id, it, null, null), streams(run)) }
+        return run.route?.takeIf { !c.treadmill }?.let { RunPageRoute.build(request(c), ActivityRoute(c.id, it, null, null), streams(run)) }
     }
 
     /** Every [EVERY]th drawn moment, or the file would be mostly samples. */
@@ -102,7 +117,10 @@ class RunPageGoldenTest {
         val cases = listOf(
             Case("a demo run of the plan", ReviewSamples.matchedIds.first()),
             Case("the longest demo run in miles, its start and finish hidden", ReviewSamples.longestId, imperial = true, trimMetres = 200),
-            Case("a ride without a VDOT to judge by", ride, vdot = null)
+            Case("a ride without a VDOT to judge by", ride, vdot = null),
+            Case("the longest demo run while a check-in rests today", ReviewSamples.longestId, resting = true),
+            Case("a race", race, race = true),
+            Case("a treadmill run", ReviewSamples.matchedIds.first(), treadmill = true)
         )
         checkKotlinGolden(
             "run-page.json",
@@ -125,6 +143,9 @@ class RunPageGoldenTest {
                                 put("imperial", c.imperial)
                                 put("trimMetres", c.trimMetres)
                                 put("vdot", c.vdot)
+                                put("resting", c.resting)
+                                put("race", c.race)
+                                put("treadmill", c.treadmill)
                                 put("every", EVERY)
                             }
                             listOf(
@@ -163,6 +184,17 @@ class RunPageGoldenTest {
             assertEquals(page.detail.splits.size, page.splitBands.size)
             route(Case("", run.activity.id))?.let { assertTrue(it.hero.markers.size <= 5) }
         }
+    }
+
+    @Test
+    fun aRestLeavesOutTheAdviceAndNothingElse() {
+        val trains = page(Case("", ReviewSamples.longestId)).detail
+        val rests = page(Case("", ReviewSamples.longestId, resting = true)).detail
+        val advised = assertNotNull(trains.execution)
+        val plain = assertNotNull(rests.execution)
+        assertTrue("next" in advised.summary)
+        assertTrue("next" !in plain.summary)
+        assertEquals(trains, rests.copy(execution = plain.copy(summary = advised.summary)))
     }
 
     @Test
