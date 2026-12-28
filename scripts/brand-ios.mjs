@@ -15,7 +15,9 @@
 // - ios/Stride/DesignSystem/Tokens.generated.swift: colour tokens (asset names
 //   and its hex value in each appearance), chart colours, the WCAG pairs, spacing,
 //   radius, the type scale, font PostScript names and the icon names.
-// - ios/Stride/Assets.xcassets/Colors/*.colorset: every semantic and chart
+// - ios/Stride/DesignSystem/Floodlit/FloodlitTokens.generated.swift: the same for
+//   the redesign (tokens.json `floodlit`, scripts/brand-ios-floodlit.mjs).
+// - ios/Stride/Assets.xcassets/Colors/*.colorset: every semantic, chart and Floodlit
 //   colour with a light (any) and a dark appearance, each with a High Contrast
 //   variant from tokens.json `highContrast` (the Increase Contrast setting, IOS-061).
 // - ios/Stride/Assets.xcassets/Icons/ph-*.imageset: Phosphor icons as vector
@@ -34,6 +36,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { FLOODLIT_FILE, floodlitColorSets, floodlitSwift } from './brand-ios-floodlit.mjs';
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -550,6 +553,9 @@ export function generate(root) {
   for (const [asset, , l, d, hc] of chartColors(tokens)) {
     out.set(`${xc}/Colors/${asset}.colorset/Contents.json`, colorSet(l, d, hc));
   }
+  for (const [asset, l, d, hc] of floodlitColorSets(tokens)) {
+    out.set(`${xc}/Colors/${asset}.colorset/Contents.json`, colorSet(l, d, hc));
+  }
 
   out.set(`${xc}/Icons/Contents.json`, json({ info: XCASSETS_INFO }));
   for (const name of PHOSPHOR) {
@@ -612,6 +618,7 @@ export function generate(root) {
   }
 
   out.set('ios/Stride/DesignSystem/Tokens.generated.swift', swiftTokens(tokens, fontNames));
+  out.set(FLOODLIT_FILE, floodlitSwift(tokens, GENERATED_NOTE));
   out.set(
     'ios/Stride/Info.plist',
     infoPlist(fs.readFileSync(path.join(root, 'ios/Stride/Info.plist'), 'utf8'), fontFiles),

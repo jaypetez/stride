@@ -57,7 +57,7 @@ internal val Pink400 = Color(0xFFF472B6)
 internal val Pink600 = Color(0xFFDB2777)
 
 // "Floodlit" (docs/design/revamp, `floodlit`): the Night track hues on a deeper canvas with visible tonal steps, so
-// cards need no outline. Android-only until web and iOS adopt it.
+// cards need no outline. iOS has them too (scripts/brand-ios-floodlit.mjs); web not yet.
 internal val Flood950 = Color(0xFF05080F)
 internal val Flood900 = Color(0xFF0E1524)
 internal val Flood850 = Color(0xFF161F33)
