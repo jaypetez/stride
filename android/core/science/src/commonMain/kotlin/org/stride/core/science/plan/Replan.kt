@@ -725,10 +725,11 @@ private fun checked(
     val stayed = kept?.takeIf { limit.most == DayLimit.PLANNED }
         ?.let { stayedDays(before, chosen.plan, it.plan) }.orEmpty()
     val regenerated = chosen.regenerated - stayed
+    val last = finished(kept?.plan ?: chosen.plan, before, progress, asOf, chosen, limits)
     return ReplanResult(
-        plan = finished(kept?.plan ?: chosen.plan, before, progress, asOf, chosen, limits),
+        plan = last.plan,
         progress = replanProgress(chosen.plan, progress, regenerated),
-        validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
+        validation = (last.validation ?: kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
         replannedFrom = chosen.plan.replannedFrom ?: asOf,
         fromWeek = chosen.fromWeek,
@@ -739,6 +740,9 @@ private fun checked(
     )
 }
 
+/** A finished plan. [validation] is that of the plan with the rest days after a long run, null when none changed. */
+private class Finished(val plan: TrainingPlan, val validation: PlanValidation?)
+
 /** The last steps on [plan]. They can rest a day, and so change what the week's findings are. */
 @Suppress("LongParameterList") // the state of the rebuild, passed explicitly
 private fun finished(
@@ -748,10 +752,10 @@ private fun finished(
     asOf: String,
     chosen: Attempt,
     ctx: PlanGuardrailContext
-): TrainingPlan {
+): Finished {
     val free = restNewDaysOff(plan, before, progress, asOf, chosen.fromWeek, ctx)
     val rested = restAfterLongRun(free, before, progress, asOf, ctx, chosen.overHistory)
-    return restOwnDays(restGoneRuns(rested, progress, asOf), progress, asOf)
+    return Finished(restOwnDays(restGoneRuns(rested.plan, progress, asOf), progress, asOf), rested.validation)
 }
 
 /** Engineering default: the days after a long run on which a rest day of the saved plan stays one (#1314). */
@@ -802,19 +806,21 @@ private fun restAfterLongRun(
     asOf: String,
     ctx: PlanGuardrailContext,
     overHistory: (TrainingPlan) -> List<GuardrailViolation>
-): TrainingPlan {
-    if (choseOtherDays(before.goal, plan.goal)) return plan
-    val last = lastLongRunDone(before, progress, ctx.recentRuns.orEmpty(), asOf) ?: return plan
+): Finished {
+    val none = Finished(plan, null)
+    if (choseOtherDays(before.goal, plan.goal)) return none
+    val last = lastLongRunDone(before, progress, ctx.recentRuns.orEmpty(), asOf) ?: return none
     val was = sessionsByDate(before)
     fun rests(day: String) = day >= asOf && was[day]?.none { isAdaptableRun(it) || it.type == WorkoutType.RACE } == true
     val days = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(last, it) }.filter(::rests)
-    return days.fold(plan) { out, day ->
+    return days.fold(none) { done, day ->
+        val out = done.plan
         val why = "Rest: your plan had a rest day here, after your long run."
         val rested = restRuns(out, progress, asOf, why) { _, date, _ -> date == day }
-        val next = if (rested == out) null else finalize(out, rested, progress, asOf, ctx).takeIf { it.validation.valid }?.plan
-        val fits = next != null && overHistory(next).size <= overHistory(out).size &&
-            longestRest(next, asOf).let { it < REPLAN_LONG_REST_DAYS || it <= longestRest(out, asOf) }
-        if (next != null && fits) next else out
+        val next = if (rested == out) null else finalize(out, rested, progress, asOf, ctx).takeIf { it.validation.valid }
+        val fits = next != null && overHistory(next.plan).size <= overHistory(out).size &&
+            longestRest(next.plan, asOf).let { it < REPLAN_LONG_REST_DAYS || it <= longestRest(out, asOf) }
+        if (next != null && fits) Finished(next.plan, next.validation) else done
     }
 }
 
@@ -1013,7 +1019,7 @@ private fun withSavedDays(
     fun running(p: TrainingPlan) = metresAhead(p, asOf, rebuilt.goal.preferences?.unavailableDays.orEmpty())
     val light = running(now) < LIGHT_REPLAN_SHARE * running(before)
     if (!passes || !light || asksForLess(before.goal, rebuilt.goal)) return null
-    fun finish(p: TrainingPlan) = finished(p, before, progress, asOf, chosen.fromWeek, ctx)
+    fun finish(p: TrainingPlan) = finished(p, before, progress, asOf, chosen, ctx).plan
     return keepSavedDays(now, before, progress, asOf, ctx, chosen.join)?.takeIf {
         running(it.plan) > running(now) && chosen.jump(it.plan).isEmpty() && chosen.overHistory(it.plan).isEmpty() &&
             !asksMore(before, it.plan, asOf) && !mixesPaces(before, chosen.plan, it.plan) &&

@@ -1047,7 +1047,10 @@ function checked(
   const finish = (p: TrainingPlan) => {
     const free = restNewDaysOff(p, before, progress, asOf, chosen.fromWeek, ctx);
     const rested = restAfterLongRun(free, before, progress, asOf, ctx, chosen.overHistory);
-    return restOwnDays(restGoneRuns(rested, progress, asOf), progress, asOf);
+    return {
+      plan: restOwnDays(restGoneRuns(rested.plan, progress, asOf), progress, asOf),
+      validation: rested.validation,
+    };
   };
   if (
     puts === 'all' &&
@@ -1068,7 +1071,7 @@ function checked(
       chosen.overHistory(back.plan).length === 0 &&
       !kit.asksMore(before, back.plan, asOf) &&
       !mixesPaces(before, chosen.plan, back.plan) &&
-      !kit.addsFindings(finish(now), finish(back.plan), ctx)
+      !kit.addsFindings(finish(now).plan, finish(back.plan).plan, ctx)
     ) {
       kept = back;
     }
@@ -1083,11 +1086,12 @@ function checked(
   }
   const stayed = limit.most === 'planned' && kept ? stayedDays(before, chosen.plan, kept.plan) : [];
   const regenerated = new Set([...chosen.regenerated].filter((d) => !stayed.includes(d)));
+  const last = finish(kept?.plan ?? chosen.plan);
   return {
-    plan: finish(kept?.plan ?? chosen.plan),
+    plan: last.plan,
     progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
-      ...(kept?.validation ?? chosen.validation),
+      ...(last.validation ?? kept?.validation ?? chosen.validation),
       repaired: chosen.repairs.length > 0,
     },
     inputs: chosen.inputs,
@@ -1197,7 +1201,7 @@ function choseOtherDays(goal: RaceGoal, next: RaceGoal): boolean {
  * lies on other days and could take them. Their running goes nowhere else, and what is then too big a
  * share of its week gets shorter. A day keeps its run when the week without it breaks a limit, or when
  * it would leave {@link REPLAN_LONG_REST_DAYS} days in a row without one; all do when the athlete chose
- * other days.
+ * other days. `validation` is that of the plan with them, null when no day changed.
  */
 function restAfterLongRun(
   plan: TrainingPlan,
@@ -1206,17 +1210,18 @@ function restAfterLongRun(
   asOf: string,
   ctx: PlanGuardrailContext,
   overHistory: Attempt['overHistory'],
-): TrainingPlan {
-  if (choseOtherDays(before.goal, plan.goal)) return plan;
+): { plan: TrainingPlan; validation: PlanValidation | null } {
+  let done: { plan: TrainingPlan; validation: PlanValidation | null } = { plan, validation: null };
+  if (choseOtherDays(before.goal, plan.goal)) return done;
   const last = lastLongRunDone(before, progress, ctx.recentRuns ?? [], asOf);
-  if (last === undefined) return plan;
+  if (last === undefined) return done;
   const was = sessionsByDate(before);
   const why = 'Rest: your plan had a rest day here, after your long run.';
-  let out = plan;
   for (let k = 1; k <= REPLAN_REST_AFTER_LONG_DAYS; k++) {
     const day = addDays(last, k);
     const had = was.get(day);
     if (day < asOf || !had || had.some((s) => kit.isRun(s) || s.type === 'race')) continue;
+    const out = done.plan;
     const rested = restRuns(out, progress, asOf, why, (_, date) => date === day);
     if (rested === out) continue;
     const { plan: next, validation } = kit.finalize(out, rested, progress, asOf, ctx);
@@ -1226,10 +1231,10 @@ function restAfterLongRun(
       overHistory(next).length <= overHistory(out).length &&
       (resting < REPLAN_LONG_REST_DAYS || resting <= longestRest(out, asOf))
     ) {
-      out = next;
+      done = { plan: next, validation };
     }
   }
-  return out;
+  return done;
 }
 
 /**

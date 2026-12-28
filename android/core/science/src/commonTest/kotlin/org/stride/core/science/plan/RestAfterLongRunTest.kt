@@ -95,7 +95,8 @@ class RestAfterLongRunTest {
             val ctx = PlanGuardrailContext(recentRuns = runs.map { RecentRun(it.date, jsRound(it.distanceM)) })
             assertNotNull(acceptedFindings(next, progress, asOf, ctx, plan), "$c long $long + $late, on $asOf, $request")
             val days = runDays(next)
-            val rests = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(ran, it) }.filter { it >= asOf && saved[it] == false }
+            val rests = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(ran, it) }
+                .filter { it >= asOf && saved[it] == false }
             all += rests.size
             taken += rests.count { days[it] == true }
         }
