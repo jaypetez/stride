@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The moment picked on a chart. Give one scrubber to several charts and they all show the same moment; read `index`
 /// to move a map marker or change a header:
@@ -99,7 +98,7 @@ struct ScrubSurface: View {
                 isFocusedByTouch = true
                 isFocused = true
             }
-            .gesture(SidewaysDrag { drag(to: $0 / width) })
+            .gesture(SidewaysDrag(onMove: { drag(to: $0 / width) }))
             .focusable(count > 1)
             .focused($isFocused)
             .focusEffectDisabled()
@@ -140,47 +139,5 @@ struct ScrubSurface: View {
             scrubber.step(key == .leftArrow ? -1 : 1, of: count, from: latest, stops: stops)
         }
         return .handled
-    }
-}
-
-/// A drag that starts sideways. Any other drag is left to the page, so a chart never stops it from scrolling; SwiftUI's
-/// own `DragGesture` would.
-private struct SidewaysDrag: UIGestureRecognizerRepresentable {
-    /// Gets the finger's x in the view.
-    let onMove: (CGFloat) -> Void
-
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Referee {
-        Referee()
-    }
-
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let pan = UIPanGestureRecognizer()
-        pan.maximumNumberOfTouches = 1
-        pan.delegate = context.coordinator
-        return pan
-    }
-
-    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        if recognizer.state == .began || recognizer.state == .changed {
-            onMove(context.converter.localLocation.x)
-        }
-    }
-
-    final class Referee: NSObject, UIGestureRecognizerDelegate {
-        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
-            let speed = pan.velocity(in: pan.view)
-            return abs(speed.x) > abs(speed.y)
-        }
-
-        /// The page's scrolling waits until this drag has turned out not to be sideways. The swipe back from the
-        /// screen's edge does not wait.
-        func gestureRecognizer(
-            _ gestureRecognizer: UIGestureRecognizer,
-            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
-        ) -> Bool {
-            otherGestureRecognizer is UIPanGestureRecognizer
-                && !(otherGestureRecognizer is UIScreenEdgePanGestureRecognizer)
-        }
     }
 }

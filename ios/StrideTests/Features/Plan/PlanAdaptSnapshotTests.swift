@@ -66,6 +66,8 @@ struct PlanAdaptSnapshotTests {
             .environment(\.horizontalSizeClass, device.sizeClass)
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
+            // The bars grow in: without this a picture shows them half way.
+            .environment(\.reduceMotionOverride, true)
     }
 
     /// The plan on the adaptive plan's day after "Re-plan now" and a skipped session.

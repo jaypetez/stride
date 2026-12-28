@@ -62,5 +62,7 @@ extension PlanSnapshotting {
             .environment(\.horizontalSizeClass, device.sizeClass)
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
+            // The bars grow in: without this a picture shows them half way.
+            .environment(\.reduceMotionOverride, true)
     }
 }

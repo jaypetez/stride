@@ -20,6 +20,7 @@ extension PlanModel {
             }
         }.value
         adaptMessage = marked ? nil : PlanAdaptText.markFailed
+        if marked { planChanged() }
         await load()
         if !marked { announce(PlanAdaptText.markFailed) }
     }
@@ -43,6 +44,7 @@ extension PlanModel {
         replanning = false
         switch result {
         case .replanned(let from):
+            planChanged()
             adaptMessage = from.map { PlanAdaptText.replannedFrom(PlanDates.day($0)) } ?? PlanAdaptText.replanned
         case .refused(let message):
             adaptMessage = message
@@ -70,6 +72,7 @@ extension PlanModel {
         replanning = false
         if undone {
             adaptMessage = PlanAdaptText.undone
+            planChanged()
             await load()
             announce(PlanAdaptText.undone)
         }
@@ -216,6 +219,12 @@ extension PlanModel {
             checkIn.feel = read.feel
         }
         return read.summary
+    }
+
+    /// Every screen in every window reads its data again: none keeps a session of a plan that changed or is gone. It is
+    /// the check-in's own signal, which `reloadsOnDataChange` listens to.
+    func planChanged() {
+        context.checkIns.announce()
     }
 
     func announce(_ message: String) {

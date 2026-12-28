@@ -76,6 +76,8 @@ final class SessionPageModel {
                 guard let store = context.store() else { throw TodayLoader.NoDatabase() }
                 try PlanAdaptLoader.mark(
                     key, action: action, store: store, preferences: context.preferences, clock: context.clock)
+                // Today and Plan read it again, in every window.
+                context.checkIns.announce()
             })
     }
 

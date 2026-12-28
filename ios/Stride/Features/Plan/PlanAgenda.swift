@@ -49,7 +49,7 @@ struct PlanDayLane: View {
 }
 
 /// A session's lane: its glyph and quality letter, title, status (IOS-047), totals, the Daniels steps and the pace
-/// per zone. With `onMark` and a dated session, its marks open from the actions button or a long press.
+/// per zone. A dated session opens its page; with `onMark` its marks open from the actions button or a long press.
 struct PlanSessionLane: View {
     let session: PlanSessionView
     let paceUnit: String
@@ -60,9 +60,7 @@ struct PlanSessionLane: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.step2) {
-            details
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
+            page
                 .contextMenu {
                     if let mark = markAction {
                         PlanSessionMarks(status: status, onMark: mark)
@@ -71,6 +69,22 @@ struct PlanSessionLane: View {
             if let mark = markAction, let date, let key = session.progressKey {
                 PlanSessionMenu(title: session.title, date: date, key: key, status: status, onMark: mark)
             }
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let text =
+            details
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+        if let date {
+            NavigationLink(value: Route.session(date: date, index: session.index)) { text }
+                .buttonStyle(.floodlitPress)
+                .accessibilityHint(PlanPageText.openSession)
+                .accessibilityIdentifier(PlanID.session("\(date).\(session.index)"))
+        } else {
+            text
         }
     }
 

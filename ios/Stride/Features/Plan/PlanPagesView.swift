@@ -11,6 +11,8 @@ struct PlanPagesView: View {
     let onRebuild: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var picked: PlanDayKey?
+    @State private var scroll = ScrollPosition(edge: .top)
+    @AccessibilityFocusState private var isOnWeekTitle: Bool
 
     var body: some View {
         if sizeClass == .regular {
@@ -28,10 +30,10 @@ struct PlanPagesView: View {
 
     private var split: some View {
         HStack(spacing: 0) {
-            PlanAgendaList(view: saved.view, selection: selection)
+            PlanAgendaList(view: saved.view, opensAt: shownDay, selection: selection)
                 .frame(width: WideLayout.listWidth)
             Divider()
-            column(picked: selection.wrappedValue)
+            column(picked: shownDay)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(PlanID.detail)
@@ -54,23 +56,42 @@ struct PlanPagesView: View {
             case .season:
                 if let season = saved.season {
                     PlanSeasonPageView(
-                        season: season, page: page, onWeek: { model.openWeek($0, of: saved) },
+                        season: season, page: page, onWeek: openWeek,
                         onSafety: { model.safetyOpen = true })
                 }
             case .paces:
                 PlanPacesPageView(model: model, saved: saved, onRebuild: onRebuild)
             }
         }
+        // The three views share this page's scrolling: each opens at its top.
+        .scrollPosition($scroll)
+        .onChange(of: model.segment) { scroll.scrollTo(edge: .top) }
     }
 
-    /// The agenda's day: the one picked while its week is still the one on show, else where that week opens.
-    private var selection: Binding<PlanDayKey?> {
+    /// Opens `week` from the season, with VoiceOver on its title.
+    private func openWeek(_ week: Int) {
+        model.openWeek(week, of: saved)
+        Task {
+            // The week has to be on the page before it can take the focus.
+            try? await Task.sleep(for: .milliseconds(300))
+            isOnWeekTitle = true
+        }
+    }
+
+    /// The day beside the agenda: the one picked while its week is still the one on show, else where that week opens.
+    private var shownDay: PlanDayKey? {
         let week = model.shownWeek(of: saved)
-        return Binding(
-            get: { picked.flatMap { $0.week == week ? $0 : nil } ?? PlanDayKey.opening(in: saved.view, week: week) },
+        return picked.flatMap { $0.week == week ? $0 : nil } ?? PlanDayKey.opening(in: saved.view, week: week)
+    }
+
+    /// The agenda's day. None while Season or Paces is open, so that a tap on any day opens it in This week.
+    private var selection: Binding<PlanDayKey?> {
+        Binding(
+            get: { model.segment == .week ? shownDay : nil },
             set: { key in
+                guard let key else { return }
                 picked = key
-                if let key { model.showWeek(key.week, of: saved) }
+                model.openWeek(key.week, of: saved)
             })
     }
 
@@ -81,7 +102,7 @@ struct PlanPagesView: View {
             onCheckIn: { model.setCheckInOpen(true) },
             onSafety: { model.safetyOpen = true },
             onMark: { key, action in Task { await model.mark(key, action: action) } },
-            hold: model.holdActions)
+            hold: model.holdActions, titleFocus: $isOnWeekTitle)
     }
 }
 

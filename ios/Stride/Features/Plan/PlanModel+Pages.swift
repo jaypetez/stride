@@ -49,7 +49,7 @@ extension PlanModel {
         pickedWeek = PlanWeekPick(planId: saved.planId, openWeek: page.openWeek, week: week)
     }
 
-    /// Opens `week` in This week, from the season.
+    /// Opens `week` in This week, from the season or the agenda.
     func openWeek(_ week: Int, of saved: SavedPlan) {
         showWeek(week, of: saved)
         segment = .week
@@ -62,7 +62,10 @@ extension PlanModel {
         let context = context
         let restored = await Task.detached { (try? PlanLoader.restore(context: context)) == true }.value
         replanning = false
-        if restored { clearMessages() }
+        if restored {
+            clearMessages()
+            planChanged()
+        }
         adaptMessage = restored ? PlanPageText.restored : PlanPageText.restoreFailed
         await load()
         if let message = adaptMessage { announce(message) }

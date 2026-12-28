@@ -74,6 +74,9 @@ final class PlanSeasonUITests: XCTestCase {
         week.tap()
         XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(element("plan.season.card", in: app).exists)
+        // The season was scrolled down; This week starts at its top all the same.
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 1)
+        XCTAssertGreaterThanOrEqual(element("plan.hero", in: app).frame.minY, 0)
         if !element("plan.detail", in: app).exists {
             XCTAssertTrue(element("plan.week.3", in: app).waitForExistence(timeout: Self.timeout))
         }

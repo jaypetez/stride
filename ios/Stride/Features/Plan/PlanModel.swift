@@ -191,6 +191,7 @@ final class PlanModel {
         case .created:
             adaptMessage = nil
             segment = .week
+            planChanged()
             await load()
             let isChanged = snapshot?.saved?.season?.safety.isEmpty == false
             if isChanged { adaptMessage = PlanSeasonText.createdChanged }
@@ -211,6 +212,7 @@ final class PlanModel {
         if deleted {
             clearMessages()
             adaptMessage = nil
+            planChanged()
         }
         await load()
         if deleted { announce(PlanPageText.deleted) }

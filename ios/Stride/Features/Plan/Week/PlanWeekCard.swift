@@ -25,13 +25,12 @@ struct PlanWeekCard: View {
         }
         .animation(motion.effects, value: week.weekNumber)
         .contentShape(Rectangle())
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24).onEnded { drag in
-                let across = drag.translation.width
-                // Mostly sideways, or it was a scroll.
-                guard abs(across) >= Self.swipeDistance, abs(across) > 2 * abs(drag.translation.height) else { return }
+        // Not SwiftUI's own drag: that one would also open the session under the finger.
+        .gesture(
+            SidewaysDrag(onEnd: { across in
+                guard abs(across) >= Self.swipeDistance else { return }
                 turn((across < 0) == (direction == .leftToRight) ? 1 : -1)
-            }
+            })
         )
         .strideHaptic(.tick, trigger: turns)
         .accessibilityElement(children: .contain)
@@ -60,27 +59,14 @@ struct PlanWeekCard: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
+                .voiceOverFocus(actions.titleFocus)
                 arrow("chevron.forward", PlanPageText.nextWeek, by: 1, key: "]")
                     .accessibilityIdentifier(PlanID.nextWeek)
             }
-            Text(UnitText.unbroken(totals))
-                .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(FloodlitColors.text.color)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(totals)
-            if week.totals.doneRuns > 0 {
-                PlanTrack(fraction: week.totals.doneFraction, color: ChartColors.form.color)
-            }
+            PlanWeekTotals(week: week)
         }
         .multilineTextAlignment(.center)
         .ownHeight()
-    }
-
-    private var totals: String {
-        let totals = week.totals
-        return totals.doneRuns > 0
-            ? PlanPageText.done(totals.doneText, of: totals.plannedText)
-            : PlanPageText.planned(totals.plannedText, runs: totals.plannedRuns, time: totals.plannedTimeText)
     }
 
     private func arrow(_ symbol: String, _ label: String, by step: Int, key: KeyEquivalent) -> some View {
@@ -104,6 +90,33 @@ struct PlanWeekCard: View {
         VStack(spacing: FloodlitSpacing.xSmall) {
             ForEach(week.days, id: \.date) { day in
                 PlanDayRows(day: day, held: shown.held, onMark: actions.onMark)
+            }
+        }
+    }
+}
+
+/// A week's distance planned and done, with a track once something is done.
+struct PlanWeekTotals: View {
+    let week: PlanWeekModel
+    var alignment: Alignment = .center
+
+    private var text: String {
+        let totals = week.totals
+        return totals.doneRuns > 0
+            ? PlanPageText.done(totals.doneText, of: totals.plannedText)
+            : PlanPageText.planned(totals.plannedText, runs: totals.plannedRuns, time: totals.plannedTimeText)
+    }
+
+    var body: some View {
+        VStack(spacing: FloodlitSpacing.xSmall) {
+            Text(UnitText.unbroken(text))
+                .font(StrideFont.body(TypeScale.small))
+                .foregroundStyle(FloodlitColors.text.color)
+                .frame(maxWidth: .infinity, alignment: alignment)
+                .accessibilityLabel(text)
+                .accessibilityIdentifier(PlanID.weekTotals)
+            if week.totals.doneRuns > 0 {
+                PlanTrack(fraction: week.totals.doneFraction, color: ChartColors.form.color)
             }
         }
     }

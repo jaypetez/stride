@@ -9,6 +9,15 @@ struct PlanWeekActions {
     var onSafety: () -> Void = {}
     var onMark: ((String, PlanMarkAction) -> Void)?
     var hold = CheckInHoldActions()
+    /// Puts VoiceOver on the title of the week on show.
+    var titleFocus: AccessibilityFocusState<Bool>.Binding?
+}
+
+extension View {
+    /// Takes VoiceOver's focus when `focus` turns true.
+    @ViewBuilder func voiceOverFocus(_ focus: AccessibilityFocusState<Bool>.Binding?) -> some View {
+        if let focus { accessibilityFocused(focus) } else { self }
+    }
 }
 
 /// Plan → This week (Android `PlanWeekPage`): how far the race is, then one week at a time, with a swipe, the arrows
@@ -82,7 +91,8 @@ struct PlanWeekPageView: View {
             let day = week.days.first(where: { $0.day == key.day })
         {
             PlanSelectedDay(
-                week: week, day: day, paceUnit: saved.view.paceUnit, held: held(on: day.date), onMark: actions.onMark)
+                week: week, day: day, paceUnit: saved.view.paceUnit, totals: shown?.week, held: held(on: day.date),
+                onMark: actions.onMark, titleFocus: actions.titleFocus)
         }
     }
 

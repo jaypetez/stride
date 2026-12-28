@@ -153,6 +153,7 @@ extension PlanModel {
     /// The fitness score follows a time trial at once; the plan's paces wait for the next sync or a rebuild.
     private func changedTrials(_ notice: TimeTrialNotice?) async {
         pacing.notice = notice
+        if notice != .failed { planChanged() }
         await load()
         if let notice = pacing.notice { announce(PlanPacesText.notice(notice)) }
     }

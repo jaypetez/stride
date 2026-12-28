@@ -15,14 +15,18 @@ struct PlanDayKey: Hashable, Sendable {
     }
 }
 
-/// The selected day beside the agenda: its week and phase, then the day's lane with every session's steps and paces.
+/// The selected day beside the agenda: its week, phase and distance, then the day's lane with every session's steps and
+/// paces. A session opens its page.
 struct PlanSelectedDay: View {
     let week: PlanWeekView
     let day: PlanDayView
     let paceUnit: String
+    /// The same week with its distance planned and done.
+    var totals: PlanWeekModel?
     /// What a check-in changed on it, in words.
     var held: [String] = []
     var onMark: ((String, PlanMarkAction) -> Void)?
+    var titleFocus: AccessibilityFocusState<Bool>.Binding?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.step2) {
@@ -30,15 +34,21 @@ struct PlanSelectedDay: View {
                 .font(StrideFont.body(TypeScale.large, weight: .bold))
                 .foregroundStyle(BrandColors.text.color)
                 .accessibilityAddTraits(.isHeader)
+                .voiceOverFocus(titleFocus)
+            if let totals {
+                PlanWeekTotals(week: totals, alignment: .leading)
+            }
             PlanDayLane(day: day, paceUnit: paceUnit, onMark: onMark)
             ForEach(held, id: \.self) { CheckInLine($0) }
         }
     }
 }
 
-/// The week agenda: each week's days as selectable rows under the week's header, opening at the selected day.
+/// The week agenda: each week's days as selectable rows under the week's header, opening at `opensAt`.
 struct PlanAgendaList: View {
     let view: PlanView
+    /// The day it scrolls to when it appears, also while none is selected.
+    let opensAt: PlanDayKey?
     @Binding var selection: PlanDayKey?
 
     var body: some View {
@@ -51,6 +61,7 @@ struct PlanAgendaList: View {
                             PlanAgendaRow(day: day, isSelected: selection == key)
                                 .tag(key as PlanDayKey?)
                                 .id(key)
+                                .accessibilityIdentifier(PlanID.agendaDay(key))
                                 .listRowBackground(BrandColors.background.color)
                         }
                     } header: {
@@ -63,8 +74,8 @@ struct PlanAgendaList: View {
             // The selected row's fill: the raised surface, on which the rows' text keeps its contrast.
             .tint(BrandColors.surfaceRaised.color)
             .onAppear {
-                if let selection {
-                    proxy.scrollTo(selection, anchor: .top)
+                if let opensAt {
+                    proxy.scrollTo(opensAt, anchor: .top)
                 }
             }
         }

@@ -34,6 +34,10 @@ enum PlanID {
 
     static func segment(_ segment: PlanSegment) -> String { "plan.segment.\(segment.rawValue)" }
     static func week(_ number: Int) -> String { "plan.week.\(number)" }
+    /// A week's distance planned and done.
+    static let weekTotals = "plan.week.totals"
+    /// A day in the agenda beside the page (iPad).
+    static func agendaDay(_ key: PlanDayKey) -> String { "plan.agenda.\(key.week).\(key.day)" }
     /// A session's row, which opens its page.
     static func session(_ key: String) -> String { "plan.session.\(key)" }
     static func sessionActions(_ key: String) -> String { "plan.actions.\(key)" }
