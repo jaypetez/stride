@@ -97,7 +97,7 @@ struct TodayLoader: Sendable {
     }
 
     /// The engine's day at the stopped `clock`, with the week's streams added.
-    private func day(_ clock: StrideClock) throws -> (day: EngineDay, planUnreadable: Bool) {
+    func day(_ clock: StrideClock) throws -> (day: EngineDay, planUnreadable: Bool) {
         let saved = try store.savedPlan()
         let plan = saved.flatMap { try? TrainingPlan(json: $0.planJson) }
         let planUnreadable = saved != nil && plan == nil
