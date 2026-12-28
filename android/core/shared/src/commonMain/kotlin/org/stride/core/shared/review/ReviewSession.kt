@@ -30,7 +30,6 @@ import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.plan.AdaptState
-import org.stride.core.shared.plan.NotJudged
 import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.plan.forgottenDays
 import org.stride.core.shared.plan.sportLoads
@@ -48,7 +47,7 @@ import org.stride.core.shared.runs.isLongRun
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.DayRequest
 import org.stride.core.shared.today.DaySession
-import org.stride.core.shared.today.heldBefore
+import org.stride.core.shared.today.notJudged
 
 private const val DAYS_PER_WEEK = 7
 
@@ -129,7 +128,7 @@ class ReviewSession(
     private val picture = day.picture
     private val saved: TrainingPlan? = picture.plan
     private val resting: Boolean = picture.hold.rests
-    private val notJudged = NotJudged.of(log.excused + kept.heldBefore(today), today, activities, zone)
+    private val notJudged = kept.notJudged(log, today, activities, zone)
     private val progress: PlanProgress? = day.done.all?.without(notJudged)
 
     private val loads by lazy { rows.loads.orEmpty().associate { it.activityId to it.load } }

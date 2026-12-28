@@ -121,7 +121,7 @@ object PlanEditBridge {
     internal fun read(log: String?): PlanDayLog =
         log?.let { runCatching { logJson.decodeFromString(PlanDayLog.serializer(), it) }.getOrNull() } ?: PlanDayLog()
 
-    private fun write(log: PlanDayLog): String = logJson.encodeToString(PlanDayLog.serializer(), log)
+    internal fun write(log: PlanDayLog): String = logJson.encodeToString(PlanDayLog.serializer(), log)
 
     /** The saved plan with its stored progress and runs, as of the request's day. */
     private class Now(plan: TrainingPlan?, requestJson: String) {

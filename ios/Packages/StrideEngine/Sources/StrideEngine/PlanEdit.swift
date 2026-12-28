@@ -187,6 +187,23 @@ public struct PlanDayLog: Sendable, Equatable {
     public init(stored: String?) {
         self.stored = stored
     }
+
+    /// For the calls that take no log at all: an empty text is one with nothing in it.
+    var text: String { stored ?? "" }
+}
+
+/// What the app knows on `today` of the days that asked for less than the plan. It never leaves the phone.
+public struct PlanPast: Sendable, Equatable {
+    public let kept: KeptCheckIns
+    public let log: PlanDayLog
+    /// YYYY-MM-DD in the phone's zone.
+    public let today: String
+
+    public init(kept: KeptCheckIns, log: PlanDayLog, today: String) {
+        self.kept = kept
+        self.log = log
+        self.today = today
+    }
 }
 
 /// The weeks in a row in which the runner did what the plan asked.

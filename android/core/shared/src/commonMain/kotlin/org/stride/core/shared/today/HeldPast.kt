@@ -1,7 +1,15 @@
 package org.stride.core.shared.today
 
+import kotlinx.datetime.TimeZone
+import org.stride.core.model.Activity
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.PainDays
+import org.stride.core.shared.plan.NotJudged
+import org.stride.core.shared.plan.PlanDayLog
+import org.stride.core.shared.plan.forgottenIn
+import org.stride.core.shared.plan.without
+import org.stride.core.shared.plan.withoutVerdict
 
 /**
  * The days before [today] that what is kept of the check-ins held, stopped or eased: the days of an illness, those it hurt, and
@@ -20,3 +28,25 @@ fun CheckInAnswers.heldBefore(today: String): Set<String> {
         generateSequence(span.from) { DateKeys.addDays(it, 1) }.takeWhile { it <= minOf(span.to ?: yesterday, yesterday) }
     }
 }
+
+/** What these answers and the [log] hold against nobody, with the runs of [activities] on those days. */
+fun CheckInAnswers.notJudged(log: PlanDayLog, today: String, activities: List<Activity>, zone: TimeZone): NotJudged =
+    NotJudged.of(log.excused + heldBefore(today), today, activities, zone)
+
+/** [progress] for showing, without a verdict on what is [notJudged] and on the weeks the [log] no longer tells of. */
+fun CheckInAnswers.fair(
+    progress: PlanProgress,
+    log: PlanDayLog,
+    today: String,
+    activities: List<Activity>,
+    zone: TimeZone
+): PlanProgress = progress.withoutVerdict(notJudged(log, today, activities, zone)).withoutVerdict(log.forgottenIn(progress, today))
+
+/** [progress] for the runs list: a run on a day that is [notJudged] has no mark, and one of a week long ago none against it. */
+fun CheckInAnswers.forRuns(
+    progress: PlanProgress,
+    log: PlanDayLog,
+    today: String,
+    activities: List<Activity>,
+    zone: TimeZone
+): PlanProgress = progress.without(notJudged(log, today, activities, zone)).withoutVerdict(log.forgottenIn(progress, today))
