@@ -3236,6 +3236,339 @@
       }
     },
     {
+      "name": "last week, with severe pain in it that ended on Friday",
+      "fn": "weekReviewPage",
+      "input": {
+        "week": "2026-11-30",
+        "steps": [
+          {
+            "today": "2026-11-30",
+            "do": "pain",
+            "report": {
+              "area": "knee",
+              "severity": "severe",
+              "changesStride": false
+            }
+          },
+          {
+            "today": "2026-12-04",
+            "do": "pain",
+            "report": {
+              "area": "knee",
+              "severity": "none",
+              "changesStride": false
+            }
+          }
+        ],
+        "log": "{\"excused\":[\"2026-11-30\",\"2026-12-01\",\"2026-12-02\",\"2026-12-03\"],\"since\":\"2026-12-04\"}",
+        "plan": true,
+        "empty": false,
+        "imperial": false
+      },
+      "output": {
+        "review": {
+          "weekStart": "2026-11-30",
+          "weekEnd": "2026-12-06",
+          "inProgress": false,
+          "hasPlan": true,
+          "headline": "4 runs this week.",
+          "lines": [
+            "2 rest days taken as planned. Rest is when your body gets stronger.",
+            "Your sleep was about normal for you.",
+            "Your resting heart rate was normal for you.",
+            "2 new records this week."
+          ],
+          "tiles": [
+            {
+              "label": "Distance",
+              "valueText": "45.1 km"
+            },
+            {
+              "label": "Time",
+              "valueText": "4h 5m"
+            },
+            {
+              "label": "Runs",
+              "valueText": "4"
+            },
+            {
+              "label": "Training load",
+              "valueText": "406"
+            },
+            {
+              "label": "Running load",
+              "valueText": "366"
+            }
+          ],
+          "keySessions": [
+            {
+              "key": "2026-12-06.0",
+              "date": "2026-12-06",
+              "title": "Long run (80 min)",
+              "stateText": "Done",
+              "activityId": 9000000113,
+              "resultStatus": "on_target",
+              "resultStatusText": "On target",
+              "resultText": "Longer than planned. Keep the next easy day easy."
+            }
+          ],
+          "vitals": [
+            {
+              "label": "Sleep",
+              "valueText": "7h 12m",
+              "normalText": "7h 18m",
+              "word": "normal",
+              "text": "Your sleep was about normal for you."
+            },
+            {
+              "label": "Resting heart rate",
+              "valueText": "50 bpm",
+              "normalText": "48 bpm",
+              "word": "normal",
+              "text": "Your resting heart rate was normal for you."
+            }
+          ],
+          "records": [
+            {
+              "date": "2026-12-03",
+              "label": "1 km",
+              "timeText": "4:14",
+              "detailText": "3 s faster than before"
+            },
+            {
+              "date": "2026-12-03",
+              "label": "5 km",
+              "timeText": "21:38",
+              "detailText": "12 s faster than before"
+            }
+          ],
+          "planChanges": [],
+          "nextWeekDistanceText": "48.0 km",
+          "nextSessions": [
+            {
+              "key": "2026-12-08.0",
+              "date": "2026-12-08",
+              "title": "20 min steady T",
+              "whyText": "Faster running",
+              "detailText": "8.6 km · 44m"
+            },
+            {
+              "key": "2026-12-10.0",
+              "date": "2026-12-10",
+              "title": "7-8 × 2 min H w/1 min jg",
+              "whyText": "Faster running",
+              "detailText": "7.5 km · 39m"
+            },
+            {
+              "key": "2026-12-13.0",
+              "date": "2026-12-13",
+              "title": "15 min E + 50 min M + 10 min E",
+              "whyText": "Faster running",
+              "detailText": "14.4 km · 1h 15m"
+            }
+          ]
+        },
+        "lines": [
+          "2 rest days taken as planned. Rest is when your body gets stronger.",
+          "2 new records this week."
+        ],
+        "share": {
+          "weekStart": "2026-11-30",
+          "weekEnd": "2026-12-06",
+          "headline": "4 runs this week.",
+          "figures": [
+            {
+              "label": "Distance",
+              "valueText": "45.1 km"
+            },
+            {
+              "label": "Time",
+              "valueText": "4h 5m"
+            },
+            {
+              "label": "Runs",
+              "valueText": "4"
+            }
+          ],
+          "records": [
+            {
+              "label": "1 km",
+              "valueText": "4:14"
+            },
+            {
+              "label": "5 km",
+              "valueText": "21:38"
+            }
+          ],
+          "fileName": "stride-week-2026-11-30.png"
+        },
+        "week": "last",
+        "hasPrevious": true,
+        "hasNext": true
+      }
+    },
+    {
+      "name": "last week, with severe pain in it and a second answer on Thursday",
+      "fn": "weekReviewPage",
+      "input": {
+        "week": "2026-11-30",
+        "steps": [
+          {
+            "today": "2026-11-30",
+            "do": "pain",
+            "report": {
+              "area": "knee",
+              "severity": "severe",
+              "changesStride": false
+            }
+          },
+          {
+            "today": "2026-12-03",
+            "do": "pain",
+            "report": {
+              "area": "knee",
+              "severity": "moderate",
+              "changesStride": false
+            }
+          }
+        ],
+        "log": "{\"excused\":[\"2026-11-30\",\"2026-12-01\",\"2026-12-02\"],\"since\":\"2026-12-03\"}",
+        "plan": true,
+        "empty": false,
+        "imperial": false
+      },
+      "output": {
+        "review": {
+          "weekStart": "2026-11-30",
+          "weekEnd": "2026-12-06",
+          "inProgress": false,
+          "hasPlan": true,
+          "headline": "4 runs this week.",
+          "lines": [
+            "2 rest days taken as planned. Rest is when your body gets stronger.",
+            "Your sleep was about normal for you.",
+            "Your resting heart rate was normal for you.",
+            "2 new records this week."
+          ],
+          "tiles": [
+            {
+              "label": "Distance",
+              "valueText": "45.1 km"
+            },
+            {
+              "label": "Time",
+              "valueText": "4h 5m"
+            },
+            {
+              "label": "Runs",
+              "valueText": "4"
+            },
+            {
+              "label": "Training load",
+              "valueText": "406"
+            },
+            {
+              "label": "Running load",
+              "valueText": "366"
+            }
+          ],
+          "keySessions": [],
+          "vitals": [
+            {
+              "label": "Sleep",
+              "valueText": "7h 12m",
+              "normalText": "7h 18m",
+              "word": "normal",
+              "text": "Your sleep was about normal for you."
+            },
+            {
+              "label": "Resting heart rate",
+              "valueText": "50 bpm",
+              "normalText": "48 bpm",
+              "word": "normal",
+              "text": "Your resting heart rate was normal for you."
+            }
+          ],
+          "records": [
+            {
+              "date": "2026-12-03",
+              "label": "1 km",
+              "timeText": "4:14",
+              "detailText": "3 s faster than before"
+            },
+            {
+              "date": "2026-12-03",
+              "label": "5 km",
+              "timeText": "21:38",
+              "detailText": "12 s faster than before"
+            }
+          ],
+          "planChanges": [],
+          "nextWeekDistanceText": "48.0 km",
+          "nextSessions": [
+            {
+              "key": "2026-12-08.0",
+              "date": "2026-12-08",
+              "title": "20 min steady T",
+              "whyText": "Faster running",
+              "detailText": "8.6 km · 44m"
+            },
+            {
+              "key": "2026-12-10.0",
+              "date": "2026-12-10",
+              "title": "7-8 × 2 min H w/1 min jg",
+              "whyText": "Faster running",
+              "detailText": "7.5 km · 39m"
+            },
+            {
+              "key": "2026-12-13.0",
+              "date": "2026-12-13",
+              "title": "15 min E + 50 min M + 10 min E",
+              "whyText": "Faster running",
+              "detailText": "14.4 km · 1h 15m"
+            }
+          ]
+        },
+        "lines": [
+          "2 rest days taken as planned. Rest is when your body gets stronger.",
+          "2 new records this week."
+        ],
+        "share": {
+          "weekStart": "2026-11-30",
+          "weekEnd": "2026-12-06",
+          "headline": "4 runs this week.",
+          "figures": [
+            {
+              "label": "Distance",
+              "valueText": "45.1 km"
+            },
+            {
+              "label": "Time",
+              "valueText": "4h 5m"
+            },
+            {
+              "label": "Runs",
+              "valueText": "4"
+            }
+          ],
+          "records": [
+            {
+              "label": "1 km",
+              "valueText": "4:14"
+            },
+            {
+              "label": "5 km",
+              "valueText": "21:38"
+            }
+          ],
+          "fileName": "stride-week-2026-11-30.png"
+        },
+        "week": "last",
+        "hasPrevious": true,
+        "hasNext": true
+      }
+    },
+    {
       "name": "last week, with a held day in it from the log",
       "fn": "weekReviewPage",
       "input": {

@@ -32,7 +32,7 @@ fun CheckInAnswers.heldBefore(today: String): Set<String> {
 
 /**
  * The [log] with the days before [today] these answers held: to be saved before a pain answer given [today] takes their place.
- * "Nothing hurts" and a new answer keep only the days it hurt, not the rest and easy days or the stop that followed. [today]
+ * "Nothing hurts" and a new answer keep only the days it hurt, not the rest and easy days that followed. [today]
  * itself is left to what the runner sees once the answer is given ([noted]).
  */
 fun CheckInAnswers.heldInto(log: PlanDayLog, today: String): PlanDayLog {

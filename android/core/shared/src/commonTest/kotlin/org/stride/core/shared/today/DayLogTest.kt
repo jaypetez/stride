@@ -110,19 +110,19 @@ internal class DayLogTest : DayGoldenCases() {
         val monday = "2026-11-30"
         val rested = setOf(monday, "2026-12-01", "2026-12-02", "2026-12-03")
         val none = PlanDayLog()
-        for (report in listOf(sore(PainSeverity.SEVERE), sore(PainSeverity.MILD, note = "severe pain at night"))) {
+        val stopped = sore(PainSeverity.MILD, note = "severe pain at night")
+        // What "nothing hurts" keeps by itself: the day it hurt, and every day of a stop.
+        for ((report, left) in listOf(sore(PainSeverity.SEVERE) to setOf(monday), stopped to rested)) {
             val before = CheckInAnswers().sore(report, monday)
             val log = before.heldInto(none, "2026-12-04")
             assertEquals(PlanDayLog(excused = rested, since = "2026-12-04"), log)
             assertEquals(log, before.heldInto(log, "2026-12-04"))
-            // What the next answer keeps does not say it.
-            val after = before.sore(sore(PainSeverity.NONE), "2026-12-04")
-            if (after.pain.answer == null) assertEquals(setOf(monday), after.heldBefore("2026-12-10"))
+            assertEquals(left, before.sore(sore(PainSeverity.NONE), "2026-12-04").heldBefore("2026-12-10"))
         }
         // The day of the answer is still open, a corrected answer held no day, and the days are kept for eight weeks.
         assertEquals(none, CheckInAnswers().sore(sore(PainSeverity.SEVERE), monday).heldInto(none, monday))
         assertEquals(none, CheckInAnswers().heldInto(none, monday))
-        val stop = CheckInAnswers().sore(sore(PainSeverity.MILD, note = "severe pain at night"), monday)
+        val stop = CheckInAnswers().sore(stopped, monday)
         assertEquals("2027-01-04", stop.heldInto(none, "2027-03-01").excused.min())
     }
 }
