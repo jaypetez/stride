@@ -128,13 +128,14 @@ final class FitnessUITests: XCTestCase {
         try AuditRules.audit(app, for: .dynamicType)
     }
 
-    /// A metric page's top screenful: the headline, the range switch and the chart.
+    /// A metric page's top screenful: the headline, the range switch and the chart. Contrast reports are measured: the
+    /// audit failed the axis label "1.5" on the iPad, which its screenshot shows at 6.8:1 (run 52240229667).
     @MainActor
     func testMetricPagePassesTheAccessibilityAudit() throws {
         let app = launchFitness()
         _ = openPage("loadRatio", in: app)
         settle()
-        try auditScreenful(app, skipUnattributedText: Self.isPad)
+        try auditScreenful(app, skipUnattributedText: Self.isPad, measuresContrast: true)
     }
 
     /// Each screenful below the first, down to the last group of tiles, with the checks that hold on a scrolled page
@@ -182,8 +183,12 @@ final class FitnessUITests: XCTestCase {
     /// Audits the screenful at rest: first every check that leaves the page where it is, then the clipped-text check,
     /// which grows the page's text and shrinks it back, and so can leave the page scrolled elsewhere.
     @MainActor
-    private func auditScreenful(_ app: XCUIApplication, skipUnattributedText: Bool = false) throws {
-        try AuditRules.audit(app, for: Self.restingChecks, skipUnattributedText: skipUnattributedText)
+    private func auditScreenful(
+        _ app: XCUIApplication, skipUnattributedText: Bool = false, measuresContrast: Bool = false
+    ) throws {
+        try AuditRules.audit(
+            app, for: Self.restingChecks, skipUnattributedText: skipUnattributedText,
+            measuresContrast: measuresContrast)
         try AuditRules.audit(app, for: .textClipped)
     }
 
@@ -212,6 +217,13 @@ final class FitnessUITests: XCTestCase {
         XCTAssertEqual(toggle.label, "Hide table")
         let header = rows.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Evidence"))
         XCTAssertTrue(header.firstMatch.exists, "the table's header row is an accessibility element")
+        // On the iPhone the page's own chart had almost left the screen: only its dates showed, blurred behind the
+        // clock, and the audit reported a text without an element (run 52240229667). The chart is one element, with
+        // its middle above the screen by then, so it leaves the screen whole. Another test audits a chart at rest.
+        let chart = element("metric.vdot.chart", in: app)
+        for _ in 0..<8 where !Self.isPad && chart.exists && chart.frame.maxY > 0 {
+            app.nudgePage()
+        }
         settle()
         auditEachType(app, skipUnattributedText: Self.isPad)
     }
