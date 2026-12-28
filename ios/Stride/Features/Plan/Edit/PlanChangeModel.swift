@@ -13,6 +13,8 @@ enum PlanChangeNotice: Equatable, Sendable {
     case undoStays(message: String)
     /// Nothing was undone: the plan changed again since.
     case undoRefused
+    /// Nothing was undone: what is stored could not be read or saved.
+    case undoFailed
     case failed
     case paused
 
@@ -21,6 +23,7 @@ enum PlanChangeNotice: Equatable, Sendable {
         case .saved(let title): PlanEditText.applied(title)
         case .undone(let message), .undoStays(let message): message
         case .undoRefused: PlanEditText.undoRefused
+        case .undoFailed: PlanAdaptText.undoFailed
         case .failed: PlanEditText.failed
         case .paused: PlanEditText.refusedWhilePaused
         }
@@ -125,7 +128,7 @@ final class PlanChangeModel {
         self.notice = notice
         switch notice {
         case .saved, .undone: successes += 1
-        case .undoStays, .undoRefused, .failed, .paused: failures += 1
+        case .undoStays, .undoRefused, .undoFailed, .failed, .paused: failures += 1
         }
         AccessibilityNotification.Announcement(notice.message).post()
     }
@@ -170,6 +173,7 @@ final class PlanChangeModel {
             return true
         case .stays(let message): say(.undoStays(message: message))
         case .nothing: say(.undoRefused)
+        case nil: say(.undoFailed)
         }
         return false
     }

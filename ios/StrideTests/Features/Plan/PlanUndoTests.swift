@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import StrideEngine
 import Testing
 
@@ -99,6 +100,20 @@ struct PlanUndoTests {
         await fixture.model.undo()
         #expect(try fixture.plan().json == now)
         #expect(fixture.model.change.notice == .undoRefused && fixture.model.change.failures == 1)
+    }
+
+    @Test("An undo that cannot read what is stored does not say that the plan changed (#1277)")
+    func undoFailed() async throws {
+        let fixture = try await PlanEditTests.fixture("undo-failed")
+        await fixture.model.move(from: fixture.from, to: fixture.target)
+        await fixture.model.apply()
+        let moved = try fixture.plan().json
+        try fixture.store.write { db in
+            try db.execute(sql: "UPDATE saved_plan SET plan_json = 'x' WHERE slot = 'previous'")
+        }
+        await fixture.model.undo()
+        #expect(try fixture.plan().json == moved)
+        #expect(fixture.model.change.notice == .undoFailed && fixture.model.change.failures == 1)
     }
 
     /// An undo gives the old revision number back, and the next change gets the same one.
