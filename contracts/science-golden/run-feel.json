@@ -1,0 +1,354 @@
+{
+  "meta": {
+    "generator": "android/core/shared RunFeelGoldenTest",
+    "note": "How a run felt (IOS-123): what is stored of an answer, null to remove it, and how every screen words it.",
+    "minEffort": 1,
+    "maxEffort": 10,
+    "maxNoteLength": 500
+  },
+  "cases": [
+    {
+      "name": "effort 1",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 1,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 1,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 1,
+          "effortText": "1 of 10, very easy"
+        }
+      }
+    },
+    {
+      "name": "effort 2",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 2,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 2,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 2,
+          "effortText": "2 of 10, easy"
+        }
+      }
+    },
+    {
+      "name": "effort 3",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 3,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 3,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 3,
+          "effortText": "3 of 10, easy"
+        }
+      }
+    },
+    {
+      "name": "effort 4",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 4,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 4,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 4,
+          "effortText": "4 of 10, moderate"
+        }
+      }
+    },
+    {
+      "name": "effort 5",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 5,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 5,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 5,
+          "effortText": "5 of 10, moderate"
+        }
+      }
+    },
+    {
+      "name": "effort 6",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 6,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 6,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 6,
+          "effortText": "6 of 10, hard"
+        }
+      }
+    },
+    {
+      "name": "effort 7",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 7,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 7,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 7,
+          "effortText": "7 of 10, hard"
+        }
+      }
+    },
+    {
+      "name": "effort 8",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 8,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 8,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 8,
+          "effortText": "8 of 10, very hard"
+        }
+      }
+    },
+    {
+      "name": "effort 9",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 9,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 9,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 9,
+          "effortText": "9 of 10, very hard"
+        }
+      }
+    },
+    {
+      "name": "effort 10",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 10,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 10,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 10,
+          "effortText": "10 of 10, all out"
+        }
+      }
+    },
+    {
+      "name": "an effort and a note",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 7,
+        "note": "Heavy legs",
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 7,
+          "note": "Heavy legs",
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 7,
+          "effortText": "7 of 10, hard",
+          "note": "Heavy legs"
+        }
+      }
+    },
+    {
+      "name": "a note alone, with room around it",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "note": "  Windy on the way back.\n",
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "note": "Windy on the way back.",
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "note": "Windy on the way back."
+        }
+      }
+    },
+    {
+      "name": "a note that is too long",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 4,
+        "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 4,
+          "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 4,
+          "effortText": "4 of 10, moderate",
+          "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "name": "a blank note",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 3,
+        "note": "   ",
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": {
+          "activityId": 100,
+          "effort": 3,
+          "updatedAt": "2026-12-10T08:00:00Z"
+        },
+        "view": {
+          "effort": 3,
+          "effortText": "3 of 10, easy"
+        }
+      }
+    },
+    {
+      "name": "nothing at all",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "note": " ",
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": false,
+        "entry": null,
+        "view": null
+      }
+    },
+    {
+      "name": "an effort below the scale",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 0,
+        "note": "Easy",
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": true,
+        "entry": null,
+        "view": null
+      }
+    },
+    {
+      "name": "an effort above the scale",
+      "fn": "runFeel",
+      "input": {
+        "activityId": 100,
+        "effort": 11,
+        "updatedAt": "2026-12-10T08:00:00Z"
+      },
+      "output": {
+        "refused": true,
+        "entry": null,
+        "view": null
+      }
+    }
+  ]
+}

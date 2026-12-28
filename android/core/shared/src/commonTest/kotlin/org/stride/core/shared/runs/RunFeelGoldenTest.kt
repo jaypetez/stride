@@ -62,7 +62,10 @@ class RunFeelGoldenTest {
                     "meta",
                     buildJsonObject {
                         put("generator", "android/core/shared RunFeelGoldenTest")
-                        put("note", "How a run felt (IOS-123): what is stored of an answer, null to remove it, and how every screen words it.")
+                        put(
+                            "note",
+                            "How a run felt (IOS-123): what is stored of an answer, null to remove it, and how every screen words it."
+                        )
                         put("minEffort", RunFeel.MIN_EFFORT)
                         put("maxEffort", RunFeel.MAX_EFFORT)
                         put("maxNoteLength", RunFeel.MAX_NOTE_LENGTH)
