@@ -62,9 +62,9 @@ struct TodayHeroTests {
 
     @Test("Done opens the run, skipped the plan, and a suggestion says that it is one")
     func otherSessions() throws {
-        let done = TodayHeroContent(try TodayFixture.session("DONE", ["done": true, "runId": 7]))
+        let done = TodayHeroContent(try TodayFixture.done(run: 7))
         #expect(done.tag == TodayText.tagDone && done.title == "Interval run, done")
-        #expect(done.supporting == "39m, 4:16 /km" && done.actions == [.openRun(7)])
+        #expect(done.supporting == "39m" && done.actions == [.openRun(7)])
 
         let skipped = TodayHeroContent(try TodayFixture.session("SKIPPED", ["skipped": true]))
         #expect(skipped.tone == .calm && skipped.tag == TodayText.tagSkipped)
@@ -225,5 +225,55 @@ struct TodayHeroTests {
     func figure() {
         #expect(TodayFigure("20.53 km").value == "20.53" && TodayFigure("20.53 km").unit == "km")
         #expect(TodayFigure("1:55:00").value == "1:55:00" && TodayFigure("1:55:00").unit == nil)
+    }
+}
+
+/// The cards beside the hero say what it says.
+extension TodayHeroTests {
+    private func readiness(_ page: TodayPage) throws -> ReadinessHeading {
+        ReadinessHeading(try #require(page.report.readiness), on: page.report)
+    }
+
+    @Test("A day a check-in holds to rest says rest on the readiness card too, an easy day does not")
+    func readinessOnAHeldDay() throws {
+        for name in ["a fever", "severe pain", "a head cold and pain", "no plan, with a fever"] {
+            let heading = try readiness(try TodayFixture.page(name))
+            #expect(heading.title == TodayText.readinessRest && heading.word == TodayText.rest, "\(name)")
+        }
+        // The readings are not in yet: the rest is still said.
+        let waiting = try TodayFixture.page("a fever") { report in
+            try TodayFixture.edit(&report, "readiness") { $0["waitingForToday"] = true }
+        }
+        #expect(try readiness(waiting).title == TodayText.readinessRest)
+        for name in ["a head cold", "mild pain", "a hard day eased by the readings"] {
+            let heading = try readiness(try TodayFixture.page(name))
+            #expect(heading.title == TodayText.readiness(.ease) && heading.word == "Ease off", "\(name)")
+        }
+    }
+
+    @Test("Nothing says to train once the session is done, skipped or run")
+    func readinessAfterTheRun() throws {
+        #expect(try readiness(try TodayFixture.page("a normal day")).headline.contains("Train as planned"))
+        let next = try TodayFixture.page("no plan") { report in
+            try TodayFixture.edit(&report, "beside") { $0["ranToday"] = true }
+        }
+        let after = [
+            try TodayFixture.done(run: 7), try TodayFixture.session("SKIPPED", ["skipped": true]),
+            try TodayFixture.ranToday(), next,
+        ]
+        for page in after {
+            let heading = try readiness(page)
+            #expect(heading.headline == TodayText.readinessNormal)
+            #expect(heading.title == TodayText.readiness(.ready) && heading.word == "Ready")
+        }
+    }
+
+    @Test("The check-in card that holds more comes first")
+    func strictestCardFirst() throws {
+        #expect(try TodayFixture.page("a head cold and pain").report.checkIn.painHoldsMore)
+        for name in ["a fever", "a head cold", "mild pain", "a cardiac sign", "an answer that cannot be read"] {
+            let checkIn = try TodayFixture.page(name).report.checkIn
+            #expect(!checkIn.painHoldsMore, "\(name)")
+        }
     }
 }

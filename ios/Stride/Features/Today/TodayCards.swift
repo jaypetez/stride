@@ -70,16 +70,51 @@ struct TodayBar: View {
     }
 }
 
+/// What the readiness card says above its signals, so that it never disagrees with the hero.
+struct ReadinessHeading: Equatable {
+    var title: String
+    var headline: String
+    /// The pill's word; nil while the card waits, when the title is the verdict and the pill would only repeat it.
+    var word: String?
+
+    init(_ model: ReadinessScreenModel, on report: DayReport) {
+        title = model.waitingForToday ? TodayText.readinessWaiting : TodayText.readiness(model.verdict)
+        headline = model.headline
+        word = model.waitingForToday ? nil : model.word
+        if report.checkIn.holdsToRest {
+            title = TodayText.readinessRest
+            word = TodayText.rest
+        } else if model.verdict == .ready, report.isRunBehind {
+            // The engine's sentence ends in "Train as planned", and there is nothing left to train.
+            headline = TodayText.readinessNormal
+        }
+    }
+}
+
+extension CheckInSummary {
+    /// An answer, about illness or pain, leaves no running today.
+    var holdsToRest: Bool { phase == .rest || painPhase == .rest }
+}
+
+extension DayReport {
+    /// Today's session is done or skipped, or the runner ran and what is left is a question or the next run.
+    var isRunBehind: Bool {
+        switch answer.kind {
+        case .done, .skipped: true
+        case .suggested: beside.ranToday
+        default: askIfDone
+        }
+    }
+}
+
 /// "Ready to go": last night's signals, each against the runner's own normal, and why.
 struct TodayReadinessCard: View {
     let model: ReadinessScreenModel
+    let heading: ReadinessHeading
 
     var body: some View {
         TodayRouteCard(route: .readiness, hint: TodayText.openReadiness) {
-            FloodlitCard(
-                title: model.waitingForToday ? TodayText.readinessWaiting : TodayText.readiness(model.verdict),
-                subtitle: model.headline
-            ) {
+            FloodlitCard(title: heading.title, subtitle: heading.headline) {
                 ForEach(Self.signals(model), id: \.id) { signal in
                     ReadinessLane(signal: signal, status: Self.status(signal))
                         .accessibilityIdentifier(TodayID.readiness(signal.id))
@@ -88,9 +123,8 @@ struct TodayReadinessCard: View {
                     .font(StrideFont.body(TypeScale.small, weight: .semiBold))
                     .foregroundStyle(FloodlitColors.action.color)
             } trailing: {
-                // While it waits, the title is the verdict: the pill would only repeat it.
-                if !model.waitingForToday {
-                    StatusPill(text: model.word, tone: Self.tone(model.verdict))
+                if let word = heading.word {
+                    StatusPill(text: word, tone: Self.tone(model.verdict))
                 }
             }
         }

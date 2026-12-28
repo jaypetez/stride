@@ -278,3 +278,27 @@ struct SessionPageTests {
         #expect(SessionPageContent.coach(TodayFixture.day).hasScreen)
     }
 }
+
+/// What the page says in words, and the way out of a stop.
+extension SessionPageTests {
+    @Test("A stop offers the check-in where Today does, about the same thing")
+    func answerAgain() throws {
+        let again: [(String, CheckInTopic?)] = [
+            ("an answer that cannot be read", .illness), ("a warning sign in a pain note", .pain),
+            ("a cardiac sign", nil), ("a plan state that cannot be read", nil),
+        ]
+        for (name, topic) in again {
+            let hero = TodayHeroContent(try TodayFixture.page(name))
+            #expect(SafetyStopHero.again(hero) == topic, "\(name)")
+        }
+        #expect(SafetyStopHero.again(nil) == nil)
+    }
+
+    @Test("The day a session moved to is written as the phone writes days")
+    func reasonDates() throws {
+        let reason = try #require(try SessionFixture.model("a hard day eased by the readings").reason)
+        #expect(reason.contains("2026-12-11"))
+        let shown = PlanPageText.reason(reason)
+        #expect(!shown.contains("2026-12-11") && shown.contains(PlanDates.day("2026-12-11")))
+    }
+}
