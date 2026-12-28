@@ -463,9 +463,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       # This device's line coverage (IOS-071): merge the unit and UI results and have
-      # xccov report them as JSON; the `ios` job checks both devices' reports.
+      # xccov report them as JSON; the `ios` job checks both devices' reports. Also after
+      # a failed test: xcodebuild leaves its result bundle, and one run shows everything.
       - name: Coverage report
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
           mkdir -p "$RUNNER_TEMP/coverage"
           report() { xcrun xccov view --report --json "$RUNNER_TEMP/$1.xcresult" > "$RUNNER_TEMP/coverage/$1.json"; }
@@ -478,7 +479,7 @@ jobs:
             report "$DEVICE-ui"
           fi
       - name: Upload the coverage report
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-coverage-${{ matrix.device }}
@@ -543,19 +544,21 @@ jobs:
           test "$LINT" = success || { echo "::error::The iOS lint did not pass ($LINT), so no test ran: see the ios-lint job."; exit 1; }
           echo "ios-tests: $RESULT"
           test "$RESULT" = success || { echo "::error::The iOS tests did not pass on both devices ($RESULT): see the ios-tests jobs."; exit 1; }
+      # From here on also after failed tests: the job stays red, and the summary has the coverage.
       - name: Checkout
+        if: ${{ !cancelled() }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Download the coverage reports
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ios-coverage-*
           path: ${{ runner.temp }}/coverage
       # Skipped when recording snapshots (those test runs fail by design).
       - name: Coverage floors
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
           for device in iphone ipad; do
             ls "$RUNNER_TEMP/coverage/ios-coverage-$device/"*.json || { echo "::error::No coverage report from the $device job."; exit 1; }

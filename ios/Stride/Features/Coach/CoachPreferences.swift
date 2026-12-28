@@ -45,4 +45,12 @@ final class CoachPreferences: @unchecked Sendable {
         !hasAIConsent
             && (defaults.integer(forKey: Key.consentVersion) > 0 || defaults.bool(forKey: Key.unversionedConsent))
     }
+
+    /// Turns the coach off, withdraws the permission and deletes the key. The coach is off first, so it stays off even
+    /// if deleting the key fails (Android `Disable`).
+    func turnOff(secrets: any SecretStore) throws {
+        isEnabled = false
+        hasAIConsent = false
+        try secrets.removeSecret(for: .anthropicAPIKey)
+    }
 }

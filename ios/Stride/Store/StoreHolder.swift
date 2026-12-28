@@ -7,12 +7,18 @@ import Synchronization
 final class StoreHolder: Sendable {
     private let directory: URL
     private let state: Mutex<StrideStore>
+    /// Opens the new real database after a wipe; tests make it fail.
+    private let opensNew: @Sendable (URL) throws -> StrideStore
 
     /// Opens the database for `mode` in `directory` (default: `Application Support/Store`).
-    init(mode: StoreMode, directory: URL? = nil) throws {
+    init(
+        mode: StoreMode, directory: URL? = nil,
+        opensNew: @escaping @Sendable (URL) throws -> StrideStore = { try StrideStore.open(.real, in: $0) }
+    ) throws {
         let directory = try directory ?? StoreFiles.defaultDirectory()
         let store = try StrideStore.open(mode, in: directory)
         self.directory = directory
+        self.opensNew = opensNew
         state = Mutex(store)
     }
 
@@ -47,14 +53,26 @@ final class StoreHolder: Sendable {
     }
 
     /// "Delete all data" (IOS-050, Android `DataEraser.wipeEverything`): closes the open database, deletes both
-    /// modes' files and their sidecars, and opens a new, empty real database. Hold the sync lock while it runs.
-    func wipe() throws {
+    /// modes' files and their sidecars, and opens a new, empty real database. It throws only while nothing is deleted:
+    /// when a file cannot be, or the open database cannot be closed. Hold the sync lock while it runs.
+    func wipe() throws -> StoreWipe {
         try state.withLock { store in
+            try StoreFiles.requireDeletable(in: directory)
             try store.close()
-            for mode in StoreMode.allCases {
-                try StoreFiles.remove(mode, in: directory)
-            }
-            store = try StrideStore.open(.real, in: directory)
+            guard (try? StoreFiles.removeAll(in: directory)) != nil else { return .unfinished }
+            guard let new = try? opensNew(directory) else { return .closed }
+            store = new
+            return .renewed
         }
     }
+}
+
+/// How far ``StoreHolder/wipe()`` came once files were deleted.
+enum StoreWipe: Sendable {
+    /// Both databases are gone and a new one is open.
+    case renewed
+    /// Both databases are gone, and no new one could be opened.
+    case closed
+    /// A file is still there, and no database is open.
+    case unfinished
 }

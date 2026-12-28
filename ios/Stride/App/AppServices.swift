@@ -19,7 +19,10 @@ enum AppServices {
     nonisolated static let holder: StoreHolder? = openHolder(options: LaunchOptions())
 
     nonisolated private static func openHolder(options: LaunchOptions) -> StoreHolder? {
-        guard !isTestHost, let holder = try? StoreHolder(mode: .real) else { return nil }
+        guard !isTestHost else { return nil }
+        // First: a "Delete all data" that did not get to its end. Until it has, no database and no sync.
+        guard YouDataEraser.finishAtLaunch(services: .app(on: nil)) else { return nil }
+        guard let holder = try? StoreHolder(mode: .real) else { return nil }
         let demo = DemoMode(holder: holder, preferences: DemoPreferences(), clock: options.clock)
         try? demo.start(with: options)
         return holder
