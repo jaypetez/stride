@@ -8,11 +8,16 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -28,11 +33,13 @@ import org.stride.core.data.race.RaceHubRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.database.toEntity
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.RACE_WEEK_DAYS
 import org.stride.core.science.plan.RaceWeekParams
+import org.stride.core.science.plan.RaceWeekPhase
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.raceWeekView
 import org.stride.core.shared.fuel.RaceWeekScreens
@@ -47,7 +54,7 @@ class RaceHubMidnightTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private class Setup(val env: TestEnv, val hub: RaceHubRepository) {
+    private class Setup(val env: TestEnv, val hub: RaceHubRepository, val racePlans: RacePlanRepository) {
         suspend fun ahead() = assertIs<RaceHub.Ahead>(hub.observe().first())
     }
 
@@ -77,7 +84,7 @@ class RaceHubMidnightTest {
             env.today(adaptation),
             d
         )
-        return Setup(env, hub)
+        return Setup(env, hub, racePlans)
     }
 
     /** Two days of race week in a row, each with a saved session that could be mixed up with the other's. */
@@ -191,8 +198,66 @@ class RaceHubMidnightTest {
         for ((date, text) in runs) assertNotEquals(text, shown[date], "$date is eased")
     }
 
+    // ---- A race that is on at midnight (#1325) ----
+
+    /** The marathon, started by a tap at half past ten in the evening, on the hub at [time] of the next day. */
+    private suspend fun Setup.nightRace(time: String) {
+        racePlans.update(RACE) { it.copy(startedAt = "${RACE}T22:30:00Z", targetSec = 12_600.0) }
+        env.clock.instant = Instant.parse("2027-02-01T${time}Z")
+    }
+
+    @Test
+    fun aRaceStartedByATapGoesOnPastMidnight() = runTest(UnconfinedTestDispatcher()) {
+        val s = season()
+        s.nightRace("00:30:00")
+        val on = s.ahead()
+        assertEquals(RaceWeekPhase.RACE_DAY, on.week.week.phase)
+        s.env.clock.instant = Instant.parse("${RACE}T23:59:00Z")
+        val before = s.ahead()
+        assertEquals(before.pacing, on.pacing)
+        assertEquals(before.target, on.target)
+        assertEquals(before.week, on.week)
+        assertEquals(before.fuel.model, on.fuel.model)
+        assertEquals(before.cockpit, on.cockpit)
+        // Twice the target of three and a half hours.
+        s.env.clock.instant = Instant.parse("2027-02-01T05:30:01Z")
+        assertNull(assertIs<RaceHub.Passed>(s.hub.observe().first()).outcome)
+    }
+
+    @Test
+    fun aPlannedStartEndsWithRaceDay() = runTest(UnconfinedTestDispatcher()) {
+        val s = season()
+        s.nightRace("00:30:00")
+        s.racePlans.update(RACE) { it.copy(startedAt = null, startTime = "22:30") }
+        assertNull(assertIs<RaceHub.Passed>(s.hub.observe().first()).outcome)
+    }
+
+    /** The page is open: a stop or a hold given after midnight ends it there and then. */
+    private fun endsAnOpenRace(symptom: CheckInSymptom) = runTest(UnconfinedTestDispatcher()) {
+        val s = season()
+        s.nightRace("00:15:00")
+        val seen = mutableListOf<RaceHub>()
+        val open = launch { s.hub.observe().collect { seen += it } }
+        s.ahead()
+        s.env.adaptation.checkIn(symptom)
+        val after = assertIs<RaceHub.Passed>(s.hub.observe().first { it is RaceHub.Passed })
+        assertEquals(symptom == CheckInSymptom.CARDIAC, after.halted)
+        withContext(Dispatchers.Default) { withTimeout(WAIT_MS) { while (seen.lastOrNull() !is RaceHub.Passed) delay(20) } }
+        open.cancel()
+    }
+
+    @Test
+    fun aHeadColdAfterMidnightEndsAnOpenRace() = endsAnOpenRace(CheckInSymptom.ABOVE_NECK)
+
+    @Test
+    fun aFeverAfterMidnightEndsAnOpenRace() = endsAnOpenRace(CheckInSymptom.SYSTEMIC)
+
+    @Test
+    fun aWarningSignAfterMidnightEndsAnOpenRace() = endsAnOpenRace(CheckInSymptom.CARDIAC)
+
     private companion object {
         const val RACE = "2027-01-31"
+        const val WAIT_MS = 30_000L
         const val BREAK_DAYS = 4L
     }
 }

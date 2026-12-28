@@ -134,6 +134,17 @@ fun CheckInHoldState.over(saved: TrainingPlan, progress: PlanProgress?, today: S
 fun CheckInHoldState.raceHold(saved: TrainingPlan?, raceDate: String, today: String): RaceHold? =
     RaceHolds.of(hold, raceDate, today, pain = pain?.stages.orEmpty() + saved?.painStages().orEmpty(), painToo = painPhase != null)
 
+/**
+ * A check-in ends the race of [saved] that went on past midnight (#1325): it stops or holds the day it is now, or it held race
+ * day itself. That day's hold can be over by now, but it took the race away, and midnight does not give it back.
+ */
+fun CheckInHoldState.stopsRace(saved: TrainingPlan, raceDate: String): Boolean {
+    if (stopped || hold != null || painPhase != null) return true
+    // A warning sign without a hold was cleared by a clinician.
+    val ill = given?.takeIf { it.symptom != IllnessKind.CARDIAC }?.let { checkInHold(it, raceDate) }
+    return ill != null || holdOn(pain?.stages.orEmpty() + saved.painStages(), raceDate) != null
+}
+
 /** [saved] as today's rules left it (this plan), without the targets of a race on a day of a pain stage saved in it. */
 fun TrainingPlan.holdingRaces(saved: TrainingPlan, progress: PlanProgress?, today: String): TrainingPlan =
     withRacesHeld(saved, today, ranKeys(saved, progress?.racesFor(saved, today)))

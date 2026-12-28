@@ -73,13 +73,16 @@ object RaceClocks {
     fun at(startEpochSec: Long?, nowEpochSec: Long, pacing: RaceDayModel?, fuel: FuelSchedule?): RaceClock {
         if (startEpochSec == null) return RaceClock(RaceClockPhase.UNSET)
         val elapsed = nowEpochSec - startEpochSec
-        val over = pacing?.let { it.targetSec * OVER_FACTOR } ?: OVER_WITHOUT_TARGET_SEC
         return when {
             elapsed < 0 -> RaceClock(RaceClockPhase.BEFORE, toStartText = untilStart(-elapsed))
-            elapsed > over -> RaceClock(RaceClockPhase.OVER)
+            nowEpochSec >= overAt(startEpochSec, pacing) -> RaceClock(RaceClockPhase.OVER)
             else -> running(elapsed, pacing, fuel)
         }
     }
+
+    /** The first second at which the clock of a race that started at [startEpochSec] has stopped. */
+    fun overAt(startEpochSec: Long, pacing: RaceDayModel?): Long =
+        startEpochSec + (pacing?.let { it.targetSec * OVER_FACTOR } ?: OVER_WITHOUT_TARGET_SEC).toLong() + 1
 
     private fun running(elapsed: Long, pacing: RaceDayModel?, fuel: FuelSchedule?): RaceClock {
         val intake = fuel?.intakes?.firstOrNull { it.atMin * MINUTE + FUEL_GRACE_SEC > elapsed }

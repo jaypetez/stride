@@ -58,6 +58,9 @@ internal class RacePageCases {
 
     val entered = RacePlanInputs(race)
     val finished = entered.copy(outcome = RaceOutcome.FINISHED)
+
+    /** Started by a tap at half past ten in the evening, to be run in an hour and a half: the clock stops at half past one. */
+    val tapped = entered.copy(startedAt = "${race}T22:30:00Z", targetSec = 5_400.0)
     val logged = RaceEntries(
         hasHealthFlags = false,
         fuelLog = listOf(FuelLogEntry("a", days.day(-4), 110.0, 60.0, 55.0, StomachComfort.GOOD))
@@ -88,6 +91,11 @@ internal class RacePageCases {
         "a race that was not finished" to Case(around(1), racePlan = entered.copy(outcome = RaceOutcome.NOT_FINISHED)),
         "a race that was not started" to Case(around(1), racePlan = entered.copy(outcome = RaceOutcome.NOT_STARTED)),
         "a race finished today, with a fever" to Case(race, listOf(ill(IllnessKind.SYSTEMIC, race)), racePlan = finished),
+        "a race that is still on after midnight" to Case(around(1), racePlan = tapped, at = "${around(1)}T00:30:00Z"),
+        "a race that is still on after midnight, with a cardiac sign" to
+            Case(around(1), listOf(ill(IllnessKind.CARDIAC, around(1))), racePlan = tapped, at = "${around(1)}T00:30:00Z"),
+        "a race that is still on after midnight, with a fever" to
+            Case(around(1), listOf(ill(IllnessKind.SYSTEMIC, around(1))), racePlan = tapped, at = "${around(1)}T00:30:00Z"),
         "a race of a distance of its own" to Case(
             DayGoldenCases.DAY,
             goal = RaceGoal(RaceDistance.CUSTOM, customDistanceM = 15_000.0, date = race, goalTimeSec = 4_500.0)

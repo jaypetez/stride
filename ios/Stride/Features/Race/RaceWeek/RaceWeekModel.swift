@@ -188,7 +188,8 @@ final class RaceWeekPageModel {
         await load()
     }
 
-    /// The race clock now. At midnight and in another zone everything is read again first.
+    /// The race clock now. At midnight and in another zone everything is read again first, and once the clock has stopped:
+    /// after midnight the race is then over (#1325).
     func tick() async {
         guard let reading else { return }
         let clock = now()
@@ -197,7 +198,9 @@ final class RaceWeekPageModel {
             return
         }
         let shown = reading.clock(clock.epochSec)
-        if shown != raceClock {
+        if shown.phase == .over, raceClock?.phase == .running {
+            await load()
+        } else if shown != raceClock {
             raceClock = shown
         }
     }

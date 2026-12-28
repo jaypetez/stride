@@ -319,7 +319,7 @@ class DaySession(
     private val race: RaceSession? by lazy {
         val with = inputs
         stored?.takeIf { it.plan.raceDate() != null }?.let { plan ->
-            with?.let { RaceSession(plan, it, rows, request.racePlan, hold, date, zone, imperial) }
+            with?.let { RaceSession(plan, it, rows, request.racePlan, hold, date, nowEpochSec, zone, imperial) }
         }
     }
 

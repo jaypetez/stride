@@ -2,9 +2,20 @@ package org.stride.core.shared.race
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -43,7 +54,7 @@ class RacePastMidnightTest {
     }
 
     private fun DayReader.clock(c: RacePageCases.Case): RaceClock =
-        raceWeek(c.entries).clockAt(kotlin.time.Instant.parse(c.now).epochSeconds)
+        raceWeek(c.entries).clockAt(Instant.parse(c.now).epochSeconds)
 
     /** The page after the race, on the race page, the pacing page and race day. */
     private fun assertAfter(c: RacePageCases.Case, why: String, day: DayReader = read(c)) {
@@ -63,10 +74,19 @@ class RacePastMidnightTest {
         assertEquals(RaceClockPhase.RUNNING, clock.phase)
         assertEquals("2:00:00", clock.elapsedText)
         // The page is the one of a minute before midnight: the same splits, fuel, list and words.
-        assertEquals(read(before).raceWeek(before.entries), day.raceWeek(after.entries))
+        assertEquals(shown(before), shown(after))
         assertEquals(read(before).racePage(before.entries), day.racePage(after.entries))
         assertEquals(read(before).pacingPage(before.entries), day.pacingPage(after.entries))
         assertTrue(assertNotNull(day.raceWeek(after.entries).ahead).isRaceDay)
+    }
+
+    /** Race day without the time of its session: no page shows it, and this plan's saved race has none. */
+    private fun shown(c: RacePageCases.Case): RaceWeekAhead {
+        val ahead = assertNotNull(read(c).raceWeek(c.entries).ahead)
+        val view = ahead.week.week
+        val days = view.days.map { d -> d.copy(sessions = d.sessions.map { it.copy(targetDurationSec = null) }) }
+        val race = ahead.week.race?.copy(targetDurationSec = null)
+        return ahead.copy(week = ahead.week.copy(week = view.copy(days = days), race = race))
     }
 
     /** Today, the plan and the surfaces outside the app keep to the calendar day. */
@@ -154,12 +174,45 @@ class RacePastMidnightTest {
         assertEquals(RaceClockPhase.RUNNING, read(c, withRun(5_000.0)).clock(c).phase, "a watch that stopped short")
     }
 
+    /** The clock counts seconds that passed, so a night the clocks change is no hour longer or shorter. */
+    @Test
+    fun aNightTheClocksChangeChangesNothing() {
+        val nights = listOf(
+            // The hour from two is skipped, or comes twice; in Beirut it is midnight itself.
+            Triple("America/Chicago", LocalDate(2027, 3, 13), -1),
+            Triple("America/Chicago", LocalDate(2027, 11, 6), 1),
+            Triple("Asia/Beirut", LocalDate(2027, 3, 27), -1)
+        )
+        for ((id, day, shift) in nights) {
+            val zone = TimeZone.of(id)
+            val why = "$id, $day"
+            val start = day.atTime(22, 30).toInstant(zone)
+            val inputs = RacePlanInputs("$day", startedAt = "$start")
+            val nextDay = day.plus(1, DateTimeUnit.DAY)
+
+            fun on(now: Instant) = RaceHubs.goesOn(
+                "$day",
+                "${now.toLocalDateTime(zone).date}",
+                inputs,
+                finish = null,
+                pacing = null,
+                nowEpochSec = now.epochSeconds,
+                stops = false
+            )
+            assertTrue(on(start + 2.hours), why)
+            assertTrue(on(start + 8.hours), why)
+            assertFalse(on(start + 8.hours + 1.seconds), why)
+            // Without a target it stops after eight hours: half past six, an hour off by a clock that changed.
+            assertEquals(nextDay.atTime(6 - shift, 30), (start + 8.hours).toLocalDateTime(zone), why)
+        }
+    }
+
     private fun withRun(metres: Double): AdaptRows = pages.days.rows.copy(
         races = pages.days.rows.races + RaceResultValues(
             activityId = 1,
             date = race,
             startDate = "${race}T22:30:00Z",
-            startEpochSec = kotlin.time.Instant.parse("${race}T22:30:00Z").epochSeconds,
+            startEpochSec = Instant.parse("${race}T22:30:00Z").epochSeconds,
             name = "Night half",
             sport = "Run",
             distanceM = metres,

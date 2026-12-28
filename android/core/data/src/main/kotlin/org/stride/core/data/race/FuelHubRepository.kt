@@ -49,35 +49,38 @@ class FuelHubRepository @Inject constructor(
     private val adaptation: PlanAdaptation,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
-    fun observe(): Flow<FuelHub> = inputs().map { (inputs, runs) -> FuelHubs.build(inputs, runs) }.flowOn(dispatcher)
+    /** Fuelling as of [day], a race day that goes on past midnight; null for today. */
+    fun observe(day: String? = null): Flow<FuelHub> = inputs(day).map { (inputs, runs) -> FuelHubs.build(inputs, runs) }.flowOn(dispatcher)
 
     /** The fuel log of the run [activityId], for its own page. */
     fun observeRun(activityId: Long): Flow<RunFuel> =
         inputs().map { (inputs, runs) -> FuelHubs.run(inputs, runs, activityId) }.distinctUntilChanged().flowOn(dispatcher)
 
-    private fun inputs(): Flow<Pair<FuelInputs, List<FuelledRun>>> {
+    private fun inputs(day: String? = null): Flow<Pair<FuelInputs, List<FuelledRun>>> {
+        val dates = if (day == null) clock.dates().map { it.toString() } else flowOf(day)
         val entered = combine(fuel.products, fuel.log, fuel.goalGPerHour) { products, log, goal -> Triple(products, log, goal) }
         val target = plans.plan.map { it?.raceDate() }.distinctUntilChanged().flatMapLatest { date ->
             if (date == null) {
                 flowOf(null)
             } else {
                 // The same time the splits are for, so the last serving never falls after the finish.
-                racePlans.observe(date).map { it.targetSec }.distinctUntilChanged().flatMapLatest(cockpits::observeTarget).map { it?.sec }
+                racePlans.observe(date).map { it.targetSec }.distinctUntilChanged()
+                    .flatMapLatest { cockpits.observeTarget(it, day) }.map { it?.sec }
             }
         }
         val plan = combine(plans.plan, target) { saved, seconds -> saved to seconds }
         val flagged = prefs.settings.map { it.parqFlagged }.distinctUntilChanged()
         val health = combine(flagged, adaptation.hold) { flag, kept -> flag to kept }
-        return combine(clock.dates(), entered, plan, health, recentRuns()) { today, typed, (saved, seconds), (flag, kept), runs ->
+        return combine(dates, entered, plan, health, recentRuns(dates)) { today, typed, (saved, seconds), (flag, kept), runs ->
             val (products, log, goal) = typed
             FuelInputs(
-                today = today.toString(),
+                today = today,
                 plan = saved,
                 products = products,
                 logs = log,
                 hasHealthFlags = flag,
                 halted = kept.stopped,
-                hold = saved?.raceDate()?.let { kept.raceHold(saved, it, today.toString()) },
+                hold = saved?.raceDate()?.let { kept.raceHold(saved, it, today) },
                 raceDurationMin = seconds?.div(SECONDS_PER_MINUTE),
                 chosenGPerHour = goal
             ) to runs
@@ -85,10 +88,10 @@ class FuelHubRepository @Inject constructor(
     }
 
     /** The last days' runs with the planned session each was matched to. */
-    private fun recentRuns(): Flow<List<FuelledRun>> {
+    private fun recentRuns(dates: Flow<String>): Flow<List<FuelledRun>> {
         // Re-read on every write to the runs and when the day changes; only the last days are loaded.
         val rows = holder.current.flatMapLatest { db ->
-            combine(db.activityDao().observeAll(), clock.dates()) { _, today -> today.toString() }.map { today ->
+            combine(db.activityDao().observeAll(), dates) { _, today -> today }.map { today ->
                 today to db.activityDao().between(FuelHubs.firstDay(today), today)
             }
         }

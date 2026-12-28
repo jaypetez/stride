@@ -38,6 +38,46 @@ struct RaceClockTests {
         #expect(model.raceClock?.phase == .unset)
     }
 
+    @Test("A race started by a tap goes on past midnight until its clock stops")
+    func pastMidnight() async throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        try fixture.store.updateRacePlan(raceDate: race) { $0.targetSec = 5_400 }
+        let clock = try TurnableClock("\(race)T22:30:00Z")
+        let model = try await loaded(fixture, clock)
+        await model.save(.start)
+        try clock.turn(to: "2027-02-01T00:30:00Z")
+        await model.tick()
+        #expect(model.state.content?.isRaceDay == true && model.state.content?.day == "2027-02-01")
+        #expect(model.raceClock?.phase == .running && model.raceClock?.elapsedText == "2:00:00")
+        // Twice the target.
+        try clock.turn(to: "2027-02-01T01:30:01Z")
+        await model.tick()
+        #expect(model.state.content?.page.state.kind == .passed && model.state.content?.ahead == nil)
+        #expect(model.raceClock?.phase == .unset)
+    }
+
+    @Test(
+        "A check-in after midnight takes the clock away at once",
+        arguments: [CheckInSymptom.cardiac, .systemic, .aboveNeck])
+    func heldAfterMidnight(_ symptom: CheckInSymptom) async throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        try fixture.store.updateRacePlan(raceDate: race) { $0.targetSec = 5_400 }
+        let clock = try TurnableClock("\(race)T22:30:00Z")
+        let checkIns = CheckInStore()
+        let model = RaceWeekFixture.model(fixture, clock, checkIns)
+        await model.load()
+        await model.save(.start)
+        try clock.turn(to: "2027-02-01T00:15:00Z")
+        await model.tick()
+        #expect(model.raceClock?.phase == .running)
+        try checkIns.answer(symptom, .real, clock: clock.now)
+        await model.load()
+        #expect(model.state.content?.ahead == nil && model.raceClock?.phase == .unset)
+        #expect(model.state.content?.isStopped == (symptom == .cardiac))
+    }
+
     @Test("The clock counts from the planned start each time it ticks")
     func counts() async throws {
         let fixture = try TodayFixture.demoAfterSync()

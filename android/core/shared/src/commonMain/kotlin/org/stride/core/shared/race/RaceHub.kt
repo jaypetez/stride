@@ -1,5 +1,6 @@
 package org.stride.core.shared.race
 
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.makeSession
@@ -151,6 +152,8 @@ constructor(
     /** YYYY-MM-DD of the race. */
     val raceDate: String,
     val today: String,
+    /** The day the pages are of: [today], or still race day while the race goes on past midnight ([RaceHubs.goesOn]). */
+    val day: String = today,
     val cockpit: RaceCockpit,
     val inputs: RacePlanInputs,
     /** [RaceBasis.pace]; null without a time to pace for. */
@@ -178,10 +181,35 @@ object RaceHubs {
     fun isOver(raceDate: String, today: String, inputs: RacePlanInputs, finish: RaceFinish?): Boolean =
         today > raceDate || (today == raceDate && (finish?.fullDistance == true || inputs.outcome != null))
 
+    /** The race may go on past midnight: the runner tapped the start, and nothing says yet how it went. */
+    fun canGoOn(raceDate: String, today: String, inputs: RacePlanInputs, finish: RaceFinish?): Boolean =
+        today > raceDate && inputs.startedAt != null && inputs.outcomeWith(finish) == null
+
+    /**
+     * A race that was on at midnight is still on at [nowEpochSec] (#1325): the pages about it stay those of race day until its
+     * clock stops, by the [pacing] race day shows, or until the runner says how it went or their run of it is found. A planned
+     * start is not enough, and nothing goes on when a check-in [stops] it ([stopsRace]).
+     */
+    @Suppress("LongParameterList") // everything the answer depends on
+    fun goesOn(
+        raceDate: String,
+        today: String,
+        inputs: RacePlanInputs,
+        finish: RaceFinish?,
+        pacing: RaceDayModel?,
+        nowEpochSec: Long,
+        stops: Boolean
+    ): Boolean {
+        if (stops || !canGoOn(raceDate, today, inputs, finish)) return false
+        // The zone is only for a planned start: a tap is an instant.
+        val clock = RaceClocks.at(RaceClocks.startOf(inputs, TimeZone.UTC), nowEpochSec, pacing, fuel = null)
+        return clock.phase == RaceClockPhase.RUNNING
+    }
+
     /** Before the race; null when [RaceAheadParts.plan] has none. */
     fun ahead(p: RaceAheadParts): RaceHub.Ahead? {
         val shown = p.shown.plan?.takeIf { it.id == p.plan.id } ?: p.shown.view?.plan ?: p.plan
-        val week = RaceWeekScreens.build(p.today, shown, p.checklist, p.fuel.model) ?: return null
+        val week = RaceWeekScreens.build(p.day, shown, p.checklist, p.fuel.model) ?: return null
         val hold = p.kept.raceHold(p.plan, p.raceDate, p.today)
         val noTargets = p.halted || hold?.coversRace == true
         return RaceHub.Ahead(
@@ -193,9 +221,10 @@ object RaceHubs {
             target = p.paced?.target.takeUnless { noTargets },
             // The saved session might be one today's rules take out or ease: better none than a wrong one.
             // When the view failed, the later days stay as saved on purpose, as in DayPicture.weekPlan and the Plan tab.
-            sessions = RaceWeekScreens.sessions(shown, p.progress, week.week, p.today, p.imperial)
+            sessions = RaceWeekScreens.sessions(shown, p.progress, week.week, p.day, p.imperial)
                 .filterKeys { p.shown.knows(it, p.today) },
-            todayWas = p.shown.viewOn(p.today)?.let { view ->
+            // Past midnight the view is of a day that is not on the page.
+            todayWas = p.shown.viewOn(p.today)?.takeIf { p.day == p.today }?.let { view ->
                 val now = view.copy(today = view.today?.let { shown.sessionsOn(p.today) })
                 RaceWeekScreens.changedFrom(now, p.plan, shown, p.progress, p.imperial)
             },

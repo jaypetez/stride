@@ -78,11 +78,22 @@ class RacePagesGoldenTest {
 
     private val pacingCases = pacing + of("weeks before the race", held, "after a finish", "no plan", *stopped.toTypedArray())
 
+    /** Past midnight on race night (#1325). */
+    private val night = pages.cases.keys.filter { "after midnight" in it }
+
     private val weekCases = mapOf(
         "two days before, with the runner's own list" to soon { it.copy(startTime = "09:30") },
         "race day with a start" to
             RacePageCases.Case(pages.race, racePlan = planned { it.copy(startTime = "09:30") }, entries = fuelled, imperial = true)
-    ) + of("weeks before the race", "a fever that ends before the race", held, "after a finish", "no plan", *stopped.toTypedArray())
+    ) + of(
+        "weeks before the race",
+        "a fever that ends before the race",
+        held,
+        "after a finish",
+        "no plan",
+        *stopped.toTypedArray(),
+        *night.toTypedArray()
+    )
 
     private val fuelCases = mapOf(
         "with products and practice" to RacePageCases.Case(DayGoldenCases.DAY, entries = fuelled),
@@ -138,6 +149,7 @@ class RacePagesGoldenTest {
             morning("UTC", "${race}T08:00:00Z") { it.copy(startedAt = "${race}T09:34:00Z") },
             epoch("${race}T09:42:00Z")
         ),
+        Triple("two hours in, after midnight", pages.cases.getValue(night.first()), epoch("${pages.around(1)}T00:30:00Z")),
         Triple("without a start time", RacePageCases.Case(race, entries = fuelled), epoch("${race}T09:42:00Z")),
         Triple("the day before", utc.copy(today = pages.around(-1), at = "${pages.around(-1)}T09:42:00Z"), epoch("${race}T09:42:00Z")),
         Triple(

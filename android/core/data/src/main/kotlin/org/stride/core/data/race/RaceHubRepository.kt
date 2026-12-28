@@ -3,8 +3,10 @@ package org.stride.core.data.race
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -14,12 +16,16 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.datetime.TimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.data.fuel.FuelRepository
+import org.stride.core.data.insights.DATE_POLL_MS
 import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
@@ -36,12 +42,15 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.fuel.wantsBlock
 import org.stride.core.shared.race.RaceAheadParts
+import org.stride.core.shared.race.RaceClocks
+import org.stride.core.shared.race.RaceDayOutcome
 import org.stride.core.shared.race.RaceFinish
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceHubs
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceShown
 import org.stride.core.shared.race.raceDate
+import org.stride.core.shared.today.stopsRace
 
 /**
  * The goal race from every side: before it the cockpit, race week, fuel and splits; after it the result and the
@@ -120,19 +129,49 @@ class RaceHubRepository @Inject constructor(
     private fun race(plan: TrainingPlan, raceDate: String, today: String): Flow<RaceHub> {
         if (today < raceDate) return ahead(plan, raceDate, today)
         // On race day the page turns to recovery as soon as the race is known to be over.
-        return combine(racePlans.observe(raceDate), recoveries.finish(plan, raceDate)) { inputs, finish ->
-            if (RaceHubs.isOver(raceDate, today, inputs, finish)) inputs to finish else null
-        }.distinctUntilChanged().flatMapLatest { over ->
-            if (over == null) ahead(plan, raceDate, today) else passed(plan, raceDate, today, over.first, over.second)
-        }
+        return combine(racePlans.observe(raceDate), recoveries.finish(plan, raceDate), ::Pair).distinctUntilChanged()
+            .flatMapLatest { (inputs, finish) ->
+                val over = inputs to finish
+                when {
+                    !RaceHubs.isOver(raceDate, today, inputs, finish) -> flowOf(null)
+
+                    RaceHubs.canGoOn(raceDate, today, inputs, finish) ->
+                        goesOn(plan, raceDate, today, inputs).map { on -> over.takeUnless { on } }
+
+                    else -> flowOf(over)
+                }
+            }.distinctUntilChanged().flatMapLatest { over ->
+                if (over == null) ahead(plan, raceDate, today) else passed(plan, raceDate, today, over.first, over.second)
+            }
+    }
+
+    /** Whether the race that was on at midnight still is ([RaceHubs.goesOn]), again when a check-in or its clock ends it. */
+    private fun goesOn(plan: TrainingPlan, raceDate: String, today: String, inputs: RacePlanInputs): Flow<Boolean> {
+        val stops = adaptation.hold.map { it.stopsRace(plan, raceDate) }.distinctUntilChanged()
+        val pacing = cockpits.observePacing(inputs, day = raceDate).map { (it?.outcome as? RaceDayOutcome.Ready)?.model }
+        return combine(pacing, stops, ::Pair).distinctUntilChanged().flatMapLatest { (paced, stopped) ->
+            clock.changes.onStart { emit(Unit) }.transformLatest {
+                do {
+                    val now = clock.now().epochSecond
+                    val on = RaceHubs.goesOn(raceDate, today, inputs, finish = null, paced, now, stopped)
+                    emit(on)
+                    // At the second its clock stops; a wait can be late while the phone sleeps, so it looks now and then too.
+                    val left = RaceClocks.startOf(inputs, TimeZone.UTC)?.let { RaceClocks.overAt(it, paced) - now } ?: 0
+                    delay(left.seconds.inWholeMilliseconds.coerceIn(1, DATE_POLL_MS))
+                } while (on)
+            }
+        }.distinctUntilChanged()
     }
 
     private fun ahead(plan: TrainingPlan, raceDate: String, today: String): Flow<RaceHub> {
+        // Past midnight everything stays as of race day.
+        val day = raceDate.takeIf { today > it }
         val inputs = racePlans.observe(raceDate)
         val cockpit = inputs.map { it.conditions to it.splitsReady }.distinctUntilChanged()
-            .flatMapLatest { (conditions, ready) -> cockpits.observe(conditions, hasPacingPlan = ready) }
-        val pacing = inputs.distinctUntilChanged { a, b -> a.paces == b.paces }.flatMapLatest(cockpits::observePacing)
-        val fuelled = combine(fuelHub.observe(), fuel.checklist(raceDate)) { hub, edits -> hub to edits }
+            .flatMapLatest { (conditions, ready) -> cockpits.observe(conditions, hasPacingPlan = ready, day) }
+        val pacing = inputs.distinctUntilChanged { a, b -> a.paces == b.paces }
+            .flatMapLatest { cockpits.observePacing(it, day) }
+        val fuelled = combine(fuelHub.observe(day), fuel.checklist(raceDate)) { hub, edits -> hub to edits }
         val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
         val now = combine(progress.progress, units, adaptation.hold, shownNow) { done, imperial, kept, shown ->
             Now(done, imperial, kept, shown)
@@ -141,7 +180,21 @@ class RaceHubRepository @Inject constructor(
             // The plan flow moves first when a plan is deleted; keep the last state until the outer flow follows.
             c?.let {
                 RaceHubs.ahead(
-                    RaceAheadParts(plan, raceDate, today, it, entered, paced, fuelNow, edits, n.progress, n.kept, n.shown, n.imperial)
+                    RaceAheadParts(
+                        plan = plan,
+                        raceDate = raceDate,
+                        today = today,
+                        day = day ?: today,
+                        cockpit = it,
+                        inputs = entered,
+                        paced = paced,
+                        fuel = fuelNow,
+                        checklist = edits,
+                        progress = n.progress,
+                        kept = n.kept,
+                        shown = n.shown,
+                        imperial = n.imperial
+                    )
                 )
             }
         }.filterNotNull()

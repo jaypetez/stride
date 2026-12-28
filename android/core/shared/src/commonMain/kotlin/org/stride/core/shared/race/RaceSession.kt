@@ -27,6 +27,7 @@ import org.stride.core.shared.today.CheckInHoldState
 import org.stride.core.shared.today.DayPicture
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.raceHold
+import org.stride.core.shared.today.stopsRace
 
 /**
  * The goal race of the [stored] plan on [today], from the rows an app hands over at once (iOS): what Android's race
@@ -40,6 +41,7 @@ internal class RaceSession(
     entered: RacePlanInputs?,
     private val kept: CheckInHoldState,
     private val today: String,
+    private val nowEpochSec: Long,
     private val zone: TimeZone,
     private val imperial: Boolean
 ) {
@@ -71,36 +73,63 @@ internal class RaceSession(
     /** Today in the recovery block; null without one. */
     fun recoveryDay(): RecoveryDay? = block?.dayOn(today)
 
-    private val predictions: RacePredictions by lazy {
-        vdotSources(
-            activities = rows.activities.map { it.toScience(null, zone) },
-            profile = with.profile,
-            races = races,
-            plan = plan,
-            profileGoal = null,
-            asOf = today,
-            user = rows.vdotInputs
-        ).predictions
+    /** What the race's times are worked out from, as of one day. */
+    private inner class Numbers(val day: String) {
+        val predictions: RacePredictions = predictionsOn(day)
+        val basis: RaceBasis? = RaceBasis.of(plan, predictions)
+        val paced: PacedRace? = basis?.let { basis ->
+            val latest = rows.dailyLoads.lastOrNull { it.date <= day }
+            basis.pace(inputs, latest?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, day) }, imperial)
+        }
     }
-    private val basis: RaceBasis? by lazy { RaceBasis.of(plan, predictions) }
+
+    private val now: Numbers by lazy { Numbers(today) }
+
+    private fun predictionsOn(day: String): RacePredictions = vdotSources(
+        activities = rows.activities.map { it.toScience(null, zone) },
+        profile = with.profile,
+        races = races,
+        plan = plan,
+        profileGoal = null,
+        asOf = day,
+        user = rows.vdotInputs
+    ).predictions
 
     /** From Today's [picture] and the [view] it was made with. */
     fun hub(entries: RaceEntries, picture: DayPicture, view: TodayAdaptation?): RaceHub {
         val halted = kept.stopped || picture.answer.kind == TodayAnswerKind.HALTED
         if (RaceHubs.isOver(raceDate, today, inputs, finish)) {
+            stillOn(halted)?.let { return ahead(entries, picture, view, halted, it) }
             val recovery = block?.let { RaceHubs.recoveryOn(it, picture, plan) }
             return RaceHubs.passed(plan, raceDate, inputs, finish, recovery, rests = kept.rests, halted = halted)
         }
-        return ahead(entries, picture, view, halted)
+        return ahead(entries, picture, view, halted, now)
     }
 
-    private fun ahead(entries: RaceEntries, picture: DayPicture, view: TodayAdaptation?, halted: Boolean): RaceHub.Ahead {
+    /** Race day's numbers while the race goes on past midnight; null when it does not. */
+    private fun stillOn(halted: Boolean): Numbers? {
+        if (!RaceHubs.canGoOn(raceDate, today, inputs, finish)) return null
+        val raceDay = Numbers(raceDate)
+        val stops = halted || kept.stopsRace(plan, raceDate)
+        val pacing = (raceDay.paced?.outcome as? RaceDayOutcome.Ready)?.model
+        return raceDay.takeIf { RaceHubs.goesOn(raceDate, today, inputs, finish, pacing, nowEpochSec, stops) }
+    }
+
+    /** The pages of the day of [numbers]. */
+    private fun ahead(
+        entries: RaceEntries,
+        picture: DayPicture,
+        view: TodayAdaptation?,
+        halted: Boolean,
+        numbers: Numbers
+    ): RaceHub.Ahead {
+        val day = numbers.day
         val cockpit = RaceCockpits.build(
             RaceCockpitRequest(
                 plan = plan,
-                today = today,
+                today = day,
                 imperial = imperial,
-                predictions = predictions,
+                predictions = numbers.predictions,
                 runs = with.runs,
                 progress = with.progress,
                 marathon = stored.marathon,
@@ -109,19 +138,18 @@ internal class RaceSession(
                 hasPacingPlan = inputs.splitsReady
             )
         )
-        val latest = rows.dailyLoads.lastOrNull { it.date <= today }
-        val form = latest?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
         val ahead = RaceHubs.ahead(
             RaceAheadParts(
                 plan = plan,
                 raceDate = raceDate,
                 today = today,
+                day = day,
                 cockpit = checkNotNull(cockpit) { "no race ahead" },
                 inputs = inputs,
-                paced = basis?.pace(inputs, form, imperial),
+                paced = numbers.paced,
                 fuel = FuelHubs.build(
-                    fuelInputs(entries, halted),
-                    FuelHubs.recentRuns(rows.activities, with.progress, today, zone)
+                    fuelInputs(entries, halted, numbers),
+                    FuelHubs.recentRuns(rows.activities, with.progress, day, zone)
                 ),
                 checklist = entries.checklist,
                 progress = with.progress,
@@ -135,8 +163,10 @@ internal class RaceSession(
     }
 
     /** What the fuel pages of a plan with a race are built from, before and after it. */
-    fun fuelInputs(entries: RaceEntries, halted: Boolean) = FuelInputs(
-        today = today,
+    fun fuelInputs(entries: RaceEntries, halted: Boolean) = fuelInputs(entries, halted, now)
+
+    private fun fuelInputs(entries: RaceEntries, halted: Boolean, numbers: Numbers) = FuelInputs(
+        today = numbers.day,
         plan = plan,
         products = entries.products,
         logs = entries.fuelLog,
@@ -144,7 +174,7 @@ internal class RaceSession(
         halted = halted,
         hold = kept.raceHold(plan, raceDate, today),
         // The same time the splits are for, so the last serving never falls after the finish.
-        raceDurationMin = basis?.target(inputs.targetSec)?.let { it.sec / SECONDS_PER_MINUTE },
+        raceDurationMin = numbers.basis?.target(inputs.targetSec)?.let { it.sec / SECONDS_PER_MINUTE },
         chosenGPerHour = entries.gPerHour
     )
 
