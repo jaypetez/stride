@@ -107,8 +107,10 @@ data class FeelState(
     /** The "no" could not be saved: training is still stopped and the question still open. */
     val answerFailed: Boolean = false,
     val notice: RunNoteNotice? = null,
-    /** The stop could not be saved and none is on file: it ends when Stride is closed. */
+    /** The stop could not be saved: it ends when Stride is closed, unless "Try again" ([ActivityDetailViewModel.saveStop]) works. */
     val stopUnsaved: Boolean = false,
+    /** "Try again" is on its way. */
+    val savingStop: Boolean = false,
     /** What could not be saved, to try again with; in memory only. */
     val unsaved: FeelDraft? = null
 )
@@ -243,9 +245,25 @@ class ActivityDetailViewModel @AssistedInject constructor(
                 it.copy(
                     notice = if (it.asking != null) null else notice ?: it.notice,
                     stopUnsaved = result.stopUnsaved,
+                    savingStop = false,
                     unsaved = unsaved
                 )
             }
+        }
+    }
+
+    /**
+     * "Try again" for a stop that could not be saved. With a note that was not kept either, the note is saved again and screened
+     * again, which asks its question then. Without one, after a "yes", the stop alone is saved.
+     */
+    fun saveStop() {
+        val now = feel.value
+        if (now.savingStop || !now.stopUnsaved) return
+        feel.update { it.copy(savingStop = true) }
+        if (now.unsaved != null) return saveFeel(now.unsaved.effort, now.unsaved.note)
+        viewModelScope.launch {
+            val saved = feels.saveStop()
+            feel.update { it.copy(savingStop = false, stopUnsaved = it.stopUnsaved && !saved) }
         }
     }
 

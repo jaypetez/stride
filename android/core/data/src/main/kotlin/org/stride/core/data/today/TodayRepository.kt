@@ -259,6 +259,9 @@ class TodayRepository @Inject constructor(
     /** As [applyPain] for the kept answer, when its draft is gone: after a restart or on a later day. */
     suspend fun applyKeptPain(): PlanSaveResult = editing.applyKeptPain()
 
+    /** Saves the kept answers that could not be saved before. */
+    suspend fun saveAnswers(): Boolean = adaptation.saveAnswers()
+
     /** Deletes the saved pain answer: the plan is as saved again. */
     suspend fun deletePain(): Boolean = adaptation.deletePain()
 

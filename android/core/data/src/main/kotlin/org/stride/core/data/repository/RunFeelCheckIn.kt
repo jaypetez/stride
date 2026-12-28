@@ -27,7 +27,7 @@ class RunFeelSaved(
     val question: SignQuestion?,
     /** False: the note, or the stop for it, could not be saved. The stop holds all the same until the app closes. */
     val saved: Boolean,
-    /** Training is stopped, but only until the app closes: no stop is in the file. */
+    /** A stop could not be saved and holds only until the app closes ([PlanAdaptation.stopUnsaved]). */
     val stopUnsaved: Boolean
 )
 
@@ -85,7 +85,10 @@ class RunFeelCheckIn @Inject constructor(
     /** Training is stopped at the moment. */
     suspend fun stopped(): Boolean = adaptation.holdToday().stopped
 
-    /** Training is stopped, but only until the app closes. False when that cannot be told: the stop itself holds. */
+    /** "Try again" for a stop that is not saved. True once it is on file; also when the page is left meanwhile. */
+    suspend fun saveStop(): Boolean = withContext(NonCancellable) { succeeds { adaptation.saveAnswers() } } && !stopUnsaved()
+
+    /** [PlanAdaptation.stopUnsaved]. False when that cannot be told: the stop itself holds. */
     suspend fun stopUnsaved(): Boolean {
         var unsaved = false
         succeeds { unsaved = adaptation.stopUnsaved() }

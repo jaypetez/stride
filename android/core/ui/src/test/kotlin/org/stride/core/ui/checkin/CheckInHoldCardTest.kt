@@ -45,13 +45,14 @@ class CheckInHoldCardTest {
     val compose = createComposeRule()
 
     private val done = mutableListOf<String>()
-    private val actions = CheckInHoldActions({ done += "cleared" }, { done += "back" }, { done += "deleted" }, { done += "again" })
+    private val actions = CheckInHoldActions({ done += "cleared" }, { done += "back" }, { done += "deleted" }, { done += "again" }) { done += "saved" }
 
     private fun show(
         symptom: IllnessKind?,
         today: String = DAY,
         canTakeBack: Boolean = false,
         painToo: Boolean = false,
+        unsaved: Boolean = false,
         fontScale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr
     ) {
@@ -70,6 +71,7 @@ class CheckInHoldCardTest {
                                 unreadable = symptom == null,
                                 canTakeBack = canTakeBack,
                                 painToo = painToo,
+                                unsaved = unsaved,
                                 actions = actions
                             )
                         }
@@ -112,6 +114,16 @@ class CheckInHoldCardTest {
         compose.onNodeWithTag(TestTags.CHECK_IN_CLEARED).performClick()
         compose.onNodeWithTag(TestTags.CHECK_IN_CONFIRM).performClick()
         assertEquals(listOf("cleared"), done)
+    }
+
+    /** #1322: a stop in memory only never says that it is saved, and can be saved from here. */
+    @Test
+    fun aStopThatIsNotSavedSaysSoAndCanBeSaved() {
+        show(IllnessKind.CARDIAC, unsaved = true)
+        compose.onNodeWithText("Your answer is saved", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("If you close Stride now, it is lost", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("saved"), done)
     }
 
     @Test

@@ -50,6 +50,7 @@ import org.stride.core.model.RunFeel
 import org.stride.core.shared.runs.RunFeelView
 import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.ui.checkin.Emergency
+import org.stride.core.ui.checkin.NotSavedYet
 import org.stride.core.ui.checkin.SignQuestionCard
 
 const val RUN_FEEL_TAG = "run.feel"
@@ -62,7 +63,6 @@ const val RUN_FEEL_FAILED_TAG = "run.feel.failed"
 /** What a warning sign in the note led to; the question's own tags are the check-in's. */
 const val RUN_NOTE_SHEET_TAG = "run.note.sheet"
 const val RUN_NOTE_ACTION_TAG = "run.note.action"
-const val RUN_NOTE_UNSAVED_TAG = "run.note.unsaved"
 
 /** The tag of one effort choice: `run.feel.effort.7`. */
 fun runFeelEffortTag(effort: Int): String = "run.feel.effort.$effort"
@@ -163,7 +163,7 @@ internal fun RunNoteContent(state: FeelState, actions: RunDetailActions, modifie
         val notice = state.notice
         if (asking != null) {
             SignQuestionCard(asking, onAnswer = actions.onSign, busy = state.answering, failed = state.answerFailed)
-            if (state.stopUnsaved) StopUnsaved()
+            if (state.stopUnsaved) NotSavedYet(actions.onSaveStop, busy = state.savingStop)
         } else if (notice != null) {
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
@@ -176,8 +176,8 @@ internal fun RunNoteContent(state: FeelState, actions: RunDetailActions, modifie
                 )
                 Emergency()
                 Text(text = notice.text, style = MaterialTheme.typography.bodyLarge)
-                if (state.stopUnsaved && notice == RunNoteNotice.STOPPED) StopUnsaved()
             }
+            if (state.stopUnsaved && notice == RunNoteNotice.STOPPED) NotSavedYet(actions.onSaveStop, busy = state.savingStop)
             StrideButton(
                 text = notice.action,
                 onClick = {
@@ -192,15 +192,6 @@ internal fun RunNoteContent(state: FeelState, actions: RunDetailActions, modifie
         }
     }
 }
-
-/** The stop is not in the file (#1322). */
-@Composable
-private fun StopUnsaved() = Text(
-    text = stringResource(R.string.run_note_unsaved),
-    style = MaterialTheme.typography.bodyLarge,
-    color = MaterialTheme.colorScheme.error,
-    modifier = Modifier.testTag(RUN_NOTE_UNSAVED_TAG).semantics { liveRegion = LiveRegionMode.Polite }
-)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

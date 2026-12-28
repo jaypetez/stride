@@ -204,12 +204,12 @@ class PlanAdaptation @Inject constructor(
     val hold: Flow<CheckInHoldState> =
         combine(
             holds.state,
-            combine(pains.state, pains.days, ::Pair).flowOn(dispatcher),
+            combine(pains.state, pains.days, pains.unsaved, ::Triple).flowOn(dispatcher),
             plans.stored,
             plans.namesPain.flowOn(dispatcher),
             clock.dates()
-        ) { ill, (pain, hurt), stored, named, _ ->
-            ill.andPain(pain, hurt, stored?.plan, named, today())
+        ) { ill, (pain, hurt, painUnsaved), stored, named, _ ->
+            ill.andPain(pain, hurt, stored?.plan, named, today()).copy(painUnsaved = painUnsaved)
         }.distinctUntilChanged()
 
     /**
@@ -325,9 +325,26 @@ class PlanAdaptation @Inject constructor(
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
 
-    /** Training is stopped by an answer that could not be saved: it goes on once the app was closed, unless the runner answers again. */
+    /**
+     * A stop could not be saved, so it is gone once the app was closed. Illness and pain each count alone: a stop for pain on
+     * file does not keep the one for a warning sign.
+     */
     suspend fun stopUnsaved(): Boolean = withContext(dispatcher) {
-        mutex.withLock { holdNow().stopped && !holds.stopSaved() && !pains.stopSaved() }
+        mutex.withLock {
+            (holds.now().stopped && !holds.stopSaved()) || (pains.now()?.stopped == true && !pains.stopSaved())
+        }
+    }
+
+    /** "Try again": saves the kept answers the file has not taken ([CheckInHoldState.unsaved]). Throws when that fails again. */
+    suspend fun saveAnswers(): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            try {
+                holds.save()
+            } finally {
+                pains.save()
+            }
+            true
+        }
     }
 
     /**
@@ -347,6 +364,7 @@ class PlanAdaptation @Inject constructor(
 
     private suspend fun holdNow(): CheckInHoldState =
         holds.now().andPain(pains.now(), pains.days.first(), plans.current()?.plan, plans.namesPain.first(), today())
+            .copy(painUnsaved = pains.unsaved.first())
 
     private fun today(): String = clock.today().toString()
 

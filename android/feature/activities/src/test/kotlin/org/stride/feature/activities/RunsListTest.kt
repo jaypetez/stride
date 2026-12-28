@@ -218,24 +218,29 @@ class RunsListTest {
                 vm.closeFeel()
                 awaitWhere { it.feel.notice == null && !it.feel.stopUnsaved }
             }
-            fx.checkInDisk.full = false
             vm.saveFeel(7, "I fainted")
-            assertFalse(awaitWhere { it.feel.asking != null }.feel.stopUnsaved, "saved now")
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED && it.feel.stopUnsaved && it.feel.unsaved != null }
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            val asking = awaitWhere { it.feel.asking != null }.feel
+            assertFalse(asking.stopUnsaved || asking.savingStop, "saved now")
+            assertNull(asking.unsaved, "the note too")
 
             // The stop was ended while the question was open, and the "yes" cannot be saved.
             assertTrue(fx.adaptation.confirmClearedByClinician())
             fx.checkInDisk.full = true
             vm.answerSign(had = true)
-            assertTrue(awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }.feel.stopUnsaved)
+            val yes = awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }.feel
+            assertTrue(yes.stopUnsaved)
+            assertNull(yes.unsaved, "the note was kept before")
             assertTrue(fx.adaptation.holdToday().stopped)
-            vm.closeFeel()
 
-            // The next one cannot be saved either, but a stop is on file by then.
+            // "Try again" saves the stop alone.
             fx.checkInDisk.full = false
-            fx.adaptation.stopForRunNote("chest pain")
-            fx.checkInDisk.full = true
-            vm.saveFeel(7, "severe pain in my shin")
-            assertFalse(awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }.feel.stopUnsaved)
+            vm.saveStop()
+            val saved = awaitWhere { !it.feel.stopUnsaved && !it.feel.savingStop }.feel
+            assertEquals(RunNoteNotice.STOPPED, saved.notice, "what to do now stays on the page")
+            assertFalse(fx.adaptation.stopUnsaved())
             cancelAndIgnoreRemainingEvents()
         }
     }

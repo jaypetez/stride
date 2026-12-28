@@ -187,12 +187,17 @@ class RunPageTest {
     @Test
     fun `a stop that is not saved says so`() {
         val asking = signQuestion("I fainted", SignSource.NOTE)
+        var tries = 0
         var state by mutableStateOf(FeelState(asking = asking, stopUnsaved = true))
-        compose.setContent { StrideTheme { RunNoteContent(state, RunDetailActions()) } }
-        val unsaved = compose.onNodeWithTag(RUN_NOTE_UNSAVED_TAG, useUnmergedTree = true)
-        unsaved.assertTextContains("until you close Stride", substring = true)
+        compose.setContent { StrideTheme { RunNoteContent(state, RunDetailActions(onSaveStop = { tries++ })) } }
+        val unsaved = compose.onNodeWithTag(TestTags.CHECK_IN_UNSAVED, useUnmergedTree = true)
+        unsaved.assertTextContains("not saved yet", substring = true)
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performScrollTo().performClick()
         state = FeelState(notice = RunNoteNotice.STOPPED, stopUnsaved = true)
-        unsaved.assertTextContains("check in again", substring = true)
+        unsaved.assertTextContains("If you close Stride now, it is lost", substring = true)
+        compose.onAllNodesWithText("check in again", substring = true, ignoreCase = true).assertCountEquals(0)
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performScrollTo().performClick()
+        assertEquals(2, tries)
         for (other in listOf(
             FeelState(asking = asking),
             FeelState(notice = RunNoteNotice.STOPPED),
@@ -200,6 +205,7 @@ class RunPageTest {
         )) {
             state = other
             unsaved.assertDoesNotExist()
+            compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).assertDoesNotExist()
         }
     }
 

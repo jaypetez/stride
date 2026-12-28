@@ -267,6 +267,25 @@ class TodayViewModelTest {
         }
     }
 
+    /** #1322: a stop the disk did not take is in force, says so, and can be saved from its card. */
+    @Test
+    fun aStopThatIsNotSavedCanBeSavedFromItsCard() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            fx.checkInDisk.full = true
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            awaitUntil { it.hold.stopped && it.hold.unsaved }
+            fx.checkInDisk.full = false
+            vm.saveAnswers()
+            assertTrue(awaitUntil { !it.hold.unsaved }.hold.stopped)
+            assertFalse(fx.adaptation.stopUnsaved())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun noDataIsTheEmptyState() = runTest {
         val fx = DemoDataFixture(this, tmp.root)

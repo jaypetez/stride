@@ -75,15 +75,15 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     val state: Flow<CheckInHoldState> = holder.current
         .flatMapLatest {
             val demo = holder.isDemo
-            combine(store.kept(demo), store.sickDays(demo), clock.dates(), last) { kept, sick, _, _ ->
-                kept to sick
-            }.transformLatest { (kept, sick) ->
-                val now = stateOf(kept, sick, demo)
+            combine(store.kept(demo), store.sickDays(demo), store.unsavedAnswers(demo), clock.dates(), last) { kept, sick, unsaved, _, _ ->
+                Triple(kept, sick, unsaved.checkIn)
+            }.transformLatest { (kept, sick, unsaved) ->
+                val now = stateOf(kept, sick, demo).copy(unsaved = unsaved)
                 emit(now)
                 if (now.canTakeBack) {
                     // What is left of the ten minutes: a screen opened later, or midnight, does not start them again.
                     delay(takeBackLeft(kept, demo) ?: 0)
-                    emit(stateOf(kept, sick, demo).copy(canTakeBack = false))
+                    emit(stateOf(kept, sick, demo).copy(canTakeBack = false, unsaved = unsaved))
                 }
             }
         }
@@ -91,6 +91,7 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
 
     suspend fun now(): CheckInHoldState = holder.isDemo.let { demo ->
         stateOf(store.kept(demo).first(), store.sickDays(demo).first(), demo)
+            .copy(unsaved = store.unsavedAnswers(demo).first().checkIn)
     }
 
     /** The stop is in the file too, so it is still there once the app was closed. An answer that cannot be read is a stop. */
@@ -102,12 +103,22 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         store.write(next.kept(), demo, cleared, next.sick, onlyIfSaved = eases)
     }
 
-    /** Keeps [symptom] as the rule allows: a milder answer changes nothing while a cardiac or a fever hold is on. */
+    /** Saves what is kept when the file has not taken it. */
+    suspend fun save() {
+        val demo = holder.isDemo
+        val now = kept(demo)
+        if (store.saved(demo).checkIn != now.kept()) write(now, demo)
+    }
+
+    /**
+     * Keeps [symptom] as the rule allows: a milder answer changes nothing while a cardiac or a fever hold is on. An answer that
+     * changes nothing still saves what is kept, or the hold would be gone once the app was closed.
+     */
     suspend fun answer(symptom: IllnessKind) {
         val demo = holder.isDemo
         asked = null
         val before = kept(demo)
-        val next = before.answered(symptom, clock.today().toString()) ?: return
+        val next = before.answered(symptom, clock.today().toString()) ?: return save()
         last.value = GivenAnswer.of(before, next, clock.now().toEpochMilli())?.let { LastAnswer(demo, it) }
         write(next, demo)
     }
