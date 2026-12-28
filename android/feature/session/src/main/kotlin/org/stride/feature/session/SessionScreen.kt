@@ -302,10 +302,15 @@ private fun tag(model: SessionScreenModel): Int = when (model.status) {
     null -> when {
         // Run in a week too long ago to know more: "Planned" would be wrong, and "Done" or "Partly done" a guess.
         model.session.done -> R.string.session_tag_run
+
         model.change != null -> R.string.session_tag_changed
+
         model.session.session.type == WorkoutType.RACE -> R.string.session_tag_race
+
         model.source == SessionSource.SUGGESTION -> R.string.session_tag_suggested
+
         model.isToday -> R.string.session_tag_today
+
         else -> R.string.session_tag_planned
     }
 }
