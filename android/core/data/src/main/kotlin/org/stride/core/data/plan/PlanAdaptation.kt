@@ -365,9 +365,6 @@ class PlanAdaptation @Inject constructor(
 
     private fun today(): String = clock.today().toString()
 
-    /** What the kept [checkIn] for an illness means today, with or without a plan. Surfaces that show a workout must keep to it. */
-    suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { holds.now().illness } }
-
     /** [illnessToday], again at each answer, when the date changes and between demo and real data: the one place to read it. */
     val illness: Flow<IllnessKind> = holds.state.map { it.illness }.distinctUntilChanged()
 

@@ -34,6 +34,7 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminClient
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.testing.FakeStrideClock
 
 /**
@@ -143,3 +144,6 @@ class TestEnv(
     fun insights(d: CoroutineDispatcher = dispatcher, adaptation: PlanAdaptation = this.adaptation) =
         InsightsRepository(holder, prefs, clock, recomputer, plans, adaptation, d)
 }
+
+/** What the kept illness check-in means today. */
+internal suspend fun PlanAdaptation.illnessToday(): IllnessKind = holdToday().illness
