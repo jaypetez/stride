@@ -23,38 +23,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.science.pacing.ElevationPoint
-import org.stride.core.shared.race.RaceDaySplit
-import org.stride.core.ui.Format
-import org.stride.core.ui.LocalUnitSystem
-
-/** Seconds per metre of each split, for the height of the pace line only; the words come from the engine. */
-internal fun paceHeights(splits: List<RaceDaySplit>): List<Float> {
-    var from = 0.0
-    val slowness = splits.map { split ->
-        val metres = (split.endM - from).coerceAtLeast(1.0)
-        from = split.endM
-        split.timeSec / metres
-    }
-    val fast = slowness.minOrNull() ?: return emptyList()
-    val slow = slowness.max()
-    // Faster is higher. A flat plan runs through the middle.
-    return slowness.map { if (slow - fast < FLAT) MIDDLE else ((slow - it) / (slow - fast)).toFloat() }
-}
-
-private const val FLAT = 1e-4
-private const val MIDDLE = 0.5f
+import org.stride.core.shared.race.CoursePicture
 
 /** The course as a filled hill profile in the lower part, with the planned pace per split as a stepped line above it. */
 @Composable
-internal fun CourseChart(course: List<ElevationPoint>, splits: List<RaceDaySplit>, modifier: Modifier = Modifier) {
-    val units = LocalUnitSystem.current
-    val low = course.minOf { it.elevationM }
-    val high = course.maxOf { it.elevationM }
-    val heights = paceHeights(splits)
-    val fastest = heights.indices.maxByOrNull { heights[it] }?.let { splits[it].paceText }
-    val slowest = heights.indices.minByOrNull { heights[it] }?.let { splits[it].paceText }
-    val hills = stringResource(R.string.pacing_chart_hills, Format.elevation(low, units), Format.elevation(high, units))
+internal fun CourseChart(course: CoursePicture, modifier: Modifier = Modifier) {
+    val hills = stringResource(R.string.pacing_chart_hills, course.lowText, course.highText)
+    val slowest = course.slowestText
+    val fastest = course.fastestText
     val paces = if (fastest != null && slowest != null) stringResource(R.string.pacing_chart_pace, slowest, fastest) else null
     val spoken = listOfNotNull(hills, paces).joinToString(". ")
     val ground = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -63,16 +39,12 @@ internal fun CourseChart(course: List<ElevationPoint>, splits: List<RaceDaySplit
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Canvas(modifier = Modifier.fillMaxWidth().height(168.dp).clearAndSetSemantics { contentDescription = spoken }) {
             alongText {
-                val start = course.first().distanceM
-                val length = (course.last().distanceM - start).coerceAtLeast(1.0)
-                // A nearly flat course must not look like a mountain: the scale spans at least this much.
-                val span = maxOf(high - low, MIN_SPAN_M)
                 val hillTop = size.height * HILL_FROM
-                fun x(m: Double) = ((m - start) / length).toFloat() * size.width
-                fun y(e: Double) = size.height * HILL_FOOT - ((e - low) / span).toFloat() * (size.height * HILL_FOOT - hillTop)
+                fun x(along: Double) = along.toFloat() * size.width
+                fun y(height: Double) = size.height * HILL_FOOT - height.toFloat() * (size.height * HILL_FOOT - hillTop)
                 val top = Path().apply {
-                    moveTo(0f, y(course.first().elevationM))
-                    course.drop(1).forEach { lineTo(x(it.distanceM), y(it.elevationM)) }
+                    moveTo(0f, y(course.hills.first().height))
+                    course.hills.drop(1).forEach { lineTo(x(it.x), y(it.height)) }
                 }
                 val fill = Path().apply {
                     addPath(top)
@@ -82,17 +54,16 @@ internal fun CourseChart(course: List<ElevationPoint>, splits: List<RaceDaySplit
                 }
                 drawPath(fill, ground)
                 drawPath(top, ridge, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
-                if (heights.isNotEmpty()) {
-                    val total = splits.last().endM
+                if (course.pace.isNotEmpty()) {
                     val band = size.height * PACE_TO
                     val inset = 3.dp.toPx()
-                    fun py(h: Float) = inset + (1 - h) * (band - 2 * inset)
+                    fun py(h: Double) = inset + (1 - h.toFloat()) * (band - 2 * inset)
                     val steps = Path()
                     var from = 0f
-                    splits.forEachIndexed { i, split ->
-                        val to = (split.endM / total).toFloat() * size.width
-                        if (i == 0) steps.moveTo(from, py(heights[i])) else steps.lineTo(from, py(heights[i]))
-                        steps.lineTo(to, py(heights[i]))
+                    course.pace.forEachIndexed { i, step ->
+                        val to = x(step.end)
+                        if (i == 0) steps.moveTo(from, py(step.height)) else steps.lineTo(from, py(step.height))
+                        steps.lineTo(to, py(step.height))
                         from = to
                     }
                     drawPath(steps, line, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -105,7 +76,6 @@ internal fun CourseChart(course: List<ElevationPoint>, splits: List<RaceDaySplit
     }
 }
 
-private const val MIN_SPAN_M = 40.0
 private const val HILL_FROM = 0.5f
 private const val HILL_FOOT = 0.94f
 private const val PACE_TO = 0.42f

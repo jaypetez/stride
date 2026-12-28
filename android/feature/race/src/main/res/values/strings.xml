@@ -133,7 +133,6 @@
     <string name="pacing_dew_less">Dew point one degree lower</string>
     <string name="pacing_dew_more">Dew point one degree higher</string>
     <string name="pacing_dew_help">Weather apps list the dew point. The higher it is, the stickier the air feels.</string>
-    <string name="pacing_degrees">%1$s °C</string>
     <string name="pacing_splits">Splits</string>
     <string name="pacing_per_km">Kilometres</string>
     <string name="pacing_per_mile">Miles</string>

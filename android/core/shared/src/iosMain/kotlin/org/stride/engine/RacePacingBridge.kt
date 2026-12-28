@@ -5,6 +5,7 @@ import org.stride.core.shared.race.CourseFile
 import org.stride.core.shared.race.PacingPage
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceCourses
+import org.stride.core.shared.race.RaceEdits
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceState
 import org.stride.core.shared.race.steppedBy
@@ -27,6 +28,9 @@ object RacePacingBridge {
         val inputs = wireJson.decodeFromString(RacePlanInputs.serializer(), inputsJson)
         return wireJson.encodeToString(RacePlanInputs.serializer(), inputs.steppedBy(minutes, shownSec))
     }
+
+    /** The item of the race-week list that is ticked with the splits. */
+    fun pacePlanItem(): String = RaceEdits.PACE_PLAN_ITEM
 
     /** More bytes than this are never a course: an app stops reading there. */
     fun maxCourseBytes(): Int = GPX_MAX_CHARS

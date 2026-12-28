@@ -76,7 +76,8 @@ class RacePagesGoldenTest {
 
     private fun of(vararg names: String) = names.associateWith { pages.cases.getValue(it) }
 
-    private val pacingCases = pacing + of("weeks before the race", held, "after a finish", "no plan", *stopped.toTypedArray())
+    private val pacingCases =
+        pacing + of("weeks before the race", "a fever that ends before the race", held, "after a finish", "no plan", *stopped.toTypedArray())
 
     private val weekCases = mapOf(
         "two days before, with the runner's own list" to soon { it.copy(startTime = "09:30") },
@@ -334,6 +335,9 @@ class RacePagesGoldenTest {
         assertEquals(RaceTargetSource.CHOSEN, page("a time of the runner's own, warm").target?.source)
         val miles = page("negative splits per mile on a hilly course")
         assertTrue(miles.perMile && miles.hasCourse && miles.ready && miles.splits?.course != null)
+        assertEquals(miles.splits?.splits?.size, miles.coursePicture?.pace?.size)
+        assertEquals("Finish", miles.band?.rows?.last()?.label)
+        assertNull(page("too hot to pace").band)
         val phases = clocks.associate { (name, c, at) -> name to clock(c, at).phase }
         assertEquals(RaceClockPhase.entries.toSet(), phases.values.toSet())
         assertEquals(RaceClockPhase.UNSET, phases["the day before"])

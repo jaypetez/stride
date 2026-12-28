@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +78,7 @@ import org.stride.core.shared.plan.withoutEarlyLongRuns
 import org.stride.core.shared.plan.withoutIllnessWords
 import org.stride.core.shared.plan.withoutPain
 import org.stride.core.shared.plan.withoutPainWords
+import org.stride.core.shared.race.RaceDistances
 import org.stride.core.shared.race.planVdotFrom
 
 /**
@@ -651,26 +651,12 @@ class PlanRepository @Inject constructor(
 
     suspend fun save(stored: StoredPlan) = writes.withLock { write(stored) }
 
-    /**
-     * The distance the race on [date] had until now: in the saved plan or the one just deleted, else in the profile's goal,
-     * which outlives a plan. Null when none of them has a race that day.
-     */
-    private suspend fun distanceBefore(date: String): Double? {
-        val planned = (current() ?: deleted.first()?.stored)?.plan?.goal?.takeIf { it.date == date }
-        val profile = prefs.current().profile.raceGoal?.takeIf { !holder.isDemo && it.date == date }
-        return planned?.let(::resolveRaceDistanceM) ?: profile?.distanceM
-    }
-
     private suspend fun write(stored: StoredPlan) {
         require(validatePlan(stored.plan, stored.context).valid) { "refusing to save a plan that fails the guardrails" }
         val db = holder.db
-        val goal = stored.plan.goal
-        val raceDate = goal.date.takeIf { stored.plan.kind != PlanKind.BUILD }
-        val before = raceDate?.let { distanceBefore(it) }
-        // The profile's half is 21,097.5 m and the plan's 21,097: within a metre it is the same race.
-        if (raceDate != null && before != null && abs(before - resolveRaceDistanceM(goal)) >= SAME_DISTANCE_M) {
-            db.forgetRaceDistance(raceDate)
-        }
+        val before = (current() ?: deleted.first()?.stored)?.plan
+        val own = prefs.current().profile.raceGoal.takeIf { !holder.isDemo }
+        if (RaceDistances.changed(stored.plan, before, own)) stored.plan.goal.date?.let { db.forgetRaceDistance(it) }
         keepPastDays(stored.plan)
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, stored)
@@ -775,8 +761,6 @@ class PlanRepository @Inject constructor(
         const val FILE_NAME = "stride_plan"
         private const val TAG = "PlanRepository"
 
-        /** As [org.stride.core.shared.profile.ProfileRaceDistance.of] tells the offered distances. */
-        private const val SAME_DISTANCE_M = 1.0
         private val PLAN = stringPreferencesKey("plan_json")
 
         /** The raw text of a plan that could not be read. */
