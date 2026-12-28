@@ -91,7 +91,8 @@ class CoachFromPagesTest {
 
     @Test
     fun session() = theCoachOpensFrom({ "stride://plan/day/${sessionDay()}" }, action = "session.coach", question = "this_session") {
-        waitFor("session.page")
+        // The page is there before its session is: until then it has one item, and nothing to scroll to.
+        waitFor("session.hero")
         compose.onNodeWithTag("session.page").performScrollToNode(hasTestTag("session.coach"))
     }
 
