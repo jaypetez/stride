@@ -174,6 +174,27 @@ class RaceViewModelsTest {
         vm.state.until { it.shoes.isEmpty() }
     }
 
+    /** #1325: the runner who puts the start right after midnight is still racing, and the clock counts from the new time. */
+    @Test
+    fun aStartPutRightAfterMidnightKeepsTheClock() = test { s ->
+        s.marathon()
+        s.until(RACE_DATE)
+        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
+        backgroundScope.keep(vm.state)
+        vm.state.until { it.isRaceDay }
+        vm.setStartTime(LocalTime.of(22, 0))
+        vm.state.until { it.race.ahead?.inputs?.startTime == "22:00" }
+        s.data.clock.instant = Instant.parse("${RACE_DATE}T22:30:00Z")
+        vm.start()
+        vm.state.until { it.race.ahead?.inputs?.startedAt != null }
+        s.data.clock.instant = Instant.parse("${RACE_DATE}T22:30:00Z").plusSeconds(2 * 3_600)
+        vm.state.until { it.clock.elapsedText == "2:00:00" }
+        vm.setStartTime(LocalTime.of(22, 25))
+        vm.state.until { it.isRaceDay && it.clock.elapsedText == "2:05:00" }
+        vm.undoStart()
+        vm.state.until { it.race.hub is RaceHub.Passed }
+    }
+
     @Test
     fun raceDayTicksStartsAndFinishes() = test { s ->
         s.marathon()
