@@ -1,7 +1,7 @@
 import { heatConditionsError } from '@stride/core/science';
 import type { AcwrFlag, ReadinessLevel } from '@stride/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import medalArt from '../../../assets/brand/art/fluent-emoji/1st_place_medal_color.svg';
 import fireArt from '../../../assets/brand/art/fluent-emoji/fire_color.svg';
 import runnerArt from '../../../assets/brand/art/fluent-emoji/person_running_color_default.svg';
@@ -12,6 +12,7 @@ import wordmarkLightUrl from '../../../assets/brand/logo/stride-wordmark-light.s
 import { api, type Conditions, errorStatus, type MetricRangeOption } from './api';
 import { Card, EmptyState } from './components/Card';
 import { ErrorText } from './components/ErrorText';
+import { HeldTraining } from './components/HeldTraining';
 import { Icon } from './components/Icon';
 import { PmcChart, WeeklyVolumeChart, ZoneChart } from './components/LazyCharts';
 import { MetricDetailPage } from './components/MetricDetailPage';
@@ -77,6 +78,8 @@ export function App() {
     document.documentElement.scrollTop = 0;
   }, [route.section, route.path]);
   const [note, setNote] = useState('');
+  // #1279: the API has kept the illness this note told of, so nothing reports it again.
+  const [reported, setReported] = useState(false);
   // Demo check-in resting HR: sent as a read-only `rhr` query (never saved).
   const [demoRhr, setDemoRhr] = useState<number | undefined>(undefined);
   const demo = mode === 'demo';
@@ -93,12 +96,53 @@ export function App() {
       void queryClient.invalidateQueries({ queryKey: ['next'] });
     },
   });
+  // What a kept illness check-in changes: advice, analysis, the plan and its race targets.
+  const refreshHeld = () => {
+    for (const key of ['held-training', 'next', 'analyze', 'plan', 'pace-plan']) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+  // Live check-in: the note is reported once, here, and only read after that.
+  const report = useMutation({ mutationFn: (told: string) => api.reportNote(told) });
+  const reportNote = (told: string) =>
+    report.mutate(told, {
+      // Also when it failed: the note is still screened, and the error is shown.
+      onSettled: (data) => {
+        setNote(told);
+        setReported(data?.saved ?? false);
+        refreshHeld();
+      },
+    });
+  // Counts up to empty the form once the kept answer is deleted. Focus goes there: the button that had it is gone.
+  const [formKey, setFormKey] = useState(0);
+  const noteRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (formKey > 0) noteRef.current?.focus();
+  }, [formKey]);
+  // The runner just ended a hold: said once, until they check in or switch the data.
+  const [holdEnded, setHoldEnded] = useState(false);
+  // `reset` also drops the outcome of a report still on its way.
+  const forgetNote = () => {
+    setNote('');
+    setReported(false);
+    report.reset();
+  };
+  // Demo and live share no note: one tried out in the demo is no report about the runner.
+  const changeMode = (next: Mode) => {
+    if (next === mode) return;
+    forgetNote();
+    setHoldEnded(false);
+    setMode(next);
+  };
   const checkIn = (
     nextNote: string,
     restingHr: number | undefined,
     nextConditions?: Conditions,
   ) => {
-    setNote(nextNote);
+    setHoldEnded(false);
+    if (!demo && nextNote) reportNote(nextNote);
+    else forgetNote();
+    if (demo) setNote(nextNote);
     setConditions(nextConditions);
     if (restingHr === undefined) return;
     if (demo) setDemoRhr(restingHr);
@@ -137,7 +181,7 @@ export function App() {
               type="button"
               className={demo ? 'active' : ''}
               aria-pressed={demo}
-              onClick={() => setMode('demo')}
+              onClick={() => changeMode('demo')}
             >
               Demo
             </button>
@@ -145,7 +189,7 @@ export function App() {
               type="button"
               className={!demo ? 'active' : ''}
               aria-pressed={!demo}
-              onClick={() => setMode('live')}
+              onClick={() => changeMode('live')}
             >
               My data
             </button>
@@ -177,7 +221,34 @@ export function App() {
           {/* Only the visible section mounts, so only its cards fetch their data. */}
           {route.section === 'today' && (
             <>
-              <NoteForm note={note} onSubmit={checkIn} />
+              {!demo && (
+                <HeldTraining
+                  onEnded={() => {
+                    forgetNote();
+                    setFormKey((k) => k + 1);
+                    setHoldEnded(true);
+                    refreshHeld();
+                  }}
+                />
+              )}
+              {/* Always there in live mode, so that a screen reader hears the text arrive. */}
+              {!demo && (
+                <p role="status" className={holdEnded ? 'notice' : 'sr-only'}>
+                  {holdEnded ? 'Stride goes back to your plan.' : ''}
+                </p>
+              )}
+              <NoteForm
+                key={`${mode}-${formKey}`}
+                note={note}
+                noteRef={noteRef}
+                onSubmit={checkIn}
+              />
+              {report.error && <ErrorText error={report.error} />}
+              {report.data?.warning && (
+                <p className="form-error" role="alert">
+                  {report.data.warning}
+                </p>
+              )}
               {saveRhr.error && <ErrorText error={saveRhr.error} />}
               {/* Two columns; every row is full, so the grid has no holes. */}
               <div className="grid">
@@ -190,7 +261,7 @@ export function App() {
           )}
           {route.section === 'plan' && (
             <div className="grid">
-              <PlanCard demo={demo} note={note} />
+              <PlanCard demo={demo} note={reported ? '' : note} />
               <PacesCard demo={demo} />
               <PacingCard demo={demo} />
             </div>
@@ -233,7 +304,7 @@ export function App() {
           {route.section === 'progress' && route.rest[0] === 'runs' && route.rest[1] && (
             <RunDetail key={route.rest[1]} id={route.rest[1]} demo={demo} />
           )}
-          {route.section === 'you' && <YouSection demo={demo} onMode={setMode} />}
+          {route.section === 'you' && <YouSection demo={demo} onMode={changeMode} />}
         </main>
       </div>
 
@@ -281,16 +352,19 @@ function metricCards(id: string, demo: boolean, note: string) {
 /**
  * "How do you feel?" check-in. The note is screened by core's deterministic
  * red-flag rules on every coach call (next, analyze, plan) — the same as the
- * CLI's `--note` — and any STOP/WARN flags render above the results. The
+ * CLI's `--note` — and any STOP/WARN flags render above the results. In live mode
+ * it is also reported once, on submit (#1279). The
  * optional resting HR (RACE-023) feeds readiness: saved in live mode, applied
  * read-only in demo mode. Optional temperature + dew point (RACE-022, °C)
  * heat-adjust the next workout's target pace; they are never saved.
  */
 function NoteForm({
   note,
+  noteRef,
   onSubmit,
 }: {
   note: string;
+  noteRef: RefObject<HTMLInputElement | null>;
   onSubmit: (note: string, restingHr: number | undefined, conditions?: Conditions) => void;
 }) {
   const [draft, setDraft] = useState(note);
@@ -326,6 +400,7 @@ function NoteForm({
       <label>
         How do you feel today? (optional — screened for safety red flags)
         <input
+          ref={noteRef}
           type="text"
           value={draft}
           placeholder="e.g. legs feel heavy"

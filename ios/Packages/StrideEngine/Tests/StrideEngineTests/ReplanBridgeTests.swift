@@ -62,6 +62,7 @@ import Testing
                 "replannedFrom": r.replannedFrom,
                 "fromWeek": r.fromWeek,
                 "savedPlanEased": r.savedPlanEased,
+                "extraLongRuns": r.extraLongRuns.map(longRunsView) ?? NSNull(),
                 "keptDays": r.keptDays,
                 "regeneratedDays": r.regeneratedDays,
                 "repairs": r.repairs.map { "\($0.rule)@\($0.weekNumber.map(String.init) ?? "-")" },
@@ -73,6 +74,10 @@ import Testing
 
     private func violationRow(_ v: GuardrailViolation) -> String {
         "\(v.severity) \(v.rule)@\(v.weekNumber.map(String.init) ?? "-"): \(v.message)"
+    }
+
+    private func longRunsView(_ r: ExtraLongRuns) -> Any {
+        ["on": r.on, "refusal": r.refusal ?? NSNull(), "reason": r.reason ?? NSNull()] as [String: Any]
     }
 
     private func planView(_ p: TrainingPlan) -> [String: Any] {
@@ -93,6 +98,7 @@ import Testing
                     "danielsPhase": value(w.danielsPhase),
                     "targetDistanceKm": value(w.targetDistanceKm),
                     "targetTss": value(w.targetTss),
+                    "extraLongRun": value(w.extraLongRun),
                     "sessions": w.days.flatMap { d in
                         d.sessions.map { s -> [Any] in
                             [

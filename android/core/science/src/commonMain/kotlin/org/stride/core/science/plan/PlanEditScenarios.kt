@@ -1,6 +1,7 @@
 package org.stride.core.science.plan
 
 import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -28,6 +29,13 @@ class EditScene(val plan: TrainingPlan, val progress: PlanProgress, val opts: Pl
     fun replanned(p: TrainingPlan = plan): TrainingPlan =
         replan(p, progress, ReplanOptions(opts.asOf, opts.profile, opts.runs, currentVdot = opts.currentVdot)).plan
 
+    /** The title and text of every session on [date], shortened to [minutes] in a plan in miles (#1209). */
+    fun shortenedInMiles(date: String, minutes: Int): List<List<String>> {
+        val inMiles = plan.copy(goal = plan.goal.copy(preferences = PlanPreferences(units = "mi")))
+        val next = saved(inMiles, PlanEditRequest.Shorten(date, minutes))
+        return next.weeks.flatMap { it.days }.first { it.date == date }.sessions.map { listOf(it.title, it.description) }
+    }
+
     /** The scene a day later than [report], given and saved. */
     fun afterPain(report: PainReport): EditScene {
         val before = opts.copy(asOf = DateKeys.addDays(opts.asOf, -1))
@@ -41,8 +49,8 @@ class EditScene(val plan: TrainingPlan, val progress: PlanProgress, val opts: Pl
     private fun saved(p: TrainingPlan, edit: PlanEditRequest): TrainingPlan = checkNotNull(editPlan(p, progress, edit, opts).plan)
 }
 
-private fun sceneOf(plan: TrainingPlan, km: Double, vdot: Double, asOf: String): EditScene {
-    val lived = disruptionLived(plan, km, asOf, 0)
+private fun sceneOf(plan: TrainingPlan, km: Double, vdot: Double, asOf: String, missed: Int = 0): EditScene {
+    val lived = disruptionLived(plan, km, asOf, missed)
     val opts = PlanEditOptions(asOf, AthleteProfile(), lived.runs, GivenVdot(vdot, VdotSource.RACE))
     return EditScene(plan, lived.progress, opts)
 }
@@ -53,9 +61,30 @@ fun editScene(kind: String, asOf: String): EditScene {
     return sceneOf(plan, km = 50.0, vdot = 50.0, asOf = asOf)
 }
 
-/** A plan of [weeks] for a race over [distance], named [name], built from [km] a week and lived to [asOf]. */
+/** The preferences of a runner who asks for longer long runs (#1219); null keeps the usual days. */
+fun longerLongRuns(runDaysPerWeek: Int?, longRunDay: Int?): PlanPreferences {
+    val usual = PlanPreferences(extraLongRuns = true)
+    return usual.copy(
+        runDaysPerWeek = runDaysPerWeek ?: usual.runDaysPerWeek,
+        longRunDay = longRunDay ?: usual.longRunDay
+    )
+}
+
+/**
+ * A plan of [weeks] for a race over [distance], named [name], built from [km] a week and lived to [asOf] without the last
+ * [missed] days.
+ */
 @Suppress("LongParameterList") // the fixture's inputs, passed explicitly
-fun raceScene(distance: RaceDistance, name: String, km: Double, vdot: Double, weeks: Int, asOf: String): EditScene {
+fun raceScene(
+    distance: RaceDistance,
+    name: String,
+    km: Double,
+    vdot: Double,
+    weeks: Int,
+    asOf: String,
+    preferences: PlanPreferences? = null,
+    missed: Int = 0
+): EditScene {
     val start = disruptionLived(disruptionHandPlan(listOf("RQEEERL")), km, D_START, 0).runs
     val inputs = danielsPlanInputs(
         DanielsPlanInputsParams(
@@ -66,11 +95,11 @@ fun raceScene(distance: RaceDistance, name: String, km: Double, vdot: Double, we
         )
     )
     val params = AthletePlanParams(
-        goal = RaceGoal(distance, name = name, date = DateKeys.addDays(D_START, weeks * 7 - 1)),
+        goal = RaceGoal(distance, name = name, date = DateKeys.addDays(D_START, weeks * 7 - 1), preferences = preferences),
         startDate = D_START,
         weeks = weeks,
         asOf = D_START,
         planId = "p"
     )
-    return sceneOf(buildAthletePlan(inputs, params).result.plan, km, vdot, asOf)
+    return sceneOf(buildAthletePlan(inputs, params).result.plan, km, vdot, asOf, missed)
 }

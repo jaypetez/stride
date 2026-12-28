@@ -317,6 +317,8 @@ public struct PlanWeekSession: Codable, Sendable, Equatable {
     public let lengthFraction: Double
     public let isHard: Bool
     public let matchedRunId: String?
+    /// When to stop a longer long run (#1219) that is still to come; nil for every other session.
+    public let stopText: String?
 }
 
 public struct PlanWeekDay: Codable, Sendable, Equatable {

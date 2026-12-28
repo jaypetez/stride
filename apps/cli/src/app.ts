@@ -2,8 +2,10 @@ import {
   type AppState,
   type CoachDeps,
   demoNowIso,
+  type KeptCheckIn,
   type LocalStore,
   loadAppState,
+  rememberNote,
   resolveLocalNowIso,
   resolveNowIso,
   type StrideConfig,
@@ -54,4 +56,16 @@ export function coachDeps(app: App): CoachDeps {
     models: app.config.models,
     nowIso: app.config.now ? () => resolveNowIso(app.config) : undefined,
   };
+}
+
+/**
+ * Keep the illness a live `--note` tells of (#1279) and return what holds now;
+ * null in demo mode, which reads and writes nothing.
+ */
+export function keptFor(
+  app: App,
+  opts: { demo?: boolean; note?: string },
+): Promise<KeptCheckIn | null> {
+  if (opts.demo) return Promise.resolve(null);
+  return rememberNote(app.store, opts.note, refNowIso(app.config, false));
 }

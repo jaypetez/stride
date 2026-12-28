@@ -17,11 +17,11 @@ import { PACES_DOCS_URL } from './paces';
 import {
   formatPlanDistance,
   formatTargetPace,
-  planDisplayUnits,
   sessionDateKey,
   sessionStepLines,
   sessionSummaryText,
 } from './plan-text';
+import { planDisplayUnits } from './steps';
 
 export interface PlanToIcsOptions {
   /**

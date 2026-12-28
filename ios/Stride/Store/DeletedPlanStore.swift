@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import StrideEngine
 
 /// A deleted plan kept for one undo until another plan is saved (Android `PlanRepository.deleteForUndo`): the plan, the
 /// revision before it and its sessions' progress, each under a slot of its own in `saved_plan`. Nothing else reads them:
@@ -18,6 +19,15 @@ extension StrideStore {
             guard try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) == nil else { return nil }
             return try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted)
         }
+    }
+
+    /// The progress kept with ``deletedPlan()``.
+    func deletedProgress() throws -> ProgressRows {
+        let kept = try read { db in try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deletedProgress) }
+            .map { try JSONDecoder().decode(KeptProgress.self, from: Data($0.planJson.utf8)) }
+        return ProgressRows(
+            entries: (kept?.entries ?? []).map(ProgressRow.init),
+            overrides: (kept?.overrides ?? []).map(ProgressOverrideRow.init))
     }
 
     /// Deletes the plan but keeps it for ``restoreDeletedPlan()``. False without a plan.

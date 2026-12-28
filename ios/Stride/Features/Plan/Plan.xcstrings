@@ -597,6 +597,17 @@
         }
       }
     },
+    "Nothing was undone. %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was undone. %@"
+          }
+        }
+      }
+    },
     "Partly done": {
       "extractionState": "manual",
       "localizations": {
@@ -681,6 +692,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan rebuilt from %@"
+          }
+        }
+      }
+    },
+    "Plan restored, with shorter long runs. %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan restored, with shorter long runs. %@"
           }
         }
       }
