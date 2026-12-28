@@ -50,13 +50,15 @@ internal class DayLogTest : DayGoldenCases() {
 
     private fun DayReader.state(row: PlanProgressRow) = assertNotNull(planSession(row.sessionKey)).state
 
+    private fun DayReader.states() = listOf(short, missed).map { state(it) }
+
     @Test
     fun nothingCountsAgainstTheRunnerOnAnEasedDay() {
         for (log in listOf(null, PlanDayLog())) {
-            assertEquals(listOf(SessionState.PARTLY_DONE, SessionState.MISSED), listOf(short, missed).map(read(log)::state), "$log")
+            assertEquals(listOf(SessionState.PARTLY_DONE, SessionState.MISSED), read(log).states(), "$log")
         }
         val eased = read(PlanDayLog(excused = setOf(short.date, missed.date)))
-        assertEquals(listOf(SessionState.DONE, SessionState.PLANNED), listOf(short, missed).map(eased::state))
+        assertEquals(listOf(SessionState.DONE, SessionState.PLANNED), eased.states())
         // What was run still counts.
         val number = assertNotNull(eased.planWeek(null)).weekNumber
         for (week in 1..number) {

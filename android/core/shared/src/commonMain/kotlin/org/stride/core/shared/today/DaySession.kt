@@ -8,8 +8,8 @@ import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.RaceGoal
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.RecoveryDay
@@ -40,8 +40,8 @@ import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.FitnessSource
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanCalendar
-import org.stride.core.shared.plan.PlanPaces
 import org.stride.core.shared.plan.PlanDayLog
+import org.stride.core.shared.plan.PlanPaces
 import org.stride.core.shared.plan.PlanPage
 import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
