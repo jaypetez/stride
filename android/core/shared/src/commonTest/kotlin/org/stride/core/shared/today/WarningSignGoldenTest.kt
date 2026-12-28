@@ -284,6 +284,7 @@ class WarningSignGoldenTest {
             val ended = name in setOf(
                 "a no ends the stop and the pain still holds",
                 "a fever is back after a no",
+                "the same again leaves its question open",
                 "clearance ends the stop"
             )
             assertEquals(!ended, play(name).state(DAY).stopped, name)
