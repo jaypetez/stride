@@ -191,11 +191,13 @@ final class YouModel {
         await syncer.sync()
     }
 
+    /// As the coach screen's own switch: off, the permission withdrawn, then the key deleted. A coach screen that is
+    /// open cancels its request. Not in the demo: the key is the runner's own.
     func turnOffCoach() async {
-        let services = services
-        try? await Task.detached { try services.secrets.removeSecret(for: .anthropicAPIKey) }.value
-        services.coach.isOn = false
-        state?.coachOn = false
+        await run(success: nil) { services in
+            guard !services.isInDemo else { throw YouError.demoOn }
+            try CoachPreferences(defaults: services.defaults).turnOff(secrets: services.secrets)
+        }
     }
 
     func enterDemo() async {
@@ -211,7 +213,14 @@ final class YouModel {
 
     func exitDemo() async {
         await run(success: YouText.demoRemoved) { services in
-            guard let holder = services.holder else { throw YouError.noDatabase }
+            guard let holder = services.holder else {
+                // No database could be opened at launch: leave the demo all the same, or nothing could be deleted.
+                try StoreFiles.remove(.demo, in: try services.databaseDirectory())
+                services.checkIns.endDemo()
+                services.demoPreferences.isOn = false
+                services.demoPreferences.seasonDay = nil
+                return
+            }
             try DemoMode(holder: holder, preferences: services.demoPreferences, clock: services.clock).exit()
         }
     }
@@ -248,19 +257,21 @@ final class YouModel {
     /// Deletes everything. Without preferences the app is back on onboarding, as on Android.
     func deleteEverything() async {
         confirmDelete = false
-        await run(success: nil) { services in try YouDataEraser.wipeEverything(services: services) }
+        await run(success: nil) { services in try await YouDataEraser.wipeEverything(services: services) }
     }
 
-    private func run(success: String?, _ body: @escaping @Sendable (YouServices) throws -> Void) async {
+    private func run(success: String?, _ body: @escaping @Sendable (YouServices) async throws -> Void) async {
         guard !busy else { return }
         busy = true
         let services = services
         let failure = await Task.detached { () -> String? in
             do {
-                try body(services)
+                try await body(services)
                 return nil
             } catch YouError.syncRunning {
                 return YouText.syncRunning
+            } catch YouError.demoOn {
+                return YouText.demoLocked
             } catch YouError.notDeleted {
                 return YouText.notDeleted
             } catch {

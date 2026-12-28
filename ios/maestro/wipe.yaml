@@ -1,5 +1,5 @@
 # Delete all data (IOS-070, the iOS twin of android/maestro/wipe.yaml): demo → You
-# → Data and privacy → "Delete all data" → cancel once, then confirm → the app is
+# → Data and privacy → "Exit demo" → "Delete all data" → cancel once, then confirm → the app is
 # back at onboarding, and stays there after a relaunch. Nightly on an iPhone
 # (ios-e2e.yml).
 # Run: maestro test ios/maestro/wipe.yaml   (simulator build installed, offline)
@@ -15,10 +15,19 @@ tags:
     env:
       LINK: you/data
       SCREEN: screen.dataPrivacy
+# In the demo the way out stands in the place of "Delete all data": the runner's own data is behind it.
 - scrollUntilVisible:
     element:
-      id: "you.delete"
+      id: "you.data.exitDemo"
     centerElement: true
+    timeout: 30000
+- assertNotVisible:
+    id: "you.delete"
+- tapOn:
+    id: "you.data.exitDemo"
+- extendedWaitUntil:
+    visible:
+      id: "you.delete"
     timeout: 30000
 
 # Cancel keeps everything.

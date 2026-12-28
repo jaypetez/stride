@@ -1,22 +1,23 @@
 import UIKit
 import XCTest
 
-/// You (IOS-050, IOS-134) on the simulator the scheme runs on, in demo mode on a pinned day: the first page and each
+/// You (IOS-050, IOS-134) on the simulator the scheme runs on, on a pinned day and mostly in demo mode: the first page and each
 /// page behind it pass the accessibility audit, a setting takes effect at once, the theme survives a relaunch, and
 /// "Delete all data" asks first.
 final class YouUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(demo: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES",
             // Empty data hides the navigation an earlier test saved, so the shell starts fresh.
             "-navigation", "<data></data>",
-            "-StrideDemo",
             "-StrideNow", "2026-12-10T12:00:00Z",
         ]
+        // The app remembers the demo of an earlier test: without it, say so.
+        app.launchArguments += demo ? ["-StrideDemo"] : ["-demoMode", "NO"]
         app.launch()
         return app
     }
@@ -75,6 +76,9 @@ final class YouUITests: XCTestCase {
         let app = launch()
         openPage("you.data", screen: "screen.dataPrivacy", in: app)
         try AuditRules.audit(app)
+        // The demo has the runner's own data behind it: the way out stands in the place of "Delete all data".
+        XCTAssertTrue(app.buttons["you.data.exitDemo"].firstMatch.waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(app.buttons["you.delete"].firstMatch.exists)
     }
 
     @MainActor
@@ -98,7 +102,9 @@ final class YouUITests: XCTestCase {
     @MainActor
     func testGoalRacePassesTheAccessibilityAudit() throws {
         let app = launch()
-        openPage("you.goal", screen: "screen.goal", in: app)
+        openYou(in: app)
+        // By its link: the first page's row or button depends on whether an earlier test left a race plan.
+        app.open(try XCTUnwrap(URL(string: "stride://you/goal")))
         XCTAssertTrue(app.buttons["profile.race.half"].waitForExistence(timeout: Self.timeout))
         try AuditRules.audit(app)
     }
@@ -175,9 +181,10 @@ final class YouUITests: XCTestCase {
     }
 
     @MainActor
-    func testDeleteAllDataAsksFirst() {
-        let app = launch()
+    func testDeleteAllDataAsksFirst() throws {
+        let app = launch(demo: false)
         openPage("you.data", screen: "screen.dataPrivacy", in: app)
+        try AuditRules.audit(app)
         tap("you.delete", in: app)
         // iOS exposes an alert's button as a button inside a button, both with its identifier: take the first.
         let confirm = app.buttons["you.delete.confirm"].firstMatch

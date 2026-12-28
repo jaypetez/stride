@@ -30,7 +30,9 @@ struct YouDataPrivacy: View {
         RowGroup {
             GroupItem {
                 YouCoachConsent()
-                if data.state.coachOn {
+                if data.state.coachOn && data.state.demoOn {
+                    YouHint(text: YouText.coachDemo)
+                } else if data.state.coachOn {
                     StrideButton(YouText.turnOffCoach, kind: .tonal, action: data.actions.turnOffCoach)
                         .accessibilityIdentifier(YouID.turnOffCoach)
                 }
@@ -47,13 +49,24 @@ struct YouDataPrivacy: View {
             .accessibilityIdentifier(YouID.export)
         }
         RowGroup {
-            LinkRow(
-                YouText.delete, subtitle: YouText.deleteSubtitle, icon: .system("trash"), isCritical: true,
-                action: data.actions.delete
-            )
-            .disabled(data.busy)
-            .accessibilityIdentifier(YouID.delete)
+            if data.state.demoOn {
+                // The runner's own data is behind the demo: the way out stands where "Delete all data" is otherwise.
+                GroupItem {
+                    YouBody(text: YouText.deleteDemo)
+                    StrideButton(YouText.exitDemo, kind: .tonal, action: data.actions.exitDemo)
+                        .disabled(data.busy)
+                        .accessibilityIdentifier(YouID.dataExitDemo)
+                }
+            } else {
+                LinkRow(
+                    YouText.delete, subtitle: YouText.deleteSubtitle, icon: .system("trash"), isCritical: true,
+                    action: data.actions.delete
+                )
+                .disabled(data.busy)
+                .accessibilityIdentifier(YouID.delete)
+            }
         }
+        YouHint(text: YouText.deleteCalendar)
     }
 
     private func stored(_ icon: StrideIcon, _ title: String, _ text: String) -> some View {

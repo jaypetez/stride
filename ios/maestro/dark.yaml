@@ -66,12 +66,19 @@ tags:
     env:
       LINK: you/data
       SCREEN: screen.dataPrivacy
+# The demo cannot delete the runner's own data: leave it first.
 - scrollUntilVisible:
     element:
-      id: "you.delete"
+      id: "you.data.exitDemo"
     centerElement: true
     timeout: 30000
 - takeScreenshot: dark-you-data
+- tapOn:
+    id: "you.data.exitDemo"
+- extendedWaitUntil:
+    visible:
+      id: "you.delete"
+    timeout: 30000
 
 # Alerts use the dark appearance too.
 - tapOn:

@@ -137,7 +137,7 @@ struct CheckInStoreTests {
     }
 
     @Test("Deleting all data deletes the answer, a cardiac one too")
-    func removeAll() throws {
+    func removeAll() async throws {
         let folder = Folder()
         defer { folder.remove() }
         let store = CheckInStore(directory: folder.url)
@@ -149,7 +149,7 @@ struct CheckInStoreTests {
         let harness = try YouHarness()
         defer { harness.remove() }
         try CheckInStore.app.answer(.cardiac, .real, clock: Self.clock())
-        try YouDataEraser.wipeEverything(services: harness.services)
+        try await YouDataEraser.wipeEverything(services: harness.services)
         #expect(CheckInStore.app.text(.real) == nil)
     }
 

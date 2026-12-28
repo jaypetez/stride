@@ -28,18 +28,29 @@ struct YouServices: @unchecked Sendable {
     /// Where the database files are, for "Delete all data" without an open database.
     var databaseDirectory: @Sendable () throws -> URL = { try StoreFiles.defaultDirectory() }
 
-    /// After "Delete all data" without an open database: the app needs a new launch to make a new one.
-    var askForRestart: @Sendable () -> Void = { Task { @MainActor in RestartNotice.shared.isNeeded = true } }
+    /// Where the app writes what it shares, such as the plan's calendar file; "Delete all data" empties it.
+    var temporaryDirectory: URL = FileManager.default.temporaryDirectory
+    /// The Apple Watch's scheduled workouts (IOS-091), which "Delete all data" removes.
+    var watch: any WatchWorkoutScheduling = SystemWatchScheduler()
+    /// Tells the runner what "Delete all data" could not do.
+    var report: @Sendable (WipeLeftovers) -> Void = { left in
+        Task { @MainActor in RestartNotice.shared.show(left) }
+    }
 
-    static var live: YouServices {
+    static var live: YouServices { app(on: AppServices.holder) }
+
+    /// The app's services on `holder`: nil at launch, before the database is opened.
+    static func app(on holder: StoreHolder?) -> YouServices {
         YouServices(
-            holder: AppServices.holder, defaults: .standard, defaultsDomain: Bundle.main.bundleIdentifier,
+            holder: holder, defaults: .standard, defaultsDomain: Bundle.main.bundleIdentifier,
             secrets: KeychainSecretStore(), clock: AppServices.clock, scheduler: SystemBackgroundScheduler(),
             lock: AppServices.syncLock)
     }
 
     var syncPreferences: SyncPreferences { SyncPreferences(defaults: defaults) }
     var demoPreferences: DemoPreferences { DemoPreferences(defaults: defaults) }
+    /// The demo is on: the runner's own data and keys are behind it and must not be deleted.
+    var isInDemo: Bool { demoPreferences.isOn || holder?.mode == .demo }
     var units: UnitsSetting { UnitsSetting(defaults: defaults) }
     var theme: ThemeSetting { ThemeSetting(defaults: defaults) }
     var routeTrim: RouteTrimSetting { RouteTrimSetting(defaults: defaults) }
@@ -166,4 +177,6 @@ enum YouError: Error, Equatable {
     case noDatabase
     /// "Delete all data" could not delete the databases, so it touched nothing else.
     case notDeleted
+    /// Not in the demo: it would delete the runner's own data or key.
+    case demoOn
 }

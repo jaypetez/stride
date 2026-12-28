@@ -145,9 +145,10 @@ struct YouSnapshotTests {
         }
     }
 
-    @Test("What is left after deleting everything without an open database")
+    @Test("After deleting everything: open Stride again, or it is not finished yet")
     func restart() {
-        Self.assertPage(YouRestartScreen(), "restart", largest: true)
+        Self.assertPage(YouRestartScreen(reason: .deleted), "restart", largest: true)
+        Self.assertPage(YouRestartScreen(reason: .unfinished), "unfinished", largest: true)
     }
 
     // MARK: - Its pages
@@ -183,6 +184,8 @@ struct YouSnapshotTests {
     func dataPrivacy() {
         let page = YouPageContent(route: .dataPrivacy, data: Self.data(message: YouText.notDeleted))
         Self.assertPage(page, "data", largest: true)
+        let demo = YouPageContent(route: .dataPrivacy, data: Self.data { $0.demoOn = true })
+        Self.assertPage(demo, "demo")
     }
 
     @Test("About and licences")

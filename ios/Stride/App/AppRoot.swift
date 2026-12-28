@@ -28,7 +28,7 @@ struct AppRoot: View {
     @State private var imports = ImportCenter()
     /// Links from tapped notifications (IOS-105): the morning report opens Today.
     @State private var notificationLinks = NotificationLinks.shared
-    /// "Delete all data" without an open database: nothing works until the next launch.
+    /// What "Delete all data" left to say; with a reason, nothing works until the next launch.
     @State private var restart = RestartNotice.shared
     private let store = NavigationStore()
 
@@ -36,8 +36,8 @@ struct AppRoot: View {
         Group {
             if FloodlitShowcaseScreen.isRequested {
                 FloodlitShowcaseScreen()
-            } else if restart.isNeeded {
-                YouRestartScreen()
+            } else if let reason = restart.reason {
+                YouRestartScreen(reason: reason)
             } else if onboardingComplete {
                 NavigationShell(navigation: navigation)
                     // The keyboard commands act on the focused window's navigation (IOS-060).
@@ -49,6 +49,11 @@ struct AppRoot: View {
                     onboardingComplete = true
                 }
             }
+        }
+        .alert(YouText.watchLeftTitle, isPresented: $restart.showsWatch) {
+            Button(YouText.okay, role: .cancel) {}
+        } message: {
+            Text(YouText.watchLeft)
         }
         .onAppear(perform: restoreOnce)
         .onChange(of: navigation.state) { _, state in

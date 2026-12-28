@@ -254,6 +254,17 @@
         }
       }
     },
+    "Check your Apple Watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your Apple Watch"
+          }
+        }
+      }
+    },
     "Connect Garmin or Apple Health": {
       "extractionState": "manual",
       "localizations": {
@@ -408,6 +419,17 @@
         }
       }
     },
+    "Events you added to your own calendar stay there. You can delete them in your calendar app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events you added to your own calendar stay there. You can delete them in your calendar app."
+          }
+        }
+      }
+    },
     "Everything is deleted": {
       "extractionState": "manual",
       "localizations": {
@@ -426,6 +448,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exit demo"
+          }
+        }
+      }
+    },
+    "Exit the demo to turn off the coach.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit the demo to turn off the coach."
           }
         }
       }
@@ -738,6 +771,17 @@
         }
       }
     },
+    "Not everything is deleted yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not everything is deleted yet"
+          }
+        }
+      }
+    },
     "Not in demo mode: Apple Health is read only into your own data.": {
       "extractionState": "manual",
       "localizations": {
@@ -811,6 +855,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notifications are off for Stride. Turn them on in Settings to get your morning report."
+          }
+        }
+      }
+    },
+    "OK": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
           }
         }
       }
@@ -1024,13 +1079,13 @@
         }
       }
     },
-    "Saving recalculates your zones, training load and fitness from all your runs.": {
+    "Saving works out your zones, training load and fitness again from all your runs.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saving recalculates your zones, training load and fitness from all your runs."
+            "value": "Saving works out your zones, training load and fitness again from all your runs."
           }
         }
       }
@@ -1134,13 +1189,24 @@
         }
       }
     },
-    "Stride sends nothing to Anthropic. The coach asks before it sends anything.": {
+    "Stride sends nothing to Anthropic. The coach asks before it sends anything, your resting heart rate, HRV and sleep included.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stride sends nothing to Anthropic. The coach asks before it sends anything."
+            "value": "Stride sends nothing to Anthropic. The coach asks before it sends anything, your resting heart rate, HRV and sleep included."
+          }
+        }
+      }
+    },
+    "Swipe Stride away in the app switcher and open it once more. It then deletes the rest.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe Stride away in the app switcher and open it once more. It then deletes the rest."
           }
         }
       }
@@ -1321,6 +1387,17 @@
         }
       }
     },
+    "Workouts that Stride sent to your Apple Watch may still be there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts that Stride sent to your Apple Watch may still be there."
+          }
+        }
+      }
+    },
     "You": {
       "extractionState": "manual",
       "localizations": {
@@ -1332,13 +1409,35 @@
         }
       }
     },
-    "You allowed Stride to send your computed training facts to Anthropic.": {
+    "You allowed Stride to send your computed training facts to Anthropic. They can include your resting heart rate, HRV and sleep.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You allowed Stride to send your computed training facts to Anthropic."
+            "value": "You allowed Stride to send your computed training facts to Anthropic. They can include your resting heart rate, HRV and sleep."
+          }
+        }
+      }
+    },
+    "You are in demo mode. Exit the demo first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are in demo mode. Exit the demo first."
+          }
+        }
+      }
+    },
+    "You are in demo mode. Exit the demo to delete your own data.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are in demo mode. Exit the demo to delete your own data."
           }
         }
       }

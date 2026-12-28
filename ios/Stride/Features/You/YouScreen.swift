@@ -31,6 +31,7 @@ enum YouID {
     static let turnOffCoach = "you.turnOffCoach"
     static let export = "you.export"
     static let delete = "you.delete"
+    static let dataExitDemo = "you.data.exitDemo"
     static let deleteConfirm = "you.delete.confirm"
     static let deleteCancel = "you.delete.cancel"
     static let licences = "you.licences"

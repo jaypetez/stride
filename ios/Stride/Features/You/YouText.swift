@@ -140,11 +140,16 @@ enum YouText {
             "Stored runs and distances do not change.")
     }
     static var coachAllowed: String {
-        text("You allowed Stride to send your computed training facts to Anthropic.")
+        text(
+            joining: "You allowed Stride to send your computed training facts to Anthropic. ",
+            "They can include your resting heart rate, HRV and sleep.")
     }
     static var coachNotAllowed: String {
-        text("Stride sends nothing to Anthropic. The coach asks before it sends anything.")
+        text(
+            joining: "Stride sends nothing to Anthropic. The coach asks before it sends anything, ",
+            "your resting heart rate, HRV and sleep included.")
     }
+    static var coachDemo: String { text("Exit the demo to turn off the coach.") }
     static var coachWithdraw: String { text("Withdraw permission") }
     static var turnOffCoach: String { text("Turn off coach") }
     static var yourData: String { text("A copy, or a clean slate") }
@@ -159,6 +164,11 @@ enum YouText {
             joining: "This deletes your runs, health data, metrics, profile, settings, Garmin key and Anthropic key ",
             "from this device. It can't be undone. Your data in Garmin Connect is not affected.")
     }
+    static var deleteDemo: String { text("You are in demo mode. Exit the demo to delete your own data.") }
+    static var deleteCalendar: String {
+        text("Events you added to your own calendar stay there. You can delete them in your calendar app.")
+    }
+    static var demoLocked: String { text("You are in demo mode. Exit the demo first.") }
     static var deleteConfirm: String { text("Delete everything") }
     static var cancel: String { text("Cancel") }
     static var failed: String { text("Something went wrong. Please try again.") }
@@ -171,6 +181,15 @@ enum YouText {
     static var restartText: String {
         text("To start again, swipe Stride away in the app switcher and open it once more.")
     }
+    static var unfinishedTitle: String { text("Not everything is deleted yet") }
+    static var unfinishedText: String {
+        text("Swipe Stride away in the app switcher and open it once more. It then deletes the rest.")
+    }
+    static var watchLeftTitle: String { text("Check your Apple Watch") }
+    static var watchLeft: String {
+        text("Workouts that Stride sent to your Apple Watch may still be there.")
+    }
+    static var okay: String { text("OK") }
 
     // MARK: About and licences
 

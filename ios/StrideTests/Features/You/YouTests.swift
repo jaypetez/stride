@@ -38,18 +38,28 @@ struct YouTests {
         #expect(reread.units == .imperial && reread.routeTrimMetres == trim && reread.theme == .dark)
     }
 
-    @Test("Turning the coach off removes the Anthropic key")
+    @Test("Turning the coach off withdraws the permission and removes the Anthropic key, but not in the demo")
     func coachOff() async throws {
         let secrets = InMemorySecretStore([.anthropicAPIKey: try #require(Secret("sk-test"))])
         let harness = try YouHarness(secrets: secrets)
         defer { harness.remove() }
-        CoachSetting(defaults: harness.defaults).isOn = true
+        let coach = CoachPreferences(defaults: harness.defaults)
+        coach.isEnabled = true
+        coach.hasAIConsent = true
         let model = YouModel(services: harness.services)
         await model.load()
         #expect(model.state?.coachOn == true)
 
+        // In the demo the key is still the runner's own.
+        harness.services.demoPreferences.isOn = true
+        await model.turnOffCoach()
+        #expect(model.message == YouText.demoLocked)
+        #expect(secrets.secret(for: .anthropicAPIKey) != nil && coach.isEnabled && coach.hasAIConsent)
+        harness.services.demoPreferences.isOn = false
+
         await model.turnOffCoach()
         #expect(secrets.secret(for: .anthropicAPIKey) == nil)
+        #expect(!coach.hasAIConsent, "an open coach screen hears of it and cancels its request")
         #expect(!CoachSetting(defaults: harness.defaults).isOn)
         #expect(model.state?.coachOn == false)
     }
@@ -140,6 +150,15 @@ struct YouTests {
 
         let model = YouModel(services: harness.services)
         await model.load()
+        // The runner's own runs and key are behind the demo: nothing goes.
+        await model.deleteEverything()
+        #expect(model.message == YouText.demoLocked)
+        #expect(secrets.secret(for: .garminAPIKey) != nil && harness.scheduler.cancelCount == 0)
+        #expect(harness.defaults.bool(forKey: PreferenceKey.onboardingComplete))
+        await model.exitDemo()
+        #expect((try harness.rowCounts()["activity"] ?? 0) > 0, "their runs are still there")
+
+        model.clearMessage()
         model.confirmDelete = true
         await model.deleteEverything()
 
@@ -167,7 +186,7 @@ struct YouTests {
         #expect(harness.services.lock.tryAcquire())
         defer { harness.services.lock.release() }
 
-        #expect(throws: YouError.syncRunning) { try YouDataEraser.wipeEverything(services: harness.services) }
+        await #expect(throws: YouError.syncRunning) { try await YouDataEraser.wipeEverything(services: harness.services) }
         #expect((try harness.rowCounts()["activity"] ?? 0) > 0)
         // Nothing was deleted, so background sync stays scheduled (#924).
         #expect(harness.scheduler.cancelCount == 0)
@@ -252,6 +271,10 @@ struct YouTests {
     func dataPageSaysWhatStaysHere() {
         #expect(YouText.storedHealthText.contains("pain or illness stays on this device only"))
         #expect(YouText.storedHealthText.contains("not in the export"))
+        // The coach's card names what its consent page names (#1175).
+        for text in [YouText.coachAllowed, YouText.coachNotAllowed] {
+            #expect(text.contains("resting heart rate, HRV and sleep"))
+        }
     }
 
     @Test("The licences list what the iOS app ships")
@@ -267,7 +290,7 @@ struct YouTests {
 extension KeychainSecretStoreTests {
     /// In the Keychain suite, which runs one test at a time: deleting everything empties the real Keychain.
     @Test("Deleting all data in You leaves no Keychain items")
-    func youDeletesEveryKeychainItem() throws {
+    func youDeletesEveryKeychainItem() async throws {
         let keychain = KeychainSecretStore()
         let harness = try YouHarness(secrets: keychain)
         defer { harness.remove() }
@@ -275,7 +298,7 @@ extension KeychainSecretStoreTests {
             try keychain.setSecret(try #require(Secret("v")), for: key)
         }
 
-        try YouDataEraser.wipeEverything(services: harness.services)
+        try await YouDataEraser.wipeEverything(services: harness.services)
 
         for key in SecretKey.allCases {
             #expect(try keychain.secret(for: key) == nil)

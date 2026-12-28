@@ -210,13 +210,17 @@ relaunch.
 - **Export** is the engine's document (core:shared `DataExport`, the
   `StrideExport` Android's `DataExporter` writes), saved with `fileExporter`.
   It never reads a secret.
-- **Delete all data** takes the sync lock and first deletes both database files
-  (`StoreHolder.wipe`, or `StoreFiles.removeAll` when the database could not be
-  opened at launch). If one cannot be deleted it says so and leaves everything
-  else alone. Then it cancels background sync and removes the kept health
-  answer, every Keychain item and every preference, which puts the app back on
-  onboarding. Without an open database it asks the runner to close and open
-  Stride instead (`YouRestartScreen`): the next launch makes a new database.
+- **Delete all data** (`YouDataEraser`) does nothing in the demo, where the page
+  shows "Exit demo" in its place, nor while a sync runs. It takes the sync lock
+  and first deletes both database files (`StoreHolder.wipe`, or
+  `StoreFiles.removeAll` when the database could not be opened at launch). If
+  one cannot be deleted it says so and leaves everything else alone. Then it
+  cancels background sync and removes the workouts scheduled on the Apple Watch,
+  the kept health answer, every Keychain item, the temporary files and every
+  preference, which puts the app back on onboarding. Without a new database it
+  asks the runner to close and open Stride (`YouRestartScreen`). A file next to
+  the databases (`WipeMarker`) says that a wipe has begun: a wipe that was cut
+  off is finished at the next launch, before the database opens or a sync runs.
 - **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
   `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
   the error words are onboarding's `ProfileError.message`.
