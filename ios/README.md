@@ -73,7 +73,8 @@ table (Android keeps the saved plan in a DataStore).
 - **What the runner enters** (IOS-113): fuel, race checklists and plans, a
   morning's energy, soreness and stress, time trials, how runs felt, strength
   and shoes (`EnteredRecords.swift`, `EnteredStore.swift`). A pain or illness
-  answer has no table: it stays in `CheckInStore`'s file.
+  answer has no table: it stays in `CheckInStore`'s file, and the days it held in
+  the log beside it.
 - **Export and delete:** `YouDataExporter` hands the rows to core:shared's
   `DataExport`, which leaves out what a pain answer was about, the same for
   both apps (`contracts/science-golden/data-export.json`). List a new table in
@@ -190,6 +191,16 @@ worked out. A warning sign in a pain note therefore stops training first, then
 the sheet asks about it, and only a "no" that was saved ends the stop. The note
 itself is never stored. The saved plan is eased for pain only when the runner
 says so, with one undo.
+
+A run on a day that a check-in held or tired readings eased is not held against
+the runner (#1311). `CheckInStore` also keeps the log of those days
+(`PlanDayLogs`), in a protected file next to the answers that is in no backup
+and no export. core:shared's `PlanDayLog` has every rule; Swift only stores the
+text. Today is noted whenever it is worked out, and every change of the plan and
+every sync goes into the log too. The Plan, the runs list and the week review
+read it. The days go after eight weeks, with the answers the runner deletes, and
+with "Delete all data"; the demo has a log of its own in memory. A week whose
+days are gone is not compared with the plan. `PlanDayLogTests` cover this.
 
 While training is stopped only the stop and its check-in are on the page. A
 saved plan that cannot be read is a stop too, never a suggestion in its place.

@@ -54,7 +54,7 @@ enum FitnessFixture {
     /// The Fitness tab's model over the synced season, loaded.
     @MainActor
     static func syncedModel(imperial: Bool = false, checkIn: CheckInSymptom? = nil) throws -> ProgressModel {
-        let kept = try kept(checkIn)
+        let kept = try Self.kept(checkIn)
         let model = ProgressModel(source: try syncedSource(imperial: imperial, checkIns: { _ in kept }))
         model.loadNow()
         return model

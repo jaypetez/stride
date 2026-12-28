@@ -182,7 +182,8 @@ struct CheckInStoreTests {
         let clock = Self.clock()
         let writes: [() throws -> Void] = [
             { try store.answer(.systemic, .real, clock: clock) }, { try store.takeBack(.real, clock: clock) },
-            { try store.answer(Self.knee(.mild), in: plans, clock: clock) }, { try store.deletePain(in: plans, clock: clock) },
+            { try store.answer(Self.knee(.mild), in: plans, clock: clock) },
+            { try store.deletePain(in: plans, clock: clock) },
             { try store.deleteIllness(in: plans, clock: clock) }, { try store.deleteAnswers(in: plans, clock: clock) },
             { try store.clinicianCleared(.real, clock: clock) }, { store.endDemo() }, { try store.removeAll() },
         ]
