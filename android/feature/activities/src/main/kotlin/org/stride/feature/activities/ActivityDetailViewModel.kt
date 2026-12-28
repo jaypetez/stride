@@ -231,7 +231,10 @@ class ActivityDetailViewModel @AssistedInject constructor(
             }
             val notice = when (result.screen) {
                 RunNoteScreen.STOPS -> RunNoteNotice.STOPPED
-                RunNoteScreen.OLDER -> RunNoteNotice.OLDER
+
+                // "Your training does not change" is said only when nothing stops it, an earlier try of this note among them.
+                RunNoteScreen.OLDER -> if (attempt { feels.stopped() } != false) RunNoteNotice.STOPPED else RunNoteNotice.OLDER
+
                 RunNoteScreen.CLEAR -> null
             }
             feel.update { it.copy(notice = if (it.asking != null) null else notice ?: it.notice, unsaved = unsaved) }
