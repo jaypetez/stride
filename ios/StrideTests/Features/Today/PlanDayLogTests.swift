@@ -229,6 +229,62 @@ struct PlanDayLogTests {
         #expect(!folder.exists && checkIns.days(.real).stored == nil)
     }
 
+    @Test("Deleting a head cold takes its days, and a cardiac answer that stays keeps them")
+    func deleting() throws {
+        let store = try StrideStore.inMemory(.real)
+        let clock = Self.later(days: 7)
+        let answers: [(symptom: CheckInSymptom, stays: Bool)] = [(.aboveNeck, false), (.cardiac, true)]
+        for answer in answers {
+            let checkIns = CheckInStore()
+            try checkIns.answer(answer.symptom, .real, clock: FitnessFixture.clock)
+            checkIns.changeDays(.real) { _ in Self.eased(FitnessFixture.today) }
+            try checkIns.deleteIllness(in: store, clock: clock)
+            #expect(try Self.excused(checkIns.days(.real)).isEmpty != answer.stays, "\(answer.symptom)")
+        }
+    }
+
+    @Test("Days older than eight weeks go when the app opens; the database is only read when there are some")
+    func oldDays() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let checkIns = CheckInStore(directory: folder.url)
+        checkIns.changeDays(.real) { _ in Self.eased(FitnessFixture.today) }
+        var reads = 0
+        func open(days: Double) throws {
+            let clock = Self.later(days: days)
+            try checkIns.forgetOldPlanDays(clock: clock) {
+                reads += 1
+                return .bare(clock)
+            }
+        }
+        // The Monday of its week is 56 days ago.
+        try open(days: 53)
+        #expect(try Self.excused(checkIns.days(.real)) == [FitnessFixture.today])
+        try open(days: 54)
+        #expect(try Self.excused(checkIns.days(.real)).isEmpty)
+        #expect(reads == 1)
+    }
+
+    @Test("A log that cannot be read now is not replaced, and a damaged one starts over")
+    func unreadable() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        try StoreFiles.prepareDirectory(folder.url)
+        try Data([0xFF, 0xFE]).write(to: folder.file)
+        let checkIns = CheckInStore(directory: folder.url)
+        checkIns.changeDays(.real) { StrideEngine.shared.planDaysSynced($0, today: "2026-12-10") }
+        #expect(checkIns.days(.real).stored?.contains("2026-12-10") == true)
+
+        try FileManager.default.removeItem(at: folder.file)
+        try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: false)
+        checkIns.changeDays(.real) { _ in Self.eased("2026-12-10") }
+        #expect(checkIns.days(.real).stored == nil && folder.exists)
+    }
+}
+
+// MARK: - Deleting the answers
+
+extension PlanDayLogTests {
     /// How the week before the fixture's was judged once the answers were deleted. Its first two sessions were missed,
     /// and `answer` was given on its Monday, without Today having been opened since.
     private static func weekOnceDeleted(
@@ -292,57 +348,5 @@ struct PlanDayLogTests {
         try FileManager.default.removeItem(at: folder.file)
         try checkIns.deleteAnswers(in: store, clock: Self.later(days: 7))
         #expect(checkIns.kept(.real).stored == nil)
-    }
-
-    @Test("Deleting a head cold takes its days, and a cardiac answer that stays keeps them")
-    func deleting() throws {
-        let store = try StrideStore.inMemory(.real)
-        let clock = Self.later(days: 7)
-        let answers: [(symptom: CheckInSymptom, stays: Bool)] = [(.aboveNeck, false), (.cardiac, true)]
-        for answer in answers {
-            let checkIns = CheckInStore()
-            try checkIns.answer(answer.symptom, .real, clock: FitnessFixture.clock)
-            checkIns.changeDays(.real) { _ in Self.eased(FitnessFixture.today) }
-            try checkIns.deleteIllness(in: store, clock: clock)
-            #expect(try Self.excused(checkIns.days(.real)).isEmpty != answer.stays, "\(answer.symptom)")
-        }
-    }
-
-    @Test("Days older than eight weeks go when the app opens; the database is only read when there are some")
-    func oldDays() throws {
-        let folder = Folder()
-        defer { folder.remove() }
-        let checkIns = CheckInStore(directory: folder.url)
-        checkIns.changeDays(.real) { _ in Self.eased(FitnessFixture.today) }
-        var reads = 0
-        func open(days: Double) throws {
-            let clock = Self.later(days: days)
-            try checkIns.forgetOldPlanDays(clock: clock) {
-                reads += 1
-                return .bare(clock)
-            }
-        }
-        // The Monday of its week is 56 days ago.
-        try open(days: 53)
-        #expect(try Self.excused(checkIns.days(.real)) == [FitnessFixture.today])
-        try open(days: 54)
-        #expect(try Self.excused(checkIns.days(.real)).isEmpty)
-        #expect(reads == 1)
-    }
-
-    @Test("A log that cannot be read now is not replaced, and a damaged one starts over")
-    func unreadable() throws {
-        let folder = Folder()
-        defer { folder.remove() }
-        try StoreFiles.prepareDirectory(folder.url)
-        try Data([0xFF, 0xFE]).write(to: folder.file)
-        let checkIns = CheckInStore(directory: folder.url)
-        checkIns.changeDays(.real) { StrideEngine.shared.planDaysSynced($0, today: "2026-12-10") }
-        #expect(checkIns.days(.real).stored?.contains("2026-12-10") == true)
-
-        try FileManager.default.removeItem(at: folder.file)
-        try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: false)
-        checkIns.changeDays(.real) { _ in Self.eased("2026-12-10") }
-        #expect(checkIns.days(.real).stored == nil && folder.exists)
     }
 }
