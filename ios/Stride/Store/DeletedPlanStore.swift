@@ -53,13 +53,16 @@ extension StrideStore {
         }
     }
 
-    /// Brings back the plan ``deletePlanForUndo()`` deleted, as it was; false without one or when a plan was saved since.
+    /// Brings back the plan ``deletePlanForUndo()`` deleted; false without one or when a plan was saved since. `json`
+    /// and `state` are what the engine left of it (nil: as it was).
     @discardableResult
-    func restoreDeletedPlan() throws -> Bool {
+    func restoreDeletedPlan(json: String? = nil, state: String? = nil) throws -> Bool {
         try write { db in
             guard try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) == nil,
-                let deleted = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted)
+                var deleted = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted)
             else { return false }
+            deleted.planJson = json ?? deleted.planJson
+            deleted.stateJson = state ?? deleted.stateJson
             let previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deletedPrevious)
             let kept = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deletedProgress)
             let progress = try kept.map { try JSONDecoder().decode(KeptProgress.self, from: Data($0.planJson.utf8)) }

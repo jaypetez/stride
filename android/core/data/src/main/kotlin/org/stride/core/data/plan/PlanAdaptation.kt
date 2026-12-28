@@ -554,16 +554,15 @@ class PlanAdaptation @Inject constructor(
      */
     internal suspend fun restoreDeleted(): TrainingPlan? = mutex.withLock {
         plans.restoreDeleted { stored, ran ->
-            // Nothing is undone here, so the last change is no reason to leave the plan as it is.
-            val kept = stored.copy(adaptation = stored.adaptation?.copy(lastChange = null))
-            undoLimits(kept, AdaptPlan(stored.plan, stored.context), ran).next?.let { stored.copy(plan = it.plan, context = it.context) }
-                ?: stored
+            val known = stored.toAdapt().heldTo(lastHeldDay())
+            val back = PlanAdapt.broughtBack(known, inputs(stored.plan, ran), clock.today().toString(), heldNow())
+            stored.copy(plan = back.plan, context = back.context)
         }
     }
 
     /** What an undo may bring back of the longer long runs (#1219), by the runs and every held day still known. */
-    private suspend fun undoLimits(now: StoredPlan, previous: AdaptPlan, ran: PlanProgress? = null): UndoDecision =
-        PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan, ran), clock.today().toString(), heldNow())
+    private suspend fun undoLimits(now: StoredPlan, previous: AdaptPlan): UndoDecision =
+        PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan), clock.today().toString(), heldNow())
 
     /** The last day an illness or pain answer held or hurt, as far as the kept answers and the day log know it; null without any. */
     internal suspend fun lastHeldDay(): String? {

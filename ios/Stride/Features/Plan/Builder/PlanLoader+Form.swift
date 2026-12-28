@@ -30,13 +30,17 @@ extension PlanLoader {
         history.build.currentVdot = try engine.planVdot(rows, today: today, zone: zone)
         history.rows = rows
         history.kept = context.checkIns.kept(store.mode)
-        // A plan deleted a moment ago still says how much its held days had on them, and what longer long runs wait for.
-        let saved = try store.savedPlan()
-        if let old = try saved ?? store.deletedPlan() {
+        if let old = try store.savedPlan() {
             history.before = try TrainingPlan(json: old.planJson)
             history.state = old.stateJson
-            let entries = try saved == nil ? store.deletedProgress() : store.planProgress(planId: old.planId)
-            history.progress = try engine.planProgress(planId: old.planId, rows: entries)
+            history.progress = try engine.planProgress(
+                planId: old.planId, rows: store.planProgress(planId: old.planId))
+        } else if let old = try store.deletedPlan(), let plan = try? TrainingPlan(json: old.planJson) {
+            // A plan deleted a moment ago still says how much its held days had on them, and what longer long runs wait
+            // for. One that cannot be read never blocks a new one.
+            history.before = plan
+            history.state = old.stateJson
+            history.progress = try engine.planProgress(planId: old.planId, rows: store.deletedProgress())
         }
         return history
     }

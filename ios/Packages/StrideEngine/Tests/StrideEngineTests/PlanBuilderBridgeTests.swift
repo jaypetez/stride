@@ -171,6 +171,28 @@ import Testing
         #expect(try !again(told.stateJson, fine).logChanged)
     }
 
+    /// A deleted plan comes back whole; after an illness its state knows of, not with a longer long run too soon.
+    @Test func aPlanBroughtBackKeepsItsWait() throws {
+        let form = longRuns
+        let none = KeptCheckIns(stored: nil)
+        guard
+            case .built(let plan, _, _, _) = try engine.buildFormPlan(form.request, context: form.context, kept: none)
+        else { throw NotBuilt(name: "a plan to bring back") }
+        func back(_ state: String?) throws -> (plan: TrainingPlan, stateJson: String)? {
+            try engine.broughtBack(
+                plan,
+                request: PlanAdaptRequest(
+                    stateJson: state, rows: PlanAdaptRows(), today: "2026-12-13", now: "2026-12-13T12:00:00Z",
+                    zone: "UTC", kept: none))
+        }
+        let first = try #require(plan.weeks.first { $0.extraLongRun == true }?.weekNumber)
+        let sick = #"{"adaptation":{"easedUntil":"2027-01-31"}}"#
+        let waits = try #require(try back(sick))
+        #expect(waits.plan.json.contains("longRunsNotUntil"))
+        #expect(waits.plan.weeks.first { $0.weekNumber == first }?.extraLongRun != true)
+        #expect(waits.stateJson.contains(#""easedUntil":"2027-01-31""#))
+    }
+
     /// Only the longer long runs are left of a deleted plan; the next plan has none beside the last of them (#1219).
     @Test func aDeletedPlanLeavesItsLongerLongRuns() throws {
         let form = longRuns
