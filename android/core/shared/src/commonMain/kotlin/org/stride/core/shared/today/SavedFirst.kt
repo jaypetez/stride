@@ -11,21 +11,23 @@ import org.stride.core.science.util.DateKeys
 /** The days a hold is compared for: longer than any that ends by itself. */
 private const val COMPARED_DAYS = 120
 
-/** What is left of a day, from nothing at all to everything. */
-private fun freedom(phase: CheckInPhase?): Int = phase?.ordinal ?: CheckInPhase.entries.size
+/** What is left of a day, from nothing at all to everything: its [phase], then the [share] (over 0, at most 1) of each easy run. */
+internal fun freedom(phase: CheckInPhase?, share: Double = 1.0): Double = (phase?.ordinal ?: CheckInPhase.entries.size) + share
 
 /** Whether [next] leaves more of any day from [today] on than [before] does. */
-private fun eases(today: String, before: (String) -> CheckInPhase?, next: (String) -> CheckInPhase?): Boolean =
-    (0..COMPARED_DAYS).map { DateKeys.addDays(today, it) }.any { freedom(next(it)) > freedom(before(it)) }
+private fun eases(today: String, before: (String) -> Double, next: (String) -> Double): Boolean =
+    (0..COMPARED_DAYS).map { DateKeys.addDays(today, it) }.any { next(it) > before(it) }
 
-private fun IllnessAnswers.phase(day: String): CheckInPhase? = if (unreadable) CheckInPhase.STOPPED else checkInHold(answer, day)?.phase
+private fun IllnessAnswers.freedom(day: String): Double =
+    freedom(if (unreadable) CheckInPhase.STOPPED else checkInHold(answer, day)?.phase)
+
+private fun PainAnswers.freedom(day: String): Double = on(day, plan = null).let { freedom(it?.phase, it?.shareLeft(null) ?: 1.0) }
 
 /** Whether [next] in place of this ends or eases a hold from [today] on: then it counts only once it is saved. */
-fun IllnessAnswers.easedBy(next: IllnessAnswers, today: String): Boolean = eases(today, { phase(it) }, { next.phase(it) })
+fun IllnessAnswers.easedBy(next: IllnessAnswers, today: String): Boolean = eases(today, { freedom(it) }, { next.freedom(it) })
 
 /** The same for pain. */
-fun PainAnswers.easedBy(next: PainAnswers, today: String): Boolean =
-    eases(today, { on(it, plan = null)?.phase }, { next.on(it, plan = null)?.phase })
+fun PainAnswers.easedBy(next: PainAnswers, today: String): Boolean = eases(today, { freedom(it) }, { next.freedom(it) })
 
 /**
  * What counts from [today] on when [next] could not be saved in place of this: the part of it that adds a hold, and what was
