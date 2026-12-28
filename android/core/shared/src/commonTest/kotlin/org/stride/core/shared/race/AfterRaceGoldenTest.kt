@@ -91,7 +91,7 @@ class AfterRaceGoldenTest {
     @Test
     fun aStopLeavesOnlyTheResult() {
         val stopped = cases.keys.filter { "cardiac" in it || "cannot be read" in it }
-        assertEquals(4, stopped.size)
+        assertEquals(5, stopped.size)
         for (name in stopped) {
             val p = page(name)
             assertTrue(p.stopped, name)
