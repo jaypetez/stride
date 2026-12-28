@@ -26,27 +26,7 @@ import org.stride.core.designsystem.component.shrinkToFit
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.shared.race.CockpitGoal
 import org.stride.core.shared.race.CockpitPrediction
-
-/** Where the goal and the predicted range sit on one lane, 0 (fastest) to 1 (slowest). Drawing only. */
-internal class RangeScale(lowSec: Double, highSec: Double, goalSec: Double?) {
-    private val from: Double
-    private val span: Double
-
-    init {
-        val fastest = minOf(lowSec, goalSec ?: lowSec)
-        val slowest = maxOf(highSec, goalSec ?: highSec)
-        val pad = ((slowest - fastest) * PAD).coerceAtLeast(1.0)
-        from = fastest - pad
-        span = slowest - fastest + 2 * pad
-    }
-
-    fun at(seconds: Double): Float = ((seconds - from) / span).toFloat().coerceIn(0f, 1f)
-
-    private companion object {
-        /** Room at each end, so a label has somewhere to stand. */
-        const val PAD = 0.12
-    }
-}
+import org.stride.core.shared.race.RaceRange
 
 /**
  * The predicted finish as a range on the race hero, never one time: the band is where 8 races in 10 should land, and the
@@ -69,7 +49,7 @@ internal fun PredictionRange(goal: CockpitGoal, prediction: CockpitPrediction?, 
         goal.ratingText.takeIf { goal.rating != null },
         prediction.evidenceText
     ).joinToString(". ")
-    val scale = RangeScale(prediction.lowSec, prediction.highSec, goal.timeSec)
+    val scale = RaceRange.of(prediction, goal.timeSec)
     Column(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -83,26 +63,26 @@ internal fun PredictionRange(goal: CockpitGoal, prediction: CockpitPrediction?, 
             softWrap = false
         )
         val large = stacks()
-        val goalSec = goal.timeSec
-        if (goalSec != null && !large) {
+        val goalAt = scale.goal
+        if (goalAt != null && !large) {
             LaneLabels(
-                listOf(LaneText(scale.at(goalSec), goalText.orEmpty(), StrideTheme.colors.achievement, MaterialTheme.typography.labelLarge))
+                listOf(LaneText(goalAt.toFloat(), goalText.orEmpty(), StrideTheme.colors.achievement, MaterialTheme.typography.labelLarge))
             )
         }
-        RangeCanvas(scale, prediction, goalSec)
+        RangeCanvas(scale)
         if (large) {
             if (goalText != null) Text(text = goalText, style = MaterialTheme.typography.labelLarge, color = StrideTheme.colors.achievement)
         } else {
             LaneLabels(
                 listOf(
                     LaneText(
-                        scale.at(prediction.lowSec),
+                        scale.low.toFloat(),
                         stringResource(R.string.race_range_fast),
                         muted,
                         MaterialTheme.typography.labelMedium
                     ),
                     LaneText(
-                        scale.at(prediction.highSec),
+                        scale.high.toFloat(),
                         stringResource(R.string.race_range_slow),
                         muted,
                         MaterialTheme.typography.labelMedium
@@ -115,7 +95,7 @@ internal fun PredictionRange(goal: CockpitGoal, prediction: CockpitPrediction?, 
 }
 
 @Composable
-private fun RangeCanvas(scale: RangeScale, prediction: CockpitPrediction, goalSec: Double?, modifier: Modifier = Modifier) {
+private fun RangeCanvas(scale: RaceRange, modifier: Modifier = Modifier) {
     val flag = StrideTheme.colors.achievement
     val white = StrideTheme.colors.onHero
     Canvas(modifier = modifier.fillMaxWidth().height(36.dp)) {
@@ -125,13 +105,13 @@ private fun RangeCanvas(scale: RangeScale, prediction: CockpitPrediction, goalSe
             val top = bottom - lane
             val radius = CornerRadius(lane / 2)
             drawRoundRect(Color.Black.copy(alpha = 0.24f), Offset(0f, top), Size(size.width, lane), radius)
-            val low = scale.at(prediction.lowSec) * size.width
-            val high = scale.at(prediction.highSec) * size.width
+            val low = scale.low.toFloat() * size.width
+            val high = scale.high.toFloat() * size.width
             drawRoundRect(white.copy(alpha = 0.55f), Offset(low, top), Size(high - low, lane), radius)
-            val likely = scale.at(prediction.medianSec) * size.width
+            val likely = scale.median.toFloat() * size.width
             drawCircle(white, lane / 2, Offset(likely, top + lane / 2))
-            if (goalSec != null) {
-                val x = scale.at(goalSec) * size.width
+            scale.goal?.let { goal ->
+                val x = goal.toFloat() * size.width
                 val pole = 3.dp.toPx()
                 drawRoundRect(flag, Offset(x - pole / 2, 0f), Size(pole, bottom), CornerRadius(pole / 2))
                 val wide = 14.dp.toPx()

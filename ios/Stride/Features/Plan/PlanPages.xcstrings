@@ -617,6 +617,17 @@
         }
       }
     },
+    "Race page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Race page"
+          }
+        }
+      }
+    },
     "Rebuild": {
       "extractionState": "manual",
       "localizations": {

@@ -123,7 +123,9 @@ struct TodayLoader: Sendable {
         }
         let request = DayRequest(
             stateJson: saved?.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
-            zone: clock.zone.identifier, stillToDoFor: preferences.stillToDoFor)
+            // The gentle days after a race follow what the runner said of it.
+            zone: clock.zone.identifier, racePlan: try store.racePlanInputs(of: plan, engine: engine),
+            stillToDoFor: preferences.stillToDoFor)
         // With or without a plan: the check-in is the runner's, not the plan's.
         let day = engine.day(
             request, plan: plan, kept: checkIns?.kept(store.mode) ?? KeptCheckIns(stored: nil),

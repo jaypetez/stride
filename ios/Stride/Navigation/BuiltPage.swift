@@ -6,5 +6,11 @@ enum BuiltPage {
 
     static var planEdit: Route? { built(.planEdit) }
 
+    static var raceDay: Route? { built(.raceDay) }
+
+    static var racePacing: Route? { built(.racePacing) }
+
+    static var fuel: Route? { built(.fuel) }
+
     private static func built(_ route: Route) -> Route? { route.hasScreen ? route : nil }
 }

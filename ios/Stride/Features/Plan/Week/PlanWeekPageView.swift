@@ -108,12 +108,27 @@ struct PlanHeroCard: View {
     let hero: PlanHeroContent
 
     var body: some View {
-        StrideHero(
-            tone: hero.tone, tag: hero.tag, title: hero.title, supporting: hero.supporting,
-            number: hero.number.map { HeroNumber(value: $0, unit: hero.unit, size: .metric) }
-        )
+        Group {
+            // Without the link the hero has no actions at all: an empty row of them would leave a gap.
+            if hero.opensRace {
+                card {
+                    NavigationLink(value: Route.race) { Text(PlanPageText.openRace) }
+                        .buttonStyle(.floodlit(.heroQuiet))
+                        .accessibilityIdentifier(PlanID.openRace)
+                }
+            } else {
+                card { EmptyView() }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(PlanID.hero)
+    }
+
+    private func card(@ViewBuilder actions: () -> some View) -> some View {
+        StrideHero(
+            tone: hero.tone, tag: hero.tag, title: hero.title, supporting: hero.supporting,
+            number: hero.number.map { HeroNumber(value: $0, unit: hero.unit, size: .metric) }, content: { EmptyView() },
+            actions: actions)
     }
 }
 

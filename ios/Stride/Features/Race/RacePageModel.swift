@@ -1,0 +1,106 @@
+import Foundation
+import Observation
+import StrideEngine
+
+/// The race page as the screen shows it, all of it from one reading of the engine's day.
+struct RaceContent: Equatable, Sendable {
+    let page: RacePage
+    /// Today's own stop, so that both pages say the same; nil while training is not stopped.
+    var stop: TodayPage?
+
+    /// Only the stop may be shown: training is stopped, before the race or after it.
+    var isStopped: Bool { page.kind == .halted || page.passed?.recoveryCard == .paused }
+}
+
+enum RacePageState: Equatable, Sendable {
+    case loading
+    case loaded(RaceContent)
+    case failed
+}
+
+/// The rows the engine reads what the runner entered for a race from, under core:shared's names (`StoredRaceRows`).
+private struct RaceRows: Encodable {
+    var racePlan: RacePlanRecord?
+    var raceChecklist: [RaceChecklistRecord] = []
+    var fuelProducts: [FuelProductRecord] = []
+    var fuelLog: [FuelLogRecord] = []
+    var fuelSettings: FuelSettingsRecord?
+}
+
+extension StrideStore {
+    /// What the runner entered about `plan`'s race; nil when they entered nothing, or the plan has no race.
+    func racePlanInputs(of plan: TrainingPlan?, engine: StrideEngine = .shared) throws -> RacePlanInputs? {
+        guard let date = plan?.raceDate, let row = try racePlan(raceDate: date) else { return nil }
+        return try engine.racePlanInputs(RaceRows(racePlan: row))
+    }
+
+    /// What they entered beside it: the checklist, what they eat and drink, and the runs they logged it on.
+    func raceEntries(
+        of plan: TrainingPlan?, hasHealthFlags: Bool, engine: StrideEngine = .shared
+    ) throws -> RaceEntries {
+        let rows = RaceRows(
+            raceChecklist: try plan?.raceDate.map { try raceChecklist(raceDate: $0) } ?? [],
+            fuelProducts: try fuelProducts(), fuelLog: try fuelLog(), fuelSettings: try fuelSettings())
+        return try engine.raceEntries(rows, hasHealthFlags: hasHealthFlags)
+    }
+}
+
+/// Reads the race page from the day every screen shares, so that a check-in holds and stops it as it does Today.
+/// Blocking.
+enum RaceLoader {
+    static func load(_ context: PlanContext, engine: StrideEngine = .shared) throws -> RaceContent {
+        guard let store = context.store() else { throw TodayLoader.NoDatabase() }
+        let plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
+        let entries = try store.raceEntries(of: plan, hasHealthFlags: context.asksForDoctor(), engine: engine)
+        let today = try TodayLoader(store, context: context, engine: engine).day(context.clock.stopped)
+        let page = today.day.racePage(entries)
+        var content = RaceContent(page: page)
+        if content.isStopped {
+            content.stop = TodayPage(report: today.day.report, planUnreadable: today.planUnreadable)
+        }
+        return content
+    }
+}
+
+/// The race page's state (Android `RaceViewModel`): loads off the main thread, and again after a sync, a check-in, a
+/// change of the plan and at midnight.
+@MainActor
+@Observable
+final class RacePageModel {
+    typealias Source = @Sendable () throws -> RaceContent
+
+    private(set) var state: RacePageState = .loading
+    private let source: Source
+    /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
+    private var latest = 0
+
+    init(source: @escaping Source) {
+        self.source = source
+    }
+
+    convenience init(context: PlanContext) {
+        self.init { try RaceLoader.load(context) }
+    }
+
+    func load() async {
+        latest += 1
+        let ours = latest
+        let source = source
+        let result = await Task.detached(priority: .userInitiated) { () -> RacePageState in
+            do {
+                return .loaded(try source())
+            } catch {
+                return .failed
+            }
+        }.value
+        if ours == latest {
+            state = result
+        }
+    }
+
+    /// "Try again": back to loading, then load.
+    func retry() async {
+        state = .loading
+        await load()
+    }
+}

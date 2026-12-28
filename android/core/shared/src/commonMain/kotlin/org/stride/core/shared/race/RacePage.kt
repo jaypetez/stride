@@ -97,13 +97,18 @@ data class RaceAheadPage(
     /** The race is within seven days, or today. */
     val isRaceWeek: Boolean,
     /** Fuel practice so far; null without practice in the plan. */
-    val practice: FuelPracticeCount?
+    val practice: FuelPracticeCount?,
+    /** Where the prediction and the goal sit on the lane; null without a prediction. */
+    val range: RaceRange?,
+    val bars: RaceBuildBars
 ) {
     companion object {
         fun of(hub: RaceHub.Ahead) = RaceAheadPage(
             cockpit = hub.cockpit.copy(advisories = hub.advisories, checklist = RaceTodos.of(hub)),
             isRaceWeek = hub.week.isRaceWeek,
-            practice = hub.fuel.practice
+            practice = hub.fuel.practice,
+            range = hub.cockpit.prediction?.let { RaceRange.of(it, hub.cockpit.goal.timeSec) },
+            bars = RaceBuildBars.of(hub.cockpit, hub.fuel.practice)
         )
     }
 }

@@ -145,6 +145,9 @@ struct YouGoalHero: View {
         ) {
             EmptyView()
         } actions: {
+            NavigationLink(value: Route.race) { Text(YouText.goalOpen) }
+                .buttonStyle(.floodlit(.hero))
+                .accessibilityIdentifier(YouID.goalOpen)
             NavigationLink(value: Route.goal) { Text(YouText.goalChange) }
                 .buttonStyle(.floodlit(.heroQuiet))
                 .accessibilityIdentifier(YouID.goalChange)

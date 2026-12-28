@@ -18,6 +18,7 @@ enum PlanID {
     static let deleteConfirm = "plan.deleteConfirm"
 
     static let hero = "plan.hero"
+    static let openRace = "plan.race"
     static let previousWeek = "plan.week.previous"
     static let nextWeek = "plan.week.next"
     static let message = "plan.message"

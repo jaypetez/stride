@@ -10,6 +10,7 @@ enum YouID {
     static let profile = "you.profile"
     static let attention = "you.attention"
     static let goal = "you.goal"
+    static let goalOpen = "you.goal.open"
     static let goalChange = "you.goal.change"
     static let connections = "you.connections"
     static let coach = "you.coach"

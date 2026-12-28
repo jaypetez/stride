@@ -23,6 +23,7 @@ enum YouText {
     static var goal: String { text("Goal race") }
     static var goalNone: String { text("Set a goal race") }
     static var goalNoneText: String { text("Stride counts down to it and fills in your plan") }
+    static var goalOpen: String { text("Race page") }
     static var goalChange: String { text("Change") }
     static var goalNote: String {
         text("This fills in the form for your next plan. A plan you already have stays as it is.")

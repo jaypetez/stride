@@ -55,7 +55,7 @@ import org.stride.core.science.plan.EXTRA_LONG_RUN_STOP
 import org.stride.core.shared.race.CockpitItem
 import org.stride.core.shared.race.CockpitStatus
 import org.stride.core.shared.race.CockpitTaper
-import org.stride.core.shared.race.RaceClocks
+import org.stride.core.shared.race.RaceBuildBars
 import org.stride.core.shared.race.RaceCockpit
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
@@ -146,7 +146,7 @@ private fun Ahead(hub: RaceHub.Ahead, actions: RaceActions, modifier: Modifier =
         GoalCard(cockpit)
         BuildCard(hub, actions)
         ChecklistCard(hub, actions)
-        cockpit.taper?.let { TaperCard(it) }
+        cockpit.taper?.let { TaperCard(it, RaceBuildBars.of(cockpit, practice = null).taper) }
         val advisories = hub.advisories
         if (advisories.isNotEmpty()) {
             StrideCard(title = stringResource(R.string.race_worth_knowing)) {
@@ -229,12 +229,13 @@ private fun GoalCard(cockpit: RaceCockpit) {
 @Composable
 private fun BuildCard(hub: RaceHub.Ahead, actions: RaceActions) {
     val runs = hub.cockpit.longRuns
+    val bars = RaceBuildBars.of(hub.cockpit, hub.fuel.practice)
     StrideCard(title = stringResource(R.string.race_build_title)) {
         FactRow(
             label = stringResource(R.string.race_longest),
             value = runs.longestText ?: stringResource(R.string.race_none_yet),
             caption = if (runs.count + runs.plannedCount > 0) "${runs.countText}. ${runs.plannedText}." else null,
-            fraction = share(runs.count, runs.count + runs.plannedCount)
+            fraction = bars.longRuns?.toFloat()
         )
         runs.longerText?.let {
             FactRow(label = stringResource(R.string.race_longer_runs), value = it, caption = EXTRA_LONG_RUN_STOP)
@@ -242,16 +243,16 @@ private fun BuildCard(hub: RaceHub.Ahead, actions: RaceActions) {
         runs.marathonPaceText?.let { text ->
             FactRow(
                 label = stringResource(R.string.race_marathon_pace),
-                value = RaceClocks.durationText(runs.marathonPaceDoneSec),
+                value = bars.marathonPaceDoneText.orEmpty(),
                 caption = "$text.",
-                fraction = (runs.marathonPaceDoneSec / runs.marathonPacePlannedSec).toFloat()
+                fraction = bars.marathonPace?.toFloat()
             )
         }
         hub.fuel.practice?.let { practice ->
             FactRow(
                 label = stringResource(R.string.race_fuel_practice),
                 value = pluralStringResource(R.plurals.race_practice_count, practice.total, practice.done, practice.total),
-                fraction = share(practice.done, practice.total),
+                fraction = bars.practice?.toFloat(),
                 onClick = actions.onFuel
             )
         }
@@ -259,17 +260,15 @@ private fun BuildCard(hub: RaceHub.Ahead, actions: RaceActions) {
     }
 }
 
-private fun share(part: Int, whole: Int): Float? = if (whole <= 0) null else part.toFloat() / whole
-
 @Composable
-private fun TaperCard(taper: CockpitTaper) {
+private fun TaperCard(taper: CockpitTaper, bars: List<Double>) {
     StrideCard(title = stringResource(R.string.race_taper), subtitle = taper.summary) {
-        taper.weeks.forEach { week ->
+        taper.weeks.forEachIndexed { i, week ->
             FactRow(
                 label = stringResource(R.string.race_taper_week, week.weekNumber),
                 value = week.volumeText,
                 caption = week.cutText,
-                fraction = (1 - week.cut).toFloat()
+                fraction = bars.getOrNull(i)?.toFloat()
             )
         }
     }

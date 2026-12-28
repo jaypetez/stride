@@ -119,7 +119,7 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 | `plan.edit`, `plan.more` | Change the plan; the menu with `plan.calendar` and `plan.delete` |
 | `plan.delete`, `plan.delete.confirm` | Delete the plan: in the menu, then in the dialog |
 | `plan.message` | The snackbar |
-| `plan.hero` | The race countdown. A tap opens the race page |
+| `plan.hero` | The race countdown. A tap opens the race page; on iOS its button `plan.race` does |
 | `plan.week.<n>` | The open week's header; `plan.week.previous`, `plan.week.next` turn it |
 | `plan.session.<key>` | A session's row. A tap opens the session |
 | `plan.session.<date>.actions` | A session's actions button |
@@ -156,6 +156,18 @@ Changing the plan (`PlanEditRoute`):
 | `plan.move.<date>`, `plan.move.to.<date>`, `plan.move.handle.<date>` | Move by menu, or by dragging the handle |
 | `plan.off.preview`, `plan.days.preview`, `plan.race.preview`, `plan.tuneUp.preview` | Show the preview |
 | `plan.preview`, `.apply`, `.alternative`, `.cancel` | The preview and its buttons |
+
+## Race
+
+| Tag | Where |
+|---|---|
+| `race.hero`, `race.prediction` | The countdown, and the predicted range with the goal on it |
+| `race.goal` | The goal against the prediction (iOS) |
+| `race.checklist`, `race.todo.<id>` | What still needs doing, and each line of it |
+| `race.open.pacing`, `race.open.fuel`, `race.open.day` | The ways in to pacing, fuel and race week |
+| `race.stop`, `race.hold.stop`, `race.hold.notice` | Training is stopped, a check-in holds race day, or it ends before the race |
+| `race.createPlan` | There is no race yet |
+| `race.over`, `race.nextGoal` | The race is over (iOS), and the next one |
 
 ## Progress and a run
 

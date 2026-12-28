@@ -228,6 +228,9 @@ public struct RacePage: Codable, Sendable, Equatable {
         public let isRaceWeek: Bool
         /// Nil without fuel practice in the plan.
         public let practice: FuelPracticeCount?
+        /// Nil without a prediction.
+        public let range: RaceRange?
+        public let bars: RaceBuildBars
     }
 
     /// What the page says about the gentle days after the race.

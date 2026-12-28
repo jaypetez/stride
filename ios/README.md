@@ -253,6 +253,26 @@ Not there yet: moving and shortening (IOS-126), the heat adjustment, and fuel.
 marks, `SessionSnapshotTests` every state, and `SessionUITests` run the
 accessibility audit.
 
+## The race
+
+`Stride/Features/Race` is Android's race page (IOS-141), opened from Plan, You
+and `stride://race`. `RaceLoader` reads it from the same `EngineDay` as Today
+(`racePage`, core:shared's `RaceHubs`), with what the runner entered
+(`race_plan`, `race_checklist` and the fuel tables, which core:shared's
+`StoredRaceRows` reads). It shows the countdown, the predicted range with the
+goal on one lane (`RaceRangeView`), the goal's rating, the build so far and what
+still needs doing.
+
+While training is stopped only the stop is there, also after the race. A race a
+check-in holds shows until when, and no goal, prediction or target.
+
+Not there yet: pacing (IOS-142), race week (IOS-143), how the race went and the
+gentle days after it (IOS-144), and fuel (IOS-145). Their rows have no link until
+`Route.hasScreen` says so (`BuiltPage`).
+
+`RacePageTests` check the words, the stops, a held race and the links,
+`RaceSnapshotTests` every state, and `RaceUITests` run the accessibility audit.
+
 ## You (settings)
 
 You (`Stride/Features/You`, IOS-050, IOS-134) mirrors Android's
@@ -606,6 +626,7 @@ Stride/                the app target
                        intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
                        (IOS-045): the VDOT progression chart, its table and the race estimates; Vdot.xcstrings
   Features/Today/      Today (IOS-120): loader, model, hero, cards and the `Today` String Catalog
+  Features/Race/       the race page (IOS-141): loader, model, hero, range, cards and the `Race` String Catalog
   Features/Session/    the session page (IOS-122): loader, model, hero, cards and the `Session` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
@@ -633,6 +654,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
                        ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
   Features/Today/      TodayParityTests (today-answer.json), the hero, the model, snapshots in __Snapshots__/
+  Features/Race/       the race page's words, stops, held race and links, snapshots in __Snapshots__/
   Features/Session/    the session page's words, stops, watch workout and marks, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
                        its snapshots per family in __Snapshots__/

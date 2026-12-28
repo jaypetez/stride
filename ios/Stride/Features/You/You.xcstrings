@@ -1013,6 +1013,17 @@
         }
       }
     },
+    "Race page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Race page"
+          }
+        }
+      }
+    },
     "Remove everything Stride stores on this device": {
       "extractionState": "manual",
       "localizations": {

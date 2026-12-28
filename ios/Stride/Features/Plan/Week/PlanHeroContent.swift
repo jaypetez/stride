@@ -10,7 +10,11 @@ struct PlanHeroContent: Equatable {
     var number: String?
     var unit: String?
 
+    /// The race page has more to say: the race is still to come, or was just run (Android's hero opens it then too).
+    var opensRace = false
+
     init(_ hero: PlanHero) {
+        opensRace = hero.daysToGo != nil || hero.subject == .raceRun
         let isOver = hero.subject == .over || hero.subject == .raceRun
         tone = hero.calm ? .calm : .go
         let starts = hero.startsOn.map { PlanPageText.starts(PlanDates.day($0)) }

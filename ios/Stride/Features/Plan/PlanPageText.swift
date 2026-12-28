@@ -25,6 +25,7 @@ enum PlanPageText {
 
     static func daysToGo(_ days: Int) -> String { days == 1 ? text("day to go") : text("days to go") }
     static func weeksToGo(_ weeks: Int) -> String { weeks == 1 ? text("week to go") : text("weeks to go") }
+    static var openRace: String { text("Race page") }
     static var raceDay: String { text("Race day") }
     static var raceDayTitle: String { text("Good luck") }
     static var raceDayText: String { text("The training is done. Start easier than you want to.") }
