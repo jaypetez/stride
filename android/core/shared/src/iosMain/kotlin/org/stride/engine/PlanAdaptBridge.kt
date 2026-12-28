@@ -19,6 +19,7 @@ import org.stride.core.shared.plan.AdaptationKind
 import org.stride.core.shared.plan.AppliedAdaptation
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
+import org.stride.core.shared.plan.adaptationLogOrNull
 import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
