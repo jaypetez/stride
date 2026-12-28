@@ -225,7 +225,7 @@ final class CheckInStore: Sendable {
     // MARK: - Storage
 
     /// Also after a write that failed: a stop that could not be saved holds all the same. The answers about energy,
-    /// which the database keeps, are announced here too. `onlyPlan`: nothing but the screens follows it.
+    /// which the database keeps, are announced here too. `onlyPlan`: the plan changed and no answer did.
     func announce(onlyPlan: Bool = false) {
         state.withLock { $0.writes += 1 }
         Task { @MainActor [changes] in changes.add(onlyPlan: onlyPlan) }
