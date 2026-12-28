@@ -93,8 +93,8 @@ struct RacesLoaderTests {
         #expect(row.reasons == ["Near a standard distance", "Faster than usual", "Morning start"])
         #expect(row.stats.map(\.value) == ["5.02", "20:10", "52.3"])
         #expect(row.stats.map(\.unit) == ["km", nil, nil])
-        #expect(row.day == "Sun 6 Dec 2026")
-        #expect(row.spoken == "Tempo loop, Sun 6 Dec 2026, Distance 5.02 km, Time 20:10, VDOT (fitness) 52.3")
+        #expect(row.day == "Sun, 6 Dec 2026")
+        #expect(row.spoken == "Tempo loop, Sun, 6 Dec 2026, Distance 5.02 km, Time 20:10, VDOT (fitness) 52.3")
 
         try RacesLoader.setVerdict(.confirmed, activityId: id, context: context)
         model = try RacesLoader.load(context: context)
@@ -139,7 +139,7 @@ struct RacesLoaderTests {
         #expect(RacesText.toCheck(3) == "3 runs to check")
         #expect(RacesText.showRejected(1) == "Show 1 run you marked as not a race")
         #expect(RacesText.showRejected(3) == "Show 3 runs you marked as not a race")
-        #expect(RacesText.day("2026-11-01", locale: RacesFixture.locale) == "Sun 1 Nov 2026")
+        #expect(RacesText.day("2026-11-01", locale: RacesFixture.locale) == "Sun, 1 Nov 2026")
         #expect(RacesText.shortDate("2026-11-01", locale: RacesFixture.locale) == "1 Nov")
         #expect(RacesText.shortDate("not a day", locale: RacesFixture.locale) == "not a day")
     }

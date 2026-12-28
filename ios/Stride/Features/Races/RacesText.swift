@@ -106,7 +106,7 @@ enum RacesText {
 
     // MARK: - Dates (presentation: the phone's locale)
 
-    /// "Sun 1 Nov 2026" (en-GB) or "Sun, Nov 1, 2026" (en-US) for a `YYYY-MM-DD` day.
+    /// "Sun, 1 Nov 2026" (en-GB) or "Sun, Nov 1, 2026" (en-US) for a `YYYY-MM-DD` day.
     static func day(_ key: String, locale: Locale) -> String {
         guard let date = date(key) else { return key }
         return style(locale).weekday(.abbreviated).day().month(.abbreviated).year().format(date)

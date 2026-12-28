@@ -75,7 +75,7 @@ struct RacesRecordModel: Sendable, Equatable, Identifiable {
 struct RacesRunModel: Sendable, Equatable, Identifiable {
     let id: Int64
     let name: String
-    /// "Sun 1 Nov 2026".
+    /// "Sun, 1 Nov 2026".
     let day: String
     /// Distance, race time and (when pace is trusted) VDOT.
     let stats: [StatItem]
