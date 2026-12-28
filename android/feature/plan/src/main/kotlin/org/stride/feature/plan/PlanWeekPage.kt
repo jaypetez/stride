@@ -78,6 +78,7 @@ import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.shared.plan.FitWorkout
+import org.stride.core.shared.plan.HeldChange
 import org.stride.core.shared.plan.HeldChangeKind
 import org.stride.core.shared.plan.HeldDay
 import org.stride.core.shared.plan.HeldPlan
@@ -375,6 +376,7 @@ internal fun DayRow(
                         showDate = i == 0,
                         watch = watch[s.key],
                         change = held?.words(index),
+                        canBeDone = day.canBeDone(s, held?.change(index)),
                         onOpen = { actions.onOpenSession(day.date, index) },
                         actions = actions
                     )
@@ -450,6 +452,7 @@ private fun SessionRow(
     showDate: Boolean,
     watch: WorkoutSuggestion?,
     change: String?,
+    canBeDone: Boolean,
     onOpen: () -> Unit,
     actions: PlanActions
 ) {
@@ -503,8 +506,7 @@ private fun SessionRow(
             expanded = menu,
             onExpanded = { menu = it },
             onMark = { action: PlanProgressAction -> actions.onMark(s.key, action) },
-            // The matcher takes no race as done before its day (#1280).
-            canBeDone = s.type != RACE || day.isPast || day.isToday,
+            canBeDone = canBeDone,
             onMove = actions.onEdit.takeIf { day.canEdit },
             onSendToWatch = if (watch != null) ({ sendToWatch = true }) else null
         )
@@ -516,6 +518,10 @@ private const val MIN_LENGTH = 0.12f
 
 /** The race's [PlanWeekSession.type]. */
 private const val RACE = "race"
+
+/** The matcher takes no race as done before its day (#1280), and one a check-in holds is not to be run: a run is matched by itself. */
+internal fun PlanWeekDay.canBeDone(s: PlanWeekSession, change: HeldChange?): Boolean =
+    s.type != RACE || ((isPast || isToday) && change?.kind != HeldChangeKind.RACE)
 
 /** The engine's bars in the pace bands' colours; easy running and recoveries stay quiet, so the work stands out. */
 @Composable

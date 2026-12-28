@@ -182,14 +182,7 @@ object SessionScreens {
             if (heldDay?.race == true && s.type == WorkoutType.RACE && !view.done) {
                 return SessionScreenState.Session(heldRace(view, detail, change, key, status))
             }
-            // The page may show the session under another name ([asShown]).
-            val asSaved = savedSession(date)?.let { it == s || it.asEasyRun() == s } == true
-            val actions = when {
-                planned == null -> emptyList()
-                asSaved && heldDay == null -> detail.actions
-                asSaved -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP)
-                else -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP, SessionAction.SHORTEN)
-            }
+            val actions = if (planned == null) emptyList() else openActions(detail, s)
             return SessionScreenState.Session(
                 SessionScreenModel(
                     date = date,
@@ -211,6 +204,17 @@ object SessionScreens {
                     }
                 )
             )
+        }
+
+        /** What can still be done with [s] as planned: a held day takes no move, and a session today's rules changed no edit. */
+        private fun openActions(detail: SessionModel, s: WorkoutSuggestion): List<SessionAction> {
+            // The page may show the session under another name ([asShown]).
+            val asSaved = savedSession(date)?.let { it == s || it.asEasyRun() == s } == true
+            return when {
+                asSaved && heldDay == null -> detail.actions
+                asSaved -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP)
+                else -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP, SessionAction.SHORTEN)
+            }
         }
 
         /** The day without its race: nothing to run, and nothing to mark but a skip to take back. */
