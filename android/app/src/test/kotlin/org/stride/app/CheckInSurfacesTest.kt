@@ -41,6 +41,8 @@ import org.stride.core.data.race.RecoveryRepository
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
+import org.stride.core.data.repository.RunFeelCheckIn
+import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.data.testing.DemoDataFixture
@@ -546,6 +548,24 @@ class CheckInSurfacesTest {
 
     @Test
     fun aHeadColdAfterBadDays() = followAnIllness(CheckInSymptom.ABOVE_NECK, Allowed.EASY, low = true)
+
+    /** #1313: the note on a run stops the same surfaces, and none of them outside the app says a word of it. */
+    @Test
+    fun aWarningSignInARunsNoteStopsEverySurface() = runTest(main.testDispatcher) {
+        val app = openOnAHardDay(low = false)
+        val fx = app.fx
+        val feels = RunFeelCheckIn(
+            RunFeelRepository(fx.holder, fx.clock, fx.dispatcher), app.adaptation, fx.holder, fx.clock, fx.dispatcher
+        )
+        val run = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        for ((note, name) in listOf("chest pain, nearly passed out" to "a sign", "severe pain in my knee" to "severe pain")) {
+            assertTrue(feels.save(run, 7, note).saved, name)
+            app.assertAgree(Allowed.NOTHING, name)
+            val outside = app.outsideTexts()
+            assertFalse(HEALTH_WORDS.containsMatchIn(outside), "$name: $outside")
+            if (name == "a sign") assertTrue(app.adaptation.confirmClearedByClinician())
+        }
+    }
 
     private class Pain(val name: String, val report: PainReport, val leaves: Allowed)
 
