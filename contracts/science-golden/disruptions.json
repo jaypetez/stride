@@ -3779,6 +3779,461 @@
       }
     },
     {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 61,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made -1 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": false, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.8, 81.8, 81.8]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 63,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 1 days after one",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 84.9, 84.9]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 64,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 2 days after one",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.4, 81.4, 81.4]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 65,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 3 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.2, 81.2, 81.2]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 66,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 4 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.3, 81.3, 81.3]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 67,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 5 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 82.4, 82.4]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 68,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 6 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 85.8, 85.8]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 69,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 7 days after one",
+      "output": {
+        "longRuns": [],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": false,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [79, 79, 79]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 70,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 0,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 8 days after one",
+      "output": {
+        "longRuns": [
+          [1, 31815],
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-22", "distanceM": 18751},
+          {"date": "2026-04-12", "distanceM": 20749},
+          {"date": "2026-05-03", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-11",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-22", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-12", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-03", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [83.7, 75.3, 83.7]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 63,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": -1,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 1 days after one, done a day early",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-21", "distanceM": 18751},
+          {"date": "2026-04-11", "distanceM": 20749},
+          {"date": "2026-05-02", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-10",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-21", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-11", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-02", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.9, 84.9, 84.9]
+      }
+    },
+    {
+      "fn": "newPlanAfterLongerLongRun",
+      "input": {
+        "scenario": {
+          "asOfDay": 64,
+          "goal": {
+            "distance": "marathon",
+            "name": "marathon",
+            "preferences": {"extraLongRuns": true, "longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 75,
+          "longShift": 1,
+          "past": "done",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 18
+        },
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan made 2 days after one, done a day late",
+      "output": {
+        "longRuns": [
+          [4, 31815],
+          [7, 31999]
+        ],
+        "normalM": [
+          {"date": "2026-03-23", "distanceM": 18751},
+          {"date": "2026-04-13", "distanceM": 20749},
+          {"date": "2026-05-04", "distanceM": 22749}
+        ],
+        "notUntil": "2026-05-12",
+        "on": true,
+        "replaced": [
+          {"date": "2026-03-23", "done": true, "nextWeekMaxKm": 67.5},
+          {"date": "2026-04-13", "done": true, "nextWeekMaxKm": 74.7},
+          {"date": "2026-05-04", "done": true, "nextWeekMaxKm": 81.9},
+          {"date": "2026-05-24", "done": false, "nextWeekMaxKm": 87.7},
+          {"date": "2026-06-14", "done": false, "nextWeekMaxKm": 87.7}
+        ],
+        "weekKm": [81.4, 81.4, 81.4]
+      }
+    },
+    {
       "fn": "restoreLongRuns",
       "input": {
         "paused": false,
@@ -4885,7 +5340,7 @@
     }
   ],
   "meta": {
-    "caseCount": 209,
+    "caseCount": 220,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {

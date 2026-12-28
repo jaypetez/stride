@@ -840,14 +840,16 @@ describe('no longer long run beside one just done (#1219)', () => {
   const DONE = ahead(PLAN, START).filter((r) => r.date < addDays(START, 98));
   /** The past of PLAN with its longer long run of `date` run `shift` days from its day. */
   const livedWith = (date: string, asOf: string, shift: number) => {
-    const { runs, progress } = live(PLAN, asOf, 'done');
-    const m = (r: PlanHistoryRun) => r.distanceM > 24_000 && r.date === date;
-    return { progress, runs: runs.map((r) => (m(r) ? { ...r, date: addDays(date, shift) } : r)) };
+    const past = addDays(date, 1);
+    const { runs, progress } = live(PLAN, past > asOf ? past : asOf, 'done');
+    const moved = runs.map((r) => (r.date === date ? { ...r, date: addDays(date, shift) } : r));
+    return { progress, runs: moved.filter((r) => r.date < asOf) };
   };
-  /** The first longer long run ahead over the normal limits, in days after `date`. */
-  const nextAfter = (plan: TrainingPlan, date: string, asOf: string) =>
+  /** The first longer long run ahead over the normal limits, in days after `date`; not the one of `done`. */
+  const nextAfter = (plan: TrainingPlan, date: string, asOf: string, done?: string) =>
     Math.min(
       ...ahead(plan, asOf)
+        .filter((r) => r.date !== done)
         .filter((r) => r.m > longRunLimits(r.weekM).maxM + CAP_TOLERANCE_M)
         .map((r) => daysBetween(date, r.date)),
     );
@@ -874,7 +876,7 @@ describe('no longer long run beside one just done (#1219)', () => {
           if (!plan) continue;
           made++;
           const how = `${date} ${shift}, on ${asOf}, race ${to}`;
-          expect(nextAfter(plan, ran, asOf), how).toBeGreaterThan(EXTRA_LONG_RUN_APART_DAYS);
+          expect(nextAfter(plan, ran, asOf, date), how).toBeGreaterThan(EXTRA_LONG_RUN_APART_DAYS);
           const i = plan.weeks.findIndex((w) =>
             w.days.some((d) => planDayDate(plan, w, d) === addDays(date, 7)),
           );

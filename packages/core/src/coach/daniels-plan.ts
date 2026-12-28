@@ -78,11 +78,11 @@ import {
 } from '../science/marathon';
 import { thresholdSpeedFromVdot, vdotFromEffort } from '../science/vdot';
 import {
+  EXTRA_LONG_RUN_APART_DAYS,
   EXTRA_LONG_RUN_FRACTION,
   EXTRA_LONG_RUN_KEEP_MIN_M,
   EXTRA_LONG_RUN_MAX_SEC,
   EXTRA_LONG_RUN_MIN_M,
-  EXTRA_LONG_RUN_APART_DAYS,
   EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
   EXTRA_LONG_RUN_STOP,
   EXTRA_LONG_RUN_WEEKS_OUT,

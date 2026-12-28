@@ -680,7 +680,10 @@ function markedLongRun(
   const ownWeek = new Set(week.days.map((d) => planDayDate(plan, week, d)));
   const enoughM = Math.min(maxM, kit.runMetres([long]) * EXTRA_LONG_RUN_MISSED_SHARE);
   const longest = (runs: RecentRun[]) =>
-    runs.reduce<RecentRun | undefined>((a, r) => (a && a.distanceM >= r.distanceM ? a : r), undefined);
+    runs.reduce<RecentRun | undefined>(
+      (a, r) => (a && a.distanceM >= r.distanceM ? a : r),
+      undefined,
+    );
   const near = longest(
     realRuns.filter(
       (r) =>
