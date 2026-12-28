@@ -27,6 +27,8 @@ struct RunFeelSaved: Sendable {
     var asking: SignQuestion?
     /// False: the note, or the stop for it, could not be saved. The stop holds all the same until the app closes.
     var saved = false
+    /// Training is stopped already, when the run is an older one that stops nothing itself.
+    var isStopped = false
 
     /// What to say when there is nothing to ask.
     var notice: RunNoteNotice? {
@@ -34,7 +36,8 @@ struct RunFeelSaved: Sendable {
         switch screen {
         case .clear: return nil
         case .stops: return .stopped
-        case .older: return .older
+        // "Your training does not change" would be wrong beside a stop.
+        case .older: return isStopped ? .stopped : .older
         }
     }
 }
@@ -79,6 +82,7 @@ struct RunFeelStore: Sendable {
             // First of all: an effort off the scale must not hide what the note says.
             result.screen = try engine.screenRunNote(
                 note, before: before?.feel?.note, runDate: before?.run?.localDate ?? clock.today, today: clock.today)
+            result.isStopped = result.screen == .older && checkIns.summary(store.mode, clock: clock).stopped
             if result.screen == .stops, let note {
                 defer { result.asking = checkIns.question(note: note, store.mode) }
                 try checkIns.stop(forRunNote: note, store.mode, clock: clock)

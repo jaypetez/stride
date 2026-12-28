@@ -120,6 +120,27 @@ struct RunNoteTests {
         #expect(Self.isStopped(feels))
     }
 
+    @Test("An older run never says that training goes on while it is stopped")
+    func olderRunBesideAStop() async throws {
+        let old = try Kept(daysAgo: 29)
+        defer { old.remove() }
+        let feels = old.feels()
+        let model = RunFeelModel(store: feels)
+        // The first try could not read the run, so it stopped training as for a recent one.
+        try old.rows.write { db in try db.execute(sql: "ALTER TABLE activity RENAME TO away") }
+        #expect(await model.save(old.run, effort: nil, note: Self.sign) == false)
+        #expect(model.failed && model.asking != nil && Self.isStopped(feels))
+        model.closed()
+        try old.rows.write { db in try db.execute(sql: "ALTER TABLE away RENAME TO activity") }
+        #expect(await model.save(old.run, effort: nil, note: Self.sign) == false)
+        #expect(!model.failed && model.asking == nil && model.notice == .stopped && Self.isStopped(feels))
+
+        try feels.checkIns.clinicianCleared(.real, clock: Self.clock)
+        model.closed()
+        #expect(await model.save(old.run, effort: nil, note: "I fainted") == false)
+        #expect(model.notice == .older && !Self.isStopped(feels))
+    }
+
     @Test("A stop that cannot be saved still holds, and the note waits to be saved again")
     func notSaved() async throws {
         let kept = try Kept()
