@@ -54,7 +54,9 @@ import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.WatchSession
+import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.sources
+import org.stride.core.shared.readiness.SessionChangeKind
 import org.stride.core.shared.widget.TodayWidget
 import org.stride.core.shared.widget.widget
 
@@ -286,6 +288,45 @@ class DayGoldenTest {
                 )
             }
         )
+    }
+
+    /** The iOS session page sends its workout from the week (IOS-122): both must be the same steps, also on an eased day. */
+    @Test
+    fun theWatchGetsWhatTheSessionPageShows() {
+        var sent = 0
+        val held = mutableSetOf<String>()
+        for ((name, c) in cases) {
+            val day = read(c)
+            val week = day.watchWeek().associate { it.key to it.workout }
+            for (date in (0 until WatchWorkouts.WEEK_DAYS).map { DateKeys.addDays(c.today, it) }) {
+                for (index in 0..2) {
+                    val page = day.session(date, index)
+                    val key = "$date.$index"
+                    if (page.onWatch) {
+                        assertEquals(WatchWorkouts.workout(assertNotNull(page.model).session.session), week[key], "$name $key")
+                        assertTrue(page.model.canSend, "$name $key")
+                        sent++
+                    } else if (page.model?.key != null) {
+                        held += "$name, day ${DateKeys.daysBetween(c.today, date)}"
+                    }
+                }
+            }
+        }
+        assertTrue(sent > cases.size)
+        // A race on a held day, and a session that readiness moved there from today: the week has that day as it is saved.
+        assertEquals(setOf("race day with a head cold, day 0", "a hard day eased by the readings, day 1"), held)
+    }
+
+    /** After a break the view notes today's fitness on the race too. It keeps its pace, so nothing about it changed. */
+    @Test
+    fun aRaceAfterABreakIsNotHeld() {
+        val day = read(cases.getValue("race day"))
+        assertEquals(SessionChangeKind.KEPT, day.report().readiness?.change.kind)
+        val page = day.session(raceDay, 0)
+        assertEquals(true, page.model?.canSend)
+        assertEquals(null, page.model?.change)
+        assertTrue(page.onWatch)
+        assertEquals(listOf(raceDay), day.watchWeek().map { it.date })
     }
 
     private fun kind(name: String) = read(cases.getValue(name)).report().answer.kind

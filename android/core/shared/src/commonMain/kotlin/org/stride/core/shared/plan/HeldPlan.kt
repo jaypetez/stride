@@ -33,13 +33,18 @@ data class HeldDay(
     val planned: List<WorkoutSuggestion>,
     val now: List<WorkoutSuggestion>,
     /** The longest easy run an illness allows, in minutes; null when only pain holds the day, whose runs are a share of the plan's. */
-    val maxMin: Int? = null
+    val maxMin: Int? = null,
+    /** A check-in holds the day; false when only another rule changed it (low readiness, a return after a break). */
+    val byCheckIn: Boolean = true
 ) {
     /** The plan had a run on it, and now it rests. */
     val rests: Boolean get() = now.all { it.type == WorkoutType.REST } && !planned.all { it.type == WorkoutType.REST }
 
-    /** A race falls on it. Nothing takes a race out of the plan, but it has no targets and no workout while held. */
-    val race: Boolean get() = now.any { it.type == WorkoutType.RACE }
+    /**
+     * A check-in holds a race on it. Nothing takes a race out of the plan, but it has no targets and no workout while held.
+     * After a break the race is still run, at the targets the break leaves.
+     */
+    val race: Boolean get() = byCheckIn && now.any { it.type == WorkoutType.RACE }
 
     /** The planned minutes of session [index] when it is the same easy run, cut to [maxMin]; null for any other change. */
     fun cutFrom(index: Int): Int? = cutFrom(planned[index], now[index], maxMin)
@@ -102,8 +107,8 @@ fun heldPlan(
  */
 private fun HeldPlan.withEasedToday(saved: TrainingPlan, today: String, view: TrainingPlan?): HeldPlan {
     val planned = saved.byDate()[today] ?: return this
-    val now = view?.takeIf { it.id == saved.id }?.byDate()?.get(today)?.takeIf { it != planned && it.easesOn(planned) } ?: return this
-    val day = HeldDay(today, planned, planned.zip(now) { was, s -> words(was, s, maxMin = null) })
+    val now = view?.takeIf { it.id == saved.id }?.byDate()?.get(today)?.takeIf { !it.runsAs(planned) && it.easesOn(planned) } ?: return this
+    val day = HeldDay(today, planned, planned.zip(now) { was, s -> words(was, s, maxMin = null) }, byCheckIn = false)
     return copy(plan = saved.withDays(mapOf(today to day)), days = mapOf(today to day))
 }
 
@@ -213,6 +218,15 @@ private fun PlanHold.strictest(before: WorkoutSuggestion, rule: WorkoutSuggestio
     val both = leaves(before, left)
     return if (before.type == WorkoutType.RACE || listOf(both).easesOn(listOf(rule))) both else rule
 }
+
+/**
+ * The same sessions to run. After a break the view notes the runner's fitness of now on every session; a race still to be run
+ * at its own pace over its own distance is the planned one.
+ */
+internal fun List<WorkoutSuggestion>.runsAs(planned: List<WorkoutSuggestion>): Boolean =
+    size == planned.size && zip(planned).all { (s, was) ->
+        s == was || (was.type == WorkoutType.RACE && s == was.copy(vdot = s.vdot, thresholdSpeedMps = s.thresholdSpeedMps))
+    }
 
 /** Every session is the [rule]'s own, a rest, or an easy run that is provably no longer. */
 private fun List<WorkoutSuggestion>.easesOn(rule: List<WorkoutSuggestion>): Boolean = size == rule.size && zip(rule).all { (s, r) ->

@@ -443,6 +443,8 @@ public struct SessionPage: Codable, Sendable, Equatable {
         public let needsFuel: Bool
         /// False for a race a check-in holds: it has no workout to send.
         public let canSend: Bool
+        /// Why it is this session: for a suggestion or a changed day, and only when ``change`` has not said it.
+        public let reason: String?
     }
 
     public let kind: Kind
@@ -451,6 +453,8 @@ public struct SessionPage: Codable, Sendable, Equatable {
     public let messages: [String]
     /// Set when a check-in rules the session out.
     public let reason: String?
+    /// ``EngineDay/watchWeek()`` has the workout of these very steps: only then may the page offer to send it.
+    public let onWatch: Bool
 }
 
 // MARK: - The day
@@ -484,7 +488,7 @@ public struct EngineDay: Sendable {
     public func session(date: String, index: Int) -> SessionPage {
         (try? Self.decode(
             SessionPage.self, Self.bridge.sessionJson(day: ref.value, date: date, index: Int32(clamping: index))))
-            ?? SessionPage(kind: .halted, model: nil, messages: [DayReport.unreadable], reason: nil)
+            ?? SessionPage(kind: .halted, model: nil, messages: [DayReport.unreadable], reason: nil, onWatch: false)
     }
 
     /// The saved plan as every screen draws it. Never save it: the days a check-in holds are eased in it.

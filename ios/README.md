@@ -204,6 +204,26 @@ days of `today-day.json`, `TodayCheckInTests` that a stop outlasts the day, a
 restart, a new plan and an undo; `TodaySnapshotTests` every state, and
 `TodayUITests` run the accessibility audit.
 
+## Session
+
+`Stride/Features/Session` is Android's session page (IOS-122), opened from
+Today, a calendar event and `stride://plan/day/<date>`. `SessionLoader` reads
+it from the same `EngineDay` as Today, so the two cannot disagree. It shows the
+session as one hero (`SessionHeroContent`), its steps with their pace ranges,
+what changed and why, and what it is for. It can be marked done or skipped, and
+the mark cleared.
+
+While training is stopped only the stop is there, whatever day was asked for. A
+race a check-in holds has no target, no steps and nothing about how to race it.
+"Send to Apple Watch" is there only when the watch gets the very steps on the
+page (`SessionPage.onWatch`).
+
+Not there yet: moving and shortening (IOS-126), the heat adjustment, and fuel.
+
+`SessionPageTests` check the words, the stops, what goes to the watch and the
+marks, `SessionSnapshotTests` every state, and `SessionUITests` run the
+accessibility audit.
+
 ## You (settings)
 
 You (`Stride/Features/You`, IOS-050) mirrors Android's `feature/settings`:
@@ -487,6 +507,7 @@ Stride/                the app target
                        intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
                        (IOS-045): the VDOT progression chart, its table and the race estimates; Vdot.xcstrings
   Features/Today/      Today (IOS-120): loader, model, hero, cards and the `Today` String Catalog
+  Features/Session/    the session page (IOS-122): loader, model, hero, cards and the `Session` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -513,6 +534,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
                        ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
   Features/Today/      TodayParityTests (today-answer.json), the hero, the model, snapshots in __Snapshots__/
+  Features/Session/    the session page's words, stops, watch workout and marks, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
                        its snapshots per family in __Snapshots__/
   Intents/             the Siri answer equals the plan screen's text; no session when the database cannot be read

@@ -40,6 +40,7 @@ import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
+import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.sources
@@ -167,7 +168,9 @@ data class SessionPage(
     /** Why training is stopped; only for [Kind.HALTED]. */
     val messages: List<String> = emptyList(),
     /** Set when a check-in rules the session out. */
-    val reason: String? = null
+    val reason: String? = null,
+    /** [DayPicture.watchWeek] has the workout of these very steps: only then may the page offer to send it. */
+    val onWatch: Boolean = false
 ) {
     @Serializable
     enum class Kind {
@@ -185,12 +188,15 @@ data class SessionPage(
     }
 
     companion object {
-        fun of(state: SessionScreenState): SessionPage = when (state) {
-            is SessionScreenState.Session -> SessionPage(Kind.SESSION, state.model)
+        fun of(state: SessionScreenState, week: List<WatchSession>): SessionPage = when (state) {
+            is SessionScreenState.Session -> SessionPage(Kind.SESSION, state.model, onWatch = week.any { it.sends(state.model) })
             is SessionScreenState.Halted -> SessionPage(Kind.HALTED, messages = state.messages)
             is SessionScreenState.None -> SessionPage(Kind.NONE, reason = state.reason)
             is SessionScreenState.Waiting -> SessionPage(Kind.WAITING)
         }
+
+        private fun WatchSession.sends(page: SessionScreenModel): Boolean =
+            key == page.key && workout == WatchWorkouts.workout(page.session.session)
     }
 }
 
@@ -355,7 +361,7 @@ class DayReader(
     )
 
     /** The page of session [index] on [date]. */
-    fun session(date: String, index: Int): SessionPage = of { SessionPage.of(it.session(date, index)) }
+    fun session(date: String, index: Int): SessionPage = of { SessionPage.of(it.session(date, index), it.watchWeek) }
 
     /** The saved plan as every screen draws it. Never save it: the days a check-in holds are eased in it. Null without a plan. */
     val plan: TrainingPlan? get() = of { it.weekPlan }
