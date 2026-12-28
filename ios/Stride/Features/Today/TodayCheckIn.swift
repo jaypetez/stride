@@ -89,6 +89,12 @@ final class CheckInStore: Sendable {
         engine.takeBackLeft(kept(mode), now: clock.epochSec) != nil
     }
 
+    /// What to say after an answer that was not saved and does not count: a warning sign in it, or an earlier answer,
+    /// can have stopped training all the same.
+    func notCounted(_ mode: StoreMode, clock: StrideClock) -> String {
+        summary(mode, clock: clock).stopped ? CheckInText.stoppedNotSaved : CheckInText.notCounted
+    }
+
     // MARK: - Answers
 
     /// Keeps `symptom` as the engine's rule allows: a milder answer changes nothing while a stricter hold is on. Throws
@@ -232,13 +238,12 @@ final class CheckInStore: Sendable {
         _ next: KeptCheckIns, _ before: KeptCheckIns, _ mode: StoreMode, _ clock: StrideClock, _ kept: inout Kept
     ) throws -> CheckInNotSaved {
         let held = try engine.checkInsWithUnsaved(before, next: next, today: clock.today)
-        if held != before {
-            if mode == .demo {
-                kept.demo = held
-            } else {
-                kept.real = held
-                kept.unsaved = true
-            }
+        // Also when the text is the same: a warning sign can end the take-back and change nothing else.
+        if mode == .demo {
+            kept.demo = held
+        } else {
+            kept.real = held
+            if held != before { kept.unsaved = true }
         }
         return CheckInNotSaved(counts: held == next)
     }

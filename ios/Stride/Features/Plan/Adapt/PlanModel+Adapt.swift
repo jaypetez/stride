@@ -2,6 +2,13 @@ import Foundation
 import StrideEngine
 import SwiftUI
 
+/// What came of keeping an illness answer: why it was not saved, in words, whether it counts, and today with it.
+private struct KeptIllness: Sendable {
+    var problem: String?
+    var counts = true
+    var result: CheckInResult?
+}
+
 /// The adaptive plan's actions (IOS-047, Android `PlanViewModel`'s PLAN-064 part): marks, "Re-plan now", undo and the
 /// illness check-in (pain and energy are in `PlanModel+Pain.swift`). Each runs ``PlanAdaptLoader`` off the main actor,
 /// then reads the store again.
@@ -110,28 +117,30 @@ extension PlanModel {
         checkIn.message = nil
         let context = context
         let engine = engine
-        let (unsaved, result) = await Task.detached { () -> (CheckInNotSaved?, CheckInResult?) in
-            guard let store = context.store() else { return (nil, nil) }
-            var unsaved: CheckInNotSaved?
+        let kept = await Task.detached { () -> KeptIllness in
+            guard let store = context.store() else { return KeptIllness() }
+            var kept = KeptIllness()
             do {
                 try context.checkIns.answer(symptom, store.mode, clock: context.clock)
             } catch {
-                unsaved = error as? CheckInNotSaved ?? CheckInNotSaved(counts: false)
+                // An answer that was not saved and would ease the day gives no session to run.
+                guard (error as? CheckInNotSaved)?.counts == true else {
+                    kept.counts = false
+                    kept.problem = context.checkIns.notCounted(store.mode, clock: context.clock)
+                    return kept
+                }
+                kept.problem = PlanAdaptText.checkInSaveFailed
             }
-            // An answer that was not saved and would ease the day gives no session to run.
-            if unsaved?.counts == false { return (unsaved, nil) }
-            let result = try? PlanAdaptLoader.checkIn(
+            kept.result = try? PlanAdaptLoader.checkIn(
                 symptom, store: store, preferences: context.preferences, clock: context.clock, engine: engine,
                 checkIns: context.checkIns)
-            return (unsaved, result)
+            return kept
         }.value
         if sheet == self.sheet {
             checkIn.running = false
-            checkIn.result = result
-            checkIn.failed = result == nil && unsaved?.counts != false
-            if let unsaved {
-                checkIn.message = unsaved.counts ? PlanAdaptText.checkInSaveFailed : CheckInText.notCounted
-            }
+            checkIn.result = kept.result
+            checkIn.failed = kept.result == nil && kept.counts
+            checkIn.message = kept.problem
         }
         await checkInChanged()
     }

@@ -794,6 +794,17 @@
         }
       }
     },
+    "Training is stopped. Your last answer could not be saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training is stopped. Your last answer could not be saved."
+          }
+        }
+      }
+    },
     "Two weeks or more": {
       "extractionState": "manual",
       "localizations": {
