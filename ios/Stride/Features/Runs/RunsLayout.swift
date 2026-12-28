@@ -38,6 +38,12 @@ struct RunsLayout<Detail: View>: View {
         return model.filter(filter)?.months.first?.rows.first?.id
     }
 
+    /// The selected run is no longer among the activities, whatever the filter: after the demo began or ended.
+    private var selectionIsGone: Bool {
+        guard case .loaded(let model) = load, let selection else { return false }
+        return !model.rows.contains { $0.id == selection }
+    }
+
     /// A loaded, non-empty list: loading, errors and the empty state keep the full width.
     private var hasRuns: Bool { firstRun != nil }
 
@@ -56,6 +62,11 @@ struct RunsLayout<Detail: View>: View {
         .onChange(of: firstRun, initial: true) { _, first in
             if selection == nil {
                 selection = first
+            }
+        }
+        .onChange(of: selectionIsGone, initial: true) { _, isGone in
+            if isGone {
+                selection = firstRun
             }
         }
     }

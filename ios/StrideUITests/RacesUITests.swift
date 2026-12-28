@@ -63,7 +63,11 @@ final class RacesUITests: XCTestCase {
         XCTAssertTrue(undo.label.hasPrefix("Undo my choice"), undo.label)
         scrollIntoClearArea(undo, in: app)
         undo.tap()
-        XCTAssertTrue(toggle.waitForNonExistence(timeout: Self.timeout), "the run is still marked as not a race")
+        // Only this run: another test's "Not a race" may still be under the button, because the demo keeps it.
+        let marked = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label BEGINSWITH 'Undo my choice'", identifier))
+        XCTAssertTrue(
+            marked.firstMatch.waitForNonExistence(timeout: Self.timeout), "the run is still marked as not a race")
     }
 
     /// Answering "Was this a race?" brings the next question (IOS-131).
