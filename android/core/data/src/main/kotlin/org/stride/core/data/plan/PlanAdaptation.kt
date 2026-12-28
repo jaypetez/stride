@@ -39,6 +39,7 @@ import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.classifyIllness
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.plan.CheckpointEvaluation
@@ -59,6 +60,7 @@ import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.UndoDecision
 import org.stride.core.shared.plan.comebackBreaks
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.toCheckInOutcome
@@ -70,6 +72,8 @@ import org.stride.core.shared.today.PainRedFlag
 import org.stride.core.shared.today.adaptedToday
 import org.stride.core.shared.today.andPain
 import org.stride.core.shared.today.heldDays
+import org.stride.core.shared.today.heldTo
+import org.stride.core.shared.today.lastHeldDay
 import org.stride.core.shared.today.redFlag
 import org.stride.core.shared.today.signals
 import org.stride.core.shared.today.spell
@@ -475,7 +479,7 @@ class PlanAdaptation @Inject constructor(
     /** Undoes the last change (one level) and re-matches progress; [revision] as in [PlanRepository.undo]. */
     suspend fun undo(revision: Int? = null): UndoResult = withContext(dispatcher) {
         mutex.withLock {
-            val out = plans.undo(revision, heldNow(), progress.progress.first())
+            val out = plans.undo(revision, heldNow(), progress.progress.first(), limits = ::undoLimits)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
@@ -488,7 +492,7 @@ class PlanAdaptation @Inject constructor(
     suspend fun undo(change: PlanChangeRef): UndoResult = withContext(dispatcher) {
         mutex.withLock {
             if (holder.isDemo || holdNow().stopped) return@withLock UndoResult.TooLate
-            val out = plans.undo(change.revision, heldNow(), progress.progress.first(), only = change)
+            val out = plans.undo(change.revision, heldNow(), progress.progress.first(), only = change, limits = ::undoLimits)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
@@ -499,7 +503,30 @@ class PlanAdaptation @Inject constructor(
      * plan it replaces.
      */
     suspend fun create(request: PlanRequest): PlanResult = withContext(dispatcher) {
-        mutex.withLock { plans.create(request, heldNow()) }
+        mutex.withLock { plans.create(request, heldNow(), lastHeldDay()) }
+    }
+
+    /**
+     * Brings the deleted plan back ([PlanRepository.restoreDeleted]), without a longer long run too soon after a held day or a
+     * break, which the progress deleted with it tells of.
+     */
+    internal suspend fun restoreDeleted(): TrainingPlan? = mutex.withLock {
+        plans.restoreDeleted { stored, ran ->
+            // Nothing is undone here, so the last change is no reason to leave the plan as it is.
+            val kept = stored.copy(adaptation = stored.adaptation?.copy(lastChange = null))
+            undoLimits(kept, AdaptPlan(stored.plan, stored.context), ran).next?.let { stored.copy(plan = it.plan, context = it.context) }
+                ?: stored
+        }
+    }
+
+    /** What an undo may bring back of the longer long runs (#1219), by the runs and every held day still known. */
+    private suspend fun undoLimits(now: StoredPlan, previous: AdaptPlan, ran: PlanProgress? = null): UndoDecision =
+        PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan, ran), clock.today().toString(), heldNow())
+
+    /** The last day an illness or pain answer held or hurt, as far as the kept answers and the day log know it; null without any. */
+    internal suspend fun lastHeldDay(): String? {
+        val state = holds.now()
+        return lastHeldDay(state.given, state.sick, pains.now(), pains.days.first(), today())
     }
 
     /** The days the kept check-ins hold that the saved plan does not know of: no rebuild adds running to them. */
@@ -511,7 +538,7 @@ class PlanAdaptation @Inject constructor(
         if (holdNow().stopped) return ManualReplanResult.Paused
         val stored = plans.current() ?: return ManualReplanResult.NoPlan
         val today = clock.today().toString()
-        return when (val r = PlanAdapt.replanNow(stored.toAdapt(), inputs(stored.plan), reason, today, heldNow())) {
+        return when (val r = PlanAdapt.replanNow(stored.toAdapt().heldTo(lastHeldDay()), inputs(stored.plan), reason, today, heldNow())) {
             ManualReplan.Legacy -> ManualReplanResult.Legacy
 
             is ManualReplan.Refused -> ManualReplanResult.Refused(r.code)
@@ -532,9 +559,9 @@ class PlanAdaptation @Inject constructor(
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val sore = pains.now()?.unsavedDays.orEmpty()
-        val d = PlanAdapt.decide(stored.toAdapt(), inputs, spell.note, today, spell.hold, alsoHeld = sore)
+        val d = PlanAdapt.decide(stored.toAdapt().heldTo(lastHeldDay()), inputs, spell.note, today, spell.hold, alsoHeld = sore)
         // The plan was replaced or deleted while this ran: the decision was for the old one.
-        val current = save(stored, d.next, d.log, d.logChanged) ?: return null
+        val current = save(stored, d.next, d.log, d.logChanged || d.log.easedUntil != stored.adaptation?.easedUntil) ?: return null
         val view = bestEffort {
             val now = if (current.plan == stored.plan) inputs else inputs(current.plan)
             view(current, now, spell).also {
@@ -595,7 +622,7 @@ class PlanAdaptation @Inject constructor(
     private class TodayView(val plan: TrainingPlan, val view: TodayAdaptation)
 
     /** Everything the loop reads from Room, as of today. */
-    internal suspend fun inputs(plan: TrainingPlan): AdaptInputs {
+    internal suspend fun inputs(plan: TrainingPlan, ran: PlanProgress? = null): AdaptInputs {
         val db = holder.db
         val today = clock.today().toString()
         val activities = db.activityDao().allChronological().map { it.toModel().toScience(null, clock.zone()) }
@@ -604,7 +631,7 @@ class PlanAdaptation @Inject constructor(
         val sources = AdaptSources(
             profile = recomputer.resolvedProfile(),
             activities = activities,
-            progress = progress.progress.first(),
+            progress = ran ?: progress.progress.first(),
             races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
             wellness = wellness,
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toAdaptRow() },

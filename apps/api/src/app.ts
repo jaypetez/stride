@@ -47,6 +47,7 @@ import {
   latestAcwr,
   latestPmc,
   loadCurrentVdot,
+  loadLongRunsWait,
   loadMetricDetail,
   loadMetricHub,
   loadPacePlanView,
@@ -729,6 +730,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         activities,
         // PLAN-026: the Daniels builder plans at the resolved current VDOT.
         currentVdot: demo ? demoCurrentVdot(asOfDate) : await loadCurrentVdot(store, asOfDate),
+        longRunsWait: demo ? undefined : () => loadLongRunsWait(store, asOfDate),
         goalAssessment,
         note: body.note,
         deps,
@@ -763,6 +765,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         disclaimer: result.disclaimer,
         flags: result.flags,
         ...(result.seed ? { seed: result.seed } : {}),
+        // #1219: whether the plan has the longer long runs asked for, and why not.
+        ...(result.extraLongRuns ? { extraLongRuns: result.extraLongRuns } : {}),
         goalAssessment,
         visuals,
         saved,
@@ -1071,14 +1075,14 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     })
     // PLAN-031: restore the plan the last re-plan replaced (one level).
     .post('/plan/replan/undo', async (c) => {
-      const plan = await undoStoredReplan(store);
-      if (!plan) {
+      const restored = await undoStoredReplan(store, localNowIso(), config);
+      if (!restored) {
         return c.json(
           { error: 'Nothing to undo: no re-plan of the saved plan', requestId: c.get('requestId') },
           404,
         );
       }
-      return c.json({ restored: true, plan });
+      return c.json({ restored: true, ...restored });
     })
     // RACE-025: the plan as an RFC 5545 calendar. Live serves the saved plan;
     // `?demo=true` renders the default demo plan (10k, 8 weeks) and is

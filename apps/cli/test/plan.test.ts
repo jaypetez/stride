@@ -161,6 +161,45 @@ describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
     expect(goal?.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
   });
 
+  it('--extra-long-runs: the reason when the training is not enough, and saved with the goal', async () => {
+    const opts = { json: true, race: 'marathon', weeks: '18' };
+    await planCommand(opts);
+    const normal = lastJson().plan;
+    await planCommand({ ...opts, extraLongRuns: true });
+    const asked = lastJson();
+    expect(asked.extraLongRuns).toMatchObject({ on: false, refusal: 'weekly_km' });
+    expect(asked.plan.weeks).toEqual(normal.weeks);
+    expect(asked.plan.goal.preferences?.extraLongRuns).toBeUndefined();
+    const store = new LocalStore(dir);
+    expect((await store.loadGoal())?.preferences?.extraLongRuns).toBe(true);
+    // A new plan keeps the wait of the one it replaces.
+    await store.savePlan({ ...asked.plan, longRunsNotUntil: asked.plan.endDate });
+    await planCommand({ ...opts, extraLongRuns: true });
+    expect(lastJson().plan.longRunsNotUntil).toBe(asked.plan.endDate);
+    await planCommand({ race: 'marathon', weeks: '18' });
+    expect(output()).toContain('No longer long runs: Longer long runs need at least 55 km a week.');
+    await planCommand({ ...opts, extraLongRuns: false });
+    expect(lastJson().extraLongRuns).toBeUndefined();
+    expect((await store.loadGoal())?.preferences?.extraLongRuns).toBeUndefined();
+  });
+
+  it('a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {
+    const opts = { json: true, race: 'marathon', weeks: '18' };
+    const file = path.join(dir, 'plan.json');
+    await planCommand({ ...opts, extraLongRuns: true });
+    fs.writeFileSync(file, '{');
+    await planCommand({ ...opts, extraLongRuns: true, note: 'chest pain on the hills' });
+    expect(lastJson().halted).toBe(true);
+    expect(fs.readFileSync(file, 'utf8')).toBe('{');
+    await planCommand({ ...opts, extraLongRuns: true });
+    expect(lastJson().plan.longRunsNotUntil).toBe('2026-07-23');
+    fs.writeFileSync(file, '{');
+    await planCommand({ ...opts, extraLongRuns: false });
+    expect(lastJson().plan.longRunsNotUntil).toBeUndefined();
+    expect((await new LocalStore(dir).loadPlan())?.weeks).toHaveLength(18);
+    expect(process.exitCode).toBeUndefined();
+  });
+
   it.each([
     [{ runDays: '9' }, /--run-days/],
     [{ runDays: '2.5' }, /--run-days/],

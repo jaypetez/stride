@@ -88,6 +88,57 @@ import Testing
             ])
     }
 
+    /// Four weeks of 70 km before Monday 2026-12-14, and a marathon with longer long runs asked for (#1219).
+    private var longRuns: (request: PlanFormRequest, context: PlanBuildContext) {
+        let days: [(String, Double)] = [
+            ("11-17", 17.5), ("11-19", 17.5), ("11-20", 14), ("11-22", 21), ("11-24", 17.5), ("11-26", 17.5),
+            ("11-27", 14), ("11-29", 21), ("12-01", 17.5), ("12-03", 17.5), ("12-04", 14), ("12-06", 21),
+            ("12-08", 17.5), ("12-10", 17.5), ("12-11", 14), ("12-13", 21),
+        ]
+        let rows = days.map { day, km in
+            PlanActivityRow(
+                id: day, localDate: "2026-\(day)", sport: "RUN", distanceM: km * 1000, durationSec: km * 330)
+        }
+        return (
+            PlanFormRequest(
+                distance: .marathon, raceDate: "2027-04-18", preferences: PlanPreferences(extraLongRuns: true)),
+            PlanBuildContext(
+                today: "2026-12-13", createdAt: "2026-12-13T08:00:00Z", planId: "p", activities: rows)
+        )
+    }
+
+    /// Pain that is over holds no day, but no longer long run comes within 14 days of it, as on Android.
+    @Test func longerLongRunsWaitAfterAKeptPainAnswer() throws {
+        let form = longRuns
+        func build(_ kept: KeptCheckIns, replacing old: TrainingPlan? = nil) throws -> TrainingPlan {
+            guard
+                case .built(let plan, _, _, _) = try engine.buildFormPlan(
+                    form.request, context: form.context, kept: kept, replacing: old)
+            else { throw NotBuilt(name: "longer long runs") }
+            return plan
+        }
+        let none = KeptCheckIns(stored: nil)
+        let sore = try engine.painAnswered(
+            none, report: PainReport(area: .knee, severity: .moderate, changesStride: false), today: "2026-12-10",
+            plans: []
+        ).kept
+        let fine = try engine.painAnswered(
+            sore, report: PainReport(area: .knee, severity: .none, changesStride: false), today: "2026-12-12",
+            plans: []
+        ).kept
+        let plan = try build(none)
+        #expect(plan.weeks.contains { $0.extraLongRun == true })
+        #expect(!plan.json.contains("longRunsNotUntil"))
+        for old in [nil, plan] {
+            #expect(try build(fine, replacing: old).json.contains("\"longRunsNotUntil\":\"2026-12-24\""))
+        }
+        // The plan already saved learns it too, from the loop that runs after every sync.
+        let request = PlanAdaptRequest(
+            stateJson: nil, rows: PlanAdaptRows(), today: "2026-12-13", now: "2026-12-13T12:00:00Z", zone: "UTC",
+            kept: fine)
+        #expect(try engine.adaptPlan(plan, request: request).stateJson.contains("\"easedUntil\":\"2026-12-10\""))
+    }
+
     @Test func formDefaultsFollowTheCalendar() throws {
         let d = try engine.planFormDefaults(today: "2026-12-10")
         #expect(d.planStartDate == "2026-12-14")

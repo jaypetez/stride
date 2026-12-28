@@ -64,6 +64,9 @@ enum class ReplanPast {
     @SerialName("nothing")
     NOTHING,
 
+    @SerialName("sundays-missed")
+    SUNDAYS_MISSED,
+
     @SerialName("marked")
     MARKED
 }
@@ -150,6 +153,7 @@ private fun outcome(past: ReplanPast, date: String, asOf: String, n: Int): Outco
     ReplanPast.LONGER -> Outcome(1.2)
     ReplanPast.PARTIAL -> Outcome(0.6)
     ReplanPast.NOTHING -> Outcome(0.0)
+    ReplanPast.SUNDAYS_MISSED -> Outcome(if (DateKeys.isoWeekday(date) == 7) 0.0 else 1.0)
     ReplanPast.MARKED -> if (n % 2 == 0) Outcome(1.0, marked = true) else Outcome(1.0)
 }
 

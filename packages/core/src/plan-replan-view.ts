@@ -26,18 +26,29 @@ import {
 } from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
 import { breakBeforeRaise, raiseWaitsForReturn } from './coach/disruptions';
+import { EXTRA_LONG_RUN_WAIT_DAYS, type ExtraLongRuns } from './coach/extra-long-runs';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
 import { painHoldAhead } from './coach/plan-keep';
-import { ReplanError, type ReplanErrorCode, replan, replanWeekStart } from './coach/replan';
+import {
+  extraLongRunsNotUntil,
+  ReplanError,
+  type ReplanErrorCode,
+  replan,
+  replanWeekStart,
+  restoreLongRuns,
+} from './coach/replan';
 import { detectRedFlags } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
+import { logger } from './log';
 import { addDays, toDateKey } from './science/dates';
 import { RUNNING_LOAD_SPORTS, runningDays } from './science/load-series';
 import type { VdotResolution } from './science/vdot-resolver';
 import type { LocalStore } from './store/index';
 import { demoCurrentVdot, loadCurrentVdot } from './time-trials';
+
+const log = logger.child('plan-replan');
 
 /** What every surface returns for a re-plan. */
 export interface ReplanView {
@@ -51,6 +62,8 @@ export interface ReplanView {
     fromWeek: number;
     /** True when the rest could not be rebuilt, so the saved plan was only eased (no VDOT raise either). */
     savedPlanEased?: boolean;
+    /** #1219: whether the longer long runs the runner asked for are in, and why not. */
+    extraLongRuns?: ExtraLongRuns;
     reason?: string;
     keptDays: string[];
     regeneratedDays: string[];
@@ -169,6 +182,7 @@ function runReplan(
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
           ...(r.savedPlanEased ? { savedPlanEased: true } : {}),
+          ...(r.extraLongRuns ? { extraLongRuns: r.extraLongRuns } : {}),
           ...(plan.replanReason ? { reason: plan.replanReason } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
@@ -289,6 +303,35 @@ async function loadReplanState(
   return { plan, madeAt, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
 }
 
+/**
+ * #1219: the last day without a longer long run for a new plan that replaces the
+ * saved one, from that plan's breaks, holds and own wait; undefined without any.
+ * Never throws: a saved plan that cannot be read must not block the new one, and
+ * could hide a break, so the wait is then the full 14 days from today.
+ */
+export async function loadLongRunsWait(
+  store: LocalStore,
+  nowIso: string,
+): Promise<string | undefined> {
+  const today = toDateKey(nowIso);
+  try {
+    const state = await loadReplanState(store, nowIso, {});
+    if (!state) return undefined;
+    return extraLongRunsNotUntil(
+      state.plan,
+      state.progress,
+      { asOf: nowIso, runs: planHistoryRuns(state.activities) },
+      today,
+    );
+  } catch (err) {
+    // The class only: the message can quote the file.
+    log.warn('The saved plan cannot be read; no longer long run for 14 days', {
+      error: err instanceof Error ? err.name : 'unknown',
+    });
+    return addDays(today, EXTRA_LONG_RUN_WAIT_DAYS);
+  }
+}
+
 /** What a sync-time checkpoint did (PLAN-032). */
 export interface PlanCheckpointRun {
   checkpoint: CheckpointEvaluation;
@@ -371,7 +414,31 @@ function restoredProgress(
   };
 }
 
-/** Undo the last re-plan of the saved plan; null when there is nothing to undo. */
-export async function undoStoredReplan(store: LocalStore): Promise<TrainingPlan | null> {
-  return store.undoPlanRevision(restoredProgress);
+/** What an undo restored; `reasons` says why some longer long runs (#1219) did not come back. */
+export interface RestoredReplan {
+  plan: TrainingPlan;
+  reasons: string[];
+}
+
+/**
+ * Undo the last re-plan of the saved plan as of `nowIso`; null when there is
+ * nothing to undo. The plan comes back as it was, but no longer long run comes
+ * back over its limits ({@link restoreLongRuns}).
+ */
+export async function undoStoredReplan(
+  store: LocalStore,
+  nowIso: string,
+  clock: Pick<StrideConfig, 'now'> = {},
+): Promise<RestoredReplan | null> {
+  const state = await loadReplanState(store, nowIso, clock);
+  let reasons: string[] = [];
+  const plan = await store.undoPlanRevision(restoredProgress, (prev, current) => {
+    const r = restoreLongRuns(prev, current, state?.progress ?? null, {
+      asOf: nowIso,
+      runs: planHistoryRuns(state?.activities ?? []),
+    });
+    reasons = r.reasons;
+    return r.plan;
+  });
+  return plan && { plan, reasons };
 }

@@ -45,6 +45,24 @@ import {
 } from './checkpoints';
 import { danielsWeekTotals } from './daniels-plan';
 import {
+  countedRuns,
+  EXTRA_LONG_RUN_BREAK_DAYS,
+  EXTRA_LONG_RUN_BREAK_RUNS,
+  EXTRA_LONG_RUN_CHECK_DAYS,
+  EXTRA_LONG_RUN_FRACTION,
+  EXTRA_LONG_RUN_HISTORY_WEEKS,
+  EXTRA_LONG_RUN_KEEP_MIN_M,
+  EXTRA_LONG_RUN_MIN_WEEKLY_KM,
+  EXTRA_LONG_RUN_MISSED_SHARE,
+  EXTRA_LONG_RUN_REAL_SHARE,
+  EXTRA_LONG_RUN_SHARE_DAYS,
+  EXTRA_LONG_RUN_STOP,
+  EXTRA_LONG_RUN_SYNC_DAYS,
+  EXTRA_LONG_RUNS_PAUSED,
+  lastDaysOff,
+  waitAfterDaysOff,
+} from './extra-long-runs';
+import {
   type AcceptedFinding,
   cappedDurationSec,
   findingDay,
@@ -58,9 +76,16 @@ import {
 } from './guardrail';
 import {
   CAP_RULES,
-  danielsVolumeCaps,
+  CAP_TOLERANCE_M,
+  capSessionDistance,
+  easeWeeksAfterLongRuns,
+  isExtraLongRunWeek,
   LOAD_RULES,
+  longRunLimits,
+  type RecentRun,
+  SINGLE_RUN_SPIKE_WINDOW_DAYS,
   sessionWorkVolume,
+  singleRunLimitM,
   singleRunSpikes,
 } from './guardrail-daniels';
 import { plannedIntensityLevel, sessionKey, TYPE_LEVEL } from './matching';
@@ -549,6 +574,11 @@ function capToBaseline(
   return out;
 }
 
+/** The running of `days`, metres. */
+function runMetres(days: readonly PlanDay[]): number {
+  return days.reduce((t, d) => t + dayKm(d) * 1000, 0);
+}
+
 function dayKm(day: PlanDay): number {
   return day.sessions.reduce((t, s) => t + sessionLoad(s, 1).km, 0);
 }
@@ -579,11 +609,15 @@ export function neverAddsLoad(
 // ---------------------------------------------------------------------------
 
 /** Every real run before `asOf`, the spike rule's baseline. */
-function realRuns(runs: readonly PlanHistoryRun[] | undefined, asOf: string) {
+function realRuns(runs: readonly PlanHistoryRun[] | undefined, asOf: string): RecentRun[] {
   const sports = new Set(['run', 'trail_run', 'treadmill_run']);
   return (runs ?? [])
     .filter((r) => r.distanceM > 0 && sports.has(r.sportType) && toDateKey(r.date) < asOf)
-    .map((r) => ({ date: toDateKey(r.date), distanceM: Math.round(r.distanceM) }))
+    .map((r) => ({
+      date: toDateKey(r.date),
+      distanceM: Math.round(r.distanceM),
+      ...(r.race ? { race: true } : {}),
+    }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
 }
 
@@ -655,7 +689,7 @@ function fitPass(
           if (s.type !== 'long') return s;
           const d = s.targetDistanceM ?? 0;
           // L' <= p * (W - L + L'), p the cap share of the lighter week.
-          const p = danielsVolumeCaps(weekM).longM / Math.max(1, weekM);
+          const p = longRunLimits(weekM, isExtraLongRunWeek(plan, week)).maxM / Math.max(1, weekM);
           const fit = ((p * (weekM - d)) / (1 - p)) * FIT_MARGIN;
           return d > 0 && fit < d
             ? scaledSession(s, fit / d, "Shortened: the long run's share of a lighter week.")
@@ -741,7 +775,329 @@ function fitPass(
       );
     }
   }
-  return applyEdits(plan, edits, asOf, ran);
+  const next = applyEdits(plan, edits, asOf, ran);
+  return errors.some((e) => e.rule === CAP_RULES.longRecovery)
+    ? easeAfterLongRuns(next, asOf, ran)
+    : next;
+}
+
+/** `plan` with the easier week after each longer long run put back ({@link easeWeeksAfterLongRuns}), on the days still ahead. */
+function easeAfterLongRuns(
+  plan: TrainingPlan,
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+): TrainingPlan {
+  const { plan: eased, fixed } = easeWeeksAfterLongRuns(plan, (week, day) =>
+    editable(planDayDate(plan, week, day), day, asOf, ran),
+  );
+  if (fixed.length === 0) return plan;
+  const edits: Edits = new Map();
+  for (const w of eased.weeks) {
+    for (const d of w.days) {
+      edits.set(planDayDate(eased, w, d), { sessions: d.sessions, reason: 'recovery week' });
+    }
+  }
+  const marked = new Set(eased.weeks.filter((w) => w.extraLongRun).map((w) => w.weekNumber));
+  const next = applyEdits(plan, edits, asOf, ran);
+  return {
+    ...next,
+    weeks: next.weeks.map((w) => (marked.has(w.weekNumber) ? w : withoutLongRunMark(w))),
+  };
+}
+
+/** `week` without its mark for a longer long run; the same object when it has none. */
+function withoutLongRunMark(week: PlanWeek): PlanWeek {
+  if (!week.extraLongRun) return week;
+  const { extraLongRun: _mark, ...rest } = week;
+  return rest;
+}
+
+/** Why a longer long run ahead goes back to the normal limits (#1219). */
+export const EXTRA_LONG_RUN_MISSED =
+  'Back to the normal limits: your last long runs were too short for a step to a longer one.';
+
+/** Why a longer long run ahead goes back to the normal limits: too little real running (#1219). */
+export const EXTRA_LONG_RUN_LOW_WEEKS =
+  'Back to the normal limits: you ran less in the last 4 weeks than a longer long run needs.';
+
+/** Why a longer long run ahead gets a little shorter (#1219). */
+export const EXTRA_LONG_RUN_TRIMMED =
+  'A little shorter, so the step from what you really ran lately stays small.';
+
+/** The longest run of the 30 days before `date`: as really run before `asOf`, as planned after. */
+function longestBefore(
+  plan: TrainingPlan,
+  real: readonly RecentRun[],
+  asOf: string,
+  date: string,
+): number {
+  const from = addDays(date, -SINGLE_RUN_SPIKE_WINDOW_DAYS);
+  const planned = [...daysByDate(plan)]
+    .filter(([d]) => d >= asOf)
+    .flatMap(([d, { day }]) =>
+      day.sessions.filter(isRun).map((s) => ({ date: d, distanceM: s.targetDistanceM ?? 0 })),
+    );
+  const seen = [...real, ...planned].filter((r) => r.date >= from && r.date < date);
+  return Math.max(0, ...seen.map((r) => r.distanceM));
+}
+
+/** The day of `week` with its long run, when that is still ahead. */
+function longAhead(
+  plan: TrainingPlan,
+  week: PlanWeek,
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+): { day: PlanDay; date: string } | undefined {
+  return week.days
+    .map((day) => ({ day, date: planDayDate(plan, week, day) }))
+    .find(
+      ({ day, date }) =>
+        day.sessions.some((s) => s.type === 'long') && editable(date, day, asOf, ran),
+    );
+}
+
+/** The real runs before `asOf` that count for the option for longer long runs (#1219). */
+function countedBefore(runs: readonly PlanHistoryRun[], asOf: string): RecentRun[] {
+  return countedRuns(realRuns(runs, asOf), asOf);
+}
+
+/** The marked weeks of `plan` with their long run and its date, in order. */
+function markedLongRuns(plan: TrainingPlan): { week: PlanWeek; day: PlanDay; date: string }[] {
+  return sortedWeeks(plan).flatMap((week) => {
+    const day = isExtraLongRunWeek(plan, week)
+      ? week.days.find((d) => d.sessions.some((s) => s.type === 'long'))
+      : undefined;
+    return day ? [{ week, day, date: planDayDate(plan, week, day) }] : [];
+  });
+}
+
+/** Whether the marked long run `long` was really missed: no run of its week came near it. */
+function missedLongRun(
+  plan: TrainingPlan,
+  long: { week: PlanWeek; day: PlanDay },
+  real: readonly RecentRun[],
+): boolean {
+  const dates = new Set(long.week.days.map((d) => planDayDate(plan, long.week, d)));
+  const did = Math.max(0, ...real.filter((r) => dates.has(r.date)).map((r) => r.distanceM));
+  return did < runMetres([long.day]) * EXTRA_LONG_RUN_MISSED_SHARE;
+}
+
+/** The mean real week of the 4 weeks before `asOf`, metres (#1219). `real` are the runs that count. */
+function realWeekM(real: readonly RecentRun[], asOf: string): number {
+  const from = addDays(asOf, -EXTRA_LONG_RUN_HISTORY_WEEKS * 7);
+  const metres = real.filter((r) => r.date >= from).reduce((t, r) => t + r.distanceM, 0);
+  return metres / EXTRA_LONG_RUN_HISTORY_WEEKS;
+}
+
+/** Whether `weekM` a week is enough real running to keep the longer long runs (#1219). */
+const enoughForLongRuns = (weekM: number): boolean =>
+  weekM >= EXTRA_LONG_RUN_MIN_WEEKLY_KM * 1000 * EXTRA_LONG_RUN_REAL_SHARE;
+
+/** The same for a re-plan, from every run of the runner. */
+function runsEnoughNow(runs: readonly PlanHistoryRun[], asOf: string): boolean {
+  return enoughForLongRuns(realWeekM(countedBefore(runs, asOf), asOf));
+}
+
+/** Whether `missed` planned runs in `days` days off count as a break for the longer long runs (#1219). */
+const isLongRunBreak = (missed: number, days: number): boolean =>
+  missed >= EXTRA_LONG_RUN_BREAK_RUNS || days >= EXTRA_LONG_RUN_BREAK_DAYS;
+
+/** The breaks that count ({@link isLongRunBreak}) and ended on `since` or later, from the history alone. */
+function breaksOf(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  runs: readonly PlanHistoryRun[],
+  asOf: string,
+  since: string,
+): TrainingGap[] {
+  const loads = realRuns(runs, asOf).map((r) => ({ date: r.date, durationSec: 1 }));
+  return gapsSince(progress, loads, asOf, toDateKey(plan.startDate)).filter(
+    (g) => isLongRunBreak(g.missedKeys.length, g.days) && (g.lastDay ?? '') >= since,
+  );
+}
+
+/**
+ * Holds the longer long runs (#1219) still ahead to what the runner really did.
+ *
+ * - None stays up to the day the plan waits for (`longRunsNotUntil`), or 14 days
+ *   after {@link EXTRA_LONG_RUN_BREAK_DAYS} days without a run. The runs of days
+ *   off that are not over yet may still be on the watch: they count from
+ *   {@link EXTRA_LONG_RUN_CHECK_DAYS} days before the next one, and take all away.
+ * - A break ({@link isLongRunBreak}) since the last re-plan takes them away, also
+ *   where nothing of it was saved.
+ * - From {@link EXTRA_LONG_RUN_CHECK_DAYS} days before the next one, the real
+ *   last 4 weeks must be enough ({@link enoughForLongRuns}). From the day before,
+ *   the run is at most {@link EXTRA_LONG_RUN_FRACTION} of their mean week.
+ * - A run more than 10% over what was really run is shortened to that and keeps
+ *   its mark, and the ones after it are worked out from there. When the runner
+ *   really missed the last marked run, or none ahead is still
+ *   {@link EXTRA_LONG_RUN_KEEP_MIN_M} long, they go back to the normal limits.
+ *
+ * Only shortens; `plan` itself when nothing changes.
+ */
+function fitExtraLongRuns(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  runs: readonly PlanHistoryRun[],
+): { plan: TrainingPlan; reasons: Map<string, string>; why: string } {
+  const yesterday = addDays(asOf, -1);
+  const real = realRuns(runs, asOf);
+  const ongoing = lastDaysOff(real, yesterday) === yesterday;
+  const ran = ranEntries(plan, progress);
+  const next = markedLongRuns(plan).find((l) => editable(l.date, l.day, asOf, ran));
+  if (ongoing && next && daysBetween(asOf, next.date) <= EXTRA_LONG_RUN_CHECK_DAYS) {
+    return {
+      ...dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUNS_PAUSED, runs),
+      why: EXTRA_LONG_RUNS_PAUSED,
+    };
+  }
+  const daysOff = ongoing ? undefined : waitAfterDaysOff({ runs: real, to: yesterday });
+  const until = [toDateKey(plan.longRunsNotUntil ?? ''), daysOff ?? ''].sort().at(-1) as string;
+  const waited =
+    until >= asOf
+      ? dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUNS_PAUSED, runs, '', until)
+      : { plan, reasons: new Map<string, string>() };
+  // Without any run known there is nothing to measure.
+  const fitted = runs.length > 0 ? fitToRuns(waited.plan, progress, asOf, runs) : null;
+  if (waited.plan === plan) {
+    return fitted ?? { ...waited, why: EXTRA_LONG_RUN_TRIMMED };
+  }
+  return {
+    plan: fitted?.plan ?? waited.plan,
+    reasons: new Map([...waited.reasons, ...(fitted?.reasons ?? [])]),
+    why: EXTRA_LONG_RUNS_PAUSED,
+  };
+}
+
+/** {@link fitExtraLongRuns} against the real runs. */
+function fitToRuns(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  runs: readonly PlanHistoryRun[],
+): { plan: TrainingPlan; reasons: Map<string, string>; why: string } {
+  const why = EXTRA_LONG_RUN_TRIMMED;
+  const reasons = new Map<string, string>();
+  const kept = { plan, reasons, why };
+  const marked = markedLongRuns(plan);
+  const ran = ranEntries(plan, progress);
+  const ahead = marked.filter((l) => editable(l.date, l.day, asOf, ran));
+  const next = ahead[0];
+  if (!next) return kept;
+  const drop = (reason: string, from?: string) => ({
+    ...dropExtraLongRuns(plan, progress, asOf, reason, runs, from),
+    why: reason,
+  });
+  const near = daysBetween(asOf, next.date) <= EXTRA_LONG_RUN_CHECK_DAYS;
+  // The last days still change the mean, so it is taken as late as that.
+  const close = daysBetween(asOf, next.date) <= EXTRA_LONG_RUN_SHARE_DAYS;
+  const breaks = breaksOf(plan, progress, runs, asOf, toDateKey(plan.replannedFrom ?? ''));
+  if (breaks.some((g) => near || !g.ongoing)) return drop(EXTRA_LONG_RUNS_PAUSED);
+
+  const real = countedBefore(runs, asOf);
+  const last = marked.filter((l) => l.date < asOf).at(-1);
+  const missed = last !== undefined && missedLongRun(plan, last, real);
+  // The run may still be on the watch.
+  if (missed && !near && daysBetween(last.date, asOf) <= EXTRA_LONG_RUN_SYNC_DAYS) return kept;
+  const weekM = realWeekM(real, asOf);
+  if (near && !enoughForLongRuns(weekM)) return drop(EXTRA_LONG_RUN_LOW_WEEKS);
+
+  let out = plan;
+  let longestM = 0;
+  for (const long of ahead) {
+    const longM = runMetres([long.day]);
+    const spikeM = singleRunLimitM(longestBefore(out, real, asOf, long.date));
+    const limitM =
+      close && long === next ? Math.min(spikeM, weekM * EXTRA_LONG_RUN_FRACTION) : spikeM;
+    longestM = Math.max(longestM, Math.min(longM, limitM));
+    if (longM <= limitM + CAP_TOLERANCE_M) continue;
+    const sessions = long.day.sessions.map((s) =>
+      s.type === 'long'
+        ? { ...capSessionDistance(s, limitM), rationale: `${why} ${EXTRA_LONG_RUN_STOP}` }
+        : s,
+    );
+    reasons.set(long.date, why);
+    out = applyEdits(out, new Map([[long.date, { sessions, reason: why }]]), asOf, ran);
+  }
+  const [first] = reasons.keys();
+  if (first === undefined) return kept;
+  if (longestM < EXTRA_LONG_RUN_KEEP_MIN_M || missed) return drop(EXTRA_LONG_RUN_MISSED, first);
+  return { plan: out, reasons, why };
+}
+
+/**
+ * Takes the extra distance out of the longer long runs (#1219) still ahead:
+ * each from the day `from` to `to` goes back to the normal limits of its week and
+ * loses its mark. With `runs` it is also at most 10% longer than every run of
+ * the 30 days before it, as really run and as still planned. Only shortens. Returns `plan`
+ * itself when nothing changes, and the new reason of each changed day.
+ */
+function dropExtraLongRuns(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  why: string = EXTRA_LONG_RUNS_PAUSED,
+  runs?: readonly PlanHistoryRun[],
+  from = '',
+  to = '9999-12-31',
+): { plan: TrainingPlan; reasons: Map<string, string> } {
+  const reasons = new Map<string, string>();
+  if (!plan.weeks.some((w) => isExtraLongRunWeek(plan, w))) return { plan, reasons };
+  const ran = ranEntries(plan, progress);
+  const real = realRuns(runs, asOf);
+  let out = plan;
+  for (const { weekNumber } of sortedWeeks(plan)) {
+    const week = out.weeks.find((w) => w.weekNumber === weekNumber) as PlanWeek;
+    if (!isExtraLongRunWeek(out, week)) continue;
+    const unmark = (p: TrainingPlan): TrainingPlan => ({
+      ...p,
+      weeks: p.weeks.map((w) => (w.weekNumber === weekNumber ? withoutLongRunMark(w) : w)),
+    });
+    // Its long run is gone already, held back by pain for one.
+    const gone = !week.days.some((d) => d.sessions.some((s) => s.type === 'long'));
+    if (gone && week.days.some((d) => planDayDate(plan, week, d) >= asOf)) out = unmark(out);
+    const long = longAhead(out, week, asOf, ran);
+    if (!long || long.date < from || long.date > to) continue;
+    const longM = runMetres([long.day]);
+    const spikeM = runs
+      ? singleRunLimitM(longestBefore(out, real, asOf, long.date))
+      : Number.POSITIVE_INFINITY;
+    const weekM = runMetres(week.days);
+    const normal = longRunLimits(weekM);
+    // L' <= p * (W - L + L'), as in fitPass.
+    const p = normal.maxM / Math.max(1, weekM);
+    const shareM = ((p * (weekM - longM)) / (1 - p)) * FIT_MARGIN;
+    const shorter = (s: WorkoutSuggestion) => {
+      const f = Math.min(
+        shareM / Math.max(1, longM),
+        (spikeM * FIT_MARGIN) / Math.max(1, longM),
+        normal.maxSec / Math.max(1, s.targetDurationSec ?? 0),
+      );
+      return s.type === 'long' ? scaledSession(s, f, why) : s;
+    };
+    const sessions = long.day.sessions.map(shorter);
+    if (sessions.some((s, i) => s !== long.day.sessions[i])) reasons.set(long.date, why);
+    out = unmark(applyEdits(out, new Map([[long.date, { sessions, reason: why }]]), asOf, ran));
+  }
+  return { plan: out, reasons };
+}
+
+/**
+ * Holds the longer long runs (#1219) to what was really run: a little shorter
+ * after runs a little short, and back to the normal limits when the runner missed
+ * long runs, without a break the other rules see.
+ */
+export function adaptForMissedLongRuns(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: DisruptionOptions,
+): DisruptionResult {
+  const asOf = toDateKey(opts.asOf);
+  if (!opts.runs?.length) return unchanged(plan);
+  const less = fitExtraLongRuns(plan, progress, asOf, opts.runs);
+  if (less.plan === plan) return unchanged(plan);
+  return finish(plan, less.plan, progress, asOf, opts, [less.why], less.reasons);
 }
 
 /**
@@ -1099,7 +1455,10 @@ function unchanged(plan: TrainingPlan, reasons: string[] = []): DisruptionResult
   };
 }
 
-/** Finish an adaptation: cap, validate, stamp, diff. */
+/**
+ * Finish an adaptation: cap, validate, stamp, diff. With `backFrom`, one for a
+ * break, an illness or an injury: the longer long runs still ahead go first (#1219).
+ */
 function finish(
   original: TrainingPlan,
   adapted: TrainingPlan,
@@ -1108,7 +1467,14 @@ function finish(
   opts: DisruptionOptions,
   reasons: string[],
   dayReasons: Map<string, string>,
+  backFrom = false,
 ): DisruptionResult {
+  if (backFrom) {
+    const less = dropExtraLongRuns(adapted, progress, asOf);
+    adapted = less.plan;
+    for (const [date, why] of less.reasons) if (!dayReasons.has(date)) dayReasons.set(date, why);
+    if (less.reasons.size > 0) reasons.push(EXTRA_LONG_RUNS_PAUSED);
+  }
   const { plan, validation } = finalize(original, adapted, progress, asOf, guardCtx(opts, asOf));
   const changes = diffChanges(original, plan, asOf, dayReasons, reasons[0] ?? 'Adapted.');
   const phaseChanged = plan.weeks.some(
@@ -1326,6 +1692,8 @@ export interface GapOptions extends DisruptionOptions {
   crossTraining?: boolean;
   /** The weekly km before the break; default: the mean of the 4 weeks before it. */
   preBreakWeeklyKm?: number;
+  /** As `ReplanOptions.easedUntil` (#1219). */
+  easedUntil?: string;
   /**
    * Days an illness rests or eases ({@link illnessHeld}): a missed session never
    * moves onto them, and a re-plan gives none of them more than the plan had.
@@ -1410,6 +1778,17 @@ export function adaptForGap(
   const dayReasons = new Map<string, string>();
   const missedWords = `${gap.days} day${gap.days === 1 ? '' : 's'} without running (${gap.firstDay} to ${gap.lastDay})`;
   const reasons: string[] = [];
+  const counts = isLongRunBreak(gap.missedKeys.length, gap.days);
+  // An app saves one change a day, so the longer long runs (#1219) are fitted here too, or go after a break that counts.
+  const finishFitted = (eased: TrainingPlan) => {
+    if (counts || !opts.runs?.length) {
+      return finish(plan, eased, progress, asOf, opts, reasons, dayReasons, counts);
+    }
+    const less = fitExtraLongRuns(eased, progress, asOf, opts.runs);
+    if (less.plan !== eased) reasons.push(less.why);
+    for (const [date, why] of less.reasons) dayReasons.set(date, why);
+    return finish(plan, less.plan, progress, asOf, opts, reasons, dayReasons);
+  };
 
   if (gap.band === 'carry_on') {
     reasons.push(`${missedWords}: carry on with the plan. Missed volume is not made up.`);
@@ -1420,7 +1799,7 @@ export function adaptForGap(
       reasons.push(moved.reason);
     }
     const adapted = applyEdits(plan, edits, asOf, ran);
-    return { ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons), ...base };
+    return { ...finishFitted(adapted), ...base };
   }
 
   if (gap.band === 'resume') {
@@ -1445,7 +1824,7 @@ export function adaptForGap(
       dayReasons.set(date, why);
     }
     const adapted = applyEdits(plan, edits, asOf, ran);
-    return { ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons), ...base };
+    return { ...finishFitted(adapted), ...base };
   }
 
   // 7+ days: the DRF4 Table 9.1 factor and a re-plan from current fitness.
@@ -1470,6 +1849,7 @@ export function adaptForGap(
     reasons.push(
       `The rest of the plan could not be rebuilt${why}, so the existing plan is held to the return loads instead.`,
     );
+  const easedUntil = [opts.easedUntil ?? '', ...(opts.held ?? []).map((h) => h.to)].sort().at(-1);
   try {
     const r = replan(plan, progress, {
       asOf,
@@ -1480,6 +1860,7 @@ export function adaptForGap(
       trainingVdot: opts.trainingVdot ?? null,
       ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
       gap: { days: gap.days, vdotFactor: remaining },
+      ...(easedUntil ? { easedUntil } : {}),
     });
     rebuilt = r.plan;
     if (r.savedPlanEased) notRebuilt('');
@@ -1538,7 +1919,7 @@ export function adaptForGap(
   }
 
   const out: GapAdaptation = {
-    ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons),
+    ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons, true),
     gap,
     vdot: { factor, before, after, alreadyApplied },
     predictionWidenPct: GAP_PREDICTION_WIDEN_PCT,
@@ -2190,7 +2571,7 @@ export function adaptForIllness(
   }
   const adapted = applyEdits(plan, edits, asOf, ran);
   return {
-    ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons),
+    ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons, true),
     kind,
     qualityFrom,
     held,
@@ -2223,7 +2604,8 @@ export function adaptForInjury(
     [asOf, { sessions: day.sessions.map((s) => restInstead(s, INJURY_REST_REASON)), reason: why }],
   ]);
   const adapted = applyEdits(plan, edits, asOf, ran);
-  return finish(plan, adapted, progress, asOf, opts, [INJURY_REST_REASON], new Map([[asOf, why]]));
+  const dayReasons = new Map([[asOf, why]]);
+  return finish(plan, adapted, progress, asOf, opts, [INJURY_REST_REASON], dayReasons, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -2572,6 +2954,9 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
   });
   merge(r);
   plan = r.plan as TrainingPlan;
+  const missed = adaptForMissedLongRuns(plan, input.progress, { ...input, asOf });
+  merge(missed);
+  plan = missed.plan as TrainingPlan;
   // Last, so no earlier rule can put a run back on the day.
   const injury = adaptForInjury(plan, input.progress, { ...input, asOf });
   merge(injury);
@@ -2610,6 +2995,15 @@ export const planEditKit = {
   daysByDate,
   editable,
   applyEdits,
+  dropExtraLongRuns,
+  fitExtraLongRuns,
+  runsEnoughNow,
+  isLongRunBreak,
+  realRuns,
+  breaksOf,
+  easeAfterLongRuns,
+  withoutLongRunMark,
+  runMetres,
   finalize,
   fitPass,
   diffChanges,

@@ -15,10 +15,12 @@ import {
   demoPlanGoalAssessment,
   demoVdotInputs,
   demoWellness,
+  EXTRA_LONG_RUN_MAY_BE_SHORTER,
   formatEffortTime,
   formatRaceTime,
   generatePlan,
   loadCurrentVdot,
+  loadLongRunsWait,
   loadPlanGoalAssessment,
   loadRaceList,
   loadVdotInputs,
@@ -287,7 +289,7 @@ export async function toolPlan(
   const goalAssessment = args.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)
     : await loadPlanGoalAssessment(state.store, ratedGoal, profile, asOfDate);
-  const { plan, validation, disclaimer, flags, seed, halted } = await generatePlan({
+  const { plan, validation, disclaimer, flags, seed, halted, extraLongRuns } = await generatePlan({
     profile,
     goal,
     weeks,
@@ -299,6 +301,7 @@ export async function toolPlan(
     currentVdot: args.demo
       ? demoCurrentVdot(asOfDate)
       : await loadCurrentVdot(state.store, asOfDate),
+    longRunsWait: args.demo ? undefined : () => loadLongRunsWait(state.store, asOfDate),
     goalAssessment,
     note: args.note,
     deps: deps(state),
@@ -330,8 +333,16 @@ export async function toolPlan(
       flags,
       build
         ? `${plan.weeks.length}-week fitness build (valid${seed ? `; ${seedSummary(seed)}` : ''}).`
-        : `${plan.weeks.length}-week ${goal.name ?? goal.distance} plan (valid).${rating}`,
+        : `${plan.weeks.length}-week ${goal.name ?? goal.distance} plan (valid).${rating}${extraLongRuns?.on === false ? ` No longer long runs: ${extraLongRuns.reason}` : extraLongRuns?.on ? ` Longer long runs are on. ${EXTRA_LONG_RUN_MAY_BE_SHORTER}` : ''}`,
     ),
-    data: { plan, validation, disclaimer, flags, seed, goalAssessment },
+    data: {
+      plan,
+      validation,
+      disclaimer,
+      flags,
+      seed,
+      goalAssessment,
+      ...(extraLongRuns ? { extraLongRuns } : {}),
+    },
   };
 }

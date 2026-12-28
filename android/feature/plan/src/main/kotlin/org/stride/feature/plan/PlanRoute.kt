@@ -163,6 +163,10 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
 
         PlanEffect.Undone -> showSnackbar(context.getString(R.string.plan_undone))
 
+        is PlanEffect.UndoneLess -> showSnackbar(context.getString(R.string.plan_undone_less, effect.why))
+
+        is PlanEffect.UndoStays -> showSnackbar(context.getString(R.string.plan_undo_stays, effect.why))
+
         PlanEffect.UndoRefused -> showSnackbar(context.getString(R.string.plan_undo_refused))
 
         PlanEffect.HoldNotChanged -> showSnackbar(context.getString(CoreUiR.string.check_in_change_failed))

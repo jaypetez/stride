@@ -136,8 +136,38 @@ data class DanielsPlanParams(
      * The most km of each week from the first on, for a runner coming back after missed training: the weeks climb to the
      * plan's own level instead of starting at it. A week past the end of the list has no such limit.
      */
-    val weekMaxKm: List<Double>? = null
+    val weekMaxKm: List<Double>? = null,
+    /**
+     * Marathon (#1219): this is the rest of a plan under way, so the option for longer long runs does not ask for a new
+     * plan's longest recent run.
+     */
+    val underWay: Boolean? = null,
+    /** #1219: the real runs the option is judged by; without them the numbers given above are taken as they are. */
+    val extraLongRunsHistory: ExtraLongRunsHistory? = null,
+    /** #1219: a plan that has the option: whether the runner really runs enough of it. */
+    val extraLongRunsEnough: Boolean? = null,
+    /** #1219: no longer long run up to this day (YYYY-MM-DD), so soon after a break, an illness or pain. */
+    val extraLongRunsNotUntil: String? = null,
+    /** #1219: the plan has longer long runs already; it keeps them from [EXTRA_LONG_RUN_KEEP_MIN_M] on. */
+    val extraLongRunsKept: Boolean? = null,
+    /** #1219: the runner is coming back from a break, an illness or pain, so no longer long runs now. */
+    val extraLongRunsPaused: Boolean? = null,
+    /** #1219: the longer long runs of this plan the runner has done already. */
+    val extraLongRunsDone: ExtraLongRunsDone? = null
 )
+
+/** Longer long runs (#1219) already done in a plan whose rest is rebuilt. Mirrors daniels-plan.ts#ExtraLongRunsDone. */
+@Serializable
+data class ExtraLongRunsDone(
+    /** What the normal limits would have given on those days: the other runs are measured by it. */
+    val normalM: List<RecentRun>,
+    /** The week after the last of them stays easier. */
+    val easierWeek: EasierWeek? = null
+)
+
+/** At most [maxKm] in the rebuilt week [index], counted from 0. */
+@Serializable
+data class EasierWeek(val index: Int, val maxKm: Double)
 
 /** One 30 km run of a marathon plan. */
 @Serializable
@@ -169,6 +199,8 @@ data class DanielsPlanResult(
     val repairs: List<GuardrailViolation>,
     val validation: PlanValidation,
     val marathon: MarathonPlanInfo? = null,
+    /** #1219: what became of the runner's wish for longer long runs; null without one. */
+    val extraLongRuns: ExtraLongRuns? = null,
     /** The plan as built, before [repairPlan] changed it; null when it did not have to. */
     val unrepaired: TrainingPlan? = null
 )
@@ -494,7 +526,15 @@ private class WeekContext(
     val limitM: Double,
     val uses: MutableMap<String, Int>,
     val mPaceSecPerKm: Double?,
-    val marathonLongMaxM: Double?
+    val marathonLongMaxM: Double?,
+    /** #1219: the most this week's long run may be with the option for longer ones, metres. */
+    val extraLongMaxM: Double?,
+    /** #1219: [limitM] as it would be without the option; it holds for every other run. */
+    val otherLimitM: Double,
+    /** #1219: [limitM] for that run, from the runs that count for the option. */
+    val extraLimitM: Double? = null,
+    /** #1219: the share of the runner's recent running that counts for the option, 0-1. */
+    val extraShare: Double? = null
 )
 
 /** Day 7 sees days -23..6: runs from this many days before a week on are in every day's window. */
@@ -604,6 +644,11 @@ private const val HALF_LONG_RATIONALE =
 private const val MARATHON_LONG_RATIONALE =
     "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or " +
         "150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16)."
+
+/** Why a marked long run is this long (#1219). */
+private const val EXTRA_LONG_RATIONALE =
+    "You asked for longer long runs. This one goes past the normal limits: up to 40% of the week and 3 hours. " +
+        "$EXTRA_LONG_RUN_STOP It costs more recovery, so the week after it is easier."
 private const val LONG_RATIONALE = "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4)."
 
 /**
@@ -616,6 +661,7 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
     val anchors = ctx.anchors
     val fills = ctx.fills
     val limitM = ctx.limitM
+    val otherLimitM = ctx.otherLimitM
     val threshold = anchors.thresholdSpeedMps
     val targetM = plannedKm * 1000
     fun dateOf(day: Int) = DateKeys.addDays(ctx.startDate, (ctx.weekNumber - 1) * 7 + day - 1)
@@ -631,11 +677,23 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
     if (marathonMax != null) longBudget = min(longBudget, marathonMax)
     fun nextOf(day: Int) = if (day == 7) ctx.nextFills?.find { it.day == 1 } else fills.find { it.day == day + 1 }
     if (lFill != null && isHardFill(nextOf(lFill.day))) longBudget = min(longBudget, HARD_LONG_RUN_MIN_SEC * longSpeed)
+    // #1219: the option loosens only the long run's own budget. The other runs keep baseBudget, the budget without it.
+    val baseBudget = min(longBudget, otherLimitM)
+    var extra = false
+    if (ctx.extraLongMaxM != null && !(lFill != null && isHardFill(nextOf(lFill.day)))) {
+        val loosened = minOf(
+            targetM * (ctx.extraShare ?: 1.0) * EXTRA_LONG_RUN_FRACTION - BUILDER_MARGIN_M,
+            min(limitM, ctx.extraLimitM ?: limitM),
+            min(EXTRA_LONG_RUN_MAX_SEC * longSpeed - BUILDER_MARGIN_M, ctx.extraLongMaxM)
+        )
+        extra = loosened > longBudget
+        if (extra) longBudget = loosened
+    }
     for (f in fills) {
         val isLQ = f.kind == FillKind.L && (f.longRole == LongRole.M || f.longRole == LongRole.TLT)
         if (f.kind != FillKind.Q && !isLQ) continue
         var spec = QualitySpec(family = f.family ?: DanielsQFamily.M, ids = f.ids, rotate = f.rotate, useKey = f.useKey)
-        var maxM = if (isLQ) min(limitM, longBudget) else limitM
+        var maxM = if (isLQ) min(otherLimitM, baseBudget) else otherLimitM
         if (isLQ && f.longRole == LongRole.TLT) {
             spec = QualitySpec(DanielsQFamily.T, ids = listOf(Marathon2QSessions.TLT), rotate = false, fallback = false)
         } else if (isLQ && marathonMax != null) {
@@ -645,7 +703,7 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
                 ids = listOf(combo) + workoutsFor(DanielsWorkoutFamily.M, plannedKm, anchors.vdot),
                 useKey = "marathon-M"
             )
-            maxM = minOf(limitM, marathonMax, LONG_RUN_MAX_SEC * longSpeed)
+            maxM = minOf(otherLimitM, marathonMax, LONG_RUN_MAX_SEC * longSpeed)
         } else if (isLQ) {
             spec = QualitySpec(DanielsQFamily.M)
         }
@@ -674,7 +732,7 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
         minKept = max(0, MIN_WEEK_RUNS - sessions.size - (if (longFill != null) 1 else 0))
     }
     val timeRatio = LONGEST_SESSION_TIME_SHARE / (1 - LONGEST_SESSION_TIME_SHARE)
-    val eMaxM = min(max(longBudget, minEm), LONG_RUN_MAX_SEC * easySpeed - BUILDER_MARGIN_M)
+    val eMaxM = min(max(baseBudget, minEm), LONG_RUN_MAX_SEC * easySpeed - BUILDER_MARGIN_M)
     var kept = eDays.size
     var longM = 0.0
     var eM = 0.0
@@ -688,12 +746,13 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
             if (k <= 0) return 0.0
             val free = 1 - timeRatio * (k - 1)
             val eTime = if (free > 0) timeRatio * (qSec + l / longSpeed) * easySpeed / free - BUILDER_MARGIN_M else Double.POSITIVE_INFINITY
-            return max(0.0, minOf((targetM - qM - l) / k, limitM, eTime, eMaxM))
+            return max(0.0, minOf((targetM - qM - l) / k, otherLimitM, eTime, eMaxM))
         }
         fun fits(k: Int, l: Double): Boolean {
             val e = eOf(k, l)
             val w = qM + l + k * e
-            val capL = danielsVolumeCaps(w).longM - BUILDER_MARGIN_M
+            val share = if (extra) w * EXTRA_LONG_RUN_FRACTION else danielsVolumeCaps(w).longM
+            val capL = share - BUILDER_MARGIN_M
             val capT = timeRatio * (qSec + k * e / easySpeed) * longSpeed - BUILDER_MARGIN_M
             return l <= capL && l <= capT
         }
@@ -742,7 +801,8 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
         var padded = false
         val count = sessions.size
         for ((day, q) in sessions.entries.toList()) {
-            val room = min(limitM, max(eM, longM)) - dist(q)
+            val longest = max(eM, if (extra) min(longM, baseBudget) else longM)
+            val room = min(otherLimitM, longest) - dist(q)
             if (room <= PAD_MIN_M) continue
             val out = padCooldown(q, min(room, deficit / count), ctx.units, anchors.vdot)
             sessions[day] = out.copy(targetTss = tssOf(out, threshold))
@@ -752,8 +812,13 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
     }
     layout()
 
+    // Marked only when the long run needs the longer limits.
+    val sizedM = sessions.values.sumOf(::dist) + longM + kept * eM
+    val marked = extra && longFill != null &&
+        (longM > danielsVolumeCaps(sizedM).longM - BUILDER_MARGIN_M || longM > LONG_RUN_MAX_SEC * longSpeed)
     longFill?.let { lf ->
         val rationale = when {
+            marked -> EXTRA_LONG_RATIONALE
             ctx.cls == TaperDistance.HALF -> HALF_LONG_RATIONALE
             ctx.marathonLongMaxM != null -> MARATHON_LONG_RATIONALE
             else -> LONG_RATIONALE
@@ -798,7 +863,14 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
         PlanDay(day, date, listOf(s))
     }
     return danielsWeekTotals(
-        PlanWeek(weekNumber = ctx.weekNumber, phase = danielsToPlanPhase(ctx.phase), focus = "", days = days, danielsPhase = ctx.phase)
+        PlanWeek(
+            weekNumber = ctx.weekNumber,
+            phase = danielsToPlanPhase(ctx.phase),
+            focus = "",
+            days = days,
+            danielsPhase = ctx.phase,
+            extraLongRun = if (marked) true else null
+        )
     )
 }
 
@@ -846,10 +918,10 @@ private fun checkParams(p: DanielsPlanParams) {
 const val MARATHON_PEAK_WEEKS = MARATHON_VDOT_THIRD_WEEKS
 
 /** The deterministic focus line of a 2Q week, from what the week holds. Mirrors daniels-plan.ts#marathonWeekFocus. */
-fun marathonWeekFocus(weeksToRace: Int, week: PlanWeek, vdot: Double): String {
+fun marathonWeekFocus(weeksToRace: Int, week: PlanWeek, vdot: Double, extraLongRuns: Boolean = false): String {
     val all = week.days.flatMap { it.sessions }
     val ids = all.mapNotNull { it.libraryId }.toSet()
-    val plan2q = marathon2QWeek(weeksToRace)
+    val plan2q = marathon2QWeek(weeksToRace, extraLongRuns)
     val hasM = all.any { s ->
         val id = s.libraryId
         id != null && (id.startsWith("M-") || id == Marathon2QSessions.MT || id == Marathon2QSessions.SPLIT_M)
@@ -882,16 +954,26 @@ private fun hms(sec: Double): String {
     return "$h:${m.toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}"
 }
 
-private fun marathonSummary(weeks: Int, baseWeeks: Int, name: String, anchorsOf: (Int) -> Anchors, distanceM: Double): String {
+@Suppress("LongParameterList") // the TS signature
+private fun marathonSummary(
+    weeks: Int,
+    baseWeeks: Int,
+    name: String,
+    anchorsOf: (Int) -> Anchors,
+    distanceM: Double,
+    extraLongRuns: Boolean
+): String {
     val vdots = mutableListOf<Double>()
     for (i in baseWeeks until weeks) {
         val v = anchorsOf(i).vdot
         if (vdots.lastOrNull() != v) vdots.add(v)
     }
     val base = if (baseWeeks > 0) "$baseWeeks weeks of easy base, then " else ""
+    val asked = if (extraLongRuns) "It has the longer long runs you asked for. " else ""
     return "${aWeeks(weeks)} Daniels 2Q $name plan (DRF4 ch. 16): ${base}the last ${weeks - baseWeeks} weeks of the 2Q programme " +
         "(Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT ${vdots.joinToString(" → ") { jsString(it) }}, " +
-        "then a progressive taper to race day. After the race: ${easyDaysAfterRace(distanceM)} days of easy running."
+        "then a progressive taper to race day. $asked" +
+        "After the race: ${easyDaysAfterRace(distanceM)} days of easy running."
 }
 
 @Suppress("LongParameterList")
@@ -1009,9 +1091,83 @@ private fun RaceDistance.orMetres(distanceM: Double): RaceDistanceOrMetres =
  * params and [DanielsPlanException] listing the violations when the plan cannot be made to validate.
  * Mirrors daniels-plan.ts#buildDanielsPlan.
  */
-@Suppress("LongMethod", "CyclomaticComplexMethod", "LoopWithTooManyJumpStatements") // mirrors buildDanielsPlan step for step
+@Suppress("ReturnCount") // one return per answer, as in the TS source
 fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
+    val goal = params.goal
+    val prefs = params.preferences ?: goal.preferences
+    if (prefs?.extraLongRuns != true) return buildPlan(params)
+    // #1219: today's plan first. The option only counts when its plan really reaches 28 km; else this is the plan, as if
+    // the runner had not asked.
+    val today = buildPlan(
+        params.copy(
+            preferences = params.preferences?.copy(extraLongRuns = null),
+            goal = goal.copy(preferences = goal.preferences?.copy(extraLongRuns = null))
+        )
+    )
+    val check = extraLongRunCheck(params, today)
+    fun refuse(refusal: ExtraLongRunRefusal) =
+        today.copy(extraLongRuns = ExtraLongRuns(on = false, refusal = refusal, reason = extraLongRunReason(refusal, check)))
+    if (params.extraLongRunsPaused == true) return refuse(ExtraLongRunRefusal.PAUSED)
+    extraLongRunRefusal(check)?.let { return refuse(it) }
+    val longer = try {
+        buildPlan(params, today)
+    } catch (_: IllegalArgumentException) {
+        return refuse(ExtraLongRunRefusal.CANNOT_REACH)
+    } catch (_: IllegalStateException) {
+        return refuse(ExtraLongRunRefusal.CANNOT_REACH)
+    }
+    val marked = longer.plan.weeks.filter { it.extraLongRun == true }
+    if (marked.isEmpty()) {
+        val already = today.plan.weeks.any { longestRunM(it) >= EXTRA_LONG_RUN_MIN_M }
+        return refuse(if (already) ExtraLongRunRefusal.NOT_NEEDED else ExtraLongRunRefusal.CANNOT_REACH)
+    }
+    val leastM = if (params.extraLongRunsKept == true) EXTRA_LONG_RUN_KEEP_MIN_M else EXTRA_LONG_RUN_MIN_M
+    if (marked.none { longestRunM(it) >= leastM }) return refuse(ExtraLongRunRefusal.CANNOT_REACH)
+    return longer.copy(extraLongRuns = ExtraLongRuns(on = true))
+}
+
+/** The week's longest long run, metres. */
+private fun longestRunM(w: PlanWeek): Double =
+    w.days.flatMap { it.sessions }.filter { it.type == WorkoutType.LONG }.maxOfOrNull(::dist) ?: 0.0
+
+/** What [extraLongRunRefusal] needs, from the params and the plan without the option. */
+private fun extraLongRunCheck(params: DanielsPlanParams, today: DanielsPlanResult): ExtraLongRunCheck {
+    val weeks = today.plan.weeks.size
+    val prefs = params.preferences ?: params.goal.preferences ?: PlanPreferences()
+    // The long runs' fastest planned pace: the last of them, 4 weeks before the race.
+    val vdot = today.marathon?.trainingVdot?.let { it.getOrNull(it.size - EXTRA_LONG_RUN_WEEKS_OUT.min()) } ?: params.vdot
+    val longSpeed = speedOf(WorkoutType.LONG, Anchors(vdot, thresholdSpeedFromVdot(vdot)))
+    val seen = params.extraLongRunsHistory?.let(::extraLongRunEvidence)
+    val recent = (seen?.counted ?: params.recentRuns.orEmpty())
+        .filter { DateKeys.daysBetween(today.plan.startDate, DateKeys.toDateKey(it.date)) in -SINGLE_RUN_SPIKE_WINDOW_DAYS..-1 }
+        .maxOfOrNull { it.distanceM }
+    return ExtraLongRunCheck(
+        marathon = today.marathon != null,
+        weeks = weeks,
+        runDays = min(prefs.runDaysPerWeek, 7 - prefs.unavailableDays.orEmpty().toSet().size),
+        recentWeeklyKm = seen?.let { min(it.weeklyKm, params.recentWeeklyKm) } ?: params.recentWeeklyKm,
+        peakKm = seasonPeakKm(params) * (seen?.share ?: 1.0),
+        minRunSec = EXTRA_LONG_RUN_MIN_M / longSpeed,
+        longestRecentM = max(recent ?: 0.0, params.longestRecentRunM?.takeIf { seen == null } ?: 0.0),
+        underWay = params.underWay == true,
+        imperial = prefs.units == "mi",
+        fullWeeks = seen?.fullWeeks,
+        enough = params.extraLongRunsEnough
+    )
+}
+
+/** The season's biggest week, km: the chosen peak or the default above the current level. */
+private fun seasonPeakKm(params: DanielsPlanParams): Double =
+    max(params.recentWeeklyKm, params.peakKm ?: round1(params.recentWeeklyKm * DANIELS_DEFAULT_PEAK_FACTOR))
+
+/**
+ * One plan. With [today], the plan without the option, the marathon's long runs may be longer (#1219) and its taper is
+ * that plan's own.
+ */
+@Suppress("LongMethod", "CyclomaticComplexMethod", "LoopWithTooManyJumpStatements") // mirrors buildPlan step for step
+private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = null): DanielsPlanResult {
     checkParams(params)
+    val extraLongRuns = today != null
     val goal = params.goal
     val kind = params.kind ?: PlanKind.RACE
     val build = kind == PlanKind.BUILD
@@ -1059,7 +1215,7 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         val emphasis = weekEmphasis(cls, phase, phaseWeek, if (beforeRaceWeek && rotation % 2 == 0) rotation + 1 else rotation, build)
         emphases.add(emphasis)
         if (twoQ(i)) {
-            val w = marathon2QWeek(weeks - i)
+            val w = marathon2QWeek(weeks - i, extraLongRuns)
             if (weeks - i <= taperWeeks) fillMarathonWeek(t, MarathonQ1.LONG, MarathonQ2.T) else fillMarathonWeek(t, w.q1, w.q2)
         } else {
             fillWeek(t, emphasis, cls)
@@ -1086,7 +1242,19 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     )
     val history = ctxRuns.map { HistoryRun(DateKeys.daysBetween(startDate, DateKeys.toDateKey(it.date)), it.distanceM) }.toMutableList()
 
-    val peakKm = max(startKm, params.peakKm ?: round1(startKm * DANIELS_DEFAULT_PEAK_FACTOR))
+    // #1219: the same with each longer long run counted as the normal limits would have it, so the other runs never grow
+    // because of one.
+    val asNormal = params.extraLongRunsDone?.normalM.orEmpty().associate { it.date to it.distanceM }
+    val otherHistory = history.mapIndexed { i, run ->
+        HistoryRun(run.abs, min(run.distanceM, asNormal[DateKeys.toDateKey(ctxRuns[i].date)] ?: Double.POSITIVE_INFINITY))
+    }.toMutableList()
+
+    // #1219: the runs a longer long run may grow from, and how much of the week counts.
+    val seen = params.extraLongRunsHistory?.takeIf { extraLongRuns }?.let(::extraLongRunEvidence)
+    val extraHistory = seen?.counted
+        ?.map { HistoryRun(DateKeys.daysBetween(startDate, DateKeys.toDateKey(it.date)), it.distanceM) }?.toMutableList()
+
+    val peakKm = seasonPeakKm(params)
 
     val goalTime = goal.goalTimeSec
     val goalVdot = if (goalTime != null && goalTime > 0) round1(vdotFromEffort(distanceM, goalTime)) else anchors.vdot
@@ -1121,12 +1289,20 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         var level = km
         if (marathon) {
             level = if (i == 0) round1(min(peakKm, startKm)) else progressWeeklyKm(levelHistory, min(runsPerWeek, 14), peakKm, progress)
-            km = if (twoQ(i)) min(level, round1(peakKm * marathon2QWeek(weeks - i).fraction)) else level
+            km = if (twoQ(i)) min(level, round1(peakKm * marathon2QWeek(weeks - i, extraLongRuns).fraction)) else level
         }
         // A runner coming back: a week held under its level does not lower the level itself.
         val fullKm = km
         km = min(km, params.weekMaxKm?.getOrNull(i) ?: Double.POSITIVE_INFINITY)
+        built.lastOrNull()?.takeIf { it.extraLongRun == true }?.let {
+            km = min(km, round1((it.targetDistanceKm ?: 0.0) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION))
+        }
+        params.extraLongRunsDone?.easierWeek?.takeIf { it.index == i }?.let { km = min(km, it.maxKm) }
         val plannedKm = km
+        // Not in a week held under its level after missed training.
+        val heldBack = (params.weekMaxKm?.getOrNull(i) ?: Double.POSITIVE_INFINITY) < fullKm
+        val longDay = fills[i].find { it.kind == FillKind.L }?.day ?: 7
+        val tooSoon = DateKeys.addDays(startDate, i * 7 + longDay - 1) <= params.extraLongRunsNotUntil.orEmpty()
         val ctx = WeekContext(
             weekNumber = i + 1,
             phase = phase,
@@ -1139,7 +1315,11 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             limitM = weekLimitM(history, i * 7),
             uses = uses,
             mPaceSecPerKm = weekMPace(i),
-            marathonLongMaxM = weekLongMaxM(i)
+            marathonLongMaxM = weekLongMaxM(i),
+            extraLongMaxM = if (extraLongRuns && !heldBack && !tooSoon) extraLongRunMaxM(weeks - i) else null,
+            otherLimitM = weekLimitM(otherHistory, i * 7),
+            extraLimitM = extraHistory?.let { weekLimitM(it, i * 7) },
+            extraShare = seen?.share
         )
         val usesBefore = LinkedHashMap(uses)
         var week = buildLoadingWeek(km, ctx)
@@ -1164,7 +1344,7 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             week.copy(
                 danielsPhase = null,
                 phase = if (weeks - i > MARATHON_PEAK_WEEKS) PlanPhase.BUILD else PlanPhase.PEAK,
-                focus = marathonWeekFocus(weeks - i, week, ctx.anchors.vdot)
+                focus = marathonWeekFocus(weeks - i, week, ctx.anchors.vdot, extraLongRuns)
             )
         } else {
             val withQ = fills[i].filter { f ->
@@ -1178,14 +1358,28 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         levelHistory.add(if (shrunk) km else level)
         kmHistory.add(if (shrunk) km else fullKm)
         if (phase == DanielsPhase.I) phaseIKm.add(if (shrunk) km else fullKm)
+        val normalLongM = danielsVolumeCaps(weekDistanceM(week.days)).longM
         for (d in week.days) {
-            for (s in d.sessions) if (s.type != WorkoutType.REST && dist(s) > 0) history.add(HistoryRun(i * 7 + d.day - 1, dist(s)))
+            for (s in d.sessions.filter { it.type != WorkoutType.REST && dist(it) > 0 }) {
+                val abs = i * 7 + d.day - 1
+                history.add(HistoryRun(abs, dist(s)))
+                if (s.type != WorkoutType.RACE) extraHistory?.add(HistoryRun(abs, dist(s)))
+                val other = if (week.extraLongRun == true && s.type == WorkoutType.LONG) {
+                    minOf(min(dist(s), normalLongM), LONG_RUN_MAX_SEC * dist(s) / dur(s), ctx.otherLimitM)
+                } else {
+                    dist(s)
+                }
+                otherHistory.add(HistoryRun(abs, other))
+            }
         }
         built.add(week)
     }
 
+    // With longer long runs the taper is the plan's without them, week for week.
     val planWeeks = if (build) {
         built
+    } else if (today != null) {
+        built.take(weeks - taperWeeks) + today.plan.weeks.drop(weeks - taperWeeks)
     } else {
         applyTaper(
             built,
@@ -1209,7 +1403,7 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             "${aWeeks(weeks)} Daniels fitness build: phases $phaseList" +
                 "${if (DanielsPhase.III in phases) " (III-lite)" else ""}. No race."
 
-        marathon -> marathonSummary(weeks, baseWeeks, name, ::weekAnchors, distanceM)
+        marathon -> marathonSummary(weeks, baseWeeks, name, ::weekAnchors, distanceM, extraLongRuns)
 
         else -> "${aWeeks(weeks)} Daniels $name plan: phases $phaseList, then a progressive taper to race day."
     }
