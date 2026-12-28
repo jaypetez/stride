@@ -405,6 +405,11 @@ class HeldDaysRebuildTest : PainAppCase() {
         app.adaptation.checkInPain(pain(PainSeverity.MILD).copy(since = today.toString()))
         assertEquals(UndoResult.Stays(HELD), app.editing.undo())
         assertEquals(eased, app.saved())
+        // The mild answer is still kept, but has no day left. The rest days of the severe one still have.
+        app.at(DAY.plusDays(15))
+        assertTrue(assertNotNull(app.hold().pain).stages.all { it.to < DAY.plusDays(15).toString() })
+        assertEquals(UndoResult.Stays(HELD), app.editing.undo())
+        assertEquals(eased, app.saved())
         app.adaptation.checkInPain(pain(PainSeverity.NONE))
         assertFalse(assertIs<UndoResult.Restored>(app.editing.undo()).daysHeld)
         assertEquals(plan, app.saved())
@@ -424,6 +429,23 @@ class HeldDaysRebuildTest : PainAppCase() {
         assertTrue(assertIs<UndoResult.Restored>(app.editing.undo()).daysHeld, "the held days are not as they were")
         assertEquals(plan, app.saved())
         assertEquals(emptyList(), app.worseThan(plan, app.shown().plan, until), "what is shown stays eased")
+    }
+
+    /** Once the days of the answer that eased the plan are over, the answer is still kept and stops no undo. */
+    @Test
+    fun theSamePainAnswerLetsThePlanBeUndoneAfterItsDays() = test { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 30.0)
+        val today = DAY.plusDays(14)
+        app.at(today)
+        app.ran(plan, missed = today..today)
+        app.adaptation.checkInPain(pain(PainSeverity.MILD).copy(since = today.toString()))
+        assertIs<PlanSaveResult.Saved>(app.editing.applyKeptPain())
+        val until = LocalDate.parse(assertNotNull(app.hold().pain).stages.maxOf { it.to })
+        app.at(until.plusDays(1))
+        assertNotNull(app.hold().pain, "it is still kept")
+        assertFalse(assertIs<UndoResult.Restored>(app.editing.undo()).daysHeld)
+        assertEquals(plan, app.saved())
     }
 
     /** The run a tune-up race replaced comes back on a held day as easy running, no longer than the race. */
