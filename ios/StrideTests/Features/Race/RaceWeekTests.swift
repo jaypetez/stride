@@ -129,6 +129,9 @@ struct RaceWeekTests {
         try fixture.store.deletePlan()
         try checkIns.answer(.cardiac, .real, clock: fixture.clock)
         try Self.expectStopped(fixture, checkIns, days: 1)
+        // Nothing is set up for a race any more, so the page does not say that it is kept.
+        let without = try Self.read(fixture, checkIns, days: 1)
+        #expect(after.content.hasRace && !without.content.hasRace)
     }
 
     @Test("Answers that cannot be read stop race day too, and deleting them does not help")

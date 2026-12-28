@@ -7,11 +7,14 @@ struct RaceContent: Equatable, Sendable {
     let page: RacePage
     /// Today's own stop, so that both pages say the same; nil while Today does not stop training.
     private(set) var stop: TodayPage?
+    /// The saved plan has a race, whatever `page` may show of it.
+    let hasRace: Bool
 
     /// `today` is Today's page of the same day. It may be a normal day while the page is stopped, when only the race
     /// could not be worked out: its session never stands under a stop.
-    init(page: RacePage, today: TodayPage? = nil) {
+    init(page: RacePage, today: TodayPage? = nil, hasRace: Bool = true) {
         self.page = page
+        self.hasRace = hasRace
         if isStopped, let today, today.report.answer.kind == .halted {
             stop = today
         }
@@ -62,6 +65,7 @@ struct RaceToday {
     let day: EngineDay
     let entries: RaceEntries
     let page: TodayPage
+    let hasRace: Bool
 }
 
 /// Reads the race page from the day every screen shares, so that a check-in holds and stops it as it does Today.
@@ -69,7 +73,7 @@ struct RaceToday {
 enum RaceLoader {
     static func load(_ context: PlanContext, engine: StrideEngine = .shared) throws -> RaceContent {
         let today = try today(context, clock: context.clock.stopped, engine: engine)
-        return RaceContent(page: today.day.racePage(today.entries), today: today.page)
+        return RaceContent(page: today.day.racePage(today.entries), today: today.page, hasRace: today.hasRace)
     }
 
     /// At the stopped `clock`.
@@ -82,7 +86,8 @@ enum RaceLoader {
         let today = try TodayLoader(store, context: context, engine: engine).day(clock)
         return RaceToday(
             day: today.day, entries: entries,
-            page: TodayPage(report: today.day.report, planUnreadable: today.planUnreadable))
+            page: TodayPage(report: today.day.report, planUnreadable: today.planUnreadable),
+            hasRace: plan?.raceDate != nil)
     }
 }
 

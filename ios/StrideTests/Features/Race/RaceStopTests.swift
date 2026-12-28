@@ -59,10 +59,15 @@ struct RaceStopTests {
 
     /// Without a race to come the stop still takes the place of "No race yet" and the way to make a plan.
     private static func expectStoppedWithoutRace(_ fixture: TodayFixture.Synced, _ checkIns: CheckInStore) throws {
+        #expect(try RaceFixture.content(fixture, checkIns, days: 1).hasRace)
         try RaceFixture.savePlan(fixture, withoutRace: true)
-        try expectStopped(try RaceFixture.content(fixture, checkIns, days: 1), "with a plan to build fitness")
+        let fitness = try RaceFixture.content(fixture, checkIns, days: 1)
+        try expectStopped(fitness, "with a plan to build fitness")
         try fixture.store.deletePlan()
-        try expectStopped(try RaceFixture.content(fixture, checkIns, days: 1), "without a plan")
+        let none = try RaceFixture.content(fixture, checkIns, days: 1)
+        try expectStopped(none, "without a plan")
+        // Nothing was set up for a race, so the page does not say that it is kept.
+        #expect(!fitness.hasRace && !none.hasRace)
     }
 
     @Test("A stop that comes while the page is open takes its place, and VoiceOver says so")

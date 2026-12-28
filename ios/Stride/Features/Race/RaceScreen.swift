@@ -103,7 +103,7 @@ struct RacePageContent: View {
                 if content.isStopped {
                     SafetyStopHero(today: content.stop, messages: content.page.messages)
                         .accessibilityIdentifier(RaceID.stop)
-                    CheckInLine(RaceText.kept, isQuiet: true)
+                    if content.hasRace { CheckInLine(RaceText.kept, isQuiet: true) }
                 } else {
                     page(content.page)
                 }

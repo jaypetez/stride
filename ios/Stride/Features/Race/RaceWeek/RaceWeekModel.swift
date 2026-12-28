@@ -7,12 +7,15 @@ struct RaceWeekContent: Equatable, Sendable {
     let page: RaceWeekPage
     /// Today's own stop, so that both pages say the same; nil while Today does not stop training.
     private(set) var stop: TodayPage?
+    /// The saved plan has a race, whatever `page` may show of it.
+    let hasRace: Bool
     /// The day (YYYY-MM-DD) and the zone it was read for: the start time is the phone's local time.
     let day: String
     let zone: String
 
-    init(page: RaceWeekPage, today: TodayPage? = nil, day: String, zone: String) {
+    init(page: RaceWeekPage, today: TodayPage? = nil, hasRace: Bool = true, day: String, zone: String) {
         self.page = page
+        self.hasRace = hasRace
         self.day = day
         self.zone = zone
         if isStopped, let today, today.report.answer.kind == .halted {
@@ -58,7 +61,8 @@ enum RaceWeekLoader {
         let week = today.day.raceWeek(today.entries)
         return RaceWeekReading(
             content: RaceWeekContent(
-                page: week.page, today: today.page, day: clock.today, zone: clock.zone.identifier),
+                page: week.page, today: today.page, hasRace: today.hasRace, day: clock.today,
+                zone: clock.zone.identifier),
             clock: { week.clock(epochSec: $0) })
     }
 }
