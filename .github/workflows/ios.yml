@@ -380,8 +380,11 @@ jobs:
       # Also after a failed unit test, so one run shows every failure. A simulator
       # still busy starting up can lose a touch (the coach's switch, run 49773449433),
       # so wait for it first. No UI test records a snapshot: record mode skips them.
+      # A test that hangs fails by name after ten minutes (the slowest takes about three) and the others still run.
       - name: UI tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        # They take 31 to 39 minutes. A step that runs out of time keeps its log; a job that does (110 minutes) loses it.
+        timeout-minutes: 65
         run: |
           ./settle-simulator.sh "$SIMULATOR"
           # What the Mac is busy with, twice a minute, printed when the tests end: a query that
@@ -402,6 +405,9 @@ jobs:
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
             -only-testing:StrideUITests \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 600 \
+            -maximum-test-execution-time-allowance 600 \
             -resultBundlePath "$RUNNER_TEMP/$DEVICE-ui.xcresult"
       # The Maestro demo-smoke journey (IOS-070), offline and in demo mode, on the
       # simulator that is already up (IOS-106): as its own job it waited for a third
