@@ -396,7 +396,7 @@ internal fun DayRow(
 private fun HeldDay.words(index: Int): String? {
     val was = planned.getOrNull(index) ?: return null
     val s = now.getOrNull(index)?.takeIf { it != was } ?: return null
-    val title = PlanModels.titleOf(was)
+    val title = PlanModels.titleOf(names[index])
     val cutFrom = cutFrom(index)
     val most = maxMin
     return when {

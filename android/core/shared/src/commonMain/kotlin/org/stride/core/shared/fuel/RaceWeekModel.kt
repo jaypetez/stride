@@ -41,7 +41,7 @@ object RaceWeekScreens {
     /** The race week of [plan]'s goal race; null without a race date (a fitness build has none). */
     fun build(today: String, plan: TrainingPlan, edits: List<RaceChecklistEdit>, fuel: FuelScreenModel): RaceWeekModel? {
         val raceDate = plan.goal.date?.takeIf { plan.kind != PlanKind.BUILD } ?: return null
-        val week = raceWeekView(RaceWeekParams(raceDate, today, plan, edits))
+        val week = raceWeekView(RaceWeekParams(raceDate, today, plan, edits = edits))
         return RaceWeekModel(
             raceName = plan.goal.name,
             week = week,

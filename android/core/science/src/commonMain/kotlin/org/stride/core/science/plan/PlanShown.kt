@@ -1,6 +1,7 @@
 package org.stride.core.science.plan
 
 import org.stride.core.science.model.IntensityLabel
+import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.PlanWeek
@@ -43,27 +44,36 @@ fun WorkoutSuggestion.asEasyRun(): WorkoutSuggestion = copy(
     rationale = if (LONG_RUN.containsMatchIn(rationale)) SHORT_LONG_RUN_WHY else rationale
 )
 
+/** The keys of the runs of [plan] that are done: each keeps the name it was run under. */
+private fun PlanProgress?.doneIn(plan: TrainingPlan): Set<String> = this?.takeIf { it.planId == plan.id }?.entries.orEmpty()
+    .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
+    .map { it.key }.toSet()
+
 /**
  * This plan to show: its short long runs as easy runs, but a run that is done keeps the name it was run under. The same plan
  * when there is none. Mirrors plan-shown.ts#planAsShown.
  */
 fun TrainingPlan.asShown(progress: PlanProgress?): TrainingPlan {
-    val done = progress?.takeIf { it.planId == id }?.entries.orEmpty()
-        .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
-        .map { it.key }.toSet()
-    fun short(week: PlanWeek, date: String, index: Int, s: WorkoutSuggestion) = isShortLongRun(week, s) && "$date.$index" !in done
-    var changed = false
-    val shown = weeks.map { week ->
-        week.copy(
-            days = week.days.map { day ->
-                val date = planDayDate(this, week, day)
-                day.copy(
-                    sessions = day.sessions.mapIndexed { i, s ->
-                        if (short(week, date, i, s)) s.asEasyRun().also { changed = true } else s
-                    }
-                )
-            }
-        )
-    }
-    return if (changed) copy(weeks = shown) else this
+    val done = progress.doneIn(this)
+    val shown = weeks.map { week -> week.copy(days = week.days.map { it.asShown(week, planDayDate(this, week, it), done) }) }
+    return if (shown == weeks) this else copy(weeks = shown)
+}
+
+private fun PlanDay.asShown(week: PlanWeek, date: String, done: Set<String>): PlanDay =
+    copy(sessions = sessions.mapIndexed { i, s -> if (isShortLongRun(week, s) && sessionKey(date, i) !in done) s.asEasyRun() else s })
+
+/**
+ * These sessions of [date], the first of them number [first] of the day, by the names [plan] shows them by: for sessions that
+ * are not read from the plan itself, such as today's after today's rules.
+ */
+fun List<WorkoutSuggestion>.shownIn(
+    plan: TrainingPlan,
+    date: String,
+    progress: PlanProgress?,
+    first: Int = 0
+): List<WorkoutSuggestion> {
+    if (isEmpty()) return this
+    val week = plan.weeks.firstOrNull { w -> w.days.any { planDayDate(plan, w, it) == date } } ?: return this
+    val day = PlanDay(day = 1, date = date, sessions = List(first) { this[0] } + this)
+    return day.asShown(week, date, progress.doneIn(plan)).sessions.drop(first)
 }

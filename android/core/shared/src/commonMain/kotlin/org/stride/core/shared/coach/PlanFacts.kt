@@ -18,6 +18,7 @@ import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.paceLadder
 import org.stride.core.science.vdot.VdotResolution
@@ -185,17 +186,19 @@ private fun phaseOf(week: PlanWeek): String = week.danielsPhase?.let(::danielsPh
  * what was planned and why it changed; halted, they hold only the safety message.
  */
 fun buildPlanFacts(
-    plan: TrainingPlan,
+    stored: TrainingPlan,
     today: String,
     units: UnitSystem,
     vdot: VdotResolution? = null,
     adaptations: List<String> = emptyList(),
-    adapted: TodayAdaptation? = null
+    adapted: TodayAdaptation? = null,
+    progress: PlanProgress? = null
 ): CoachFacts {
+    val plan = stored.asShown(progress)
     val view = adapted?.takeIf { it.date == today }
     if (view?.halted == true) return safetyStopFacts(plan, today, units, view.reasons)
     // The day's view writes its reason into its copy of the plan; the saved plan keeps its own, so each is said once.
-    val seen = view?.plan?.copy(replanReason = plan.replanReason) ?: plan
+    val seen = view?.plan?.copy(replanReason = plan.replanReason)?.asShown(progress) ?: plan
     val shown = shownPlanFacts(seen, today, units, vdot, adaptations)
     if (view == null) return shown
     val facts = shown.plan ?: return shown
