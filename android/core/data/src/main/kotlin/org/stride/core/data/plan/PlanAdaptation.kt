@@ -365,7 +365,7 @@ class PlanAdaptation @Inject constructor(
 
     private fun today(): String = clock.today().toString()
 
-    /** [illnessToday], again at each answer, when the date changes and between demo and real data: the one place to read it. */
+    /** What the kept [checkIn] for an illness means today: again at each answer, on a new day and between demo and real data. */
     val illness: Flow<IllnessKind> = holds.state.map { it.illness }.distinctUntilChanged()
 
     /**
