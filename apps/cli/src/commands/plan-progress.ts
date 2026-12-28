@@ -113,7 +113,11 @@ export async function planMarkCommand(
     ? markDemoPlanSession(key, parsedAction.data, nowIso)
     : await markPlanSession(app.store, key, parsedAction.data, nowIso);
   if ('error' in result) {
-    errorMsg(`No planned session ${key}.`);
+    errorMsg(
+      result.error === 'too_early'
+        ? 'A race can be marked done from its own day on.'
+        : `No planned session ${key}.`,
+    );
     return;
   }
   const saved = !opts.demo;
