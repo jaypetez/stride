@@ -303,7 +303,8 @@ extension StrideEngine {
     }
 
     /// An undo of the last change of `plan`: `previous` comes back with its own state, and the undone change is
-    /// dismissed. No longer long run comes back over its limits (#1219).
+    /// dismissed. When that change had worked the days ahead out again, no day a kept check-in holds gets more running than
+    /// it has now, or anything hard (#1277). No longer long run comes back over its limits (#1219).
     public func undo(_ plan: TrainingPlan, request: PlanAdaptRequest, previous: TrainingPlan, previousState: String?)
         throws -> PlanUndo
     {

@@ -17,6 +17,7 @@ import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.EditDraft
 import org.stride.core.shared.today.edited
+import org.stride.core.shared.today.heldInto
 import org.stride.core.shared.today.noted
 import org.stride.core.shared.today.toSave
 
@@ -89,6 +90,14 @@ object PlanEditBridge {
         write(answers(kept).noted(read(log).begunOn(r.today), stored, inputs, r.today, r.now))
     }
 
+    /** The log with the days before [today] that [kept] held, before a pain answer given [today] takes its place. */
+    @Throws(Throwable::class)
+    fun heldKept(log: String?, kept: EngineKeptCheckIns, today: String): String? = quietly(NO_WEEKS) {
+        val before = read(log)
+        val next = answers(kept).heldInto(before, today)
+        if (next == before) log else write(next)
+    }
+
     /** The log after a sync on [today]. */
     fun synced(log: String?, today: String): String = write(read(log).begunOn(today).copy(syncedOn = today))
 
@@ -118,10 +127,10 @@ object PlanEditBridge {
 
     private fun answers(kept: EngineKeptCheckIns): CheckInAnswers = CheckInAnswers.read(kept.stored).copy(given = kept.given)
 
-    private fun read(log: String?): PlanDayLog =
+    internal fun read(log: String?): PlanDayLog =
         log?.let { runCatching { logJson.decodeFromString(PlanDayLog.serializer(), it) }.getOrNull() } ?: PlanDayLog()
 
-    private fun write(log: PlanDayLog): String = logJson.encodeToString(PlanDayLog.serializer(), log)
+    internal fun write(log: PlanDayLog): String = logJson.encodeToString(PlanDayLog.serializer(), log)
 
     /** The saved plan with its stored progress and runs, as of the request's day. */
     private class Now(plan: TrainingPlan?, requestJson: String) {

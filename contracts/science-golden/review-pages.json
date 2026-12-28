@@ -1,0 +1,968 @@
+{
+  "meta": {
+    "generator": "android/core/shared ReviewPagesGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "Running load beside total load, its tile on the Progress hub, and long-run durability, over the rows of week-review-screen.json (IOS-133)."
+  },
+  "today": "2026-12-10",
+  "cases": [
+    {
+      "name": "four weeks",
+      "fn": "runningLoadPage",
+      "input": {
+        "range": "4w",
+        "steps": [],
+        "plan": true,
+        "empty": false,
+        "imperial": false
+      },
+      "output": {
+        "headline": {
+          "valueText": "375",
+          "totalText": "415",
+          "statusWord": "In range",
+          "tone": "accent2"
+        },
+        "weeks": [
+          {
+            "from": "2026-11-13",
+            "to": "2026-11-19",
+            "running": 345.5,
+            "other": 0.0,
+            "runningText": "346",
+            "totalText": "346"
+          },
+          {
+            "from": "2026-11-20",
+            "to": "2026-11-26",
+            "running": 308.4,
+            "other": 48.1,
+            "runningText": "308",
+            "totalText": "357"
+          },
+          {
+            "from": "2026-11-27",
+            "to": "2026-12-03",
+            "running": 362.3,
+            "other": 0.0,
+            "runningText": "362",
+            "totalText": "362"
+          },
+          {
+            "from": "2026-12-04",
+            "to": "2026-12-10",
+            "running": 374.8,
+            "other": 40.1,
+            "runningText": "375",
+            "totalText": "415"
+          }
+        ],
+        "ticks": [
+          {
+            "value": 0.0,
+            "label": "0"
+          },
+          {
+            "value": 200.0,
+            "label": "200"
+          },
+          {
+            "value": 400.0,
+            "label": "400"
+          },
+          {
+            "value": 600.0,
+            "label": "600"
+          }
+        ],
+        "sentence": "Your last 7 days add up to 415 load: 375 from running and 40 from other sports.",
+        "ratioText": "1.12",
+        "spikeEvidence": "From one large study that followed about 5,200 runners (Frandsen 2025). Injuries were more common after a run more than 10% longer than the longest of the 30 days before. It shows a link, not a cause, and it has better support than weekly load ratios.",
+        "method": "Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you. Running load counts only your runs. Your running limits use it, because a bike ride does not prepare your legs for more running."
+      }
+    },
+    {
+      "name": "three months",
+      "fn": "runningLoadPage",
+      "input": {
+        "range": "3m",
+        "steps": [],
+        "plan": true,
+        "empty": false,
+        "imperial": false
+      },
+      "output": {
+        "headline": {
+          "valueText": "375",
+          "totalText": "415",
+          "statusWord": "In range",
+          "tone": "accent2"
+        },
+        "weeks": [
+          {
+            "from": "2026-09-11",
+            "to": "2026-09-17",
+            "running": 306.4,
+            "other": 50.5,
+            "runningText": "306",
+            "totalText": "357"
+          },
+          {
+            "from": "2026-09-18",
+            "to": "2026-09-24",
+            "running": 216.7,
+            "other": 0.0,
+            "runningText": "217",
+            "totalText": "217"
+          },
+          {
+            "from": "2026-09-25",
+            "to": "2026-10-01",
+            "running": 272.5,
+            "other": 40.1,
+            "runningText": "273",
+            "totalText": "313"
+          },
+          {
+            "from": "2026-10-02",
+            "to": "2026-10-08",
+            "running": 310.6,
+            "other": 0.0,
+            "runningText": "311",
+            "totalText": "311"
+          },
+          {
+            "from": "2026-10-09",
+            "to": "2026-10-15",
+            "running": 331.3,
+            "other": 36.1,
+            "runningText": "331",
+            "totalText": "367"
+          },
+          {
+            "from": "2026-10-16",
+            "to": "2026-10-22",
+            "running": 322.2,
+            "other": 0.0,
+            "runningText": "322",
+            "totalText": "322"
+          },
+          {
+            "from": "2026-10-23",
+            "to": "2026-10-29",
+            "running": 292.9,
+            "other": 42.5,
+            "runningText": "293",
+            "totalText": "335"
+          },
+          {
+            "from": "2026-10-30",
+            "to": "2026-11-05",
+            "running": 306.9,
+            "other": 0.0,
+            "runningText": "307",
+            "totalText": "307"
+          },
+          {
+            "from": "2026-11-06",
+            "to": "2026-11-12",
+            "running": 355.4,
+            "other": 51.4,
+            "runningText": "355",
+            "totalText": "407"
+          },
+          {
+            "from": "2026-11-13",
+            "to": "2026-11-19",
+            "running": 345.5,
+            "other": 0.0,
+            "runningText": "346",
+            "totalText": "346"
+          },
+          {
+            "from": "2026-11-20",
+            "to": "2026-11-26",
+            "running": 308.4,
+            "other": 48.1,
+            "runningText": "308",
+            "totalText": "357"
+          },
+          {
+            "from": "2026-11-27",
+            "to": "2026-12-03",
+            "running": 362.3,
+            "other": 0.0,
+            "runningText": "362",
+            "totalText": "362"
+          },
+          {
+            "from": "2026-12-04",
+            "to": "2026-12-10",
+            "running": 374.8,
+            "other": 40.1,
+            "runningText": "375",
+            "totalText": "415"
+          }
+        ],
+        "ticks": [
+          {
+            "value": 0.0,
+            "label": "0"
+          },
+          {
+            "value": 200.0,
+            "label": "200"
+          },
+          {
+            "value": 400.0,
+            "label": "400"
+          },
+          {
+            "value": 600.0,
+            "label": "600"
+          }
+        ],
+        "sentence": "Your last 7 days add up to 415 load: 375 from running and 40 from other sports.",
+        "ratioText": "1.12",
+        "spikeEvidence": "From one large study that followed about 5,200 runners (Frandsen 2025). Injuries were more common after a run more than 10% longer than the longest of the 30 days before. It shows a link, not a cause, and it has better support than weekly load ratios.",
+        "method": "Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you. Running load counts only your runs. Your running limits use it, because a bike ride does not prepare your legs for more running."
+      }
+    },
+    {
+      "name": "three months in miles",
+      "fn": "runningLoadPage",
+      "input": {
+        "range": "3m",
+        "steps": [],
+        "plan": true,
+        "empty": false,
+        "imperial": true
+      },
+      "output": {
+        "headline": {
+          "valueText": "375",
+          "totalText": "415",
+          "statusWord": "In range",
+          "tone": "accent2"
+        },
+        "weeks": [
+          {
+            "from": "2026-09-11",
+            "to": "2026-09-17",
+            "running": 306.4,
+            "other": 50.5,
+            "runningText": "306",
+            "totalText": "357"
+          },
+          {
+            "from": "2026-09-18",
+            "to": "2026-09-24",
+            "running": 216.7,
+            "other": 0.0,
+            "runningText": "217",
+            "totalText": "217"
+          },
+          {
+            "from": "2026-09-25",
+            "to": "2026-10-01",
+            "running": 272.5,
+            "other": 40.1,
+            "runningText": "273",
+            "totalText": "313"
+          },
+          {
+            "from": "2026-10-02",
+            "to": "2026-10-08",
+            "running": 310.6,
+            "other": 0.0,
+            "runningText": "311",
+            "totalText": "311"
+          },
+          {
+            "from": "2026-10-09",
+            "to": "2026-10-15",
+            "running": 331.3,
+            "other": 36.1,
+            "runningText": "331",
+            "totalText": "367"
+          },
+          {
+            "from": "2026-10-16",
+            "to": "2026-10-22",
+            "running": 322.2,
+            "other": 0.0,
+            "runningText": "322",
+            "totalText": "322"
+          },
+          {
+            "from": "2026-10-23",
+            "to": "2026-10-29",
+            "running": 292.9,
+            "other": 42.5,
+            "runningText": "293",
+            "totalText": "335"
+          },
+          {
+            "from": "2026-10-30",
+            "to": "2026-11-05",
+            "running": 306.9,
+            "other": 0.0,
+            "runningText": "307",
+            "totalText": "307"
+          },
+          {
+            "from": "2026-11-06",
+            "to": "2026-11-12",
+            "running": 355.4,
+            "other": 51.4,
+            "runningText": "355",
+            "totalText": "407"
+          },
+          {
+            "from": "2026-11-13",
+            "to": "2026-11-19",
+            "running": 345.5,
+            "other": 0.0,
+            "runningText": "346",
+            "totalText": "346"
+          },
+          {
+            "from": "2026-11-20",
+            "to": "2026-11-26",
+            "running": 308.4,
+            "other": 48.1,
+            "runningText": "308",
+            "totalText": "357"
+          },
+          {
+            "from": "2026-11-27",
+            "to": "2026-12-03",
+            "running": 362.3,
+            "other": 0.0,
+            "runningText": "362",
+            "totalText": "362"
+          },
+          {
+            "from": "2026-12-04",
+            "to": "2026-12-10",
+            "running": 374.8,
+            "other": 40.1,
+            "runningText": "375",
+            "totalText": "415"
+          }
+        ],
+        "ticks": [
+          {
+            "value": 0.0,
+            "label": "0"
+          },
+          {
+            "value": 200.0,
+            "label": "200"
+          },
+          {
+            "value": 400.0,
+            "label": "400"
+          },
+          {
+            "value": 600.0,
+            "label": "600"
+          }
+        ],
+        "sentence": "Your last 7 days add up to 415 load: 375 from running and 40 from other sports.",
+        "ratioText": "1.12",
+        "spikeEvidence": "From one large study that followed about 5,200 runners (Frandsen 2025). Injuries were more common after a run more than 10% longer than the longest of the 30 days before. It shows a link, not a cause, and it has better support than weekly load ratios.",
+        "method": "Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you. Running load counts only your runs. Your running limits use it, because a bike ride does not prepare your legs for more running."
+      }
+    },
+    {
+      "name": "all, with a fever",
+      "fn": "runningLoadPage",
+      "input": {
+        "range": "all",
+        "steps": [
+          {
+            "today": "2026-12-10",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "plan": true,
+        "empty": false,
+        "imperial": false
+      },
+      "output": {
+        "headline": {
+          "valueText": "375",
+          "totalText": "415",
+          "statusWord": "In range",
+          "tone": "accent2"
+        },
+        "weeks": [
+          {
+            "from": "2026-06-05",
+            "to": "2026-06-11",
+            "running": 137.0,
+            "other": 0.0,
+            "runningText": "137",
+            "totalText": "137"
+          },
+          {
+            "from": "2026-06-12",
+            "to": "2026-06-18",
+            "running": 221.0,
+            "other": 0.0,
+            "runningText": "221",
+            "totalText": "221"
+          },
+          {
+            "from": "2026-06-19",
+            "to": "2026-06-25",
+            "running": 252.7,
+            "other": 41.7,
+            "runningText": "253",
+            "totalText": "294"
+          },
+          {
+            "from": "2026-06-26",
+            "to": "2026-07-02",
+            "running": 233.6,
+            "other": 0.0,
+            "runningText": "234",
+            "totalText": "234"
+          },
+          {
+            "from": "2026-07-03",
+            "to": "2026-07-09",
+            "running": 225.9,
+            "other": 40.1,
+            "runningText": "226",
+            "totalText": "266"
+          },
+          {
+            "from": "2026-07-10",
+            "to": "2026-07-16",
+            "running": 247.0,
+            "other": 0.0,
+            "runningText": "247",
+            "totalText": "247"
+          },
+          {
+            "from": "2026-07-17",
+            "to": "2026-07-23",
+            "running": 273.0,
+            "other": 49.7,
+            "runningText": "273",
+            "totalText": "323"
+          },
+          {
+            "from": "2026-07-24",
+            "to": "2026-07-30",
+            "running": 186.3,
+            "other": 0.0,
+            "runningText": "186",
+            "totalText": "186"
+          },
+          {
+            "from": "2026-07-31",
+            "to": "2026-08-06",
+            "running": 238.2,
+            "other": 43.3,
+            "runningText": "238",
+            "totalText": "282"
+          },
+          {
+            "from": "2026-08-07",
+            "to": "2026-08-13",
+            "running": 264.7,
+            "other": 0.0,
+            "runningText": "265",
+            "totalText": "265"
+          },
+          {
+            "from": "2026-08-14",
+            "to": "2026-08-20",
+            "running": 289.1,
+            "other": 45.8,
+            "runningText": "289",
+            "totalText": "335"
+          },
+          {
+            "from": "2026-08-21",
+            "to": "2026-08-27",
+            "running": 272.9,
+            "other": 0.0,
+            "runningText": "273",
+            "totalText": "273"
+          },
+          {
+            "from": "2026-08-28",
+            "to": "2026-09-03",
+            "running": 253.5,
+            "other": 37.7,
+            "runningText": "254",
+            "totalText": "291"
+          },
+          {
+            "from": "2026-09-04",
+            "to": "2026-09-10",
+            "running": 284.8,
+            "other": 0.0,
+            "runningText": "285",
+            "totalText": "285"
+          },
+          {
+            "from": "2026-09-11",
+            "to": "2026-09-17",
+            "running": 306.4,
+            "other": 50.5,
+            "runningText": "306",
+            "totalText": "357"
+          },
+          {
+            "from": "2026-09-18",
+            "to": "2026-09-24",
+            "running": 216.7,
+            "other": 0.0,
+            "runningText": "217",
+            "totalText": "217"
+          },
+          {
+            "from": "2026-09-25",
+            "to": "2026-10-01",
+            "running": 272.5,
+            "other": 40.1,
+            "runningText": "273",
+            "totalText": "313"
+          },
+          {
+            "from": "2026-10-02",
+            "to": "2026-10-08",
+            "running": 310.6,
+            "other": 0.0,
+            "runningText": "311",
+            "totalText": "311"
+          },
+          {
+            "from": "2026-10-09",
+            "to": "2026-10-15",
+            "running": 331.3,
+            "other": 36.1,
+            "runningText": "331",
+            "totalText": "367"
+          },
+          {
+            "from": "2026-10-16",
+            "to": "2026-10-22",
+            "running": 322.2,
+            "other": 0.0,
+            "runningText": "322",
+            "totalText": "322"
+          },
+          {
+            "from": "2026-10-23",
+            "to": "2026-10-29",
+            "running": 292.9,
+            "other": 42.5,
+            "runningText": "293",
+            "totalText": "335"
+          },
+          {
+            "from": "2026-10-30",
+            "to": "2026-11-05",
+            "running": 306.9,
+            "other": 0.0,
+            "runningText": "307",
+            "totalText": "307"
+          },
+          {
+            "from": "2026-11-06",
+            "to": "2026-11-12",
+            "running": 355.4,
+            "other": 51.4,
+            "runningText": "355",
+            "totalText": "407"
+          },
+          {
+            "from": "2026-11-13",
+            "to": "2026-11-19",
+            "running": 345.5,
+            "other": 0.0,
+            "runningText": "346",
+            "totalText": "346"
+          },
+          {
+            "from": "2026-11-20",
+            "to": "2026-11-26",
+            "running": 308.4,
+            "other": 48.1,
+            "runningText": "308",
+            "totalText": "357"
+          },
+          {
+            "from": "2026-11-27",
+            "to": "2026-12-03",
+            "running": 362.3,
+            "other": 0.0,
+            "runningText": "362",
+            "totalText": "362"
+          },
+          {
+            "from": "2026-12-04",
+            "to": "2026-12-10",
+            "running": 374.8,
+            "other": 40.1,
+            "runningText": "375",
+            "totalText": "415"
+          }
+        ],
+        "ticks": [
+          {
+            "value": 0.0,
+            "label": "0"
+          },
+          {
+            "value": 200.0,
+            "label": "200"
+          },
+          {
+            "value": 400.0,
+            "label": "400"
+          },
+          {
+            "value": 600.0,
+            "label": "600"
+          }
+        ],
+        "sentence": "Your last 7 days add up to 415 load: 375 from running and 40 from other sports.",
+        "ratioText": "1.12",
+        "spikeEvidence": "From one large study that followed about 5,200 runners (Frandsen 2025). Injuries were more common after a run more than 10% longer than the longest of the 30 days before. It shows a link, not a cause, and it has better support than weekly load ratios.",
+        "method": "Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you. Running load counts only your runs. Your running limits use it, because a bike ride does not prepare your legs for more running."
+      }
+    },
+    {
+      "name": "three runs, too few to compare the longest with",
+      "fn": "runningLoadPage",
+      "input": {
+        "range": "4w",
+        "steps": [],
+        "plan": true,
+        "empty": false,
+        "newest": 3,
+        "imperial": false
+      },
+      "output": {
+        "headline": {
+          "valueText": "342",
+          "totalText": "342",
+          "statusWord": "In range",
+          "tone": "accent2"
+        },
+        "weeks": [
+          {
+            "from": "2026-12-04",
+            "to": "2026-12-10",
+            "running": 341.6,
+            "other": 0.0,
+            "runningText": "342",
+            "totalText": "342"
+          }
+        ],
+        "ticks": [
+          {
+            "value": 0.0,
+            "label": "0"
+          },
+          {
+            "value": 200.0,
+            "label": "200"
+          },
+          {
+            "value": 400.0,
+            "label": "400"
+          }
+        ],
+        "sentence": "All of your last 7 days' load of 342 came from running.",
+        "ratioText": "0.96",
+        "spike": {
+          "word": "Not enough data yet",
+          "sentence": "Only 0 runs in the 30 days before (needs 3), so there is nothing to compare this run with yet.",
+          "jumped": false
+        },
+        "spikeEvidence": "From one large study that followed about 5,200 runners (Frandsen 2025). Injuries were more common after a run more than 10% longer than the longest of the 30 days before. It shows a link, not a cause, and it has better support than weekly load ratios.",
+        "method": "Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you. Running load counts only your runs. Your running limits use it, because a bike ride does not prepare your legs for more running."
+      }
+    },
+    {
+      "name": "nothing stored",
+      "fn": "runningLoadPage",
+      "input": {
+        "range": "3m",
+        "steps": [],
+        "plan": false,
+        "empty": true,
+        "imperial": false
+      },
+      "output": {
+        "emptyText": "No runs yet. Sync or record a run to see this.",
+        "weeks": [],
+        "ticks": [],
+        "spikeEvidence": "From one large study that followed about 5,200 runners (Frandsen 2025). Injuries were more common after a run more than 10% longer than the longest of the 30 days before. It shows a link, not a cause, and it has better support than weekly load ratios.",
+        "method": "Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you. Running load counts only your runs. Your running limits use it, because a bike ride does not prepare your legs for more running."
+      }
+    },
+    {
+      "name": "the demo season",
+      "fn": "runningLoadTile",
+      "input": {
+        "steps": [],
+        "plan": true,
+        "empty": false,
+        "imperial": false
+      },
+      "output": {
+        "headline": {
+          "valueText": "375",
+          "totalText": "415",
+          "statusWord": "In range",
+          "tone": "accent2"
+        },
+        "weeks": [
+          216.7,
+          272.5,
+          310.6,
+          331.3,
+          322.2,
+          292.9,
+          306.9,
+          355.4,
+          345.5,
+          308.4,
+          362.3,
+          374.8
+        ]
+      }
+    },
+    {
+      "name": "nothing stored",
+      "fn": "runningLoadTile",
+      "input": {
+        "steps": [],
+        "plan": false,
+        "empty": true,
+        "imperial": false
+      },
+      "output": {
+        "weeks": [],
+        "emptyText": "No runs yet. Sync or record a run to see this."
+      }
+    },
+    {
+      "name": "the demo season",
+      "fn": "durabilityPage",
+      "input": {
+        "steps": [],
+        "plan": true,
+        "empty": false,
+        "imperial": false
+      },
+      "output": {
+        "blockWeeks": 16,
+        "direction": "improving",
+        "text": "You are holding pace better late in your long runs.",
+        "caveat": "The research behind this measured races. Reading it from training runs is an estimate, so use it as a hint, not a score.",
+        "points": [
+          {
+            "activityId": 9000000048,
+            "date": "2026-08-23",
+            "lossPct": 1.0,
+            "percentText": "1.0",
+            "gained": false
+          },
+          {
+            "activityId": 9000000057,
+            "date": "2026-09-06",
+            "lossPct": 4.6,
+            "percentText": "4.6",
+            "gained": false
+          },
+          {
+            "activityId": 9000000061,
+            "date": "2026-09-13",
+            "lossPct": 6.4,
+            "percentText": "6.4",
+            "gained": false
+          },
+          {
+            "activityId": 9000000066,
+            "date": "2026-09-20",
+            "lossPct": 6.5,
+            "percentText": "6.5",
+            "gained": false
+          },
+          {
+            "activityId": 9000000074,
+            "date": "2026-10-04",
+            "lossPct": 5.8,
+            "percentText": "5.8",
+            "gained": false
+          },
+          {
+            "activityId": 9000000078,
+            "date": "2026-10-11",
+            "lossPct": 4.6,
+            "percentText": "4.6",
+            "gained": false
+          },
+          {
+            "activityId": 9000000083,
+            "date": "2026-10-18",
+            "lossPct": 3.9,
+            "percentText": "3.9",
+            "gained": false
+          },
+          {
+            "activityId": 9000000091,
+            "date": "2026-11-01",
+            "lossPct": 3.0,
+            "percentText": "3.0",
+            "gained": false
+          },
+          {
+            "activityId": 9000000095,
+            "date": "2026-11-08",
+            "lossPct": 3.0,
+            "percentText": "3.0",
+            "gained": false
+          },
+          {
+            "activityId": 9000000104,
+            "date": "2026-11-22",
+            "lossPct": -8.6,
+            "percentText": "8.6",
+            "gained": true
+          },
+          {
+            "activityId": 9000000109,
+            "date": "2026-11-29",
+            "lossPct": 4.0,
+            "percentText": "4.0",
+            "gained": false
+          },
+          {
+            "activityId": 9000000113,
+            "date": "2026-12-06",
+            "lossPct": 3.7,
+            "percentText": "3.7",
+            "gained": false
+          }
+        ],
+        "runsMissing": 0,
+        "leftOutCount": 1,
+        "leftOut": [
+          {
+            "activityId": 9000000100,
+            "date": "2026-11-15",
+            "text": "Not comparable: a race is a different effort from a training run."
+          }
+        ],
+        "bands": [
+          {
+            "key": "held",
+            "low": -10.0,
+            "high": 5.0
+          },
+          {
+            "key": "some_fade",
+            "low": 5.0,
+            "high": 10.0
+          }
+        ],
+        "ticks": [
+          {
+            "value": -10.0,
+            "label": "-10%"
+          },
+          {
+            "value": 0.0,
+            "label": "0%"
+          },
+          {
+            "value": 10.0,
+            "label": "10%"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nothing stored",
+      "fn": "durabilityPage",
+      "input": {
+        "steps": [],
+        "plan": false,
+        "empty": true,
+        "imperial": false
+      },
+      "output": {
+        "blockWeeks": 16,
+        "direction": "not_enough",
+        "text": "A trend needs 4 steady long runs that can be compared.",
+        "caveat": "The research behind this measured races. Reading it from training runs is an estimate, so use it as a hint, not a score.",
+        "points": [],
+        "runsMissing": 4,
+        "leftOutCount": 0,
+        "leftOut": [],
+        "bands": [],
+        "ticks": []
+      }
+    },
+    {
+      "name": "A 5 km race on 2026-11-14 proved VDOT 46.3.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "A 5 km race on 2026-11-14 proved VDOT 46.3."
+      },
+      "output": "A 5 km race on 2026-11-14 proved a fitness score of 46.3."
+    },
+    {
+      "name": "Low readiness on 2026-11-14: moved (deferral 1 of 2).",
+      "fn": "plainReason",
+      "input": {
+        "reason": "Low readiness on 2026-11-14: moved (deferral 1 of 2)."
+      },
+      "output": "Low readiness on 2026-11-14: moved."
+    },
+    {
+      "name": "The plan steps up to 47 (DRF4 ch. 2).",
+      "fn": "plainReason",
+      "input": {
+        "reason": "The plan steps up to 47 (DRF4 ch. 2)."
+      },
+      "output": "The plan steps up to 47."
+    },
+    {
+      "name": "VDOT waits for now.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "VDOT waits for now."
+      },
+      "output": "Your fitness score waits for now."
+    },
+    {
+      "name": "Take a deload week.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "Take a deload week."
+      },
+      "output": "Take a lighter week."
+    },
+    {
+      "name": "Your training VDOT stays within the plan's guardrails.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "Your training VDOT stays within the plan's guardrails."
+      },
+      "output": "Your fitness score stays within the plan's safety limits."
+    }
+  ]
+}

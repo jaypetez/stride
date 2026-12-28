@@ -15,8 +15,10 @@ import org.stride.core.model.RaceVerdict
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.race.formatEffortTime
 import org.stride.core.shared.races.RacesView
+import org.stride.core.shared.races.RecordsPageRequest
 import org.stride.core.shared.races.StoredBestEffort
 import org.stride.core.shared.races.StoredRaceResult
+import org.stride.core.shared.races.recordsPage
 import org.stride.core.shared.runs.RaceVerdictRow
 import org.stride.core.shared.runs.RunsFormat
 import org.stride.core.ui.Format
@@ -104,6 +106,20 @@ class RacesParityTest {
                 s.history.map { listOf(it.activityId, it.activityName, it.date, it.isRace, RacesView.effortTime(it.timeSec)) }
             )
             assertEquals(a.best.activityId, s.best.activityId)
+        }
+
+        // IOS-131: the page sorts them as this app's screen does.
+        val screen = RacesUiState(races = android, records = androidRecords, today = fx.clock.today().toString())
+        val page = recordsPage(RecordsPageRequest(stored, overrides, efforts, fx.clock.today().toString()))
+        assertEquals(screen.toConfirm.map { it.activityId }, page.toConfirm.map { it.activityId })
+        assertEquals(screen.history.map { it.activityId }, page.history.map { it.activityId })
+        assertEquals(screen.rejected.map { it.activityId }, page.rejected.map { it.activityId })
+        assertTrue(page.rejected.isNotEmpty())
+        assertEquals(screen.latest?.distance?.key, page.latest?.distance)
+        for ((a, s) in screen.history.zip(page.history)) {
+            assertEquals(Format.distance(a.distanceM, UnitSystem.METRIC), s.distance)
+            assertEquals(a.vdot.takeIf { it > 0 }?.let { Format.number(it, 1) }, s.vdot)
+            assertEquals(Format.percent(a.score), s.confidence)
         }
     }
 }

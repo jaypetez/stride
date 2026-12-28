@@ -6,6 +6,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.stride.core.science.coach.INJURY_REST_REASON
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.RedFlagInput
@@ -1319,7 +1320,12 @@ data class HeldDays(
      * Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either. Everyone who
      * holds days has to say it: leaving it out must never read as "may run".
      */
-    val stop: Boolean
+    val stop: Boolean,
+    /**
+     * No running on these days themselves, also when the days after them allow easy running (moderate pain). Only an undo reads
+     * it, so it is not in the shape both engines share.
+     */
+    @Transient val rest: Boolean = stop
 )
 
 /** The days of this hold saved in the plan. */

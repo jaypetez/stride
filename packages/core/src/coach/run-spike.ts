@@ -123,6 +123,32 @@ export function runSpike(
   };
 }
 
+/**
+ * The longest-run check of the last `days` days: the biggest spike, else the longest run that has nothing to compare it
+ * with yet (`no_data`), which is no all-clear. Null only when every run was as long as usual, or none was run.
+ */
+export function longestRunCheck(
+  runs: readonly RunDistance[],
+  asOf: string,
+  units: Units = 'metric',
+  days = 7,
+  resting = false,
+): RunSpike | null {
+  const spike = recentRunSpike(runs, asOf, units, days, resting);
+  if (spike !== null) return spike;
+  const end = toDateKey(asOf);
+  const from = addDays(end, -(days - 1));
+  let longest: RunSpike | null = null;
+  for (const r of runs) {
+    const d = toDateKey(r.date);
+    if (d < from || d > end || r.distanceM <= 0) continue;
+    const s = runSpike(r, runs, units, resting);
+    if (s.status !== 'no_data') continue;
+    if (longest === null || s.distanceM > longest.distanceM) longest = s;
+  }
+  return longest;
+}
+
 /** The biggest spike among the runs of the last `days` days, or null when none was one. */
 export function recentRunSpike(
   runs: readonly RunDistance[],

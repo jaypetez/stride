@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.stride.core.data.insights.MetricSpark
 import org.stride.core.designsystem.chart.HorizontalBand
 import org.stride.core.designsystem.chart.Sparkline
 import org.stride.core.designsystem.component.HeroNumber
@@ -38,6 +37,7 @@ import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.metrics.MetricSpark
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricTone
 import org.stride.core.shared.metrics.MetricUnit

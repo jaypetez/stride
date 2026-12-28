@@ -5,11 +5,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.util.jsToFixed
+import org.stride.core.shared.metrics.MetricChange
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricExplanation
 import org.stride.core.shared.metrics.metricStatusWord
+import org.stride.core.shared.metrics.paceIn
 
 /*
  * NAV-022: the facts of one Progress metric, for "Ask the coach about this" on its page. Every value is the engine's
@@ -35,7 +37,7 @@ data class MetricFacts(
     val change: MetricChangeFacts? = null,
     /** Why the metric has no value (`noReadings`, …); null when it has one. */
     @SerialName("no_data_reason") val noDataReason: String? = null,
-    /** "What it means" on the metric page, the engine's template filled with [explanationValues]. */
+    /** "What it means" on the metric page, distances and paces in the runner's unit. */
     val explanation: String? = null,
     @SerialName("explanation_values") val explanationValues: Map<String, Double> = emptyMap(),
     val series: MetricSeriesFacts? = null
@@ -79,7 +81,7 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
     /** An engine value in the runner's unit (the engine's own number for every other unit). */
     fun inUnits(v: Double): Double = when {
         imperial && def.unit == MetricUnit.KM -> jsToFixed(v / KM_PER_MILE, decimals) + 0.0
-        imperial && def.unit == MetricUnit.SEC_PER_KM -> jsToFixed(v * KM_PER_MILE, 0) + 0.0
+        def.unit == MetricUnit.SEC_PER_KM -> jsToFixed(if (imperial) v * KM_PER_MILE else v, 0) + 0.0
         else -> v
     }
     val value = tile.value?.let(::inUnits)
@@ -96,14 +98,10 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
             valueText = value?.let { if (def.unit == MetricUnit.SECONDS || def.unit == MetricUnit.SEC_PER_KM) clock(it) else null },
             status = tile.statusKey,
             statusWord = metricStatusWord(detail.id, tile.statusKey),
-            change = tile.change?.let { c ->
-                val from = inUnits(c.from)
-                val to = inUnits(c.to)
-                MetricChangeFacts(c.days, from, to, jsToFixed(to - from, decimals) + 0.0, c.direction.name.lowercase())
-            },
+            change = tile.change?.let { changeFacts(it.shownIn(def.unit, units, ::inUnits), decimals) },
             noDataReason = tile.emptyReason?.wire,
-            explanation = metricExplanation(detail),
-            explanationValues = detail.explanationValues,
+            explanation = metricExplanation(detail, units),
+            explanationValues = wholePaces(detail.explanationValues),
             series = detail.from?.let { from ->
                 MetricSeriesFacts(
                     range = detail.range.wire,
@@ -120,6 +118,22 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
         )
     )
 }
+
+/** This change in the runner's unit. A pace's is between the two paces as they are printed, its direction too. */
+private fun MetricChange.shownIn(unit: MetricUnit, units: UnitSystem, inUnits: (Double) -> Double): MetricChange =
+    if (unit == MetricUnit.SEC_PER_KM) paceIn(units) else copy(from = inUnits(from), to = inUnits(to))
+
+private fun changeFacts(shown: MetricChange, decimals: Int) = MetricChangeFacts(
+    days = shown.days,
+    from = shown.from,
+    to = shown.to,
+    delta = jsToFixed(shown.to - shown.from, decimals) + 0.0,
+    direction = shown.direction.name.lowercase()
+)
+
+/** [values] with the paces in whole seconds: they keep decimals only until they are printed. */
+private fun wholePaces(values: Map<String, Double>): Map<String, Double> =
+    values.mapValues { (name, v) -> if (name.endsWith("SecPerKm")) jsToFixed(v, 0) else v }
 
 /** Seconds as m:ss, or h:mm:ss from an hour up. */
 private fun clock(seconds: Double): String {

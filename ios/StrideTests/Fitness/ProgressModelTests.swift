@@ -19,6 +19,7 @@ struct ProgressModelTests {
         let model = try FitnessFixture.syncedModel()
         #expect(model.phase == .ready)
         #expect(model.tiles.map(\.id) == MetricId.allCases)
+        #expect(model.hub?.lines.map(\.id) == MetricId.allCases)
         let expected = try #require(try MetricTilesGolden.output("metricTiles") as? [String: Any])
         let tiles = try MetricTilesGolden.tree(model.tiles)
         let mismatches = SyncGolden.diff(expected["tiles"] ?? NSNull(), tiles)
@@ -32,16 +33,16 @@ struct ProgressModelTests {
         #expect(!splits.isEmpty)
         let snapshot = try FitnessFixture.syncedSource().snapshot()
         #expect(snapshot.metrics.streamIds.isEmpty)
-        #expect(snapshot.tiles.tiles.first { $0.id == .intensity }?.value != nil)
+        #expect(snapshot.hub.tiles.first { $0.id == .intensity }?.value != nil)
     }
 
-    @Test("The tiles sit in the four groups, in order, each with its words from the engine")
+    @Test("The tiles under the hero sit in the four groups, in order, each with its words from the engine")
     func groupsAndWords() throws {
         let model = try FitnessFixture.syncedModel()
         #expect(model.groups.map(\.group) == [.formLoad, .body, .performance, .history])
         #expect(
             model.groups.map { $0.tiles.map(\.id) } == [
-                [.form, .fitness, .fatigue, .loadRatio], [.restingHr, .hrv, .sleep],
+                [.loadRatio], [.restingHr, .hrv, .sleep],
                 [.vdot, .racePrediction, .trainingPaces], [.weeklyVolume, .intensity, .streak],
             ])
         for tile in model.tiles {
@@ -52,6 +53,19 @@ struct ProgressModelTests {
         let form = model.formatter.tileText(try #require(model.tile(.form)))
         #expect(form.change?.shown == "↓ 1.9 since last week")
         #expect(form.spoken.hasSuffix("down 1.9 since last week"))
+    }
+
+    /// 4:52 to 4:50 per km is 7:49 to 7:46 per mile.
+    @Test("A pace's change is between the two paces as they are shown, in miles too")
+    func paceChange() throws {
+        func shown(_ before: Double, _ after: Double, imperial: Bool) throws -> String {
+            let json = #"{"days":28,"from":\#(before),"to":\#(after),"delta":-3,"direction":"down"}"#
+            let change = try JSONDecoder().decode(MetricChange.self, from: Data(json.utf8))
+            return try FitnessFixture.syncedModel(imperial: imperial).formatter.change(.trainingPaces, change).shown
+        }
+        #expect(try shown(291.6, 289.5, imperial: false) == "↓ 0:02 since last month")
+        #expect(try shown(291.6, 289.5, imperial: true) == "↓ 0:03 since last month")
+        #expect(try shown(290.4, 289.6, imperial: false) == "No change since last month")
     }
 
     @Test("Values print with the engine's formatters and their units spoken in full")
@@ -90,7 +104,7 @@ struct ProgressModelTests {
                 #expect(text.spoken == "\(text.name), no data yet, \(text.empty ?? "")")
             }
             let page = try #require(model.page(.form))
-            #expect(page.detail.series.allSatisfy { $0.value == nil } && page.explanation == nil)
+            #expect(page.detail.series.allSatisfy { $0.value == nil } && page.page.explanation == nil)
             #expect(page.headline.empty != nil)
         }
     }
@@ -110,12 +124,12 @@ struct ProgressModelTests {
         #expect(fourWeeks.headline == threeMonths.headline, "the headline stays now")
         #expect(model.range(for: .form) == .threeMonths)
 
-        // The form page's PMC follows the range.
-        #expect(try #require(model.page(.form)).cards?.range == "THREE_MONTHS")
-        model.select(.fourWeeks, for: .form)
-        #expect(try #require(model.page(.form)).cards?.range == "SIX_WEEKS")
-        model.select(.all, for: .form)
-        #expect(try #require(model.page(.form)).cards?.pmc != nil)
+        // The cards of a page follow the range.
+        #expect(try #require(model.page(.intensity)).cards?.range == "THREE_MONTHS")
+        model.select(.fourWeeks, for: .intensity)
+        #expect(try #require(model.page(.intensity)).cards?.range == "SIX_WEEKS")
+        model.select(.all, for: .intensity)
+        #expect(try #require(model.page(.intensity)).cards?.intensity != nil)
 
         // A reload keeps the chosen ranges.
         model.loadNow()
@@ -130,16 +144,16 @@ struct ProgressModelTests {
         #expect(form.related == form.detail.related.compactMap { model.tile($0) })
         #expect(form.detail.methodsAnchor == "load")
         // NAV-004: "How Stride works it out" is the engine's sentence, its constants filled in.
-        #expect(form.method?.contains("Above 5 you are fresh") == true)
+        #expect(form.page.method.contains("Above 5 you are fresh"))
         // Opening a related tile beside the hub selects it; its page has its own related tiles.
         model.selected = form.related[2].id
         let loadRatio = try #require(model.page(model.selected))
         #expect(loadRatio.detail.id == .loadRatio)
         #expect(loadRatio.detail.methodsAnchor == "caps")
         #expect(loadRatio.related.map(\.id) == [.fatigue, .fitness, .weeklyVolume])
-        #expect(loadRatio.cards?.acwr != nil)
+        #expect(loadRatio.page.chart?.limits.map(\.key) == ["spike"])
         let hrv = try #require(model.page(.hrv))
-        #expect(hrv.explanation?.contains("HRV 7-day mean") == true)
+        #expect(hrv.page.explanation?.contains("HRV 7-day mean") == true)
     }
 
     @Test("load() reads the rows off the main thread")
@@ -165,7 +179,7 @@ struct ProgressModelTests {
         let model = ProgressModel(
             source: FitnessSource(
                 store: { throw FixtureError(message: "disk on fire") }, profile: { RunnerProfile() },
-                clock: FitnessFixture.clock))
+                checkIns: { _ in .nothing }, clock: FitnessFixture.clock))
         model.loadNow()
         #expect(model.phase == .failed)
         #expect(model.tiles.isEmpty && model.page(.form) == nil)
@@ -214,7 +228,7 @@ struct ProgressModelTests {
         #expect(ProgressTileGrid.columns(width: 840, oneColumn: false) == 4)
         #expect(ProgressTileGrid.columns(width: 1_200, oneColumn: true) == 1)
         #expect(ProgressID.tile(.loadRatio) == "progress.tile.loadRatio")
-        #expect(ProgressID.range(.form, .fourWeeks) == "metric.form.range.4w")
+        #expect(ProgressID.range("form", .fourWeeks) == "metric.form.range.4w")
     }
 
     @Test("Dates are the reader's calendar text for the engine's keys")

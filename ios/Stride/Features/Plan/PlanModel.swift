@@ -74,8 +74,11 @@ final class PlanModel {
     typealias Reader = @Sendable (PlanContext, StrideEngine) async -> PlanSnapshot?
     private let read: Reader
     private var formStarted = false
-    /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
-    private var latest = 0
+    /// The newest ``load()``: an older one that ends later must not bring back the plan of an older check-in answer.
+    private var latestLoad = 0
+    @ObservationIgnored private var running: RunningLoad?
+    /// How often the store was read.
+    @ObservationIgnored private(set) var reads = 0
 
     init(context: PlanContext, engine: StrideEngine = .shared, read: @escaping Reader = PlanModel.readStore) {
         self.context = context
@@ -102,6 +105,20 @@ final class PlanModel {
         return nil
     }
 
+    /// Reads the store again. While a load runs and nothing has changed since it began, a second call waits for that one.
+    func load() async {
+        let revision = context.revision()
+        if let running, running.revision == revision {
+            await running.task.value
+            return
+        }
+        latestLoad += 1
+        let ours = latestLoad
+        let task = Task { await load(ours) }
+        running = RunningLoad(revision: revision, task: task)
+        await task.value
+    }
+
     /// The first open of a new day runs the adaptation loop first (as Android's app start does), so the plan shown is
     /// today's.
     nonisolated static let readStore: Reader = { context, engine in
@@ -115,12 +132,12 @@ final class PlanModel {
         }.value
     }
 
-    /// Reads the store again.
-    func load() async {
-        latest += 1
-        let ours = latest
+    private func load(_ ours: Int) async {
+        guard ours == latestLoad else { return }
+        reads += 1
         let result = await read(context, engine)
-        guard ours == latest else { return }
+        guard ours == latestLoad else { return }
+        running = nil
         guard let result else {
             phase = .failed
             // The widget knows a stop without the plan.

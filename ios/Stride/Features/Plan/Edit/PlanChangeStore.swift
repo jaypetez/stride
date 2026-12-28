@@ -92,6 +92,7 @@ struct PlanChangeStore: Sendable {
             case .nothingToSave: return isStopped(store) ? .paused : .failed
             case .save(let next):
                 let change = SavedPlanChange(planId: next.plan.id, planJson: next.plan.json)
+                context.checkIns.keepPastDays(store, clock: clock)
                 guard
                     try store.savePlan(
                         id: change.planId, json: change.planJson, state: next.stateJson, replacing: record)

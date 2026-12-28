@@ -143,6 +143,8 @@ final class AppNavigation {
     var selected: TopLevelDestination
     /// The Progress tab's view (Overview, Runs or Records), kept while the other tabs are shown.
     var progressSection: ProgressSection
+    /// The runs list's filter (IOS-131), kept while another view or tab is shown; a new window starts with all runs.
+    var runsFilter = RunsFilterModel.everything
     private var paths: [TopLevelDestination: [Route]]
     /// "How did it feel?" of this window's runs. It is not part of ``state``: nothing typed there is stored.
     let runFeel = RunFeelSheets()

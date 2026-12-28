@@ -50,7 +50,6 @@ import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.mergePlanDays
@@ -73,7 +72,6 @@ import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.keeping
 import org.stride.core.shared.plan.lastLongRunBreak
-import org.stride.core.shared.plan.rebuilt
 import org.stride.core.shared.plan.withPainForgotten
 import org.stride.core.shared.plan.withoutEarlyLongRuns
 import org.stride.core.shared.plan.withoutIllnessWords
@@ -504,15 +502,11 @@ class PlanRepository @Inject constructor(
      * saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]). [only] names the
      * change itself, for an undo asked for long after the athlete looked (a notification).
      *
-     * The one thing not restored exactly: when the undone change had [rebuilt] the plan, no day of [held] gets more running
-     * than it has now, or anything hard. [progress] says which days are already run: a finding about them that the eased
-     * week leaves is kept in its context, as for an edit. And no longer long run comes back over its limits: [limits] gives
-     * what may be restored of the current and the previous plan ([PlanAdapt.undo]).
+     * What a check-in holds and the longer long runs are not restored exactly: [limits] gives what may be restored of the
+     * current and the previous plan ([PlanAdapt.undo]).
      */
     suspend fun undo(
         revision: Int? = null,
-        held: List<HeldDays> = emptyList(),
-        progress: PlanProgress? = null,
         only: PlanChangeRef? = null,
         limits: suspend (
             StoredPlan,
@@ -521,26 +515,17 @@ class PlanRepository @Inject constructor(
     ): UndoResult = withContext(dispatcher) {
         writes.withLock {
             // Checked under the lock: no other change can come in between.
-            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, held, progress, limits)
+            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, limits)
         }
-    }
-
-    private fun PreviousPlan.easedOn(held: List<HeldDays>, now: TrainingPlan, progress: PlanProgress?): PreviousPlan {
-        val today = clock.today().toString()
-        val eased = easeHeldDays(plan, now, held, progress, today, context)?.plan ?: return this
-        val accepted = acceptedFindings(eased, progress, today, context, before = plan)?.ifEmpty { null }
-        return PreviousPlan(eased, context.copy(accepted = accepted))
     }
 
     private suspend fun restorePrevious(
         revision: Int?,
-        held: List<HeldDays>,
-        progress: PlanProgress?,
         limits: suspend (StoredPlan, AdaptPlan) -> UndoDecision
     ): UndoResult {
         val now = current()
         val undone = now?.adaptation?.lastChange
-        val prev = now?.previous?.let { if (undone?.rebuilt == true) it.easedOn(held, now.plan, progress) else it }
+        val prev = now?.previous
         return when {
             now != null && revision != null && revision != (now.plan.revision ?: 1) -> UndoResult.TooLate
 
@@ -552,7 +537,12 @@ class PlanRepository @Inject constructor(
 
             else -> {
                 val back = limits(now, AdaptPlan(prev.plan, prev.context))
-                back.next?.let { restore(now, it, back.reasons) } ?: UndoResult.Stays(back.reasons.joinToString(" "))
+                val next = back.next
+                when {
+                    next != null -> restore(now, next, back.reasons)
+                    back.reasons.isEmpty() -> UndoResult.NothingToUndo
+                    else -> UndoResult.Stays(back.reasons.joinToString(" "))
+                }
             }
         }
     }

@@ -6,6 +6,7 @@ import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.RunDistance
 import org.stride.core.science.plan.easeWorkout
+import org.stride.core.science.plan.longestRunCheck
 import org.stride.core.science.plan.recentRunSpike
 import org.stride.core.science.plan.runSpike
 import org.stride.core.science.pmc.SportLoad
@@ -41,6 +42,10 @@ class ReadinessV2GoldenTest {
                 "recentRunSpike" runs { c ->
                     val resting = c.arg<Boolean?>("resting") == true
                     encode(recentRunSpike(c.arg<List<RunDistance>>("runs"), c.arg("asOf"), c.arg<Units>("units"), resting = resting))
+                },
+                "longestRunCheck" runs { c ->
+                    val runs = c.arg<List<RunDistance>>("runs")
+                    encode(longestRunCheck(runs, c.arg("asOf"), c.arg<Units>("units"), resting = c.arg("resting")))
                 }
             )
         )

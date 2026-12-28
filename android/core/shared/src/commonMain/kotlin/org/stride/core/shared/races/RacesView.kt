@@ -147,8 +147,11 @@ object RacesView {
         results: List<StoredRaceResult>,
         overrides: List<RaceVerdictRow>,
         asOf: String
-    ): RacesRecordTable {
-        val all = efforts.mapNotNull { it.toScience() } + raceEfforts(resolve(results, overrides).map { it.toEffortRef() })
+    ): RacesRecordTable = personalRecords(efforts, resolve(results, overrides), asOf)
+
+    /** As above, from the [races] with the user's verdicts applied. */
+    internal fun personalRecords(efforts: List<StoredBestEffort>, races: List<ResolvedRaceResult>, asOf: String): RacesRecordTable {
+        val all = efforts.mapNotNull { it.toScience() } + raceEfforts(races.map { it.toEffortRef() })
         val table = buildPersonalRecords(all, asOf)
         return RacesRecordTable(
             records = table.records.map { r ->

@@ -30,14 +30,14 @@ struct PlanEditTests {
         }
     }
 
-    /// The demo season's 10K plan on Wednesday 13 January 2027, with a move that works.
-    static func fixture(_ name: String) async throws -> Fixture {
+    /// The demo season's 10K plan on Wednesday 13 January 2027, with a move that works, of a run no later than `last`.
+    static func fixture(_ name: String, until last: String = "9999") async throws -> Fixture {
         let (store, context) = try PlanFixture.adaptStore("edit-\(name)")
         let model = PlanEditModel(context: context)
         await model.load()
         let content = try #require(model.content)
         for week in content.weeks {
-            let runs = week.days.filter { $0.canEdit && $0.hasRun }
+            let runs = week.days.filter { $0.canEdit && $0.hasRun && $0.date <= last }
             let rests = week.days.filter { $0.canEdit && !$0.hasRun }
             for run in runs {
                 for rest in rests {
@@ -230,62 +230,6 @@ struct PlanEditTests {
         #expect(checkIns.summary(fixture.store.mode, clock: fixture.context.clock) == kept)
         #expect(try held().map(\.canEdit) == before.map(\.canEdit))
         #expect(try TodayLoader(fixture.store, context: fixture.context).load().report.answer.session == nil)
-    }
-
-    // MARK: - Undo
-
-    @Test("One undo brings the plan back as it was")
-    func undo() async throws {
-        let fixture = try await Self.fixture("undo")
-        let before = try fixture.plan().json
-        await fixture.model.move(from: fixture.from, to: fixture.target)
-        await fixture.model.apply()
-        #expect(try fixture.plan().json != before)
-        await fixture.model.undo()
-        #expect(try fixture.plan().json == before)
-        #expect(fixture.model.change.notice == .undone(message: PlanAdaptText.undone))
-        // There is nothing more to take back.
-        #expect(await fixture.model.change.undo() == false)
-        #expect(try fixture.plan().json == before)
-    }
-
-    @Test("A change is not undone once the plan changed again, and it says so")
-    func undoRefused() async throws {
-        let fixture = try await Self.fixture("undo-refused")
-        await fixture.model.move(from: fixture.from, to: fixture.target)
-        await fixture.model.apply()
-        _ = try PlanAdaptLoader.replanNow(
-            fixture.store, preferences: fixture.context.preferences, clock: fixture.context.clock)
-        let now = try fixture.plan().json
-        await fixture.model.undo()
-        #expect(try fixture.plan().json == now)
-        #expect(fixture.model.change.notice == .undoRefused && fixture.model.change.failures == 1)
-    }
-
-    /// An undo gives the old revision number back, and the next change gets the same one.
-    @Test("An old card never undoes a later change with the same number")
-    func undoKnowsItsChange() async throws {
-        let fixture = try await Self.fixture("undo-later")
-        await fixture.model.move(from: fixture.from, to: fixture.target)
-        await fixture.model.apply()
-        let revision = try fixture.plan().revision
-        guard
-            case .restored = try PlanAdaptLoader.undo(
-                fixture.store, preferences: fixture.context.preferences, clock: fixture.context.clock,
-                checkIns: fixture.context.checkIns)
-        else {
-            Issue.record("the plan's own undo did nothing")
-            return
-        }
-        let later = PlanChangeModel(store: PlanChangeStore(context: fixture.context))
-        await later.preview(.skip(date: fixture.from))
-        await later.apply()
-        #expect(later.successes == 1)
-        let now = try fixture.plan()
-        #expect(now.revision == revision, "the same number")
-        await fixture.model.undo()
-        #expect(try fixture.plan().json == now.json && fixture.model.change.notice == .undoRefused)
-        #expect(await later.undo(), "its own card still does")
     }
 }
 

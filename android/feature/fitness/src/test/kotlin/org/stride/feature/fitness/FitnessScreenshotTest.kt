@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
 import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -30,6 +32,7 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.plan.RunDistance
 import org.stride.core.science.plan.WeeksOnPlan
+import org.stride.core.science.plan.longestRunCheck
 import org.stride.core.science.plan.recentRunSpike
 import org.stride.core.science.run.DurabilityReason
 import org.stride.core.science.run.DurabilityRun
@@ -371,6 +374,16 @@ class FitnessScreenshotTest {
         val history = listOf("2026-10-06", "2026-10-13", "2026-10-20").map { RunDistance(it, 12_000.0) }
         val spike = recentRunSpike(history + RunDistance("2026-10-31", 18_000.0), "2026-11-01")
         runningLoad("running_load_spike", RunningLoadUiState(isLoading = false, load = load.copy(spike = spike)), initialPick = 5)
+    }
+
+    /** Two runs in the 30 days before a long one: too early to say, and never "No big jump". */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun runningLoadNothingToCompare() {
+        val few = listOf(RunDistance("2026-10-10", 5_000.0), RunDistance("2026-10-20", 5_000.0), RunDistance("2026-10-31", 18_000.0))
+        val check = assertNotNull(longestRunCheck(few, "2026-11-01"))
+        assertEquals("Not enough data yet", check.word)
+        runningLoad("running_load_nothing_to_compare", RunningLoadUiState(isLoading = false, load = demo().load.copy(spike = check)))
     }
 
     @Test

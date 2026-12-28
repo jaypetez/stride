@@ -23,9 +23,15 @@ struct StillPlot: View, Equatable {
                 HorizontalLines(places: [rule.place]).stroke(rule.color.color, style: PlotStroke.limit)
             }
             ChartEntry { progress in
-                ZStack {
-                    lines(progress)
-                    dots.opacity(progress)
+                if model.hasBars {
+                    ForEach(Array(model.lines.enumerated()), id: \.offset) { _, line in
+                        SampleBars(places: line.places, share: progress).fill(line.color.color)
+                    }
+                } else {
+                    ZStack {
+                        lines(progress)
+                        dots.opacity(progress)
+                    }
                 }
             }
             ForEach(Array(model.bands.enumerated()), id: \.offset) { _, band in
@@ -101,22 +107,50 @@ struct StillPlot: View, Equatable {
     }
 }
 
-/// The picked moment on the plot: a line down it and a larger dot on each series.
+/// The picked moment on the plot: a line down it and a larger dot on each series, or its bar in the text's
+/// colour. A bar with others in front of it is outlined too: they can cover all of it.
 struct PickedMoment: View {
     let model: PlotModel
     let index: Int
 
+    /// A bar in front of another one keeps its own colour, or the part of the whole it shows would be gone.
+    static func barColor(of series: Int, in model: PlotModel) -> ColorToken {
+        series == 0 ? FloodlitColors.text : model.lines[series].color
+    }
+
+    /// The top of all the bars at each sample, whichever series is the highest there.
+    static func tops(in model: PlotModel) -> [CGFloat?] {
+        (0..<model.count).map { index in
+            model.lines.compactMap { $0.places.indices.contains(index) ? $0.places[index] : nil }.min()
+        }
+    }
+
     var body: some View {
-        let along = SamplePlaces.along(index, of: model.count)
         ZStack {
-            VerticalLine(along: along).stroke(FloodlitColors.textMuted.color, lineWidth: 1.5)
-            ForEach(Array(model.lines.enumerated()), id: \.offset) { _, line in
-                if !line.isFaint, line.places.indices.contains(index), let place = line.places[index] {
-                    RingedMark(color: line.color, along: along, place: place, radius: 5)
+            if model.hasBars {
+                ForEach(Array(model.lines.enumerated()), id: \.offset) { series, line in
+                    SampleBars(places: line.places, share: 1, only: index)
+                        .fill(Self.barColor(of: series, in: model).color)
                 }
+                if model.lines.count > 1 {
+                    SampleBars(places: Self.tops(in: model), share: 1, only: index)
+                        .stroke(FloodlitColors.text.color, lineWidth: PlotStroke.pickedBar)
+                }
+            } else {
+                moment(along: model.along(index))
             }
         }
         .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func moment(along: CGFloat) -> some View {
+        VerticalLine(along: along).stroke(FloodlitColors.textMuted.color, lineWidth: 1.5)
+        ForEach(Array(model.lines.enumerated()), id: \.offset) { _, line in
+            if !line.isFaint, line.places.indices.contains(index), let place = line.places[index] {
+                RingedMark(color: line.color, along: along, place: place, radius: 5)
+            }
+        }
     }
 }
 
@@ -140,7 +174,7 @@ private struct RingedMark: View {
 }
 
 /// A series' line, broken at its gaps; `isFilled` closes it down to the lower edge.
-private struct CurveShape: Shape {
+struct CurveShape: Shape {
     let places: [CGFloat?]
     var isFilled = false
 
@@ -179,7 +213,34 @@ private struct LoneSamples: Shape {
     }
 }
 
-private struct VerticalLine: Shape {
+/// Bars from the lower edge up to each sample, one to a slot. A week of nothing keeps a sliver, a gap has no bar.
+private struct SampleBars: Shape {
+    let places: [CGFloat?]
+    /// How far the bars have grown.
+    var share: CGFloat
+    /// Draws this bar alone.
+    var only: Int?
+
+    var animatableData: CGFloat {
+        get { share }
+        set { share = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let width = rect.width / CGFloat(max(places.count, 1)) * 0.68
+        for (index, place) in places.enumerated() where only == nil || only == index {
+            guard let place else { continue }
+            let height = max((1 - place) * rect.height * share, 2)
+            let centre = rect.minX + SamplePlaces.along(index, of: places.count, inSlots: true) * rect.width
+            let bar = CGRect(x: centre - width / 2, y: rect.maxY - height, width: width, height: height)
+            path.addPath(Path(roundedRect: bar, cornerRadius: min(width, height, 6) / 2, style: .circular))
+        }
+        return path
+    }
+}
+
+struct VerticalLine: Shape {
     let along: CGFloat
 
     func path(in rect: CGRect) -> Path {
@@ -190,7 +251,7 @@ private struct VerticalLine: Shape {
     }
 }
 
-private struct BandShape: Shape {
+struct BandShape: Shape {
     let top: CGFloat
     let bottom: CGFloat
 

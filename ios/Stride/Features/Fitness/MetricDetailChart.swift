@@ -1,181 +1,98 @@
-import Charts
 import StrideEngine
 import SwiftUI
 
-// Chart geometry for the metric pages (ADR 0012): Swift Charts maps the engine's series to points and picks where
-// the axis marks go; every value, and every guide line (normal range, baseline, target), comes from the engine's
-// detail, and every label from the engine's formatters. Nothing here computes a training number.
+// Chart geometry for the metric pages (ADR 0012): the engine gives the series, its trend, the lanes, the dashed values
+// and the axis labels; this names and colours them. Nothing here computes a training number.
 
-/// The range's chart, or the engine's empty reason instead of an empty frame; with too little data the chart shows
-/// what exists and the reason under it.
-struct MetricChartSection: View {
+/// A metric's chart over the page's range: weekly amounts as bars, a noisy daily metric as its 7-day average over the
+/// days themselves, the others as their line; over what is normal or aimed for. The headline shows the picked day.
+struct MetricDetailChart: View {
     let detail: MetricDetail
+    let chart: MetricChart
     let formatter: MetricFormatter
     let name: String
     let rangeSpoken: String
-    /// 3:1 from 600 pt up, 2:1 on a phone.
-    let wide: Bool
+    let scrubber: ChartScrubber
+
+    private static let height: CGFloat = 200
 
     var body: some View {
-        let empty = formatter.engine.emptyText(of: detail.headline)
-        if detail.series.contains(where: { $0.value != nil }) {
-            MetricDetailChart(detail: detail, formatter: formatter)
-                .aspectRatio(wide ? MetricChartStyle.wideRatio : MetricChartStyle.phoneRatio, contentMode: .fit)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    ProgressText.chartSummary(name: name, range: rangeSpoken, points: detail.series.count)
-                )
-                .accessibilityIdentifier(ProgressID.chart(detail.id))
-            if let empty {
-                MetricBodyText(text: empty, muted: true)
-            }
-        } else if let empty {
-            MetricBodyText(text: empty, muted: true)
-                .accessibilityIdentifier(ProgressID.chart(detail.id))
-        }
-    }
-}
-
-/// Chart proportions and styling (ratios, opacity and sizes, not training numbers).
-enum MetricChartStyle {
-    static let phoneRatio: CGFloat = 2
-    static let wideRatio: CGFloat = 3
-    static let bandOpacity = 0.18
-    static let pointSize: CGFloat = 24
-    static let axisMarks = 4
-}
-
-/// One point of the series with the run of consecutive values it belongs to, so a day without data breaks the line.
-private struct ChartPoint: Identifiable {
-    let index: Int
-    let value: Double
-    let run: Int
-
-    var id: Int { index }
-}
-
-/// The engine's series for the range as a line (points too on a weekly series), with the guides the old Fitness
-/// cards drew, from the engine's explanation values: form's zero line, the resting-HR and HRV normal range and the
-/// resting-HR baseline, the sleep and easy-share targets. Times and paces read with the better (lower) value on top.
-struct MetricDetailChart: View {
-    let detail: MetricDetail
-    let formatter: MetricFormatter
-
-    private var points: [ChartPoint] {
-        var run = 0
-        var result: [ChartPoint] = []
-        for (index, point) in detail.series.enumerated() {
-            guard let value = point.value else {
-                run += 1
-                continue
-            }
-            result.append(ChartPoint(index: index, value: value, run: run))
-        }
-        return result
+        let dates = detail.series.map(\.date)
+        LineChart(
+            series: series,
+            summary: ProgressText.chartSummary(name: name, range: rangeSpoken, points: detail.series.count),
+            valueLabels: chart.ticks.map { ValueLabel(value: $0.value, text: $0.label) },
+            sampleLabels: Self.labelled(dates.count)
+                .map { SampleLabel(index: $0, text: FitnessDates.shortDate(dates[$0])) },
+            bands: chart.bands.map(band), limits: chart.limits.map(limit),
+            marks: chart.trend == nil
+                ? []
+                : [SampleMark(index: chart.latest, name: ProgressText.latestDay, color: FloodlitColors.text)],
+            hasZeroLine: chart.zeroLine, isInverted: chart.inverted, hasBars: chart.bars, showsPickedWords: false,
+            height: Self.height, scrubber: scrubber
+        ) { FitnessDates.shortDate(dates[$0]) }
+        .accessibilityIdentifier(ProgressID.chart(detail.id))
     }
 
-    private var values: [String: Double] { detail.explanationValues }
+    /// The samples with a date under them: the first, the last and two between.
+    static func labelled(_ count: Int) -> [Int] {
+        guard count > 1 else { return count == 1 ? [0] : [] }
+        let last = count - 1
+        return Array(Set([0, last / 3, last * 2 / 3, last])).sorted()
+    }
 
-    private var color: ColorToken {
-        switch detail.id {
+    /// The metric's own line; under its trend the days are a faint one, first, so that the latest day is marked on it.
+    private var series: [LineSeries] {
+        let days = line(name: name, values: detail.series.map(\.value))
+        guard let trend = chart.trend else { return [days] }
+        var faint = line(name: ProgressText.eachDay, values: detail.series.map(\.value))
+        faint.isFaint = true
+        faint.isFaintRead = true
+        return [faint, line(name: ProgressText.trend, values: trend)]
+    }
+
+    private func line(name: String, values: [Double?]) -> LineSeries {
+        let formatter = formatter
+        let id = detail.id
+        return LineSeries(name: name, values: values, color: Self.color(id)) { index in
+            values[index].map { formatter.value(id, $0).spoken } ?? FloodlitText.noValue
+        }
+    }
+
+    static func color(_ id: MetricId) -> ColorToken {
+        switch id {
         case .form, .streak: ChartColors.form
         case .fatigue, .restingHr: ChartColors.fatigue
-        case .sleep: ChartColors.formBandNeutral
         case .intensity: ChartColors.zone2
         default: ChartColors.fitness
         }
     }
 
-    /// Lower is better for a time or a pace: draw it on top.
-    private var reversed: Bool {
-        let unit = formatter.catalogue[detail.id]?.unit
-        return unit == .seconds || unit == .secPerKm
+    /// One of form's lanes under its status word, or the normal range as the runner knows it.
+    private func band(_ band: MetricChartBand) -> ValueBand {
+        let word = detail.id == .form ? formatter.engine.statusWord(.form, key: band.key) : nil
+        let range = band.lowText.flatMap { low in band.highText.map { ProgressText.span(low, $0) } }
+        return ValueBand(
+            name: word ?? ProgressText.normalBand(detail.id), low: band.low, high: band.high,
+            color: Self.bandColor(band.key), rangeText: range)
     }
 
-    /// The normal range the engine gives resting HR and HRV.
-    private var band: (low: Double, high: Double)? {
-        guard detail.id == .restingHr || detail.id == .hrv else { return nil }
-        guard let low = values["bandLow"], let high = values["bandHigh"] else { return nil }
-        return (low, high)
-    }
-
-    /// A dashed guide: the resting-HR baseline, the sleep target, the easy-share target.
-    private var guide: Double? {
-        switch detail.id {
-        case .restingHr: values["baseline"]
-        case .sleep: values["target"]
-        case .intensity: values["targetPct"]
-        default: nil
+    private static func bandColor(_ key: String) -> ColorToken {
+        switch key {
+        case "fresh": ChartColors.formBandFresh
+        case "optimal": ChartColors.formBandOptimal
+        case "overreaching": ChartColors.formBandOverreaching
+        default: ChartColors.formBandNeutral
         }
     }
 
-    var body: some View {
-        Chart {
-            guides
-            line
-        }
-        .chartXScale(domain: 0...max(detail.series.count - 1, 1))
-        .chartYScale(domain: .automatic(includesZero: false, reversed: reversed))
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: MetricChartStyle.axisMarks)) { mark in
-                AxisGridLine().foregroundStyle(ChartColors.grid.color)
-                AxisValueLabel {
-                    Text(dateLabel(mark.as(Int.self)))
-                        .font(StrideFont.body(TypeScale.xSmall))
-                        .foregroundStyle(ChartColors.axis.color)
-                }
+    private func limit(_ limit: MetricChartLimit) -> ValueLine {
+        let color =
+            switch limit.key {
+            case "spike": ChartColors.formBandOverreaching
+            case "baseline": ChartColors.formBandNeutral
+            default: ChartColors.formBandOptimal
             }
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: MetricChartStyle.axisMarks)) { mark in
-                AxisGridLine().foregroundStyle(ChartColors.grid.color)
-                AxisValueLabel {
-                    Text(mark.as(Double.self).map { formatter.axisLabel(detail.id, $0) } ?? "")
-                        .font(StrideFont.body(TypeScale.xSmall))
-                        .foregroundStyle(ChartColors.axis.color)
-                }
-            }
-        }
-        .chartLegend(.hidden)
-    }
-
-    /// The normal range, form's zero line and the dashed guide, under the line.
-    @ChartContentBuilder private var guides: some ChartContent {
-        if let band {
-            RectangleMark(yStart: .value("Low", band.low), yEnd: .value("High", band.high))
-                .foregroundStyle(ChartColors.formBandFresh.color.opacity(MetricChartStyle.bandOpacity))
-        }
-        if detail.id == .form {
-            RuleMark(y: .value("Zero", 0.0))
-                .foregroundStyle(ChartColors.axis.color)
-                .lineStyle(StrokeStyle(lineWidth: 1))
-        }
-        if let guide {
-            RuleMark(y: .value("Guide", guide))
-                .foregroundStyle(ChartColors.formBandNeutral.color)
-                .lineStyle(StrokeStyle(lineWidth: 1, dash: FitnessChartStyle.ruleDash))
-        }
-    }
-
-    /// The series, one line per run of days with data; points too on a weekly series.
-    @ChartContentBuilder private var line: some ChartContent {
-        ForEach(points) { point in
-            LineMark(
-                x: .value("Day", point.index), y: .value("Value", point.value), series: .value("Run", point.run)
-            )
-            .foregroundStyle(color.color)
-            .lineStyle(StrokeStyle(lineWidth: FitnessLayout.lineWidth))
-            if detail.cadence == .weekly {
-                PointMark(x: .value("Day", point.index), y: .value("Value", point.value))
-                    .foregroundStyle(color.color)
-                    .symbolSize(MetricChartStyle.pointSize)
-            }
-        }
-    }
-
-    /// The reader's calendar text for the series' day at an axis mark.
-    private func dateLabel(_ index: Int?) -> String {
-        guard let index, detail.series.indices.contains(index) else { return "" }
-        return FitnessDates.shortDate(detail.series[index].date)
+        return ValueLine(name: ProgressText.limit(limit.key), value: limit.value, color: color, valueText: limit.text)
     }
 }

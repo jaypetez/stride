@@ -47,13 +47,16 @@ final class CheckInStore: Sendable {
     /// The illness answer alone, as the app kept it before the pain check-in. It is read until the next write.
     static let oldFileName = "check-in.json"
 
-    private struct Kept {
+    /// Also changed in `PlanDayLogs.swift`, as ``state``.
+    struct Kept {
         var demo = KeptCheckIns(stored: nil)
         /// The last value read or written. It alone knows whether the last answer can be taken back or asked about.
         var real = KeptCheckIns(stored: nil)
         /// ``real`` is newer than the file.
         var unsaved = false
         var writes = 0
+        /// The days they held, and those tired readings eased.
+        var days: PlanDayLogs
     }
 
     /// Goes up after every write, whichever window made it: what a screen shows was built under the answer before it
@@ -62,14 +65,15 @@ final class CheckInStore: Sendable {
 
     private let file: URL?
     private let oldFile: URL?
-    private let engine: StrideEngine
-    private let state = Mutex(Kept())
+    let engine: StrideEngine
+    let state: Mutex<Kept>
 
     /// Without a `directory` the answers are in memory only (tests and previews).
     init(directory: URL? = nil, engine: StrideEngine = .shared) {
         file = directory?.appending(component: Self.fileName, directoryHint: .notDirectory)
         oldFile = directory?.appending(component: Self.oldFileName, directoryHint: .notDirectory)
         self.engine = engine
+        state = Mutex(Kept(days: PlanDayLogs(directory: directory)))
     }
 
     /// Everything kept, for the engine.
@@ -116,21 +120,24 @@ final class CheckInStore: Sendable {
     /// Stops training for a warning sign in the `note` on how a run felt (#1313), which is read and never kept. Throws
     /// as ``answer(_:_:clock:)`` does; the stop counts either way.
     func stop(forRunNote note: String, _ mode: StoreMode, clock: StrideClock) throws {
-        try hold(mode, clock) { try engine.stoppedByRun($0, note: note, today: clock.today) }
+        try hold(mode, clock, keepsDays: true) { try engine.stoppedByRun($0, note: note, today: clock.today) }
     }
 
     /// The "yes" to the question about that note: training is stopped, and the question is closed. Throws as above.
     func confirm(runNote note: String, _ mode: StoreMode, clock: StrideClock) throws {
-        try hold(mode, clock) { try engine.confirmedOnRun($0, note: note, today: clock.today) }
+        try hold(mode, clock, keepsDays: true) { try engine.confirmedOnRun($0, note: note, today: clock.today) }
     }
 
+    /// `keepsDays`: the next answer is about pain, and takes the place of one that held days before today.
     private func hold(
-        _ mode: StoreMode, _ clock: StrideClock, _ change: (KeptCheckIns) throws -> KeptCheckIns
+        _ mode: StoreMode, _ clock: StrideClock, keepsDays: Bool = false,
+        _ change: (KeptCheckIns) throws -> KeptCheckIns
     ) throws {
         defer { announce() }
         try state.withLock { kept in
             let before = read(mode, kept)
             let next = try change(before)
+            if keepsDays { keepHeldDays(of: before, mode, clock, &kept) }
             do {
                 try replace(next, mode, &kept)
             } catch {
@@ -145,6 +152,7 @@ final class CheckInStore: Sendable {
         defer { announce() }
         try state.withLock { kept in
             let before = read(store.mode, kept)
+            keepHeldDays(of: before, store.mode, clock, &kept)
             do {
                 try replace(in: store, &kept) {
                     try engine.painAnswered(before, report: report, today: clock.today, plans: $0)
@@ -171,8 +179,12 @@ final class CheckInStore: Sendable {
     }
 
     /// "I tapped this by mistake": puts back what the last illness answer replaced, while the engine still allows it.
+    /// Today is noted again, by what still holds it, when it is next worked out.
     func takeBack(_ mode: StoreMode, clock: StrideClock) throws {
+        let before = kept(mode)
         try end(mode) { engine.takenBack($0, now: clock.epochSec) }
+        guard kept(mode) != before else { return }
+        changeDays(mode) { engine.planDayTakenBack($0, today: clock.today) }
     }
 
     /// The runner confirms that a clinician has cleared them: the only end of a cardiac answer.
@@ -182,17 +194,23 @@ final class CheckInStore: Sendable {
 
     /// Deletes the illness answer; a cardiac one and one that cannot be read stay.
     func deleteIllness(in store: StrideStore, clock: StrideClock) throws {
-        try end(in: store) { try engine.illnessDeleted($0, today: clock.today, plans: $1) }
+        // A cardiac answer stays, and so do its days.
+        let deletes = { (kept: KeptCheckIns) in
+            try self.engine.illnessDeleted(kept, today: clock.today, plans: []).kept != kept
+        }
+        try end(in: store, forgetting: clock, when: deletes) {
+            try engine.illnessDeleted($0, today: clock.today, plans: $1)
+        }
     }
 
     /// Deletes the pain answer; one that cannot be read stays.
-    func deletePain(in store: StrideStore) throws {
-        try end(in: store) { try engine.painDeleted($0, plans: $1) }
+    func deletePain(in store: StrideStore, clock: StrideClock) throws {
+        try end(in: store, forgetting: clock) { try engine.painDeleted($0, plans: $1) }
     }
 
     /// Deletes every answer that can be deleted.
     func deleteAnswers(in store: StrideStore, clock: StrideClock) throws {
-        try end(in: store) {
+        try end(in: store, forgetting: clock) {
             let painless = try engine.painDeleted($0, plans: $1)
             return try engine.illnessDeleted(painless.kept, today: clock.today, plans: painless.plans)
         }
@@ -214,15 +232,19 @@ final class CheckInStore: Sendable {
     /// Forgets the demo's answers.
     func endDemo() {
         defer { announce() }
-        state.withLock { $0.demo = KeptCheckIns(stored: nil) }
+        state.withLock {
+            $0.demo = KeptCheckIns(stored: nil)
+            $0.days.endDemo()
+        }
     }
 
     /// Deletes every answer ("Delete all data").
     func removeAll() throws {
         defer { announce() }
         try state.withLock { kept in
-            for file in [oldFile, file].compactMap({ $0 }) { try Self.removeFile(file) }
-            kept = Kept(writes: kept.writes)
+            for file in [oldFile, file].compactMap({ $0 }) { try StoreFiles.removeFile(file) }
+            try kept.days.removeAll()
+            kept = Kept(writes: kept.writes, days: kept.days)
         }
     }
 
@@ -242,17 +264,25 @@ final class CheckInStore: Sendable {
         }
     }
 
+    /// With `forgetting` the days the answers held go too, and first: when that fails, or the app is closed in between,
+    /// there is still an answer to delete them with.
     private func end(
-        in store: StrideStore, _ change: (KeptCheckIns, [KeptPlan]) throws -> CheckInChange
+        in store: StrideStore, forgetting clock: StrideClock? = nil,
+        when deletes: (KeptCheckIns) throws -> Bool = { _ in true },
+        _ change: (KeptCheckIns, [KeptPlan]) throws -> CheckInChange
     ) throws {
         defer { announce() }
+        let days = try clock.map { (clock: $0, input: try store.planDayInput($0)) }
         try state.withLock { kept in
             let before = read(store.mode, kept)
+            if let days, try deletes(before) {
+                try forgetDays(store.mode, days.input, clock: days.clock, all: true, &kept)
+            }
             try replace(in: store, &kept) { try change(before, $0) }
         }
     }
 
-    private func read(_ mode: StoreMode, _ kept: Kept) -> KeptCheckIns {
+    func read(_ mode: StoreMode, _ kept: Kept) -> KeptCheckIns {
         if mode == .demo { return kept.demo }
         guard file != nil, !kept.unsaved else { return kept.real }
         guard let stored = try? readFiles() else { return .unreadable }
@@ -321,15 +351,12 @@ final class CheckInStore: Sendable {
     private func save(_ next: KeptCheckIns) throws {
         guard let file, let oldFile else { return }
         if let text = next.stored {
-            try StoreFiles.prepareDirectory(file.deletingLastPathComponent())
-            try Data(text.utf8).write(
-                to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            try StoreFiles.protect(file)
-            try Self.removeFile(oldFile)
+            try StoreFiles.write(text, to: file)
+            try StoreFiles.removeFile(oldFile)
         } else {
             // The old file first: it would count again without the new one.
-            try Self.removeFile(oldFile)
-            try Self.removeFile(file)
+            try StoreFiles.removeFile(oldFile)
+            try StoreFiles.removeFile(file)
         }
     }
 
@@ -340,11 +367,6 @@ final class CheckInStore: Sendable {
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             return nil
         }
-    }
-
-    private static func removeFile(_ file: URL) throws {
-        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
-        try FileManager.default.removeItem(at: file)
     }
 }
 

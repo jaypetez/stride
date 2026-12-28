@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { paceLadder } from '../src/coach/plan-visuals';
 import { DEMO_NOW_ISO } from '../src/fixtures';
 import {
   demoMetricInput,
@@ -7,6 +8,7 @@ import {
   type MetricTile,
   metricDetail,
   metricDetailView,
+  metricExplanation,
   metricHubView,
   metricTiles,
   metricTileView,
@@ -14,6 +16,7 @@ import {
   predictionName,
 } from '../src/metrics/index';
 import { demoMetricDetail, demoMetricHub } from '../src/metrics-view';
+import { formatFinishTime } from '../src/science/util';
 
 const NOW = DEMO_NOW_ISO;
 const DEMO = demoMetricInput(NOW);
@@ -101,6 +104,89 @@ describe('metric tile text (NAV-011)', () => {
     expect(predictionName(10_000)).toBe('10k');
     expect(predictionName(21_097.5)).toBe('Half marathon');
     expect(predictionName(12_000)).toBe('12.0 km');
+    expect(predictionName(12_000, 'imperial')).toBe('7.5 mi');
+  });
+
+  it('shows the same paces as the pace ladder, in miles too', () => {
+    // Whole seconds per km turned into miles were often a second off.
+    for (let vdot = 30; vdot <= 70; vdot += 0.5) {
+      const input = { ...DEMO, vdotSteps: [{ date: '2026-01-01', vdot }] };
+      const detail = metricDetail('trainingPaces', '3m', input, NOW);
+      for (const units of ['metric', 'imperial'] as const) {
+        const ladder = paceLadder(vdot, units);
+        const [easy, threshold] = ['E', 'T'].map((z) => ladder.lanes.find((l) => l.zone === z));
+        const view = metricDetailView(detail, [], units);
+        const clock = (sec: number | undefined) => formatFinishTime(sec);
+        expect(view.explanation, `${vdot} ${units}`).toContain(
+          `Threshold pace ${clock(threshold?.fastSec)}${ladder.unit}, easy ` +
+            `${clock(easy?.slowSec)}-${clock(easy?.fastSec)}${ladder.unit},`,
+        );
+        expect(view.headline.valueText, `${vdot} ${units}`).toBe(
+          `${clock(threshold?.fastSec)}${ladder.unit}`,
+        );
+        expect(view.series.at(-1)?.value).toBe(threshold?.fastSec);
+      }
+    }
+  });
+
+  it('says the change between two paces as the pace ladder prints them, in miles too', () => {
+    const changeOf = (vdot: number, units: 'metric' | 'imperial') => {
+      const vdotSteps = [
+        { date: '2026-01-01', vdot },
+        { date: '2026-07-01', vdot: vdot + 0.4 },
+      ];
+      const detail = metricDetail('trainingPaces', '3m', { ...DEMO, vdotSteps }, NOW);
+      expect(detail.headline.change?.to).toBe(detail.headline.value);
+      return metricDetailView(detail, [], units).headline;
+    };
+    for (let vdot = 30.3; vdot <= 70; vdot += 0.5) {
+      for (const units of ['metric', 'imperial'] as const) {
+        const threshold = (v: number) => {
+          const ladder = paceLadder(v, units);
+          return ladder.lanes.find((l) => l.zone === 'T')?.fastSec ?? 0;
+        };
+        const size = threshold(vdot) - threshold(vdot + 0.4);
+        const line = size === 0 ? 'No change' : `${size} s/${units === 'imperial' ? 'mi' : 'km'}`;
+        const view = changeOf(vdot, units);
+        expect(view.changeText, `${vdot} ${units}`).toBe(`${line} since last month`);
+        expect(view.changeDirection, `${vdot} ${units}`).toBe(size === 0 ? 'flat' : 'down');
+      }
+    }
+    expect(changeOf(41.3, 'imperial').changeText).toBe('3 s/mi since last month');
+  });
+
+  it('writes the explanation in the runner units, never in the engine ones', () => {
+    const paces = {
+      thresholdSecPerKm: 309,
+      easyFastSecPerKm: 360,
+      easySlowSecPerKm: 403,
+      vdot: 38,
+    };
+    expect(metricExplanation('trainingPaces.race', paces, 'metric')).toBe(
+      'Threshold pace 5:09/km, easy 6:43-6:00/km, from VDOT 38 set by a race.',
+    );
+    expect(metricExplanation('trainingPaces.race', paces, 'imperial')).toBe(
+      'Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 38 set by a race.',
+    );
+    const half = { distanceM: 21_097.5, medianSec: 7228, lowSec: 6960, highSec: 7507 };
+    expect(metricExplanation('racePrediction.high', half, 'imperial')).toBe(
+      'Estimated half marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.',
+    );
+    const odd = { distanceM: 12_000, medianSec: 3000, lowSec: 2900, highSec: 3100 };
+    expect(metricExplanation('racePrediction.high', odd, 'metric')).toMatch(
+      /^Estimated 12\.0 km time 50:00 \(likely 48:20-51:40\)\./,
+    );
+    expect(metricExplanation('racePrediction.high', odd, 'imperial')).toMatch(
+      /^Estimated 7\.5 mi time /,
+    );
+    const volume = { km: 50, previousKm: 32.2 };
+    expect(metricExplanation('weeklyVolume.normal', volume, 'metric')).toBe(
+      '50.0 km in the last 7 days, against 32.2 km the 7 days before.',
+    );
+    expect(metricExplanation('weeklyVolume.normal', volume, 'imperial')).toBe(
+      '31.1 mi in the last 7 days, against 20.0 mi the 7 days before.',
+    );
+    expect(metricExplanation(null, {}, 'metric')).toBeNull();
   });
 });
 

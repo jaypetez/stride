@@ -27,7 +27,6 @@
     <string name="fitness_vdot_predicted">Predicted %1$s</string>
     <string name="fitness_vdot_predicted_range">80%% range %1$s–%2$s · estimate</string>
     <string name="fitness_vdot_goal_needs">Goal %1$s needs VDOT %2$s.</string>
-    <string name="fitness_vdot_km_race">%1$s km</string>
     <string name="fitness_vdot_series">VDOT (changes only on evidence)</string>
     <string name="fitness_vdot_band" formatted="false">80% estimate to race day</string>
     <string name="fitness_vdot_goal_line">Goal VDOT</string>
@@ -42,9 +41,9 @@
     <string name="fitness_vdot_chart_band">The estimate band to race day %1$s widens to %2$s–%3$s.</string>
     <string name="fitness_vdot_step_entry">VDOT %1$s, %2$s</string>
     <string name="fitness_vdot_ev_start">carried in at %1$s</string>
-    <string name="fitness_vdot_ev_race">race %1$s km in %2$s, VDOT %3$s</string>
+    <string name="fitness_vdot_ev_race">race %1$s in %2$s, VDOT %3$s</string>
     <string name="fitness_vdot_ev_race_short">race, VDOT %1$s</string>
-    <string name="fitness_vdot_ev_time_trial">time trial %1$s km in %2$s, VDOT %3$s</string>
+    <string name="fitness_vdot_ev_time_trial">time trial %1$s in %2$s, VDOT %3$s</string>
     <string name="fitness_vdot_ev_time_trial_short">time trial, VDOT %1$s</string>
     <string name="fitness_vdot_ev_checkpoint">plan checkpoint, VDOT %1$s</string>
     <string name="fitness_vdot_ev_break">%1$d-day break (× %2$s)</string>
@@ -258,7 +257,6 @@
     <string name="week_changes">What changed in your plan</string>
     <string name="week_next_title">What matters next week</string>
     <string name="week_next_distance">%1$s planned in all</string>
-    <string name="week_kept_label">Plan kept</string>
     <string name="week_share">Share this week</string>
     <string name="week_share_title">Share this week</string>
     <string name="week_share_privacy">The picture is made on your phone and holds only what you see here: no name, no route, no heart rate and no sleep.</string>

@@ -68,6 +68,7 @@ import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.IllnessSpell
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.shared.today.PainRedFlag
 import org.stride.core.shared.today.SignSource
 import org.stride.core.shared.today.adaptedToday
@@ -531,7 +532,7 @@ class PlanAdaptation @Inject constructor(
     /** Undoes the last change (one level) and re-matches progress; [revision] as in [PlanRepository.undo]. */
     suspend fun undo(revision: Int? = null): UndoResult = withContext(dispatcher) {
         mutex.withLock {
-            val out = plans.undo(revision, heldNow(), progress.progress.first(), limits = ::undoLimits)
+            val out = plans.undo(revision, limits = ::undoLimits)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
@@ -544,7 +545,7 @@ class PlanAdaptation @Inject constructor(
     suspend fun undo(change: PlanChangeRef): UndoResult = withContext(dispatcher) {
         mutex.withLock {
             if (holder.isDemo || holdNow().stopped) return@withLock UndoResult.TooLate
-            val out = plans.undo(change.revision, heldNow(), progress.progress.first(), only = change, limits = ::undoLimits)
+            val out = plans.undo(change.revision, only = change, limits = ::undoLimits)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
@@ -595,9 +596,16 @@ class PlanAdaptation @Inject constructor(
         }
     }
 
-    /** What an undo may bring back of the longer long runs (#1219), by the runs and every held day still known. */
+    /**
+     * What an undo may bring back, whatever the change was: nothing while training is stopped, no more on a held day than it has
+     * now (#1277), and no longer long run too soon (#1219), by the runs and every held day still known.
+     */
     private suspend fun undoLimits(now: StoredPlan, previous: AdaptPlan): UndoDecision =
-        PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan), clock.today().toString(), heldNow())
+        if (holdNow().stopped) {
+            UndoDecision(null, listOf(PAUSED_FOR_NOW))
+        } else {
+            PlanAdapt.undo(now.toAdapt().heldTo(lastHeldDay()), previous, inputs(now.plan), clock.today().toString(), heldNow())
+        }
 
     /** The last day an illness or pain answer held or hurt, as far as the kept answers and the day log know it; null without any. */
     internal suspend fun lastHeldDay(): String? {

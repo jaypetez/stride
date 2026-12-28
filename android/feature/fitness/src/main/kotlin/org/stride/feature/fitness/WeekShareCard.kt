@@ -51,13 +51,10 @@ import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.shared.review.WeekReviewModel
+import org.stride.core.shared.review.WeekShare
 
 internal const val WEEK_SHARE_SHEET_TAG = "week.share.sheet"
 internal const val WEEK_SHARE_SEND_TAG = "week.share.send"
-
-/** The first figures of the week go on the picture: distance, time and runs. Load says little to anyone else. */
-private const val SHARED_FIGURES = 3
-private const val SHARED_RECORDS = 3
 
 /** What is about to be shared, exactly as it will look, and the button that sends it. */
 @Composable
@@ -134,11 +131,12 @@ internal fun WeekShareContent(
 internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val dates = stringResource(R.string.date_range, shortDate(review.weekStart), shortDate(review.weekEnd))
-    val figures = review.tiles.take(SHARED_FIGURES)
-    val records = review.records.take(SHARED_RECORDS)
+    val share = WeekShare.of(review)
+    val figures = share.figures
+    val records = share.records
     val spoken = (
-        listOf(stringResource(R.string.week_share_picture), dates, review.headline) +
-            figures.map { "${it.label} ${it.valueText}" } + records.map { "${it.label} ${it.timeText}" }
+        listOf(stringResource(R.string.week_share_picture), dates, share.headline) +
+            figures.map { "${it.label} ${it.valueText}" } + records.map { "${it.label} ${it.valueText}" }
         ).joinToString(". ")
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
         StrideHero(
@@ -149,8 +147,8 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
             trailing = { Text(text = dates, style = MaterialTheme.typography.labelLarge) }
         ) {
             figures.firstOrNull()?.let { HeroNumber(value = it.valueText, size = HeroNumberSize.Hero, animateChanges = false) }
-            Text(text = review.headline, style = MaterialTheme.typography.titleLarge)
-            ShareFigures(review, figures.drop(1).map { it.label to it.valueText })
+            Text(text = share.headline, style = MaterialTheme.typography.titleLarge)
+            ShareFigures(figures.drop(1).map { it.label to it.valueText })
             if (records.isNotEmpty()) {
                 Column(
                     modifier = Modifier.fillMaxWidth().background(
@@ -160,7 +158,7 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     LeanTag(text = stringResource(R.string.week_new_record))
-                    records.forEach { ShareRow(it.label, it.timeText) }
+                    records.forEach { ShareRow(it.label, it.valueText) }
                 }
             }
             Text(
@@ -175,10 +173,9 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun ColumnScope.ShareFigures(review: WeekReviewModel, figures: List<Pair<String, String>>) {
-    val kept = review.keptText?.let { stringResource(R.string.week_kept_label) to it }
+private fun ColumnScope.ShareFigures(figures: List<Pair<String, String>>) {
     Row(modifier = Modifier.align(Alignment.Start).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        (figures + listOfNotNull(kept)).forEach { (label, value) ->
+        figures.forEach { (label, value) ->
             Column {
                 Text(text = label, style = MaterialTheme.typography.labelMedium, color = StrideTheme.colors.onHeroMuted)
                 HeroNumber(value = value, size = HeroNumberSize.Metric, animateChanges = false)
