@@ -163,12 +163,24 @@ struct RunFeelSheetsTests {
             try await Task.sleep(for: .milliseconds(10))
         }
         let sheet = try #require(controller.presentedViewController)
+        #expect(Self.holds(UITabBarController.self, in: controller), "the tab bar before")
+        #expect(!Self.holds(UISplitViewController.self, in: controller))
         controller.traitOverrides.horizontalSizeClass = .regular
         controller.view.layoutIfNeeded()
+        for _ in 0..<500 where !Self.holds(UISplitViewController.self, in: controller) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(Self.holds(UISplitViewController.self, in: controller), "the sidebar after")
+        #expect(!Self.holds(UITabBarController.self, in: controller))
         // Long enough for a sheet that belonged to the old layout to go.
         try await Task.sleep(for: .seconds(2))
         #expect(controller.presentedViewController === sheet && !sheet.isBeingDismissed)
         #expect(navigation.runFeel.isOpen && navigation.runFeel.current?.draft.note == "Windy")
+    }
+
+    /// Whether a controller of `kind` is shown in `controller`; what is presented over it does not count.
+    private static func holds(_ kind: UIViewController.Type, in controller: UIViewController) -> Bool {
+        controller.children.contains { $0.isKind(of: kind) || holds(kind, in: $0) }
     }
 
     @Test("Each save that fails is said, a second one too")
