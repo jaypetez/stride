@@ -85,22 +85,11 @@ enum PlanText {
 
     static func phaseDaniels(_ phase: String) -> String { text("Phase \(phase)") }
 
-    // MARK: Pace ladder
-
-    static var ladderTitle: String { text("Training paces") }
-    static func ladderSubtitle(_ vdot: String) -> String { text("VDOT \(vdot) · E M T I R, slow to fast") }
-    static func ladderValue(_ label: String, unit: String, per400: String, per400Unit: String) -> String {
-        text("\(label) \(unit) · \(per400) \(per400Unit)")
-    }
-
-    // MARK: Agenda
-
     static func week(_ number: Int) -> String { text("Week \(number)") }
     static func currentWeek(_ number: Int) -> String { text("Week \(number) · this week") }
     static var today: String { text("Today") }
     static func day(_ number: Int) -> String { text("Day \(number)") }
     static var rest: String { text("Rest") }
-    static func zone(_ letter: String) -> String { text("Zone \(letter)") }
 
     /// A mesocycle phase's name ("base" ... "recovery").
     static func phase(_ phase: String) -> String {

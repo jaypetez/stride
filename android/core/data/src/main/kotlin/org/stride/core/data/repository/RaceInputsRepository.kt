@@ -85,7 +85,7 @@ class RaceInputsRepository @Inject constructor(
             val dao = db.raceInputDao()
             val stored = dao.allTimeTrials()
             if (t.id != old.id && stored.any { it.id == t.id }) {
-                TimeTrialOutcome.Invalid(ALREADY_STORED)
+                TimeTrialOutcome.Invalid(TimeTrials.ALREADY_STORED)
             } else {
                 val createdAt = stored.firstOrNull { it.id == old.id }?.createdAt ?: clock.now().toString()
                 dao.deleteTimeTrial(old.id)
@@ -140,7 +140,6 @@ class RaceInputsRepository @Inject constructor(
 
     private companion object {
         const val BUFFER_BYTES = 16 * 1024
-        const val ALREADY_STORED = "You already logged this time trial."
         const val UNREADABLE = "The file could not be read."
     }
 }

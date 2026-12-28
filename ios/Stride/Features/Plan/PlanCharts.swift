@@ -49,45 +49,6 @@ struct PlanTrack: View {
     }
 }
 
-// MARK: - Pace ladder
-
-/// One lane of the pace ladder: its span on the shared slow-to-fast axis and its paces per unit and per 400 m.
-struct PaceLadderLane: View {
-    let lane: LadderLaneView
-    let ladder: PlanLadderView
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step2) {
-            HStack(spacing: Spacing.step3) {
-                ZoneBadge(letter: lane.letter, zoneIndex: lane.zoneIndex)
-                GeometryReader { geometry in
-                    let width = geometry.size.width
-                    let start = lane.from * width
-                    let span = max((lane.to - lane.from) * width, PlanChartSize.laneMinWidth)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(ChartColors.grid.color)
-                        Capsule()
-                            .fill(planZoneColor(lane.zoneIndex))
-                            .frame(width: span)
-                            .offset(x: min(start, width - span))
-                    }
-                }
-                .frame(height: PlanChartSize.track)
-                .accessibilityHidden(true)
-            }
-            Text(valueText)
-                .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.text.color)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(PlanText.zone(lane.letter)): \(valueText)")
-    }
-
-    var valueText: String {
-        PlanText.ladderValue(lane.label, unit: ladder.unit, per400: lane.per400Label, per400Unit: ladder.per400Unit)
-    }
-}
-
 // MARK: - Workout glyph
 
 /// A session's shape from the engine's glyph: one bar per segment, bottom-aligned, in its zone colour. Decorative:

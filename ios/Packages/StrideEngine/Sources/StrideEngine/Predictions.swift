@@ -171,14 +171,18 @@ public struct PredictionInput: Codable, Sendable, Equatable {
     public var asOfDate: String
     /// Nil: no daily-load series (no Vickers or Tanda estimate).
     public var dailyLoads: [DailyLoad]?
+    /// The runner's time trials, used like races; nil for none.
+    public var timeTrials: [TimeTrial]?
 
     public init(
-        profile: AthleteProfile, raceResults: [PredictionRace], asOfDate: String, dailyLoads: [DailyLoad]? = nil
+        profile: AthleteProfile, raceResults: [PredictionRace], asOfDate: String, dailyLoads: [DailyLoad]? = nil,
+        timeTrials: [TimeTrial]? = nil
     ) {
         self.profile = profile
         self.raceResults = raceResults
         self.asOfDate = asOfDate
         self.dailyLoads = dailyLoads
+        self.timeTrials = timeTrials
     }
 }
 

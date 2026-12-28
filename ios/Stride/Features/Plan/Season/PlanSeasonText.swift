@@ -103,10 +103,10 @@ enum PlanSeasonText {
 
     private static func reason(_ reason: SafetyReason, isWholeWeek: Bool) -> String {
         switch reason {
+        case .buildUp where isWholeWeek:
+            text("That week was too much more than you are used to.")
         case .buildUp:
-            isWholeWeek
-                ? text("That week was too much more than you are used to.")
-                : text("That week was too much more than you are used to, so this run was made shorter.")
+            text("That week was too much more than you are used to, so this run was made shorter.")
         case .longJump: text("It was too big a jump from your longest run in the 30 days before it.")
         case .weekShare: text("It was too big a part of that week's running.")
         case .timeOnFeet: text("It took too long for one run.")

@@ -93,14 +93,15 @@ struct FitnessSource: Sendable {
             MetricTilesRequest(
                 activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads, wellness: rows.wellness,
                 today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
-                raceOverrides: rows.raceOverrides, intensity: rows.intensity, runsOnlyVolume: true),
+                raceOverrides: rows.raceOverrides, intensity: rows.intensity, runsOnlyVolume: true,
+                vdotInputs: rows.vdotInputs),
             plan: rows.plan)
         let fitness = try engine.fitnessSession(
             FitnessRequest(
                 activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads,
                 wellness: rows.wellness.map { RestingHrReading(date: $0.date, restingHr: $0.restingHr) },
                 today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
-                raceOverrides: rows.raceOverrides),
+                raceOverrides: rows.raceOverrides, vdotInputs: rows.vdotInputs),
             plan: rows.plan)
         // One run's streams at a time, as the recompute reads them; a run both sessions read is read once.
         let fitnessIds = Set(fitness.zoneRunIds)
@@ -131,6 +132,7 @@ private struct StoredRows {
     var wellness: [DailyWellness] = []
     var raceResults: [StoredRaceResult] = []
     var raceOverrides: [RaceVerdict] = []
+    var vdotInputs = VdotUserInputs()
     var intensity: [ActivityIntensity] = []
     var plan: TrainingPlan?
     var importingHistory = false
@@ -145,6 +147,7 @@ private struct StoredRows {
         let races = try store.raceRows()
         raceResults = races.results
         raceOverrides = races.overrides
+        vdotInputs = try store.vdotInputs()
         intensity = try store.intensitySplits()
         // The saved plan's goal and checkpoints feed the VDOT history and the race estimate, as Android's
         // InsightsRepository reads them; a plan the engine cannot read only leaves them without a goal.

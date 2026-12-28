@@ -56,12 +56,14 @@ public struct PlanAdaptRows: Codable, Sendable, Equatable {
     public var loads: [AdaptActivityLoad]?
     /// The runner's answers about energy, soreness and stress. They stay on the phone (ADR 0011).
     public var selfReports: [SelfReport] = []
+    /// The time trials and race conditions the runner typed in, for their fitness score.
+    public var vdotInputs = VdotUserInputs()
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case activities, profile, entries, overrides, races, raceOverrides, wellness, dailyLoads, recovery, loads
-        case selfReports
+        case selfReports, vdotInputs
     }
 
     /// A key that is absent is empty, as the engine reads it.
@@ -79,6 +81,7 @@ public struct PlanAdaptRows: Codable, Sendable, Equatable {
         recovery = try c.decodeIfPresent([TodayWellnessRow].self, forKey: .recovery)
         loads = try c.decodeIfPresent([AdaptActivityLoad].self, forKey: .loads)
         selfReports = try rows(.selfReports)
+        vdotInputs = try c.decodeIfPresent(VdotUserInputs.self, forKey: .vdotInputs) ?? VdotUserInputs()
     }
 }
 

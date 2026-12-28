@@ -10,6 +10,8 @@ import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.plan.PlanPaces
+import org.stride.core.shared.plan.PlanPacing
 import org.stride.core.shared.plan.PlanPage
 import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
@@ -147,6 +149,10 @@ data class DayPicture(
     /** The Plan tab's Season view, with the [safety] list stored as the plan was built; null as [exported]. */
     fun planSeason(safety: List<SafetyChange>?): PlanSeason? =
         exported?.let { PlanSeason.build(it, hold, progress, data.today, imperial, safety) }
+
+    /** The Plan tab's Paces view at the saved plan's fitness score; null as [exported], and for a plan that goes by effort. */
+    fun planPaces(): PlanPaces? = plan?.takeIf { exported != null }?.let { PlanPacing.trainingVdot(it, data.today) }
+        ?.let { PlanPacing.build(it, imperial) }
 
     /** The plan's session with [key] as the Plan tab draws it; null as [exported], and when the plan has none. */
     fun planSession(key: String): SessionModel? = exported?.let { PlanModels.session(it.plan, progress, key, data.today, imperial) }

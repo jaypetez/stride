@@ -1,17 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ %@ · %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ %@ · %@ %@"
-          }
-        }
-      }
-    },
     "%lld run days a week": {
       "extractionState": "manual",
       "localizations": {
@@ -1070,17 +1059,6 @@
         }
       }
     },
-    "Training paces": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Training paces"
-          }
-        }
-      }
-    },
     "Training plan": {
       "extractionState": "manual",
       "localizations": {
@@ -1121,17 +1099,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unlink the run"
-          }
-        }
-      }
-    },
-    "VDOT %@ · E M T I R, slow to fast": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VDOT %@ · E M T I R, slow to fast"
           }
         }
       }
@@ -1242,17 +1209,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your plan is back as it was"
-          }
-        }
-      }
-    },
-    "Zone %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zone %@"
           }
         }
       }

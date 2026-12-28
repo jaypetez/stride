@@ -36,8 +36,10 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptationLog
+import org.stride.core.shared.plan.FitnessSource
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanCalendar
+import org.stride.core.shared.plan.PlanPaces
 import org.stride.core.shared.plan.PlanPage
 import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
@@ -46,6 +48,7 @@ import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.datedIn
+import org.stride.core.shared.plan.fitnessSource
 import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.plan.sportLoads
@@ -384,6 +387,12 @@ class DayReader(
 
     /** The Plan tab's Season view of [plan]; null without one and while training is stopped. */
     fun planSeason(): PlanSeason? = of { it.planSeason(session?.safety) }
+
+    /** The Plan tab's Paces view of [plan]; null without one that has paces and while training is stopped. */
+    fun planPaces(): PlanPaces? = of { it.planPaces() }
+
+    /** The runner's fitness score today and what it was measured by; null when nothing is known and while training is stopped. */
+    fun fitnessSource(): FitnessSource? = of { day -> session?.vdot?.takeIf { day.exported != null }?.fitnessSource(imperial) }
 
     /** The session with [key] (`<date>.<index>`) of [plan]; null when it has none and while training is stopped. */
     fun planSession(key: String): SessionModel? = of { it.planSession(key) }

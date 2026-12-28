@@ -70,7 +70,9 @@ fun HeldDay.change(index: Int): HeldChange? {
         s.type == WorkoutType.RACE -> HeldChange(HeldChangeKind.RACE, title).takeIf { byCheckIn }
 
         s.type == WorkoutType.REST -> HeldChange(HeldChangeKind.REST, title)
+
         from != null && maxMin != null -> HeldChange(HeldChangeKind.SHORTER, title, from, maxMin)
+
         else -> HeldChange(HeldChangeKind.EASY, title)
     }
 }

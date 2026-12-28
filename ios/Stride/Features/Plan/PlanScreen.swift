@@ -109,7 +109,7 @@ struct PlanScreenContent: View {
                 Text(PlanPageText.deleteText)
             }
             .confirmationDialog(PlanPageText.rebuildTitle, isPresented: $confirmRebuild, titleVisibility: .visible) {
-                Button(PlanPageText.rebuildConfirm) { Task { await model.replanNow() } }
+                Button(PlanPageText.rebuildConfirm) { replan() }
                     .accessibilityIdentifier(PlanID.rebuildConfirm)
                 Button(PlanText.cancel, role: .cancel) {}
             } message: {
@@ -126,12 +126,18 @@ struct PlanScreenContent: View {
             set: { model.safetyOpen = $0 })
     }
 
+    /// Rebuilds the plan and shows This week, which says what came of it.
+    private func replan() {
+        model.segment = .week
+        Task { await model.replanNow() }
+    }
+
     /// Asks first when a rebuild puts moved runs back.
     private func rebuild(_ saved: SavedPlan) {
         if saved.page?.changes.movedDays.isEmpty == false {
             confirmRebuild = true
         } else {
-            Task { await model.replanNow() }
+            replan()
         }
     }
 
@@ -154,7 +160,7 @@ struct PlanScreenContent: View {
                     checkIn: checkIn, canTakeBack: snapshot.canTakeBack, hasPlan: snapshot.saved != nil,
                     actions: model.holdActions)
             } else if let saved = snapshot.saved, let page = saved.page {
-                PlanPagesView(model: model, saved: saved, page: page)
+                PlanPagesView(model: model, saved: saved, page: page) { rebuild(saved) }
             } else {
                 PlanFormView(model: model, snapshot: snapshot)
             }

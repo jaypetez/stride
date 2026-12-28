@@ -489,10 +489,12 @@ Stride/                the app target
                        charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
                        and the full-screen map that pans, zooms and rotates with markers and pace colours: a
                        cover on iPhone, beside the stats on iPad where both fit (MAP-022)
-  Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
-                       engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
-    Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
-                       "Re-plan now" and Undo; core:shared's PlanAdapt decides
+  Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
+                       Season and Paces behind one switch; the engine builds the plan and every page
+    Week/              This week: the hero, one week at a time, the notices and the limits
+    Season/            the season's bars and parts, and "Changed to keep you safe" (IOS-125)
+    Paces/             the paces, the fitness score, the heat and time trials (IOS-127)
+    Adapt/             the adaptive plan (IOS-047): session marks, the rebuild and its undo; core:shared's PlanAdapt decides
     Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
                        to a calendar the user picks with EventKit (calendar access asked only then)
   Features/CheckIn/    the check-in (#1134, IOS-121) of Today and the plan: illness, pain with the question about a
@@ -558,7 +560,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
                        (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
-                       plan-calendar.json's bytes; EventKit asks only on use), Plan and adaptive plan snapshots
+                       plan-calendar.json's bytes; EventKit asks only on use), PlanPageTests, PlanSeasonTests,
+                       PlanPacesTests, and snapshots of the form, the pages and the sheets
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules
@@ -607,8 +610,8 @@ Methods row. Onboarding is its own flow before them (`AppRoot` checks the
   deep links old and new, an unknown link, restoration after relaunch and from a five-tab
   window, onboarding first, and `performAccessibilityAudit()` on the shell and onboarding).
 - **iPad layouts (IOS-060).** On regular width with room for two panes (`WideLayout`),
-  Progress's Runs view is a list-detail split (`RunsLayout`), Plan shows the week agenda beside the
-  selected day's steps and paces (`PlanSplitView`), and Progress shows the hub beside
+  Progress's Runs view is a list-detail split (`RunsLayout`), Plan shows the week agenda beside its
+  pages (`PlanPagesView`), where This week shows the selected day's steps and paces, and Progress shows the hub beside
   the selected metric's page. Compact windows (iPhone, Slide Over, small
   Stage Manager windows) keep the iPhone layouts. The Runs list and the Plan agenda are
   selectable lists, so the arrow keys move through them; chips and row menus have

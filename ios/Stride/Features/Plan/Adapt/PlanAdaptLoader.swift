@@ -62,6 +62,7 @@ enum PlanAdaptLoader {
             .map { day in AdaptLoadRow(date: day.date, load: day.load, ctl: day.ctl, atl: day.atl, tsb: day.tsb) }
         rows.recovery = try store.wellnessDays()
         rows.selfReports = try store.selfReports().map { SelfReport($0) }
+        rows.vdotInputs = try store.vdotInputs()
         rows.loads = try store.read { db in try ActivityMetricsRecord.fetchAll(db) }
             .map { AdaptActivityLoad(activityId: $0.activityId, load: $0.load, method: $0.loadMethod) }
         return rows

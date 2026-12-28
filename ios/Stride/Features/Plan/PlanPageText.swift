@@ -72,7 +72,8 @@ enum PlanPageText {
         case .missed: text("Missed")
         case .skipped: text("Skipped")
         case .today: today
-        case .planned, .rest: isPast ? text("Not matched yet") : text("Planned")
+        case .planned where isPast, .rest where isPast: text("Not matched yet")
+        case .planned, .rest: text("Planned")
         }
     }
 
@@ -99,7 +100,8 @@ enum PlanPageText {
         case .checkpointRaise: text("You got fitter, so your paces are a little faster")
         case .gap: text("Made easier after your break")
         case .eased: text("Made easier for now")
-        case .manual: isRebuilt ? text("You rebuilt your plan") : text("You changed your plan")
+        case .manual where isRebuilt: text("You rebuilt your plan")
+        case .manual: text("You changed your plan")
         }
     }
     static var waiting: String { text("Waiting for another day") }

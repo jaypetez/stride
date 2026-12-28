@@ -83,7 +83,7 @@ data class VdotSources(
  * [VdotSources] as of [asOf] (YYYY-MM-DD) from every stored activity (as core:science activities), the resolved
  * profile, the resolved race results (the user's verdicts win), the saved plan (goal and checkpoints) and the
  * profile's race goal. [weeks] is the history window (null: the engine default). [user] holds the time trials and race
- * conditions the athlete typed in (none on iOS yet); the time trials feed the resolver, the history and the
+ * conditions the athlete typed in; the time trials feed the resolver, the history and the
  * predictions, the conditions the resolver and the history, as on web.
  */
 @Suppress("LongParameterList") // the stored rows the card reads, one argument each

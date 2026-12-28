@@ -40,7 +40,7 @@ class PlanSeasonTest {
 
     @Test
     fun aLighterWeekStaysInThePartAroundIt() {
-        val models = plan.weeks.mapNotNull { PlanModels.week(plan, null, hard, imperial = false, number = it.weekNumber) }
+        val models = plan.weeks.mapNotNull { PlanModels.week(plan, null, hard, imperial = false, weekNumber = it.weekNumber) }
         val phases = listOf("base", "recovery", "base", "build", "recovery")
         val blocks = seasonBlocks(models.take(phases.size).zip(phases) { week, phase -> week.copy(phase = phase) })
         assertEquals(listOf(PlanPhase.BASE to 3, PlanPhase.BUILD to 2), blocks.map { it.phase to it.weeks.size })

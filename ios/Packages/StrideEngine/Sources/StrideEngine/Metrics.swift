@@ -159,11 +159,14 @@ public struct MetricTilesRequest: Encodable, Sendable {
     /// The weekly-volume tile counts runs only, as the week review and the plan do (#1182); false keeps every sport's
     /// distance.
     public var runsOnlyVolume: Bool
+    /// The time trials and race conditions the runner typed in.
+    public var vdotInputs: VdotUserInputs
 
     public init(
         activities: [RecordedActivity], profile: RunnerProfile, dailyLoads: [StoredDailyLoad],
         wellness: [DailyWellness], today: String, zone: String, raceResults: [StoredRaceResult] = [],
-        raceOverrides: [RaceVerdict] = [], intensity: [ActivityIntensity] = [], runsOnlyVolume: Bool = false
+        raceOverrides: [RaceVerdict] = [], intensity: [ActivityIntensity] = [], runsOnlyVolume: Bool = false,
+        vdotInputs: VdotUserInputs = VdotUserInputs()
     ) {
         self.activities = activities
         self.profile = profile
@@ -175,6 +178,7 @@ public struct MetricTilesRequest: Encodable, Sendable {
         self.raceOverrides = raceOverrides
         self.intensity = intensity
         self.runsOnlyVolume = runsOnlyVolume
+        self.vdotInputs = vdotInputs
     }
 }
 

@@ -44,9 +44,19 @@ struct PlanSnapshot: Sendable, Equatable {
     var canTakeBack = false
     /// The plan deleted last can still be brought back.
     var canRestore = false
+    /// The time trials the runner logged, the latest first; none while a check-in stops training.
+    var trials: [LoggedTimeTrial] = []
 
     /// A check-in stopped training: nothing of a plan is shown, sent or changed.
     var isStopped: Bool { checkIn?.stopped == true }
+}
+
+/// A time trial and its distance and time as text.
+struct LoggedTimeTrial: Sendable, Equatable, Identifiable {
+    let trial: TimeTrial
+    let text: TimeTrialText
+
+    var id: String { trial.id }
 }
 
 /// The saved plan and its view as of today, with each session's status from the stored progress, and the adaptive
@@ -60,6 +70,10 @@ struct SavedPlan: Sendable, Equatable {
     let page: PlanPage?
     /// The Season view; nil as ``page``.
     let season: PlanSeason?
+    /// The training paces; nil as ``page``, and for a plan that goes by effort.
+    let paces: PlanPaces?
+    /// The runner's own score today and what it was measured by; nil as ``page``, or when nothing is known.
+    let fitness: FitnessScore?
     let adapt: PlanAdaptSnapshot
     /// What the kept check-ins mean today; ``view`` already shows the plan as they leave it.
     var checkIn: CheckInSummary?
@@ -109,13 +123,24 @@ enum PlanLoader {
                 view: try engine.planView(shown, today: today, units: units, progress: progress),
                 page: page,
                 season: day.planSeason(),
+                paces: day.planPaces(),
+                fitness: day.fitnessScore(),
                 adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine),
                 checkIn: checkIn,
                 canTakeBack: canTakeBack)
         }
         return PlanSnapshot(
             today: today, units: units, defaults: defaults, seed: seed, saved: saved, checkIn: checkIn,
-            canTakeBack: canTakeBack, canRestore: try store.deletedPlan() != nil)
+            canTakeBack: canTakeBack, canRestore: try store.deletedPlan() != nil,
+            trials: checkIn.stopped ? [] : try trials(store, units: units, engine: engine))
+    }
+
+    private static func trials(
+        _ store: StrideStore, units: Units, engine: StrideEngine
+    ) throws -> [LoggedTimeTrial] {
+        try store.timeTrials().reversed().map(TimeTrial.init).map {
+            LoggedTimeTrial(trial: $0, text: try engine.text(of: $0, units: units))
+        }
     }
 
     /// The plan could not be worked out for today, so nothing of it is shown.
@@ -136,6 +161,9 @@ enum PlanLoader {
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
+            // A time trial sets the paces of a new plan too.
+            let rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
+            build.currentVdot = try engine.planVdot(rows, today: today, zone: context.clock.zone.identifier)
             kept = context.checkIns.kept(store.mode)
             // A plan deleted a moment ago still says how much its held days had on them.
             before = try (store.savedPlan() ?? store.deletedPlan()).map { try TrainingPlan(json: $0.planJson) }

@@ -46,6 +46,9 @@ final class PlanModel {
     /// The week picked by hand, for one plan and one open week: a new plan and a new day go back to the week that matters.
     var pickedWeek: PlanWeekPick?
 
+    /// The Paces view's weather, time-trial form and last change (IOS-127); its actions are in PlanModel+Paces.swift.
+    var pacing = PlanPacesState()
+
     // The adaptive plan (IOS-047); its actions are in PlanModel+Adapt.swift.
 
     /// A "Re-plan now" or an undo is running.
@@ -116,6 +119,7 @@ final class PlanModel {
             form.raceDate = result.defaults.defaultRaceDate
             form.buildWeeks = result.defaults.defaultBuildWeeks
         }
+        if result.isStopped { pacing = PlanPacesState() }
         phase = .loaded(result)
         // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).
         await TodayWidgetPublisher.refresh()

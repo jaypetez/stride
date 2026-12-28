@@ -5988,7 +5988,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -15307,7 +15311,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -21395,7 +21403,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -27825,7 +27837,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -36557,7 +36573,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -45725,7 +45745,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -52054,7 +52078,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -58385,7 +58413,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",
@@ -64714,7 +64746,11 @@
                 "restingHr": 47
               }
             ],
-            "dailyLoads": []
+            "dailyLoads": [],
+            "vdotInputs": {
+              "timeTrials": [],
+              "raceConditions": {}
+            }
           },
           "today": "2027-01-13",
           "now": "2027-01-13T12:00:00Z",

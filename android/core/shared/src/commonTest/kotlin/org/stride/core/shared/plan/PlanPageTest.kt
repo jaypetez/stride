@@ -30,7 +30,9 @@ class PlanPageTest {
 
     private fun page(today: String, hold: CheckInHoldState = CheckInHoldState(), raceRun: Boolean = false): PlanPage? {
         val held = heldPlan(plan, null, hold.hold, hold.stopped, today)
-        val countdown = RaceCountdowns.build(today, held.plan, null, imperial = false, halted = false) { hold.holdsRace(plan, null, it, today) }
+        val countdown = RaceCountdowns.build(today, held.plan, null, imperial = false, halted = false) {
+            hold.holdsRace(plan, null, it, today)
+        }
         return PlanPage.build(held, hold, null, today, imperial = false, countdown = countdown, raceRun = raceRun, log = null)
     }
 

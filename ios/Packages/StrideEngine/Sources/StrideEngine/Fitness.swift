@@ -53,11 +53,13 @@ public struct FitnessRequest: Encodable, Sendable {
     public var raceResults: [StoredRaceResult]
     /// The user's race verdicts.
     public var raceOverrides: [RaceVerdict]
+    /// The time trials and race conditions the runner typed in.
+    public var vdotInputs: VdotUserInputs
 
     public init(
         activities: [RecordedActivity], profile: RunnerProfile, dailyLoads: [StoredDailyLoad],
         wellness: [RestingHrReading], today: String, zone: String, raceResults: [StoredRaceResult] = [],
-        raceOverrides: [RaceVerdict] = []
+        raceOverrides: [RaceVerdict] = [], vdotInputs: VdotUserInputs = VdotUserInputs()
     ) {
         self.activities = activities
         self.profile = profile
@@ -67,6 +69,7 @@ public struct FitnessRequest: Encodable, Sendable {
         self.zone = zone
         self.raceResults = raceResults
         self.raceOverrides = raceOverrides
+        self.vdotInputs = vdotInputs
     }
 }
 

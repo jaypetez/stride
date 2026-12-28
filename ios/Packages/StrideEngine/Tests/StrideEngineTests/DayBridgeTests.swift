@@ -65,16 +65,16 @@ import Testing
             #expect(reading is [String: Any])
         }
         request.rows.selfReports = try c.decode([SelfReport].self, "selfReports")
+        request.rows.vdotInputs = VdotUserInputs(timeTrials: try c.decode([TimeTrial].self, "trials"))
         var state: [String: Any] = [:]
         state["adaptation"] = c.input["log"]
         state["safety"] = c.input["safety"]
         if !state.isEmpty { request.stateJson = try Golden.text(state) }
         if c.input["damagedState"] as? Bool == true { request.stateJson = "{" }
-        let stored = try kept(try c.decode([Step].self, "steps")).stored
         let imperial = c.input["imperial"] as? Bool == true
-        return engine.day(
-            request, plan: c.input["plan"] as? Bool == true ? fixture.plan : nil, kept: KeptCheckIns(stored: stored),
-            units: imperial ? .imperial : .metric)
+        let kept = KeptCheckIns(stored: try self.kept(try c.decode([Step].self, "steps")).stored)
+        let plan = c.input["plan"] as? Bool == true ? fixture.plan : nil
+        return engine.day(request, plan: plan, kept: kept, units: imperial ? .imperial : .metric)
     }
 
     /// The days `shown` has otherwise than the saved plan.
@@ -117,6 +117,16 @@ import Testing
         return out
     }
 
+    /// The Paces view, with its rows only where the file keeps them.
+    private func paces(_ paces: PlanPaces?, _ c: GoldenCase) throws -> Any {
+        guard let paces else { return NSNull() }
+        var out = try #require(try Golden.tree(paces) as? [String: Any])
+        #expect(paces.rows.count == 5)
+        let kept = ((c.output as? [String: Any])?["planPaces"] as? [String: Any])?["rows"] as? [Any]
+        if kept?.isEmpty == true { out["rows"] = [Any]() }
+        return out
+    }
+
     @Test func todayDayGoldenMatches() throws {
         let fixture = try Fixture()
         let checked = try Golden.replay(
@@ -134,6 +144,8 @@ import Testing
                         "planWeek": try tree(day.planWeek()),
                         "planPage": try planPage(day.planPage()),
                         "planSeason": try season(day.planSeason(), c),
+                        "planPaces": try paces(day.planPaces(), c),
+                        "fitnessSource": try tree(day.fitnessScore()),
                         "widget": try Golden.tree(try day.widget()),
                         "morningReport": try Golden.tree(try day.morningReport()),
                         "exportedPlan": changed(fixture.plan, day.exportedPlan),

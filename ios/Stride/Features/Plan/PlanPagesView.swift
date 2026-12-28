@@ -8,6 +8,7 @@ struct PlanPagesView: View {
     let model: PlanModel
     let saved: SavedPlan
     let page: PlanPage
+    let onRebuild: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var picked: PlanDayKey?
 
@@ -57,11 +58,7 @@ struct PlanPagesView: View {
                         onSafety: { model.safetyOpen = true })
                 }
             case .paces:
-                if let ladder = saved.view.ladder {
-                    PaceLadderCard(ladder: ladder)
-                } else {
-                    EmptyState(title: PlanPageText.noPaces, message: PlanPageText.noPacesText)
-                }
+                PlanPacesPageView(model: model, saved: saved, onRebuild: onRebuild)
             }
         }
     }

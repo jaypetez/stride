@@ -182,7 +182,10 @@ object PlanAdaptBridge {
     fun undoState(currentStateJson: String?, previousStateJson: String?): String {
         val current = decodeState(currentStateJson)
         val previous = decodeState(previousStateJson)
-        return wireJson.encodeToString(AdaptState.serializer(), AdaptState(previous.context, current.adaptation?.afterUndo(), current.safety))
+        return wireJson.encodeToString(
+            AdaptState.serializer(),
+            AdaptState(previous.context, current.adaptation?.afterUndo(), current.safety)
+        )
     }
 
     /** The banner's facts from a stored state. */
@@ -213,7 +216,12 @@ object PlanAdaptBridge {
     /** The saved [plan] with its [stateJson], dated in the phone's [zone]. */
     internal fun stored(plan: TrainingPlan, stateJson: String?, zone: String): AdaptPlan {
         val state = decodeState(stateJson)
-        return AdaptPlan(plan.datedIn(zoneOrNull(zone) ?: TimeZone.UTC), state.context ?: PlanGuardrailContext(), state.adaptation, state.safety)
+        return AdaptPlan(
+            plan.datedIn(zoneOrNull(zone) ?: TimeZone.UTC),
+            state.context ?: PlanGuardrailContext(),
+            state.adaptation,
+            state.safety
+        )
     }
 
     /** Its log can name a pain check-in, which a decoding error would quote. */
