@@ -30,7 +30,7 @@ import {
   type SeasonStrip,
   type WorkoutGlyph,
 } from './plan-visuals';
-import { describeSteps, planDisplayUnits, STEP_LABEL } from './steps';
+import { describeSteps, STEP_LABEL } from './steps';
 
 const METERS_PER_MILE = 1609.344;
 
