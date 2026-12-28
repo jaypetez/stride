@@ -231,6 +231,23 @@ it. The note is in the export the runner makes and is never logged or sent.
 they go, `ReadinessSnapshotTests` every state, and `ReadinessUITests` run the
 accessibility audit.
 
+## Change your plan
+
+`Stride/Features/Plan/Edit` is Android's `PlanEditScreen` (IOS-126), opened
+from This week, Today's Adjust sheet and `stride://plan/edit`: move a run, take
+days off, change the running days or the race, and races on the way.
+`PlanEditModel` holds the form; what its fields show, allow and ask for is
+core:shared's `PlanEditForms` (`PlanEditForm.swift` in the facade).
+
+Every change goes through `PlanChangeModel`, which the session page uses too:
+it is shown first (`PlanPreviewSheet`), saved only as shown and only while the
+plan and the check-ins are still the same (`PlanChangeStore`), and can be taken
+back until the plan changes again. While training is stopped only the stop is
+there. Days can be dragged, and every move is in a menu as well.
+
+`PlanEditTests` check that, `PlanEditSnapshotTests` every state, and
+`PlanEditUITests` run the accessibility audit.
+
 ## Session
 
 `Stride/Features/Session` is Android's session page (IOS-122), opened from
@@ -245,7 +262,10 @@ race a check-in holds has no target, no steps and nothing about how to race it.
 "Send to Apple Watch" is there only when the watch gets the very steps on the
 page (`SessionPage.onWatch`).
 
-Not there yet: moving and shortening (IOS-126), the heat adjustment, and fuel.
+Move and Shorten (IOS-126) show what they do to the plan first, in the sheet of
+"Change your plan". A moved session takes the page to its new day.
+
+Not there yet: the heat adjustment, and fuel.
 
 `SessionPageTests` check the words, the stops, what goes to the watch and the
 marks, `SessionSnapshotTests` every state, and `SessionUITests` run the
@@ -515,6 +535,7 @@ Stride/                the app target
     Week/              This week: the hero, one week at a time, the notices and the limits
     Season/            the season's bars and parts, and "Changed to keep you safe" (IOS-125)
     Paces/             the paces, the fitness score, the heat and time trials (IOS-127)
+    Edit/              "Change your plan" (IOS-126): the form, a change shown first, saved and taken back
     Adapt/             the adaptive plan (IOS-047): session marks, the rebuild and its undo; core:shared's PlanAdapt decides
     Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
                        to a calendar the user picks with EventKit (calendar access asked only then)

@@ -133,11 +133,11 @@ enum PlanAdaptLoader {
         }
     }
 
-    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo, and
-    /// while a check-in stops training.
+    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo, when
+    /// `change` is given and the plan changed again since, and while a check-in stops training.
     static func undo(
         _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
-        checkIns: CheckInStore? = nil
+        checkIns: CheckInStore? = nil, change: SavedPlanChange? = nil
     ) throws -> Bool {
         if let checkIns, let record = try store.savedPlan() {
             let request = try request(
@@ -150,7 +150,7 @@ enum PlanAdaptLoader {
                 } ?? engine.checkInSummary(kept, today: clock.today).stopped
             guard !stopped else { return false }
         }
-        let restored = try store.restorePreviousPlan { current, previous in
+        let restored = try store.restorePreviousPlan(undoing: change) { current, previous in
             try engine.undoState(current: current, previous: previous)
         }
         guard restored != nil else { return false }

@@ -48,6 +48,8 @@ public struct PlanEditPage: Codable, Sendable, Equatable {
     public let timeOffFrom: Days
     public let timeOffTo: Days
     public let runDays: Int
+    public let minRunDays: Int
+    public let maxRunDays: Int
     public let longRunDay: Int
     public let noRunDays: [Int]
     public let raceDate: String?

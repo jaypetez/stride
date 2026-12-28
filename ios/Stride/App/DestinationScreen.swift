@@ -21,6 +21,8 @@ struct DestinationScreen: View {
             PlanScreen()
         case .session(let date, let index):
             SessionRoute(date: date, index: index)
+        case .planEdit:
+            PlanEditRoute()
         case .readiness:
             ReadinessRoute()
         case .coach(let activityId, let metric, let range, _, _):
@@ -45,7 +47,7 @@ struct DestinationScreen: View {
             YouProfileEditScreen()
         case .licences:
             YouLicencesScreen()
-        case .onboarding, .planDay, .week, .race, .raceDay, .racePacing, .planEdit, .fuel, .strength,
+        case .onboarding, .planDay, .week, .race, .raceDay, .racePacing, .fuel, .strength,
             .shoes, .goal, .appearance, .notifications, .connections, .connectHealth, .dataPrivacy, .about:
             // Never shown: `AppNavigation` lets no route without a screen onto a stack.
             PlaceholderScreen(route: route)

@@ -107,9 +107,10 @@ extension StrideStore {
     /// of its own). `state` gives the restored revision's adaptation state from
     /// the current and the previous one (the engine's `undoState`; nil keeps
     /// the previous revision's own). Returns it, or nil when there is nothing
-    /// to restore.
+    /// to restore, or when `change` is given and is no longer the saved plan.
     @discardableResult
     func restorePreviousPlan(
+        undoing change: SavedPlanChange? = nil,
         state: (_ current: String?, _ previous: String?) throws -> String? = { _, previous in previous }
     ) throws -> SavedPlanRecord? {
         try write { db in
@@ -117,6 +118,7 @@ extension StrideStore {
                 return nil
             }
             let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
+            if let change, change != current.flatMap(SavedPlanChange.init) { return nil }
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
             previous.slot = .current
             previous.stateJson = try state(current?.stateJson, previous.stateJson)

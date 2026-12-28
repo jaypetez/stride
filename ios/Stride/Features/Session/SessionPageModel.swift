@@ -52,6 +52,7 @@ enum SessionLoader {
 @Observable
 final class SessionPageModel {
     typealias Source = @Sendable () throws -> SessionContent
+    typealias DaySource = @Sendable (_ date: String) throws -> SessionContent
     typealias Marking = @Sendable (_ key: String, _ action: PlanMarkAction) throws -> Void
 
     private(set) var state: SessionPageState = .loading
@@ -59,41 +60,66 @@ final class SessionPageModel {
     private(set) var message: String?
     private(set) var failures = 0
     private(set) var marks = 0
-    private let source: Source
+    /// The day on show: a session that moves takes the page with it.
+    private(set) var date: String
+    /// The open sheet that moves or shortens the session.
+    private(set) var edit: SessionEditKind?
+    /// The change to the plan on show there, and what came of the last one.
+    let change: PlanChangeModel
+    /// The day to go back to when a move is undone.
+    private var movedFrom: String?
+    private let source: DaySource
     private let marking: Marking
     /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
     private var latest = 0
 
-    init(source: @escaping Source, marking: @escaping Marking = { _, _ in }) {
+    init(
+        date: String, source: @escaping DaySource, marking: @escaping Marking = { _, _ in },
+        context: PlanContext = .preview
+    ) {
+        self.date = date
         self.source = source
         self.marking = marking
+        change = PlanChangeModel(store: PlanChangeStore(context: context))
+    }
+
+    /// For tests: one page, whatever the day.
+    convenience init(source: @escaping Source, marking: @escaping Marking = { _, _ in }) {
+        self.init(date: "", source: { _ in try source() }, marking: marking)
     }
 
     convenience init(date: String, index: Int, context: PlanContext) {
         self.init(
-            source: { try SessionLoader.load(date: date, index: index, context: context) },
+            date: date,
+            source: { try SessionLoader.load(date: $0, index: index, context: context) },
             marking: { key, action in
                 guard let store = context.store() else { throw TodayLoader.NoDatabase() }
                 try PlanAdaptLoader.mark(
                     key, action: action, store: store, preferences: context.preferences, clock: context.clock)
                 // Today and Plan read it again, in every window.
                 context.checkIns.announce(onlyPlan: true)
-            })
+            },
+            context: context)
     }
 
     func load() async {
         latest += 1
         let ours = latest
         let source = source
+        let date = date
         let result = await Task.detached(priority: .userInitiated) { () -> SessionPageState in
             do {
-                return .loaded(try source())
+                return .loaded(try source(date))
             } catch {
                 return .failed
             }
         }.value
-        if ours == latest {
-            state = result
+        guard ours == latest else { return }
+        state = result
+        // A stop also closes a change that was being made, and leaves nothing of the last one.
+        if case .loaded(let content) = result, content.page.kind == .halted {
+            edit = nil
+            change.stopped()
         }
     }
 
@@ -113,5 +139,53 @@ final class SessionPageModel {
         await load()
         // The Today widget shows whether it was done.
         await TodayWidgetPublisher.refresh()
+    }
+
+    // MARK: - Moving and shortening it (IOS-126)
+
+    func openEdit(_ kind: SessionEditKind) {
+        change.cancel()
+        edit = kind
+    }
+
+    /// Closes the sheet; a change that is being saved keeps it open.
+    func closeEdit() {
+        guard !change.isSaving else { return }
+        change.cancel()
+        edit = nil
+    }
+
+    /// Shows the session on another day; onto another run they change places.
+    func previewMove(to day: String) async {
+        let from = date
+        await change.preview { try StrideEngine.shared.planMove($0, from: from, to: day) }
+    }
+
+    func previewShorter(_ minutes: Int) async {
+        await change.preview(.shorten(date: date, minutes: Double(minutes)))
+    }
+
+    /// Saves exactly what was shown, then follows the session to its new day.
+    func applyEdit() async {
+        guard let request = await change.apply() else { return }
+        edit = nil
+        message = nil
+        movedFrom = nil
+        switch request {
+        case .move(let from, let to) where from == date, .swap(let from, let to) where from == date:
+            movedFrom = date
+            date = to
+        default: break
+        }
+        await load()
+    }
+
+    /// Takes the last change back, and the page with it.
+    func undoEdit() async {
+        if await change.undo(), let movedFrom {
+            date = movedFrom
+        }
+        movedFrom = nil
+        await load()
     }
 }
