@@ -396,8 +396,3 @@ extension StrideStore {
         }
     }
 }
-
-extension StrideClock {
-    /// Now, in Unix seconds.
-    var epochSec: Int64 { Int64(now.timeIntervalSince1970) }
-}
