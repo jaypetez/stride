@@ -10,7 +10,14 @@ import SwiftUI
 final class RunFeelSheets {
     /// The run whose sheet it is, also while the sheet goes away.
     private(set) var run: Int64?
-    private(set) var isOpen = false
+    /// ``open(_:)`` opens it; a swipe, Close or a saved answer closes it.
+    var isOpen = false {
+        didSet {
+            guard oldValue, !isOpen else { return }
+            shown = current?.news ?? 0
+            isClosing = true
+        }
+    }
     /// Goes up with each answer that was kept without anything left to say.
     private(set) var saves = 0
     /// Goes up with each save that failed: VoiceOver says a second failure again.
@@ -50,12 +57,7 @@ final class RunFeelSheets {
         isOpen = true
     }
 
-    func close() {
-        guard isOpen else { return }
-        shown = current?.news ?? 0
-        isClosing = true
-        isOpen = false
-    }
+    func close() { isOpen = false }
 
     /// The sheet has gone. True when another one takes its place.
     @discardableResult
@@ -120,22 +122,17 @@ extension View {
     }
 }
 
-@MainActor
 private struct RunFeelSheetHost: ViewModifier {
-    let sheets: RunFeelSheets
+    @Bindable var sheets: RunFeelSheets
     let onToday: () -> Void
     /// The check-in, which the notice about an older run leads to.
     @State private var plan = PlanModel(context: .live)
     @State private var opensCheckIn = false
 
-    private var isOpen: Binding<Bool> {
-        Binding(get: { sheets.isOpen }, set: { shown in if !shown { sheets.close() } })
-    }
-
     func body(content: Content) -> some View {
         content
             .strideHaptic(.confirm, trigger: sheets.saves)
-            .sheet(isPresented: isOpen, onDismiss: afterSheet) {
+            .sheet(isPresented: $sheets.isOpen, onDismiss: afterSheet) {
                 if let model = sheets.current {
                     RunFeelSheet(
                         model: model,

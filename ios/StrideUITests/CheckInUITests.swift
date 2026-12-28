@@ -40,7 +40,7 @@ final class CheckInUITests: XCTestCase {
     @MainActor
     private func scroll(to target: XCUIElement, in app: XCUIApplication, upwards: Bool = false) {
         var swipes = 0
-        while !(target.exists && target.isHittable) && swipes < 12 {
+        while !app.canTap(target) && swipes < 12 {
             if upwards { app.swipeDown() } else { app.swipeUp() }
             swipes += 1
         }
@@ -55,7 +55,7 @@ final class CheckInUITests: XCTestCase {
     @MainActor
     private func scrollIntoClearArea(_ target: XCUIElement, in app: XCUIApplication) throws {
         for swipe in 0..<24 {
-            if target.exists, try AuditRules.Layout.read(app).isInClearArea(target.frame) { return }
+            if target.exists, try AuditRules.Layout.read(app).isClearOfBars(target.frame) { return }
             if swipe < 8 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
             settle()
         }
@@ -197,6 +197,26 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(element("checkin.pain.hold", in: app).waitForNonExistence(timeout: Self.timeout))
     }
 
+    /// Pulls the sheet down by its title, twice for the iPhone's half height, and on the iPad taps beside it.
+    @MainActor
+    private func leaveBySwipeAndTap(_ app: XCUIApplication) {
+        let window = app.windows.firstMatch.frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<2 {
+            let close = element("checkin.close", in: app)
+            XCTAssertTrue(close.exists, "a swipe closed the sheet")
+            let title = origin.withOffset(CGVector(dx: window.midX, dy: close.frame.midY))
+            title.press(
+                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: window.midX, dy: window.maxY - 20)))
+            settle()
+        }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            origin.withOffset(CGVector(dx: window.maxX - 12, dy: window.midY)).tap()
+            settle()
+        }
+        XCTAssertTrue(element("checkin.sheet", in: app).exists, "the sheet closed with a note in it")
+    }
+
     /// A warning sign in the note is asked about alone, with when to call for help; a "no" gives the advice for the pain.
     @MainActor
     func testAWarningSignInTheNoteIsAskedAbout() throws {
@@ -212,6 +232,8 @@ final class CheckInUITests: XCTestCase {
         scroll(to: note, in: app)
         note.tap()
         note.typeText("I fainted on Tuesday")
+        leaveBySwipeAndTap(app)
+        XCTAssertEqual(note.value as? String, "I fainted on Tuesday", "the sheet closed and lost the note")
         let submit = element("checkin.pain.submit", in: app)
         scroll(to: submit, in: app)
         submit.tap()
@@ -235,9 +257,10 @@ final class CheckInUITests: XCTestCase {
         openCheckIn("energy", in: app)
         for id in ["feel.energy.4", "feel.soreness.2", "feel.stress.3"] {
             // Today's own card, behind the sheet, has the same bars.
-            let bar = app.buttons.matching(identifier: id).allElementsBoundByIndex.last(where: \.isHittable)
-            XCTAssertNotNil(bar, id)
-            bar?.tap()
+            let bar = element("checkin.sheet", in: app).buttons[id].firstMatch
+            scroll(to: bar, in: app)
+            XCTAssertTrue(app.canTap(bar), id)
+            bar.tap()
         }
         XCTAssertTrue(app.staticTexts["Saved for today"].firstMatch.waitForExistence(timeout: Self.timeout))
         settle()

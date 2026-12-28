@@ -27,8 +27,10 @@ struct CheckInNotSavedTests {
         defer { folder.remove() }
         let plans = try StrideStore.inMemory(.real)
         let store = CheckInStore(directory: folder.url)
-        // A file where the folder should be: nothing can be written.
-        try Data().write(to: folder.url)
+        // Nothing can be written.
+        try FileManager.default.createDirectory(
+            at: folder.url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o500])
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
         #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.systemic, .real, clock: Self.clock()) }
         #expect(throws: CheckInNotSaved(counts: true)) {
             try store.answer(Self.knee(.severe), in: plans, clock: Self.clock())
@@ -51,6 +53,39 @@ struct CheckInNotSavedTests {
             try store.answer(Self.knee(.mild, note: "I fainted on Tuesday"), in: plans, clock: Self.clock())
         }
         #expect(store.summary(.real, clock: Self.clock()).needsClearance)
+    }
+
+    @Test("A warning sign in a note stops first; only a no that was saved ends it")
+    func warningSignInANote() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let plans = try StrideStore.inMemory(.real)
+        let report = Self.knee(.mild, note: "I fainted on Tuesday")
+        let store = CheckInStore(directory: folder.url)
+        try store.answer(report, in: plans, clock: Self.clock())
+        #expect(store.summary(.real, clock: Self.clock()).needsClearance)
+        #expect(!store.canTakeBack(.real, clock: Self.clock()))
+        #expect(store.question(note: "I fainted on Tuesday", .real) != nil)
+
+        // After a restart there is no question: the stop waits for a clinician.
+        let restarted = CheckInStore(directory: folder.url)
+        #expect(restarted.question(note: "I fainted on Tuesday", .real) == nil)
+        try restarted.deny(report, in: plans, clock: Self.clock())
+        #expect(restarted.summary(.real, clock: Self.clock()).needsClearance)
+
+        // A "no" that cannot be saved ends nothing, and is asked again.
+        try FileManager.default.removeItem(at: folder.file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.url.path())
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
+        let unsaved = CheckInStore(directory: folder.url)
+        #expect(throws: (any Error).self) { try unsaved.answer(report, in: plans, clock: Self.clock()) }
+        #expect(throws: (any Error).self) { try unsaved.deny(report, in: plans, clock: Self.clock()) }
+        #expect(unsaved.summary(.real, clock: Self.clock()).needsClearance)
+        #expect(unsaved.question(note: "I fainted on Tuesday", .real) != nil)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path())
+        try unsaved.deny(report, in: plans, clock: Self.clock())
+        #expect(!unsaved.summary(.real, clock: Self.clock()).stopped)
+        #expect(CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).painPhase != nil)
     }
 
     @Test("A warning sign in a note that cannot be saved ends the take-back, also when nothing else changes")

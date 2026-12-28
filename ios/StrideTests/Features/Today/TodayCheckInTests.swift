@@ -129,7 +129,13 @@ struct TodayCheckInTests {
             try Self.expectStopped(loader, "day \(days)")
             #expect(TodayHeroContent(try loader.load()).actions == [.checkInAgain(.illness)])
         }
+        // The lost file may have held a pain answer too: that one is asked for next, and only then training goes on.
         await Self.answer(.none, fixture, checkIns)
+        let half = try TodayFixture.loader(fixture, checkIns).load()
+        #expect(half.report.answer.kind == .halted && !half.report.checkIn.unreadable)
+        #expect(TodayHeroContent(half).actions == [.checkInAgain(.pain)])
+        let fine = PainReport(area: .knee, severity: .none, changesStride: false, since: fixture.clock.today, note: nil)
+        try checkIns.answer(fine, in: fixture.store, clock: fixture.clock)
         #expect(try TodayFixture.loader(fixture, checkIns).load().report.answer.kind != .halted)
     }
 
