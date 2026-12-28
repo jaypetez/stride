@@ -3,7 +3,7 @@
 > **Template, not legal advice.** The maintainer fills in the values in angle
 > brackets before this policy is used for TestFlight or the App Store.
 
-- **Version:** 1.3
+- **Version:** 1.4
 - **Effective date:** `<effective date>`
 - **Who runs Stride:** `<developer name>` ("we")
 - **Contact:** `<contact email>`
