@@ -4,8 +4,9 @@ import SwiftUI
 /// What the plan-changes banner shows and does (Android `AdaptationBanner`'s state and `AdaptActions`).
 struct PlanAdaptBannerContent {
     let snapshot: PlanAdaptSnapshot
-    /// What the kept check-in means today.
-    var checkIn: CheckInState?
+    /// What the kept check-ins mean today.
+    var checkIn: CheckInSummary?
+    var canTakeBack = false
     var holdActions = CheckInHoldActions()
     /// A re-plan or an undo is running.
     var replanning = false
@@ -18,7 +19,7 @@ struct PlanAdaptBannerContent {
 
 /// The plan-changes banner (Android `AdaptationBanner`, PLAN-064): the change behind this revision with its reasons
 /// and per-day changes, what waits for a later day, then "Re-plan now" (Daniels plans), Undo (one level) and the
-/// illness check-in. Every fact is a sentence; nothing relies on colour.
+/// check-in. Every fact is a sentence; nothing relies on colour.
 struct PlanAdaptBannerCard: View {
     let content: PlanAdaptBannerContent
 
@@ -26,8 +27,8 @@ struct PlanAdaptBannerCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.step5) {
-            if let checkIn = content.checkIn, checkIn.phase != nil {
-                CheckInHoldCard(state: checkIn, actions: content.holdActions)
+            if let checkIn = content.checkIn {
+                CheckInCards(checkIn: checkIn, canTakeBack: content.canTakeBack, actions: content.holdActions)
             }
             changes
         }

@@ -19,6 +19,8 @@ struct TodaySnapshotTests {
     enum Sample: String, CaseIterable, Sendable {
         case session, ranToday, changed, pain, rest, easy, race, raceHeld, ruledOut, done, skipped, waiting
         case suggested, nextRun, missingReadings
+        /// The answers about energy are given; a head cold and pain hold the same day.
+        case answered, painAndCold
         case halted, haltedByPain, checkInUnreadable, planUnreadable, notWorkedOut
         case syncing, syncFailed, problem, loading, error, empty, emptyHalted
 
@@ -48,35 +50,42 @@ struct TodaySnapshotTests {
         }
 
         /// The days of today-day.json as they are, with the check-in each has.
-        private var golden: Golden? {
+        private var golden: String? {
             switch self {
-            case .changed: Golden("a hard day eased by the readings")
-            case .pain: Golden("mild pain")
-            case .rest: Golden("a rest day of the plan")
-            case .easy: Golden("a head cold", .aboveNeck)
-            case .race: Golden("race day")
-            case .raceHeld: Golden("race day with a head cold", .aboveNeck)
-            case .ruledOut: Golden("a fever", .systemic)
+            case .changed: "a hard day eased by the readings"
+            case .pain: "mild pain"
+            case .painAndCold: "a head cold and pain"
+            case .rest: "a rest day of the plan"
+            case .easy: "a head cold"
+            case .race: "race day"
+            case .raceHeld: "race day with a head cold"
+            case .ruledOut: "a fever"
             default: nil
             }
         }
 
-        private var stop: Golden? {
+        private var stop: String? {
             switch self {
-            case .halted: Golden("a cardiac sign", .cardiac)
-            case .haltedByPain: Golden("a warning sign in a pain note")
-            case .checkInUnreadable: Golden("an answer that cannot be read", unreadable: true)
-            case .notWorkedOut: Golden("a plan state that cannot be read")
-            case .emptyHalted: Golden("no plan, with a cardiac sign", .cardiac)
+            case .halted: "a cardiac sign"
+            case .haltedByPain: "a warning sign in a pain note"
+            case .checkInUnreadable: "an answer that cannot be read"
+            case .notWorkedOut: "a plan state that cannot be read"
+            case .emptyHalted: "no plan, with a cardiac sign"
             default: nil
             }
         }
 
         private func page() throws -> TodayPage {
             if let golden = golden ?? stop {
-                return try TodayFixture.page(golden.name, symptom: golden.symptom, unreadable: golden.unreadable)
+                return try TodayFixture.page(golden)
             }
             return try madeUp()
+        }
+
+        private func answered() throws -> TodayPage {
+            var page = try TodayFixture.page("a normal day")
+            page.feel = SelfReport(date: TodayFixture.day, energy: 4, soreness: 2, stress: 3)
+            return page
         }
 
         private func madeUp() throws -> TodayPage {
@@ -86,6 +95,7 @@ struct TodaySnapshotTests {
             case .skipped: try TodayFixture.session("SKIPPED", ["skipped": true])
             case .waiting: try TodayFixture.session("WAITING", [:])
             case .planUnreadable: try TodayFixture.unreadablePlan()
+            case .answered: try answered()
             case .empty: TodayFixture.firstStart()
             case .suggested: try TodayFixture.page("no plan")
             case .nextRun:
@@ -94,18 +104,6 @@ struct TodaySnapshotTests {
                 try TodayFixture.page("a normal day") { try TodayFixture.edit(&$0, "beside") { $0["body"] = nil } }
             default: try TodayFixture.page("a normal day")
             }
-        }
-    }
-
-    private struct Golden {
-        let name: String
-        let symptom: CheckInSymptom?
-        let unreadable: Bool
-
-        init(_ name: String, _ symptom: CheckInSymptom? = nil, unreadable: Bool = false) {
-            self.name = name
-            self.symptom = symptom
-            self.unreadable = unreadable
         }
     }
 

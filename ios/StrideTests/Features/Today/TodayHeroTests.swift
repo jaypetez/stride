@@ -42,7 +42,7 @@ struct TodayHeroTests {
         #expect(rest.tone == .calm && rest.number == TodayText.rest && rest.title == TodayText.restTitle)
         #expect(rest.supporting == TodayText.restMessage && rest.actions == [.openPlan])
 
-        let fever = TodayHeroContent(try TodayFixture.page("a fever", symptom: .systemic))
+        let fever = TodayHeroContent(try TodayFixture.page("a fever"))
         #expect(fever.tone == .calm && fever.tag == TodayText.tagChanged && fever.title == "Rest instead")
         #expect(fever.supporting == nil && fever.change == "Interval run became a rest day.")
 
@@ -54,7 +54,7 @@ struct TodayHeroTests {
     func race() throws {
         let race = TodayHeroContent(try TodayFixture.page("race day"))
         #expect(race.title == "Race")
-        let page = try TodayFixture.page("race day with a head cold", symptom: .aboveNeck)
+        let page = try TodayFixture.page("race day with a head cold")
         let held = TodayHeroContent(page)
         #expect(held.tone == .calm && held.title == TodayText.noRacing && held.number == TodayText.rest)
         #expect(TodayScreen.race(page.report) == TodayText.noRacing)
@@ -93,25 +93,25 @@ struct TodayHeroTests {
 
     /// The days on which training is stopped, and the check-in kept on them.
     nonisolated private static let stops = [
-        Stop(name: "a cardiac sign", symptom: .cardiac), Stop(name: "the day after a cardiac sign", symptom: .cardiac),
-        Stop(name: "a warning sign in a pain note"), Stop(name: "no plan, with a cardiac sign", symptom: .cardiac),
-        Stop(name: "an answer that cannot be read", unreadable: true), Stop(name: "a plan state that cannot be read"),
-        Stop(name: "a plan state that cannot be read, after a fever", symptom: .systemic),
+        Stop(name: "a cardiac sign"), Stop(name: "the day after a cardiac sign"),
+        Stop(name: "a warning sign in a pain note", again: .pain), Stop(name: "no plan, with a cardiac sign"),
+        Stop(name: "an answer that cannot be read", again: .illness), Stop(name: "a plan state that cannot be read"),
+        Stop(name: "a plan state that cannot be read, after a fever"),
     ]
 
     struct Stop: Sendable {
         let name: String
-        var symptom: CheckInSymptom?
-        var unreadable = false
+        /// What the hero asks about again; nil when a new answer would change nothing.
+        var again: CheckInTopic?
     }
 
     @Test("While training is stopped the page has no session, pace, distance or countdown", arguments: stops)
     func stopped(_ stop: Stop) throws {
-        let page = try TodayFixture.page(stop.name, symptom: stop.symptom, unreadable: stop.unreadable)
+        let page = try TodayFixture.page(stop.name)
         let hero = TodayHeroContent(page)
         #expect(hero.tone == .stop && hero.tag == TodayText.tagStop)
         #expect(hero.number == nil && hero.steps.isEmpty && hero.details == nil && hero.change == nil)
-        #expect(hero.actions == (stop.unreadable ? [.checkInAgain] : []))
+        #expect(hero.actions == (stop.again.map { [.checkInAgain($0)] } ?? []))
         for words in hero.words + [TodayScreen.subtitle(page.report, isShort: false)] {
             #expect(words.range(of: #"\d ?(km|mi|min|m|h)\b|\d:\d\d|race|week"#, options: .regularExpression) == nil)
         }
@@ -125,11 +125,38 @@ struct TodayHeroTests {
             let hero = TodayHeroContent(try TodayFixture.page(name))
             #expect(hero.title == PlanAdaptText.checkInStopTitle && hero.emergency == PlanAdaptText.emergency)
         }
-        let lost = TodayHeroContent(try TodayFixture.page("an answer that cannot be read", unreadable: true))
+        let lost = TodayHeroContent(try TodayFixture.page("an answer that cannot be read"))
         #expect(lost.title == PlanAdaptText.checkInAgainTitle)
         #expect(lost.emergency == PlanAdaptText.unreadableEmergency)
         let data = TodayHeroContent(try TodayFixture.page("a plan state that cannot be read"))
         #expect(data.title == TodayText.notWorkedOutTitle && data.emergency == nil && !data.lines.isEmpty)
+    }
+
+    /// A stop for pain the saved plan has, whatever else cannot be read.
+    private static func painStop(_ values: [String: Any]) throws -> TodayPage {
+        try TodayFixture.page("a warning sign in a pain note") { report in
+            try TodayFixture.edit(&report, "checkIn") { $0.merge(values) { $1 } }
+        }
+    }
+
+    @Test("A stop for pain can be answered again from Today, also when only the saved plan has it")
+    func painStop() throws {
+        let plan = TodayHeroContent(try Self.painStop(["pain": NSNull()]))
+        #expect(plan.actions == [.checkInAgain(.pain)] && plan.emergency == PlanAdaptText.emergency)
+
+        let unreadable = TodayHeroContent(try Self.painStop(["pain": NSNull(), "painUnreadable": true]))
+        #expect(unreadable.title == PlanAdaptText.checkInAgainTitle)
+        #expect(unreadable.lines == [CheckInText.painUnreadable] && unreadable.actions == [.checkInAgain(.pain)])
+    }
+
+    @Test("A plan that cannot be read is said before a stop for pain, for no answer brings the session back")
+    func planBeforePain() throws {
+        var page = try Self.painStop(["planUnreadable": true])
+        page.planUnreadable = true
+        let hero = TodayHeroContent(page)
+        #expect(hero.title == TodayText.planUnreadableTitle)
+        #expect(hero.lines.first == TodayText.planUnreadableMessage && hero.lines.count > 1)
+        #expect(hero.actions == [.checkInAgain(.pain)])
     }
 
     @Test(

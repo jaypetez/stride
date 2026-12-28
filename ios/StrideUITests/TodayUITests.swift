@@ -68,7 +68,7 @@ final class TodayUITests: XCTestCase {
         let checkIn = element("today.checkin", in: app)
         scroll(to: checkIn, in: app)
         checkIn.tap()
-        XCTAssertTrue(element("plan.checkIn.submit", in: app).waitForExistence(timeout: 30))
+        XCTAssertTrue(element("checkin.submit", in: app).waitForExistence(timeout: 30))
     }
 
     /// Audits each screenful from the hero at the top to last night's readings at the bottom with the shared feature

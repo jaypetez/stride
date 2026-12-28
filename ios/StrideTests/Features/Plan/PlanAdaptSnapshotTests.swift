@@ -107,13 +107,72 @@ struct PlanAdaptSnapshotTests {
         await model.load()
         model.setCheckInOpen(true)
         await model.runCheckIn(symptom)
-        let sheet = PlanCheckInSheet(state: model.checkIn, onCheckIn: { _ in }, onClose: {})
+        let sheet = CheckInSheet(state: model.checkIn)
         assertSnapshot(
             of: UIHostingController(rootView: styled(sheet, .iPhone, style: style, size: size)),
             as: .image(
                 on: Device.iPhone.config, precision: 0.99, perceptualPrecision: 0.98,
                 traits: traits(.iPhone, style: style, size: size)),
             testName: testName)
+    }
+
+    /// The pain topic as `act` leaves it.
+    private static func assertPain(
+        style: UIUserInterfaceStyle, size: DynamicTypeSize = .large, testName: String = #function,
+        act: (PlanModel) async -> Void
+    ) async throws {
+        guard runsHere(.iPhone) else { return }
+        let (_, context) = try PlanFixture.adaptStore("check-in-pain")
+        let model = PlanModel(context: context)
+        await model.load()
+        model.setCheckInOpen(true, topic: .pain)
+        await act(model)
+        assertSnapshot(
+            of: UIHostingController(
+                rootView: styled(CheckInSheet(state: model.checkIn), .iPhone, style: style, size: size)),
+            as: .image(
+                on: Device.iPhone.config, precision: 0.99, perceptualPrecision: 0.98,
+                traits: traits(.iPhone, style: style, size: size)),
+            testName: testName)
+    }
+
+    @Test("Pain check-in, the form, light")
+    func painFormLight() async throws {
+        try await Self.assertPain(style: .light) {
+            $0.checkIn.form = PainForm(severity: .moderate, area: .knee, duration: .days)
+        }
+    }
+
+    @Test("Pain check-in, the advice, dark")
+    func painAdviceDark() async throws {
+        try await Self.assertPain(style: .dark) {
+            $0.checkIn.form = PainForm(severity: .severe, area: .knee)
+            await $0.runPain()
+        }
+    }
+
+    @Test("Pain check-in, the question about a warning sign, light")
+    func painQuestionLight() async throws {
+        try await Self.assertPain(style: .light) {
+            $0.checkIn.form = PainForm(severity: .mild, area: .knee, note: "I fainted on Tuesday")
+            await $0.runPain()
+        }
+    }
+
+    @Test("Pain check-in, the question at the largest text size")
+    func painQuestionLargestText() async throws {
+        try await Self.assertPain(style: .dark, size: .accessibility5) {
+            $0.checkIn.form = PainForm(severity: .mild, area: .knee, note: "I fainted on Tuesday")
+            await $0.runPain()
+        }
+    }
+
+    @Test("Energy check-in, light")
+    func energyLight() async throws {
+        try await Self.assertPain(style: .light) {
+            $0.checkIn.topic = .energy
+            await $0.saveFeel(energy: 4, soreness: 2, stress: 3)
+        }
     }
 
     // MARK: - The adapted plan

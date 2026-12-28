@@ -28,37 +28,19 @@ enum PlanExportLoader {
     /// The saved plan as the `.ics` file, stamped with the context's clock, with the days a check-in holds as shown;
     /// nil without a saved plan and while a check-in stops training.
     static func file(context: PlanContext, engine: StrideEngine = .shared) throws -> PlanCalendarFile? {
-        guard let saved = try savedPlan(context, engine) else { return nil }
-        let ics = try engine.heldPlanIcs(
-            saved.plan, progress: saved.progress, checkIn: saved.checkIn, today: context.clock.today,
-            timeZone: context.clock.zone.identifier, epochSec: context.clock.epochSec, units: context.units())
-        guard let ics else { return nil }
-        return PlanCalendarFile(fileName: engine.planCalendarFileName, ics: ics)
+        let ics = try day(context, engine)?
+            .calendarFile(timeZone: context.clock.zone.identifier, epochSec: context.clock.epochSec)
+        return ics.map { PlanCalendarFile(fileName: engine.planCalendarFileName, ics: $0) }
     }
 
     /// The same sessions as calendar events; empty when there is no ``file(context:engine:)``.
     static func events(context: PlanContext, engine: StrideEngine = .shared) throws -> [PlanCalendarEvent] {
-        guard let saved = try savedPlan(context, engine) else { return [] }
-        let plan = try engine.exportedPlan(
-            saved.plan, progress: saved.progress, checkIn: saved.checkIn, today: context.clock.today)
-        guard let plan else { return [] }
+        guard let plan = try day(context, engine)?.exportedPlan else { return [] }
         return try engine.planCalendarEvents(plan, units: context.units())
     }
 
-    private struct Saved {
-        let plan: TrainingPlan
-        let progress: PlanProgress
-        /// The kept check-in as it is stored.
-        let checkIn: String?
-    }
-
-    private static func savedPlan(_ context: PlanContext, _ engine: StrideEngine) throws -> Saved? {
-        guard let store = context.store(), let record = try store.savedPlan() else { return nil }
-        return Saved(
-            plan: try TrainingPlan(json: record.planJson),
-            progress: try engine.planProgress(
-                planId: record.planId, rows: try store.planProgress(planId: record.planId)),
-            checkIn: context.checkIns.text(store.mode))
+    private static func day(_ context: PlanContext, _ engine: StrideEngine) throws -> EngineDay? {
+        try context.store().map { try TodayLoader($0, context: context, engine: engine).day() }
     }
 }
 

@@ -72,8 +72,10 @@ struct StoreCoachFactsSource: CoachFactsSource {
     let clock: StrideClock
     var engine: StrideEngine = .shared
     var units: @Sendable () -> Units = { .metric }
-    /// Where the check-in answer is kept: the plan facts keep to its hold and never name it. Nil ignores it.
+    /// Where the check-in answers are kept: the plan facts keep to their holds and never name them. Nil ignores them.
     var checkIns: CheckInStore?
+    /// The runner's profile, which today is worked out with.
+    var preferences = SyncPreferences()
     /// The rows the metric pages read (NAV-033); without it the coach has no metric facts.
     var progress: FitnessSource?
 
@@ -133,21 +135,34 @@ struct StoreCoachFactsSource: CoachFactsSource {
     }
 
     private func planFacts() throws -> String? {
-        let store = holder.current
-        guard let saved = try store.savedPlan() else { return nil }
-        let progress = try engine.planProgress(planId: saved.planId, rows: try store.planProgress(planId: saved.planId))
-        return try engine.heldCoachPlanFacts(
-            try TrainingPlan(json: saved.planJson), progress: progress, checkIn: checkIns?.text(store.mode),
-            today: clock.today, units: units())
+        try today().day().coachPlanFacts
     }
 
-    /// The engine's own words for a stop, or the request to check in again when the answer cannot be read.
+    private func today() -> TodayLoader {
+        TodayLoader(
+            store: holder.current, preferences: preferences, clock: clock, imperial: units() == .imperial,
+            engine: engine, checkIns: checkIns)
+    }
+
+    /// The words Today says for a stop, or the request to check in again when an answer cannot be read. The days stopped
+    /// for pain in the saved plan count too; the answers alone decide when the day cannot be read.
     func safetyStop() -> CoachSafetyStop? {
+        guard let checkIns else { return nil }
         let mode = holder.current.mode
-        guard let checkIns, case let state = checkIns.state(mode, clock: clock), state.stopped else { return nil }
-        if state.unreadable { return CoachSafetyStop(messages: [PlanAdaptText.holdUnreadable], unreadable: true) }
-        let reasons = engine.checkInWithoutPlan(checkIns.text(mode), today: clock.today).reasons
-        return CoachSafetyStop(messages: reasons, unreadable: false)
+        let report = try? today().load().report
+        let checkIn = report?.checkIn ?? checkIns.summary(mode, clock: clock)
+        if checkIn.unreadable { return CoachSafetyStop(messages: [PlanAdaptText.holdUnreadable], unreadable: true) }
+        if checkIn.needsClearance {
+            let kept = checkIns.kept(mode).checkIn
+            return CoachSafetyStop(
+                messages: engine.checkInWithoutPlan(kept, today: clock.today).reasons, unreadable: false)
+        }
+        if checkIn.painUnreadable {
+            return CoachSafetyStop(messages: [CheckInText.painUnreadable], unreadable: true)
+        }
+        guard checkIn.painPhase == .stopped else { return nil }
+        let messages = checkIn.planUnreadable ? [] : report?.answer.messages ?? []
+        return CoachSafetyStop(messages: messages.isEmpty ? [CheckInText.painStopped] : messages, unreadable: false)
     }
 
     private static func json<T: Encodable>(_ value: T) throws -> String {

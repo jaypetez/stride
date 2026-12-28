@@ -1,0 +1,931 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@: %lld of 5, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %lld of 5, %@"
+          }
+        }
+      }
+    },
+    "A few days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few days"
+          }
+        }
+      }
+    },
+    "A little": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A little"
+          }
+        }
+      }
+    },
+    "A lot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lot"
+          }
+        }
+      }
+    },
+    "A question about what you wrote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A question about what you wrote"
+          }
+        }
+      }
+    },
+    "A week or more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A week or more"
+          }
+        }
+      }
+    },
+    "And %lld more days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "And %lld more day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "And %lld more days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ankle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankle"
+          }
+        }
+      }
+    },
+    "Answer again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer again"
+          }
+        }
+      }
+    },
+    "Anything else? (optional)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anything else? (optional)"
+          }
+        }
+      }
+    },
+    "Back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Calf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calf"
+          }
+        }
+      }
+    },
+    "Calm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm"
+          }
+        }
+      }
+    },
+    "Change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
+    "Change my plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change my plan"
+          }
+        }
+      }
+    },
+    "Check in again on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check in again on %@"
+          }
+        }
+      }
+    },
+    "Delete my saved answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete my saved answers"
+          }
+        }
+      }
+    },
+    "Delete your saved answers?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete your saved answers?"
+          }
+        }
+      }
+    },
+    "Does anything hurt?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Does anything hurt?"
+          }
+        }
+      }
+    },
+    "Energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy"
+          }
+        }
+      }
+    },
+    "Energy: %@ · Soreness: %@ · Stress: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy: %@ · Soreness: %@ · Stress: %@"
+          }
+        }
+      }
+    },
+    "Foot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foot"
+          }
+        }
+      }
+    },
+    "For how long?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For how long?"
+          }
+        }
+      }
+    },
+    "Full of it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full of it"
+          }
+        }
+      }
+    },
+    "Good": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good"
+          }
+        }
+      }
+    },
+    "Hard sessions wait until this ends.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hard sessions wait until this ends."
+          }
+        }
+      }
+    },
+    "Hip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hip"
+          }
+        }
+      }
+    },
+    "How do you feel?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you feel?"
+          }
+        }
+      }
+    },
+    "How you feel today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How you feel today"
+          }
+        }
+      }
+    },
+    "Illness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illness"
+          }
+        }
+      }
+    },
+    "It changes how I run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It changes how I run"
+          }
+        }
+      }
+    },
+    "It is time to check in again: does it still hurt?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is time to check in again: does it still hurt?"
+          }
+        }
+      }
+    },
+    "Keep my answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep my answers"
+          }
+        }
+      }
+    },
+    "Knee": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knee"
+          }
+        }
+      }
+    },
+    "Low": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      }
+    },
+    "None": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "Nothing hurts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing hurts"
+          }
+        }
+      }
+    },
+    "OK": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Pain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pain"
+          }
+        }
+      }
+    },
+    "Quite a bit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quite a bit"
+          }
+        }
+      }
+    },
+    "Read on your phone. The words are not saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read on your phone. The words are not saved."
+          }
+        }
+      }
+    },
+    "Rest first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest first"
+          }
+        }
+      }
+    },
+    "Rest until the end of %@. Then only easy running for a while.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest until the end of %@. Then only easy running for a while."
+          }
+        }
+      }
+    },
+    "Run easy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run easy"
+          }
+        }
+      }
+    },
+    "Running comes back in steps until %@. Stop if it gets worse.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running comes back in steps until %@. Stop if it gets worse."
+          }
+        }
+      }
+    },
+    "Saved for today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved for today"
+          }
+        }
+      }
+    },
+    "See a doctor or physiotherapist about this now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See a doctor or physiotherapist about this now."
+          }
+        }
+      }
+    },
+    "Shin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shin"
+          }
+        }
+      }
+    },
+    "Since today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since today"
+          }
+        }
+      }
+    },
+    "Some": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some"
+          }
+        }
+      }
+    },
+    "Somewhere else": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somewhere else"
+          }
+        }
+      }
+    },
+    "Sore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sore"
+          }
+        }
+      }
+    },
+    "Soreness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soreness"
+          }
+        }
+      }
+    },
+    "Stop running for now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop running for now"
+          }
+        }
+      }
+    },
+    "Strength sessions that wait because of your answer about pain can come back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength sessions that wait because of your answer about pain can come back."
+          }
+        }
+      }
+    },
+    "Stress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        }
+      }
+    },
+    "Stressed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stressed"
+          }
+        }
+      }
+    },
+    "Stride could not read your last answer about pain, so training is paused until you answer again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride could not read your last answer about pain, so training is paused until you answer again."
+          }
+        }
+      }
+    },
+    "Stride forgets the answers it can read. Training stays paused until you check in again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets the answers it can read. Training stays paused until you check in again."
+          }
+        }
+      }
+    },
+    "Stride forgets this answer and goes back to your saved plan today, without the easier days. Days that are already changed in your saved plan stay as they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets this answer and goes back to your saved plan today, without the easier days. Days that are already changed in your saved plan stay as they are."
+          }
+        }
+      }
+    },
+    "Stride forgets what you said about illness and pain, and goes back to your saved plan today, without the rest or easier days. Days that are already changed in your saved plan stay as they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets what you said about illness and pain, and goes back to your saved plan today, without the rest or easier days. Days that are already changed in your saved plan stay as they are."
+          }
+        }
+      }
+    },
+    "Stride forgets what you said about illness and pain. Your runs today do not change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets what you said about illness and pain. Your runs today do not change."
+          }
+        }
+      }
+    },
+    "Stride forgets what you said about pain. Training stays paused until you confirm that a clinician has cleared you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets what you said about pain. Training stays paused until you confirm that a clinician has cleared you."
+          }
+        }
+      }
+    },
+    "Stride forgets your answers. No training is shown until your plan can be read again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets your answers. No training is shown until your plan can be read again."
+          }
+        }
+      }
+    },
+    "Stride forgets your saved answers and their dates. Easier days after a race are then counted again without them, so what Stride shows for today can change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets your saved answers and their dates. Easier days after a race are then counted again without them, so what Stride shows for today can change."
+          }
+        }
+      }
+    },
+    "Tap a bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a bar"
+          }
+        }
+      }
+    },
+    "That did not work, so nothing changed. Please try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That did not work, so nothing changed. Please try again."
+          }
+        }
+      }
+    },
+    "Thigh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thigh"
+          }
+        }
+      }
+    },
+    "This does not end by itself. It ends when you answer again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This does not end by itself. It ends when you answer again."
+          }
+        }
+      }
+    },
+    "Three taps. Your answers can make today easier, never harder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three taps. Your answers can make today easier, never harder."
+          }
+        }
+      }
+    },
+    "Training is paused because of what you said about pain. Answer again on Today when that changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training is paused because of what you said about pain. Answer again on Today when that changes."
+          }
+        }
+      }
+    },
+    "Two weeks or more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two weeks or more"
+          }
+        }
+      }
+    },
+    "Very sore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very sore"
+          }
+        }
+      }
+    },
+    "Very stressed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very stressed"
+          }
+        }
+      }
+    },
+    "What should I do?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What should I do?"
+          }
+        }
+      }
+    },
+    "What to check in about": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to check in about"
+          }
+        }
+      }
+    },
+    "Where?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where?"
+          }
+        }
+      }
+    },
+    "You can run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can run"
+          }
+        }
+      }
+    },
+    "You said something hurts. This counts from %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You said something hurts. This counts from %@."
+          }
+        }
+      }
+    },
+    "Your answer could not be saved. A stop or rest counts until you close Stride. Please check in again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer could not be saved. A stop or rest counts until you close Stride. Please check in again."
+          }
+        }
+      }
+    },
+    "Your answers could not be saved. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answers could not be saved. Try again."
+          }
+        }
+      }
+    },
+    "Your plan changed in the meantime, so nothing was saved. This is the advice for the plan as it is now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan changed in the meantime, so nothing was saved. This is the advice for the plan as it is now."
+          }
+        }
+      }
+    },
+    "Your plan is changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan is changed."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

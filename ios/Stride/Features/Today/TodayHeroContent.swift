@@ -11,7 +11,8 @@ struct TodayHeroContent: Equatable {
         case openPlan
         /// The run did, or did not, replace today's session.
         case replaced(Bool)
-        case checkInAgain
+        /// To answer again, about illness or about pain.
+        case checkInAgain(CheckInTopic)
     }
 
     var tone: HeroTone = .calm
@@ -59,25 +60,40 @@ struct TodayHeroContent: Equatable {
         }
     }
 
-    /// The safety stop: why, and nothing to run. A clinician's clearance and a wrong tap are on the check-in's own card.
+    /// The safety stop: why, and nothing to run. A clinician's clearance and a wrong tap are on the check-in's own card; a
+    /// stop for pain, which may come from the saved plan alone, is answered again from here.
     private static func stopped(_ page: TodayPage) -> TodayHeroContent {
         let checkIn = page.report.checkIn
         var hero = TodayHeroContent(title: PlanAdaptText.checkInStopTitle)
         hero.tone = .stop
         hero.tag = TodayText.tagStop
-        if checkIn.unreadable || page.hold?.unreadable == true {
+        if checkIn.unreadable {
             hero.title = PlanAdaptText.checkInAgainTitle
             // The answer that is lost may have been a warning sign.
             hero.emergency = PlanAdaptText.unreadableEmergency
-            hero.lines = [PlanAdaptText.holdUnreadable]
-            hero.actions = [.checkInAgain]
-        } else if checkIn.planUnreadable, !checkIn.needsClearance, checkIn.painPhase != .stopped {
-            // Nothing was reported: only the saved data cannot be read.
+            hero.lines = (page.planUnreadable ? [TodayText.planUnreadableMessage] : []) + [PlanAdaptText.holdUnreadable]
+            hero.actions = [.checkInAgain(.illness)]
+        } else if checkIn.needsClearance {
+            hero.emergency = PlanAdaptText.emergency
+            hero.lines = page.report.answer.messages
+        } else if checkIn.planUnreadable {
+            // Only the saved data cannot be read, and no answer mends that: said first.
             hero.title = page.planUnreadable ? TodayText.planUnreadableTitle : TodayText.notWorkedOutTitle
             hero.lines = page.planUnreadable ? [TodayText.planUnreadableMessage] : page.report.answer.messages
+            if checkIn.painUnreadable {
+                hero.lines.append(CheckInText.painUnreadable)
+            } else if checkIn.painPhase == .stopped {
+                hero.lines += page.report.answer.messages.filter { !hero.lines.contains($0) }
+            }
+            hero.actions = checkIn.painUnreadable || checkIn.painPhase == .stopped ? [.checkInAgain(.pain)] : []
+        } else if checkIn.painUnreadable {
+            hero.title = PlanAdaptText.checkInAgainTitle
+            hero.lines = [CheckInText.painUnreadable]
+            hero.actions = [.checkInAgain(.pain)]
         } else {
             hero.emergency = PlanAdaptText.emergency
             hero.lines = page.report.answer.messages
+            hero.actions = [.checkInAgain(.pain)]
         }
         return hero
     }

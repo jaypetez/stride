@@ -28,8 +28,8 @@ enum PlanReplanResult: Sendable, Equatable {
 ///   from re-plans the rest of the plan, at most once a day; demo data is never changed by it.
 /// - "Re-plan now" and undo are the runner's own: they are saved in demo mode too, as a new plan is.
 /// - A mark (done, skipped, unlink) is stored as an override that beats the matcher at every later sync.
-/// - The check-in never changes the saved plan: its answer is the runner's, kept in ``CheckInStore``, and every
-///   decision here keeps to the hold it puts on the plan.
+/// - The illness check-in never changes the saved plan: its answer is the runner's, kept in ``CheckInStore``, and every
+///   decision here keeps to the hold it puts on the plan. The pain check-in changes it only when the runner says so.
 enum PlanAdaptLoader {
     /// The loop's request for the saved plan as of the clock: every row it reads.
     static func request(
@@ -39,7 +39,7 @@ enum PlanAdaptLoader {
         let rows = try rows(store, planId: record.planId, preferences: preferences)
         return PlanAdaptRequest(
             stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
-            zone: clock.zone.identifier, checkIn: checkIns?.text(store.mode))
+            zone: clock.zone.identifier, kept: checkIns?.kept(store.mode) ?? KeptCheckIns(stored: nil))
     }
 
     /// Every row the day is worked out from, for the plan and for Today; without a plan there is no progress.
@@ -61,6 +61,7 @@ enum PlanAdaptLoader {
         rows.dailyLoads = try store.read { db in try DailyLoadRecord.order(Column("date")).fetchAll(db) }
             .map { day in AdaptLoadRow(date: day.date, load: day.load, ctl: day.ctl, atl: day.atl, tsb: day.tsb) }
         rows.recovery = try store.wellnessDays()
+        rows.selfReports = try store.selfReports().map { SelfReport($0) }
         rows.loads = try store.read { db in try ActivityMetricsRecord.fetchAll(db) }
             .map { AdaptActivityLoad(activityId: $0.activityId, load: $0.load, method: $0.loadMethod) }
         return rows
@@ -137,7 +138,17 @@ enum PlanAdaptLoader {
         _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
         checkIns: CheckInStore? = nil
     ) throws -> Bool {
-        guard checkIns?.state(store.mode, clock: clock).stopped != true else { return false }
+        if let checkIns, let record = try store.savedPlan() {
+            let request = try request(
+                store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
+            let kept = checkIns.kept(store.mode)
+            // Days stopped for pain in the plan count too, unless the plan cannot be read: undo may mend that.
+            let stopped =
+                (try? TrainingPlan(json: record.planJson)).map {
+                    engine.checkInDay(kept, plan: $0, request: request, units: .metric).summary.stopped
+                } ?? engine.checkInSummary(kept, today: clock.today).stopped
+            guard !stopped else { return false }
+        }
         let restored = try store.restorePreviousPlan { current, previous in
             try engine.undoState(current: current, previous: previous)
         }
@@ -162,7 +173,7 @@ enum PlanAdaptLoader {
         _ symptom: CheckInSymptom, store: StrideStore, preferences: SyncPreferences, clock: StrideClock,
         engine: StrideEngine = .shared, checkIns: CheckInStore? = nil
     ) throws -> CheckInResult {
-        let kept = checkIns?.text(store.mode)
+        let kept = checkIns?.kept(store.mode).checkIn
         do {
             if let record = try store.savedPlan() {
                 let plan = try TrainingPlan(json: record.planJson)
@@ -176,7 +187,7 @@ enum PlanAdaptLoader {
         return engine.checkInWithoutPlan(kept, today: clock.today)
     }
 
-    private static func refreshProgress(
+    static func refreshProgress(
         _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, extra: ProgressOverrideRow? = nil
     ) throws {
         try PlanProgressRefresher(store: store, preferences: preferences, clock: clock).refresh(extra: extra)
@@ -199,6 +210,12 @@ struct PlanAdaptationRunner: PlanAdapting {
 
     func afterSync(store: StrideStore) throws {
         try PlanAdaptLoader.adapt(store, preferences: preferences, clock: clock, checkIns: checkIns)
+    }
+}
+
+extension SelfReport {
+    init(_ record: SelfReportRecord) {
+        self.init(date: record.date, energy: record.energy, soreness: record.soreness, stress: record.stress)
     }
 }
 

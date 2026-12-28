@@ -25,8 +25,10 @@ extension TodayWellnessRow {
 struct TodayPage: Equatable, Sendable {
     /// The engine's day: the one answer and everything around it. For this screen only (ADR 0011).
     let report: DayReport
-    /// The kept check-in, for its card and buttons; nil without a check-in store.
-    var hold: CheckInState?
+    /// The last illness answer was given a moment ago, so it can be taken back.
+    var canTakeBack = false
+    /// Today's answers about energy, soreness and stress; nil before they are given.
+    var feel: SelfReport?
     /// A plan is saved but cannot be read. No training is shown then.
     var planUnreadable = false
 }
@@ -36,6 +38,9 @@ struct TodayPage: Equatable, Sendable {
 ///
 /// ``load()`` is the app's own screen. ``widget()`` and ``morningReport()`` leave the app, so they return only what the
 /// engine lets out: "rest" or "easy", never why (ADR 0011).
+///
+/// The plan screen, the calendar file, the watch and the coach read the same day (``day()``), so none of them can offer a
+/// session another one rests.
 struct TodayLoader: Sendable {
     let store: StrideStore
     let preferences: SyncPreferences
@@ -43,7 +48,7 @@ struct TodayLoader: Sendable {
     /// Miles instead of kilometres (``UnitsSetting``).
     var imperial = false
     var engine: StrideEngine = .shared
-    /// Where the check-in answer is kept; nil ignores it.
+    /// Where the check-in answers are kept; nil ignores them.
     var checkIns: CheckInStore?
 
     /// The Today screen. Blocking: call it off the main thread.
@@ -51,8 +56,13 @@ struct TodayLoader: Sendable {
         let clock = clock.stopped
         let today = try day(clock)
         return TodayPage(
-            report: today.day.report, hold: checkIns?.state(store.mode, clock: clock),
-            planUnreadable: today.planUnreadable)
+            report: today.day.report, canTakeBack: checkIns?.canTakeBack(store.mode, clock: clock) ?? false,
+            feel: try store.selfReport(date: clock.today).map { SelfReport($0) }, planUnreadable: today.planUnreadable)
+    }
+
+    /// The engine's day. Blocking.
+    func day() throws -> EngineDay {
+        try day(clock.stopped).day
     }
 
     /// The morning notification for today (IOS-105, MVP-027). Blocking.
@@ -83,7 +93,7 @@ struct TodayLoader: Sendable {
         _ checkIns: CheckInStore, mode: StoreMode, clock: StrideClock, engine: StrideEngine = .shared
     ) throws -> TodayWidget {
         let clock = clock.stopped
-        guard checkIns.state(mode, clock: clock).stopped else {
+        guard checkIns.summary(mode, clock: clock).stopped else {
             return TodayWidget(
                 date: clock.today, kind: TodaySnapshot.Kind.unread.rawValue, sessions: [], planned: [], note: nil,
                 week: TodayWidgetWeek(weekNumber: nil, doneText: "", plannedText: nil, fraction: nil),
@@ -93,7 +103,7 @@ struct TodayLoader: Sendable {
         let request = DayRequest(
             stateJson: nil, rows: PlanAdaptRows(), today: clock.today, now: clock.nowLocalISO,
             zone: clock.zone.identifier)
-        return try engine.day(request, plan: nil, kept: KeptCheckIns(checkIn: nil), units: .metric).widget()
+        return try engine.day(request, plan: nil, kept: KeptCheckIns(stored: nil), units: .metric).widget()
     }
 
     /// The engine's day at the stopped `clock`, with the week's streams added.
@@ -116,7 +126,7 @@ struct TodayLoader: Sendable {
             zone: clock.zone.identifier, stillToDoFor: preferences.stillToDoFor)
         // With or without a plan: the check-in is the runner's, not the plan's.
         let day = engine.day(
-            request, plan: plan, kept: KeptCheckIns(checkIn: checkIns?.text(store.mode)),
+            request, plan: plan, kept: checkIns?.kept(store.mode) ?? KeptCheckIns(stored: nil),
             units: imperial ? .imperial : .metric)
         for id in day.streamIds {
             if let streams = try store.streams(of: id) {
@@ -135,7 +145,16 @@ struct TodayLoader: Sendable {
         let request = DayRequest(
             stateJson: nil, rows: rows, today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier)
         return TodayPage(
-            report: engine.day(request, plan: nil, kept: KeptCheckIns(checkIn: nil), units: .metric).report)
+            report: engine.day(request, plan: nil, kept: KeptCheckIns(stored: nil), units: .metric).report)
+    }
+}
+
+extension TodayLoader {
+    /// Today of the plan's `store`, with its clock, units, profile and check-ins.
+    init(_ store: StrideStore, context: PlanContext, engine: StrideEngine = .shared) {
+        self.init(
+            store: store, preferences: context.preferences, clock: context.clock,
+            imperial: context.units() == .imperial, engine: engine, checkIns: context.checkIns)
     }
 }
 

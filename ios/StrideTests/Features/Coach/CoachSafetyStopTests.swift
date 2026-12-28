@@ -103,6 +103,18 @@ struct CoachSafetyStopTests {
         try checkIns.clinicianCleared(.real, clock: clock)
         #expect(source.safetyStop() == nil)
 
+        // Pain holds training without stopping the coach; a warning sign in its note does stop it.
+        var report = PainReport(area: .knee, severity: .severe, changesStride: false, since: clock.today)
+        try checkIns.answer(report, in: holder.current, clock: clock)
+        #expect(source.safetyStop() == nil)
+        report.note = "chest pain on the stairs"
+        try checkIns.answer(report, in: holder.current, clock: clock)
+        #expect(source.safetyStop()?.unreadable == false)
+        #expect(source.safetyStop()?.messages.contains { $0.contains("stairs") } == false)
+        try checkIns.clinicianCleared(.real, clock: clock)
+        try checkIns.deletePain(in: holder.current)
+        #expect(source.safetyStop() == nil)
+
         let lost = directory.appending(component: "lost", directoryHint: .isDirectory)
         try StoreFiles.prepareDirectory(lost)
         try Data("not json".utf8).write(to: lost.appending(component: CheckInStore.fileName))

@@ -5,6 +5,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainReport
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PreparedPain
+import org.stride.core.shared.today.AskedSign
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.CheckInChange
 import org.stride.core.shared.today.CheckInHoldState
@@ -16,9 +17,10 @@ import org.stride.core.shared.today.shown
 
 /**
  * What is kept of the check-ins ([CheckInAnswers]): [stored] is the one text the app stores and never reads (null: nothing
- * to keep), [given] the illness answer that can still be taken back, which is never stored.
+ * to keep), [given] the illness answer that can still be taken back and [asked] the stop for a warning sign in a note while its
+ * question is open ([PainCheckInBridge]); neither is ever stored.
  */
-class EngineKeptCheckIns(val stored: String?, val given: GivenAnswer?)
+class EngineKeptCheckIns(val stored: String?, val given: GivenAnswer?, val asked: AskedSign?)
 
 /** What to store after a change: first the [plans], in the order they were given, then [kept]. */
 class EngineCheckInChange(val kept: EngineKeptCheckIns, val plans: List<PlanCopy>)
@@ -125,13 +127,14 @@ object CheckInAnswersBridge {
         p.next?.let { PlanAdaptBridge.encodeState(it.context, it.log) }
     )
 
-    private fun report(json: String): PainReport = wireJson.decodeFromString(PainReport.serializer(), json)
+    internal fun report(json: String): PainReport = wireJson.decodeFromString(PainReport.serializer(), json)
 
-    private fun read(kept: EngineKeptCheckIns): CheckInAnswers = CheckInAnswers.read(kept.stored).copy(given = kept.given)
+    internal fun read(kept: EngineKeptCheckIns): CheckInAnswers =
+        CheckInAnswers.read(kept.stored).copy(given = kept.given, asked = kept.asked)
 
-    private fun write(answers: CheckInAnswers) = EngineKeptCheckIns(answers.stored, answers.given)
+    private fun write(answers: CheckInAnswers) = EngineKeptCheckIns(answers.stored, answers.given, answers.asked)
 
-    private fun write(change: CheckInChange) = EngineCheckInChange(write(change.answers), change.plans)
+    internal fun write(change: CheckInChange) = EngineCheckInChange(write(change.answers), change.plans)
 
     private fun summary(of: CheckInSummary): String = wireJson.encodeToString(CheckInSummary.serializer(), of)
 

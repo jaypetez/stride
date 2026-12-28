@@ -90,7 +90,7 @@ struct TodayCheckInTests {
         await Self.answer(.cardiac, fixture, first)
         // A milder answer never lifts it, and it cannot be deleted.
         await Self.answer(.none, fixture, first)
-        try first.delete(fixture.store.mode, clock: fixture.clock)
+        try first.deleteIllness(in: fixture.store, clock: fixture.clock)
 
         // A new store reads the file, as the app does when it starts again.
         let checkIns = CheckInStore(directory: folder)
@@ -125,9 +125,9 @@ struct TodayCheckInTests {
         let checkIns = CheckInStore(directory: folder)
         for days in [0, 1, 200] {
             let loader = TodayFixture.loader(fixture, checkIns, days: days)
-            try checkIns.delete(fixture.store.mode, clock: loader.clock)
+            try checkIns.deleteAnswers(in: fixture.store, clock: loader.clock)
             try Self.expectStopped(loader, "day \(days)")
-            #expect(TodayHeroContent(try loader.load()).actions == [.checkInAgain])
+            #expect(TodayHeroContent(try loader.load()).actions == [.checkInAgain(.illness)])
         }
         await Self.answer(.none, fixture, checkIns)
         #expect(try TodayFixture.loader(fixture, checkIns).load().report.answer.kind != .halted)
@@ -162,7 +162,7 @@ struct TodayCheckInTests {
             #expect(page.report.answer.kind == .rest)
             #expect(page.report.answer.session == nil)
             #expect(!page.report.askIfDone)
-            #expect(page.hold?.phase == .rest)
+            #expect(page.report.checkIn.phase == .rest)
             let widget = try loader.widget()
             #expect(widget.kind == "rest" && widget.sessions.isEmpty)
             Self.expectNoReason(widget.answer, "the widget")
@@ -170,9 +170,9 @@ struct TodayCheckInTests {
             Self.expectNoReason(morning.title + " " + morning.body, "the notification")
         }
 
-        try checkIns.delete(fixture.store.mode, clock: fixture.clock)
+        try checkIns.deleteIllness(in: fixture.store, clock: fixture.clock)
         let after = try loader.load()
-        #expect(after.report == before.report && after.hold?.phase == nil)
+        #expect(after.report == before.report && after.report.checkIn.phase == nil)
     }
 
     @Test("A head cold eases the day, and what leaves the app says only easy")
@@ -226,7 +226,7 @@ struct TodayCheckInTests {
             #expect(notifier.cancelCount == cancels, "\(symptom)")
             // Clearing a stop leaves nothing held.
             if symptom == .cardiac {
-                await model.changeCheckIn { try $0.clinicianCleared($1, clock: $2) }
+                await model.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) }
                 #expect(notifier.cancelCount == cancels)
             }
         }
@@ -239,12 +239,15 @@ struct TodayCheckInTests {
         try fixture.store.deletePlan()
         let model = PlanModel(
             context: PlanContext(
-                store: { fixture.store }, clock: fixture.clock, units: { .metric }, preferences: fixture.preferences))
+                store: { fixture.store }, clock: fixture.clock, units: { .metric }, preferences: fixture.preferences,
+                checkIns: CheckInStore()))
+        model.setCheckInOpen(true)
         await model.runCheckIn(.cardiac)
         #expect(model.checkIn.result?.halted == true)
-        #expect(model.checkIn.hold?.stopped == true)
-        await model.changeCheckIn { try $0.clinicianCleared($1, clock: $2) }
-        #expect(model.checkIn.hold?.phase == nil)
+        #expect(model.checkIn.kept?.stopped == true)
+        await model.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) }
+        // Nothing of the ended answer stays on the sheet, which closes.
+        #expect(model.checkIn == PlanCheckInState())
         #expect(model.checkInRevision == 2)
     }
 }

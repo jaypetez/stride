@@ -18,19 +18,10 @@ enum PlanID {
     static let replanNow = "plan.replanNow"
     static let undo = "plan.undo"
     static let checkInOpen = "plan.checkIn"
-    static let checkInSubmit = "plan.checkIn.submit"
-    static let checkInClose = "plan.checkIn.close"
-    static let checkInHold = "plan.checkIn.hold"
-    static let checkInAgain = "plan.checkIn.again"
-    static let checkInCleared = "plan.checkIn.cleared"
-    static let checkInTakeBack = "plan.checkIn.takeBack"
-    static let checkInDelete = "plan.checkIn.delete"
-    static let checkInConfirm = "plan.checkIn.confirm"
     static let deleteConfirm = "plan.deleteConfirm"
 
     static func distance(_ distance: RaceDistance) -> String { "plan.distance.\(distance.rawValue)" }
     static func sessionActions(_ key: String) -> String { "plan.session.\(key)" }
-    static func symptom(_ symptom: CheckInSymptom) -> String { "plan.checkIn.\(symptom.rawValue)" }
     static func mark(_ action: PlanMarkAction) -> String { "plan.mark.\(action.rawValue)" }
     static func runDays(_ days: Int) -> String { "plan.runDays.\(days)" }
     static func longRunDay(_ day: Int) -> String { "plan.longRunDay.\(day)" }
