@@ -221,7 +221,11 @@ struct CheckInNotSavedTests {
         try store.takeBack(.real, clock: Self.clock())
         #expect(store.summary(.real, clock: Self.clock()).needsClearance)
     }
+}
 
+// MARK: - What the sheets say
+
+extension CheckInNotSavedTests {
     @Test("When a stop holds after an answer that was not saved, the sheet does not say that nothing changed")
     @MainActor func stoppedAndNotSaved() async throws {
         let folder = Folder()
