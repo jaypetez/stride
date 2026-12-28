@@ -22,10 +22,13 @@ enum PainCheckInLoader {
         return StoreDates.day(of: day, in: clock.zone)
     }
 
-    /// The advice for `report`, whose answer is kept already.
+    /// The advice for `report`, whose answer is kept already. The day's loop runs first, as when the plan is opened:
+    /// Today does not run it, and a loop after the draft would make the first "Change my plan" find another plan.
     static func draft(
         _ report: PainReport, store: StrideStore, context: PlanContext, engine: StrideEngine = .shared
     ) throws -> PainDraft {
+        _ = try? PlanAdaptLoader.adaptIfNewDay(
+            store, preferences: context.preferences, clock: context.clock, engine: engine, checkIns: context.checkIns)
         guard let record = try store.savedPlan() else {
             return PainDraft(
                 report: report, advice: try engine.painAdvice(report, today: context.clock.today), record: nil,

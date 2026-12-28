@@ -150,9 +150,10 @@ struct TodayScreen: View {
                     isWide: isWide,
                     onAdjust: { isAdjusting = true }
                 )
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier(TodayID.screen)
             }
+            // On the scroll view: around the content SwiftUI makes one container of this and ``TodayID/ready``, and
+            // only this name is left.
+            .accessibilityIdentifier(TodayID.screen)
             // On the page and not around the sheet, which would take it over and start a sync when pulled.
             .refreshable { [refresh = actions.onRefresh] in await refresh() }
         }

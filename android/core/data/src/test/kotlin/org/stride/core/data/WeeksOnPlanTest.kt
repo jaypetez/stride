@@ -199,6 +199,23 @@ class WeeksOnPlanTest {
         assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.KEPT), states())
     }
 
+    /** A week that waits for the next sync keeps its held days; a runner who never synced waits for none. */
+    @Test
+    fun deletingTheAnswersTakesTheDaysOfAWeekNoSyncWillSettle() {
+        for (synced in listOf(false, true)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test {
+                val plan = firstPlan()
+                plan.asksEnough("2026-11-11".."2026-11-15")
+                if (synced) sync(plan, "2026-11-10")
+                at("2026-11-17")
+                plans.noteDays { it.copy(excused = it.excused + "2026-11-10") }
+                plans.forgetEasedDays(all = true)
+                assertEquals(if (synced) setOf("2026-11-10") else emptySet(), plans.dayLog.first().excused, "synced $synced")
+            }
+        }
+    }
+
     @Test
     fun easedDaysAreForgottenAfterEightWeeks() = test {
         val plan = firstPlan()

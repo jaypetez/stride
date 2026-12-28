@@ -190,19 +190,32 @@ final class AppShellUITests: XCTestCase {
     func testShellPassesTheAccessibilityAudit() throws {
         let app = launch()
         app.openDestination("Today", id: "today")
+        XCTAssertTrue(app.descendants(matching: .any)["today.ready"].firstMatch.waitForExistence(timeout: Self.timeout))
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 2)
         let layout = try AuditRules.Layout.read(app)
-        var sidebarContrast: [String: CGRect] = [:]
-        try app.performAccessibilityAudit { issue in
-            if issue.auditType == .contrast, let element = issue.element, Self.isInSidebarRow(element.frame, layout) {
-                sidebarContrast[element.label] = element.frame
-                return true
+        // The contrast first and alone: the checks that resize the text move the page, and then the pixels are not
+        // those of the text the audit named.
+        var measured: [String: CGRect] = [:]
+        try app.performAccessibilityAudit(for: .contrast) { issue in
+            guard let element = issue.element else { return true }
+            let frame = element.frame
+            if Self.isInSidebarRow(frame, layout) {
+                measured[element.label] = frame
+            } else if let finding = layout.finding(for: issue) {
+                if let unmoved = finding.unmovedFrame {
+                    measured[element.label] = unmoved
+                } else {
+                    XCTFail(finding.failure)
+                }
             }
-            return Self.handle(issue, layout)
+            return true
         }
-        try checkContrast(of: sidebarContrast, in: app)
+        try checkContrast(of: measured, in: app)
+        try app.performAccessibilityAudit(for: .all.subtracting(.contrast)) { Self.handle($0, layout) }
     }
 
-    /// Measures the sidebar labels whose contrast the audit reported. The report comes and goes from run to run with
+    /// Measures the labels whose contrast the audit reported: on the sidebar, and on the page, where it named the dark
+    /// text of Today's sync card on its pale ground (run 52252008610). The report comes and goes from run to run with
     /// identical code: the sidebar's glass takes a tint from the detail column behind it, and the audit flagged
     /// "Fitness" while the recording showed it at 17:1. So the pixels decide, and a faint label still fails.
     @MainActor
@@ -210,13 +223,13 @@ final class AppShellUITests: XCTestCase {
         guard !labels.isEmpty else { return }
         let shot = app.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
-        attachment.name = "sidebar contrast"
+        attachment.name = "measured contrast"
         attachment.lifetime = .keepAlways
         add(attachment)
         let width = app.windows.firstMatch.frame.width
         for (label, frame) in labels {
             let ratio = try XCTUnwrap(PixelContrast.ratio(in: shot.image, at: frame, windowWidth: width))
-            print("Sidebar contrast: '\(label)' measures \(ratio)")
+            print("Measured contrast: '\(label)' measures \(ratio)")
             XCTAssertGreaterThanOrEqual(ratio, PixelContrast.minimum, "Contrast of '\(label)' at \(frame)")
         }
     }
