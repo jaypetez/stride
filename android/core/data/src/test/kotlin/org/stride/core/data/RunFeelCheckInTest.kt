@@ -31,6 +31,7 @@ import org.stride.core.model.RunFeel
 import org.stride.core.model.SportType
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.RunNoteScreen
 
 /** #1313: the note on how a run felt is screened as the check-in's note is, over Room and the saved check-in file. */
@@ -250,7 +251,7 @@ class RunFeelCheckInTest : PainAppCase() {
             if (again) app.adaptation.checkInPain(pain(PainSeverity.SEVERE)) else app.adaptation.saveAnswers()
             assertFalse(app.hold().painUnsaved)
             app.restart()
-            assertTrue(app.hold().stopped, "pain")
+            assertEquals(CheckInPhase.REST, app.hold().painPhase)
             assertTrue(app.adaptation.deletePain())
         }
     }

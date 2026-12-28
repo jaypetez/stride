@@ -45,7 +45,11 @@ class CheckInHoldCardTest {
     val compose = createComposeRule()
 
     private val done = mutableListOf<String>()
-    private val actions = CheckInHoldActions({ done += "cleared" }, { done += "back" }, { done += "deleted" }, { done += "again" }) { done += "saved" }
+    private val actions =
+        CheckInHoldActions({ done += "cleared" }, { done += "back" }, { done += "deleted" }, { done += "again" }) {
+            done +=
+                "saved"
+        }
 
     private fun show(
         symptom: IllnessKind?,

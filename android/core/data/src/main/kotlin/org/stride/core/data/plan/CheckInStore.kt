@@ -257,7 +257,11 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
             file.edit { change(it) }
             done = true
         } finally {
-            if (done) failed.update { it - demo } else if (!onlyIfSaved) failed.update { it + demo }
+            if (done) {
+                failed.update { it - demo }
+            } else if (!onlyIfSaved) {
+                failed.update { it + demo }
+            }
         }
     }
 

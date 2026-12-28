@@ -312,15 +312,12 @@ class PlanAdaptation @Inject constructor(
         val db = holder.db
         val stored = plans.current() ?: return null
         val inputs = inputs(stored.plan)
-        val spell = spell(note)
+        val spell = holds.now().spell(note)
         return view(stored, inputs, spell).also {
             publish(stored.plan, it)
             noteToday(db, stored, inputs, spell, it)
         }
     }
-
-    /** What the illness rules read today: the kept check-in, unless [given] is worse. No note lifts a hold. */
-    private suspend fun spell(given: String?): IllnessSpell = holds.now().spell(given)
 
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
@@ -357,7 +354,7 @@ class PlanAdaptation @Inject constructor(
             val pain = if (painToo) pains.on(stored) else null
             val hold = holds.now().andPain(pain, pains.days.first(), stored.plan, plans.namesPain.first(), today())
             val inputs = inputs(stored.plan)
-            val view = bestEffort { view(stored, inputs, spell(given = null)) { hold.painPhase } }
+            val view = bestEffort { view(stored, inputs, holds.now().spell(null)) { hold.painPhase } }
             hold.over(stored.plan, progress.done.first().ran, clock.today().toString(), view?.plan)
         }
     }
@@ -666,7 +663,7 @@ class PlanAdaptation @Inject constructor(
     private suspend fun run(given: String?): AdaptationRun? {
         val db = holder.db
         val stored = plans.current() ?: return null
-        val spell = spell(given)
+        val spell = holds.now().spell(given)
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val sore = pains.now()?.unsavedDays.orEmpty()
