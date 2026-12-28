@@ -81,7 +81,7 @@ struct VdotCardTests {
         #expect(VdotText.race("5k", distance: "5.0 km") == "5K")
         #expect(VdotText.race("marathon", distance: "42.2 km") == "Marathon")
         #expect(VdotText.race(nil, distance: "7.5 mi") == "7.5 mi")
-        #expect(VdotText.race(metres: 21_097.5, units: .imperial) == "Half marathon")
+        #expect(VdotText.race(metres: 10_000, units: .imperial) == "10K")
         #expect(VdotText.race(metres: 12_000, units: .metric) == "12.0 km")
         #expect(VdotText.race(metres: 12_000, units: .imperial) == "7.5 mi")
         #expect(VdotText.goalName(nil).isEmpty)
