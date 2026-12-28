@@ -201,7 +201,8 @@ class PlanBuilderViewModelTest {
         vm.uiState.test {
             // The units come from the same settings as the race.
             awaitWhere { it.units == UnitSystem.IMPERIAL }
-            main.testDispatcher.scheduler.advanceUntilIdle()
+            // Not until idle: the clock waits for midnight again and again.
+            main.testDispatcher.scheduler.runCurrent()
             val form = vm.uiState.value.form
             assertEquals(RaceDistance.TEN_K, form.distance)
             assertEquals("", form.goalTime)
