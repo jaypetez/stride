@@ -120,6 +120,7 @@ extension View {
     }
 }
 
+@MainActor
 private struct RunFeelSheetHost: ViewModifier {
     let sheets: RunFeelSheets
     let onToday: () -> Void

@@ -105,7 +105,7 @@ struct RunFeelSheet: View {
         onAnswer: @escaping (_ had: Bool) -> Void, onAction: @escaping (RunNoteNotice) -> Void,
         onClose: @escaping () -> Void
     ) {
-        self.model = model
+        _model = Bindable(model)
         self.onSave = onSave
         self.onAnswer = onAnswer
         self.onAction = onAction

@@ -103,7 +103,7 @@ struct WatchStopTests {
         let scheduler: FakeWatchScheduler
         let memory: WatchSendMemory
         let folder: URL
-        let count: Int
+        let workouts: Int
 
         init(_ name: String, pause: Duration = .zero) async throws {
             var context = try PlanFixture.adaptStore(name).1
@@ -115,8 +115,8 @@ struct WatchStopTests {
             memory = WatchSendMemory(defaults: defaults)
             scheduler = FakeWatchScheduler(.authorized, pause: pause)
             await WatchSendModel(context: context, scheduler: scheduler, memory: memory).send(key: "before")
-            count = scheduler.plans.count
-            try #require(count > 0)
+            workouts = scheduler.plans.count
+            try #require(workouts > 0)
         }
 
         func follower() -> CheckInFollower {
@@ -173,7 +173,7 @@ struct WatchStopTests {
         try await follower.settle(runs: 1)
         await WatchSendModel(context: context, scheduler: sent.scheduler, memory: sent.memory)
             .resendIfNeeded(key: "demo")
-        #expect(sent.scheduler.removeCount == 0 && sent.scheduler.plans.count == sent.count)
+        #expect(sent.scheduler.removeCount == 0 && sent.scheduler.plans.count == sent.workouts)
         #expect(notifier.cancelCount == 0 && sent.memory.sentKey == "before")
     }
 
@@ -188,7 +188,7 @@ struct WatchStopTests {
             Task { await model.resendIfNeeded(key: "revision \(index)") }
         }
         for turn in turns { await turn.value }
-        #expect(sent.scheduler.plans.count == sent.count)
+        #expect(sent.scheduler.plans.count == sent.workouts)
     }
 
     @Test("A stop during another replacement still takes every workout away")
