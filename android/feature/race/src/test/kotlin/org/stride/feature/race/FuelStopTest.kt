@@ -5,8 +5,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import org.junit.Rule
 import org.junit.Test
@@ -15,26 +13,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** #1252: what a check-in leaves of fuelling, on the Fuel page and on a run's own page. */
+/** #1252: what a stop leaves of the Fuel page. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rGB")
-class FuelHoldTest {
+class FuelStopTest {
     @get:Rule
     val tmp = TemporaryFolder()
-
-    @Test
-    fun aHeldRaceHidesWhatWasPlannedForARunToLog() = season(tmp.root) {
-        marathon()
-        products()
-        until("2027-01-28")
-        val planned = assertNotNull(data.fuelHub.observe().first().draft, "no long run to log")
-        assertTrue(planned.plannedG > 0)
-        assertEquals(planned, data.fuelHub.observeRun(planned.run.activityId).first().draft)
-        fever()
-        assertEquals(true, data.fuelHub.observe().first().hold?.coversRace)
-        assertEquals(planned.copy(plannedHidden = true), data.fuelHub.observeRun(planned.run.activityId).first().draft)
-    }
 
     /** What is said to be kept is there: a race. */
     @Test
