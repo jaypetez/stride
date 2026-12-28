@@ -155,9 +155,10 @@ struct PlanDayLogTests {
         // A folder in the log's place: it can be neither read nor written.
         try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: true)
         let clock = FitnessFixture.clock
-        for (checkIns, days) in [
-            (CheckInStore(), Set(["2026-12-08", "2026-12-09"])), (CheckInStore(directory: folder.url), []),
-        ] {
+        let cases: [(CheckInStore, Set<String>)] = [
+            (CheckInStore(), ["2026-12-08", "2026-12-09"]), (CheckInStore(directory: folder.url), []),
+        ]
+        for (checkIns, days) in cases {
             let sore = PainReport(area: .knee, severity: .severe, changesStride: false)
             try checkIns.answer(sore, in: store, clock: Self.later(days: -3))
             // Stride is not opened on the two days after it.
@@ -205,16 +206,6 @@ struct PlanDayLogTests {
         #expect(checkIns.days(.real).stored == nil)
         checkIns.noteDay(.real, under: checkIns.kept(.real)) { _ in Self.eased(clock.today) }
         #expect(try Self.excused(checkIns.days(.real)) == [clock.today])
-    }
-
-    @Test("The yes to the question about a run's note keeps the days of the pain answer before it")
-    func confirmedOnRun() throws {
-        let checkIns = CheckInStore()
-        let knee = PainReport(area: .knee, severity: .severe, changesStride: false)
-        try checkIns.answer(knee, in: try StrideStore.inMemory(.real), clock: Self.later(days: -3))
-        try checkIns.confirm(runNote: "I fainted", .real, clock: FitnessFixture.clock)
-        #expect(checkIns.summary(.real, clock: FitnessFixture.clock).stopped)
-        #expect(try Self.excused(checkIns.days(.real)).contains("2026-12-08"))
     }
 
     @Test("A new plan, a re-plan, deleting the plan and its undo keep how the past days went")
@@ -310,5 +301,17 @@ struct PlanDayLogTests {
         try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: false)
         checkIns.changeDays(.real) { _ in Self.eased("2026-12-10") }
         #expect(checkIns.days(.real).stored == nil && folder.exists)
+    }
+}
+
+extension PlanDayLogTests {
+    @Test("The yes to the question about a run's note keeps the days of the pain answer before it")
+    func confirmedOnRun() throws {
+        let checkIns = CheckInStore()
+        let knee = PainReport(area: .knee, severity: .severe, changesStride: false)
+        try checkIns.answer(knee, in: try StrideStore.inMemory(.real), clock: Self.later(days: -3))
+        try checkIns.confirm(runNote: "I fainted", .real, clock: FitnessFixture.clock)
+        #expect(checkIns.summary(.real, clock: FitnessFixture.clock).stopped)
+        #expect(try Self.excused(checkIns.days(.real)).contains("2026-12-08"))
     }
 }
