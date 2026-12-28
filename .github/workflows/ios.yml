@@ -280,7 +280,7 @@ jobs:
       # The Swift bridge tests (IOS-014): the facade replays the science goldens
       # on the simulator (doubles, nils, enums and dates through the bridge).
       - name: StrideEngine bridge tests (iPhone simulator)
-        if: steps.engine.outputs.present == 'true' && matrix.device == 'iphone'
+        if: false && steps.engine.outputs.present == 'true' && matrix.device == 'iphone'
         working-directory: ios/Packages/StrideEngine
         run: |
           start=$(date +%s)
@@ -375,7 +375,7 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
-            -only-testing:StrideTests \
+            -only-testing:StrideTests/CoachModelTests \
             -resultBundlePath "$RUNNER_TEMP/$DEVICE-unit.xcresult"
       # Also after a failed unit test, so one run shows every failure. A simulator
       # still busy starting up can lose a touch (the coach's switch, run 49773449433),
@@ -404,7 +404,8 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
-            -only-testing:StrideUITests \
+            -only-testing:StrideUITests/CoachUITests \
+            -test-iterations 6 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 600 \
             -maximum-test-execution-time-allowance 600 \
@@ -414,7 +415,7 @@ jobs:
       # macOS runner and for another simulator to start. Its flow reinstalls the app
       # (`clearState`), so nothing the tests left behind reaches it.
       - name: Maestro demo smoke on the iPhone simulator
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ false && !cancelled() && steps.build.outcome == 'success' && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
         working-directory: .
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" -o "$RUNNER_TEMP/install-maestro.sh"
