@@ -255,6 +255,17 @@
         }
       }
     },
+    "Run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        }
+      }
+    },
     "See the plan": {
       "extractionState": "manual",
       "localizations": {

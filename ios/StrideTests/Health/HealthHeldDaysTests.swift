@@ -1,5 +1,6 @@
 import Foundation
 import StrideEngine
+import Synchronization
 import Testing
 
 @testable import Stride
@@ -13,6 +14,28 @@ struct HealthHeldDaysTests {
         #expect(try await heldDaysLeft(secondRead: [HealthFixtures.run()]).isEmpty)
         // Refused access reads the same: the week still waits, and nothing in it counts as missed.
         #expect(try await heldDaysLeft(secondRead: []) == ["2026-12-10"])
+    }
+
+    @Test("A plan that cannot be read does not keep the read from counting as a sync")
+    func unreadablePlan() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        try harness.store.savePlan(id: "damaged", json: "{", keepingPrevious: false)
+        let setting = HealthSetting(defaults: try #require(UserDefaults(suiteName: harness.suiteName)))
+        setting.isOn = true
+        let adapter = CountingAdapter()
+        let health = HealthSyncer(
+            source: FakeHealthStore(workouts: [HealthFixtures.run()]), holder: harness.holder,
+            preferences: harness.preferences, setting: setting, clock: harness.clock, lock: harness.lock,
+            adapter: adapter)
+        #expect(await health.sync() == .success(newRuns: 1))
+        #expect(adapter.count.withLock { $0 } == 1)
+    }
+
+    private final class CountingAdapter: PlanAdapting {
+        let count = Mutex(0)
+
+        func afterSync(store: StrideStore) throws { count.withLock { $0 += 1 } }
     }
 
     /// The held days left on a Monday once the answers were deleted, for a runner without Garmin: Thursday was held,
