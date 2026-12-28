@@ -22,6 +22,7 @@ import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.science.wellness.readinessV2
+import org.stride.core.shared.plan.runsAs
 import org.stride.core.shared.today.stoppedToday
 
 /**
@@ -260,13 +261,6 @@ private fun List<WorkoutSuggestion>?.sessions(): List<WorkoutSuggestion> = orEmp
 
 private fun titles(sessions: List<WorkoutSuggestion>): String? = sessions.joinToString(" + ") { it.title }.ifEmpty { null }
 
-/**
- * What the runner sees of a session. After a break the engine notes the lower fitness on every session ahead, also on a
- * race that keeps its distance and pace: that race did not change.
- */
-private fun WorkoutSuggestion.asShown() =
-    copy(rationale = "", targetTss = null, vdot = null, thresholdSpeedMps = null, libraryId = null, source = null)
-
 private fun change(
     kind: SessionChangeKind,
     sentence: String,
@@ -296,7 +290,7 @@ private fun planChange(a: TodayAdaptation, verdict: ReadinessVerdict): SessionCh
             change(SessionChangeKind.MOVED, "${deferred.title} moved to ${weekday(movedTo)}. $instead", planned, today, movedTo)
         }
 
-        after.map { it.asShown() } == before.map { it.asShown() } -> kept(before, planned, verdict)
+        a.today.orEmpty().runsAs(a.planned.orEmpty()) -> kept(before, planned, verdict)
 
         after.isEmpty() -> change(SessionChangeKind.REST, "$planned became a rest day.", planned, null, by = by)
 

@@ -189,7 +189,7 @@ object SessionScreens {
                     moveDays = if (planned != null && SessionAction.MOVE in actions) moveDays(planned) else emptyList(),
                     shorterMinutes = if (SessionAction.SHORTEN in actions) shorter(s) else emptyList(),
                     needsFuel = s.type == WorkoutType.LONG || s.type == WorkoutType.RACE,
-                    canSend = heldDay == null || s.type != WorkoutType.RACE
+                    canSend = heldDay?.race != true
                 )
             )
         }

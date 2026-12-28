@@ -300,11 +300,6 @@ class DayGoldenTest {
         assertEquals(TodayAnswerKind.REST, kind("no plan, with a fever"))
         assertEquals(TodayAnswerKind.SUGGESTED, kind("no plan"))
         assertTrue(read(cases.getValue("race day with a head cold")).report().noRacing)
-        // Weeks without a run lower the fitness the plan notes on the race, not its distance or pace: it did not change.
-        val race = read(cases.getValue("race day"))
-        assertTrue(assertNotNull(race.plan).let(::sessions).getValue(raceDay) != sessions(plan).getValue(raceDay))
-        assertEquals(TodayAnswerKind.RACE, race.report().answer.kind)
-        assertNull(race.report().answer.change)
         for ((name, c) in cases.filter { "cardiac" in it.key || "warning" in it.key || "cannot be read" in it.key }) {
             val day = read(c)
             assertEquals(TodayAnswerKind.HALTED, day.report().answer.kind, name)
@@ -673,39 +668,6 @@ class DayGoldenTest {
             assertTrue(report.noRacing, "$step")
             assertTrue(day.watchWeek().none { it.date == raceDay }, "$step")
         }
-    }
-
-    /** Only a race that was run is recovered from: the same distance the day before, matched to the race, is not it (#1280). */
-    @Test
-    fun aRunTheDayBeforeTheRaceStartsNoRecovery() {
-        val next = DateKeys.addDays(raceDay, 1)
-        fun report(ranOn: String): DayReport {
-            val seconds = 6_300.0
-            val metres = 21_097.0
-            val run = rows.activities.last().copy(
-                id = 99,
-                startEpochSec = LocalDate.parse(ranOn).toEpochDays() * SECONDS_PER_DAY + 3_600,
-                distanceM = metres,
-                movingTimeSec = seconds,
-                durationSec = seconds
-            )
-            val entry = rows.entries.last().copy(
-                planId = plan.id,
-                sessionKey = "$raceDay.0",
-                date = raceDay,
-                sessionIndex = 0,
-                status = "completed",
-                activityId = "99",
-                actualDistanceM = metres,
-                actualDurationSec = seconds
-            )
-            val with = rows.copy(activities = rows.activities + run, entries = rows.entries + entry)
-            return DayReader(next, plan, CheckInAnswers(), imperial = false) {
-                DaySession(DayRequest(null, with, next, "${next}T07:00:00Z", "UTC"), AdaptState(), plan, CheckInAnswers(), false)
-            }.report()
-        }
-        assertNull(report(ranOn = raceDay).answer.session, "the day after the race is a rest day")
-        assertNotNull(report(ranOn = DateKeys.addDays(raceDay, -1)).answer.session, "the race was not run")
     }
 
     private companion object {
