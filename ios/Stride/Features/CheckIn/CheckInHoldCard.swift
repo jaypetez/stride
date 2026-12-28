@@ -50,9 +50,7 @@ struct CheckInCards: View {
 
     var body: some View {
         if checkIn.unreadable, !underStop {
-            CheckInAgainCard(
-                emergency: PlanAdaptText.unreadableEmergency, message: PlanAdaptText.holdUnreadable,
-                onAgain: { actions.onCheckIn(.illness) })
+            CheckInAgainCard(message: PlanAdaptText.holdUnreadable, onAgain: { actions.onCheckIn(.illness) })
         }
         if checkIn.holdsIllness {
             CheckInHoldCard(
@@ -79,16 +77,13 @@ extension CheckInSummary {
 
 /// An answer was kept and cannot be read: training waits for a new one.
 private struct CheckInAgainCard: View {
-    var emergency: String?
     let message: String
     let onAgain: () -> Void
 
     var body: some View {
         FloodlitCard(title: PlanAdaptText.checkInAgainTitle) {
-            if let emergency {
-                // The answer that is lost may have been a warning sign.
-                CheckInLine(emergency, weight: .bold)
-            }
+            // The answer that is lost may have been a warning sign.
+            CheckInLine(PlanAdaptText.unreadableEmergency, weight: .bold)
             CheckInLine(message)
             StrideButton(PlanAdaptText.checkInSubmit, kind: .tonal, action: onAgain)
                 .accessibilityIdentifier(CheckInID.again)

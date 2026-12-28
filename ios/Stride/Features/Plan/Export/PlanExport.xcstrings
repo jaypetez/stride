@@ -100,13 +100,13 @@
         }
       }
     },
-    "Export plan": {
+    "More plan actions": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export plan"
+            "value": "More plan actions"
           }
         }
       }

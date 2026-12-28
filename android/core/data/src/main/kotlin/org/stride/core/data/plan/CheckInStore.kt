@@ -73,7 +73,7 @@ interface CheckInStore {
     /**
      * Keeps [kept] and the [sick] days before it, in place of all that was kept. If saving fails it still holds until the app
      * closes, and the failure is thrown. [cleared] counts one more confirmed clearance, saved together with it.
-     * [onlyIfSaved]: for what ends a stop without a clinician. If saving fails, all stays as it was.
+     * [onlyIfSaved]: for what ends or eases a hold. If saving fails, all stays as it was.
      */
     suspend fun write(
         kept: KeptCheckIn,
@@ -96,7 +96,7 @@ interface CheckInStore {
     fun painDays(demo: Boolean): Flow<List<PainDays>>
 
     /** Keeps [kept] and the [days] before it, in place of all that was kept of pain, as [write]. */
-    suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays> = emptyList())
+    suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays> = emptyList(), onlyIfSaved: Boolean = false)
 
     /** Forgets the days of earlier answers that no recovery block can count on [today] any more, real and demo. */
     suspend fun forgetOldDays(today: String)
@@ -137,7 +137,7 @@ class InMemoryCheckInStore : CheckInStore {
 
     override fun painDays(demo: Boolean): Flow<List<PainDays>> = painDays.map { it[demo].orEmpty() }.distinctUntilChanged()
 
-    override suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays>) {
+    override suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays>, onlyIfSaved: Boolean) {
         painDays.update { it + (demo to days) }
         pains.update { it + (demo to kept) }
     }
@@ -191,9 +191,11 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         return combine(saved, unsavedPainDays) { s, u -> u[demo] ?: s }.distinctUntilChanged()
     }
 
-    override suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays>) {
-        unsavedPainDays.update { it + (demo to days) }
-        unsavedPain.update { it + (demo to kept) }
+    override suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays>, onlyIfSaved: Boolean) {
+        if (!onlyIfSaved) {
+            unsavedPainDays.update { it + (demo to days) }
+            unsavedPain.update { it + (demo to kept) }
+        }
         file.edit { p ->
             when (kept) {
                 KeptPain.None -> p.remove(painKey(demo))

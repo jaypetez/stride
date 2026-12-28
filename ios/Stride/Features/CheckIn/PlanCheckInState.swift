@@ -83,3 +83,59 @@ struct PlanCheckInState: Equatable, Sendable {
     var feel: SelfReport?
     var feelFailed = false
 }
+
+/// What takes the place of the form after an answer. VoiceOver goes there.
+enum CheckInCard: Hashable, Sendable {
+    /// The question about a warning sign.
+    case sign
+    case stop
+    /// The advice for a pain answer.
+    case advice
+    /// What an illness answer changed.
+    case outcome
+}
+
+extension PlanCheckInState {
+    /// A milder answer changes nothing now. An answer that cannot be read is asked for again, and a stop for pain ends
+    /// with a new answer.
+    var isStopped: Bool {
+        if kept?.needsClearance == true { return true }
+        // An answer that could not be kept is not in `kept`, yet its advice is a stop.
+        return result?.halted == true || pain.advice?.level == .halt
+    }
+
+    var card: CheckInCard? {
+        if pain.asking != nil { return .sign }
+        if isStopped { return .stop }
+        switch topic {
+        case .illness: return result == nil || failed ? nil : .outcome
+        case .pain: return pain.advice == nil ? nil : .advice
+        case .energy: return nil
+        }
+    }
+
+    /// The card that VoiceOver moves to when `old` became this: a new one, or an illness answer given again. Not when
+    /// the runner only opened another topic.
+    func focus(after old: PlanCheckInState) -> CheckInCard? {
+        guard let card else { return nil }
+        if old.running, !running { return card }
+        if card == .sign || card == .stop { return card == old.card ? nil : card }
+        return topic == old.topic && card != old.card ? card : nil
+    }
+
+    /// What VoiceOver says when `old` became this, for a change that moves it nowhere: something failed, or the plan
+    /// was changed.
+    func news(after old: PlanCheckInState) -> String? {
+        let new = zip(reports, old.reports).filter { now, before in now != before }.compactMap { now, _ in now }
+        return new.isEmpty ? nil : new.joined(separator: " ")
+    }
+
+    private var reports: [String?] {
+        [
+            message, pain.signFailed ? CheckInText.signFailed : nil,
+            failed || pain.failed ? PlanAdaptText.checkInFailed : nil,
+            pain.planChanged ? CheckInText.planChanged : nil, pain.applied ? CheckInText.applied : nil,
+            feelFailed ? CheckInText.feelFailed : nil,
+        ]
+    }
+}

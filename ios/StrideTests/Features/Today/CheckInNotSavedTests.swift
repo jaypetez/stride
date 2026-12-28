@@ -1,0 +1,102 @@
+import Foundation
+import StrideEngine
+import Testing
+
+@testable import Stride
+
+/// An answer that adds a hold counts at once, saved or not; one that would end or ease a hold only once it is saved.
+@Suite("A check-in that cannot be saved")
+struct CheckInNotSavedTests {
+    private static func clock() -> StrideClock { .pinned(at: PlanFixture.now, zone: .gmt) }
+
+    private static func knee(_ severity: PainReport.Severity, note: String? = nil) -> PainReport {
+        PainReport(area: .knee, severity: severity, changesStride: false, since: clock().today, note: note)
+    }
+
+    /// A folder of its own for the answer's file.
+    private struct Folder {
+        let url = FileManager.default.temporaryDirectory.appending(
+            component: "check-in-\(UUID().uuidString)", directoryHint: .isDirectory)
+        var file: URL { url.appending(component: CheckInStore.fileName) }
+        func remove() { try? FileManager.default.removeItem(at: url) }
+    }
+
+    @Test("An answer that would end or ease a hold counts only once it is saved")
+    func easesOnlyOnceSaved() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let plans = try StrideStore.inMemory(.real)
+        let store = CheckInStore(directory: folder.url)
+        // A file where the folder should be: nothing can be written.
+        try Data().write(to: folder.url)
+        #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.systemic, .real, clock: Self.clock()) }
+        #expect(throws: CheckInNotSaved(counts: true)) {
+            try store.answer(Self.knee(.severe), in: plans, clock: Self.clock())
+        }
+        let held = store.kept(.real)
+        for symptom in [CheckInSymptom.none, .aboveNeck] {
+            // The engine keeps the fever over a milder answer by itself.
+            _ = try? store.answer(symptom, .real, clock: Self.clock())
+            #expect(store.summary(.real, clock: Self.clock()).phase == .rest, "\(symptom)")
+        }
+        for severity in [PainReport.Severity.none, .mild] {
+            #expect(throws: CheckInNotSaved(counts: false), "\(severity)") {
+                try store.answer(Self.knee(severity), in: plans, clock: Self.clock())
+            }
+            #expect(store.summary(.real, clock: Self.clock()).painPhase == .rest, "\(severity)")
+        }
+        #expect(store.kept(.real) == held)
+        // A warning sign beside milder pain stops all the same.
+        #expect(throws: CheckInNotSaved(counts: false)) {
+            try store.answer(Self.knee(.mild, note: "I fainted on Tuesday"), in: plans, clock: Self.clock())
+        }
+        #expect(store.summary(.real, clock: Self.clock()).needsClearance)
+    }
+
+    @Test("\"Nothing hurts\" that cannot be saved lifts nothing, and the plan keeps its words")
+    @MainActor func nothingHurtsIsNotSaved() async throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let (store, plan) = try PlanFixture.adaptStore("pain-unsaved")
+        var context = plan
+        context.checkIns = CheckInStore(directory: folder.url)
+        let model = PlanModel(context: context)
+        model.setCheckInOpen(true, topic: .pain)
+        model.checkIn.form = PainForm(severity: .severe, area: .knee)
+        await model.runPain()
+        await model.applyPain()
+        #expect(model.checkIn.pain.applied)
+        let saved = try store.savedPlan()
+        let file = try Data(contentsOf: folder.file)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.url.path())
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
+        for severity in [PainReport.Severity.none, .mild] {
+            model.answerPainAgain()
+            model.checkIn.form = PainForm(severity: severity, area: .knee)
+            await model.runPain()
+            #expect(model.checkIn.message == CheckInText.notCounted, "\(severity)")
+            #expect(model.checkIn.pain.advice == nil && !model.checkIn.pain.failed, "\(severity)")
+            #expect(model.checkIn.kept?.painPhase == .rest, "\(severity)")
+            #expect(try store.savedPlan() == saved, "\(severity)")
+            #expect(try Data(contentsOf: folder.file) == file, "\(severity)")
+        }
+    }
+
+    @Test("Feeling fine that cannot be saved gives no session and says that nothing changed")
+    @MainActor func feelingFineIsNotSaved() async throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        var (_, context) = try PlanFixture.adaptStore("fine-unsaved")
+        context.checkIns = CheckInStore(directory: folder.url)
+        let model = PlanModel(context: context)
+        model.setCheckInOpen(true)
+        await model.runCheckIn(.aboveNeck)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.url.path())
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
+        await model.runCheckIn(.none)
+        #expect(model.checkIn.message == CheckInText.notCounted)
+        #expect(model.checkIn.result == nil && !model.checkIn.failed)
+        #expect(model.checkIn.kept?.phase == .easy)
+    }
+}

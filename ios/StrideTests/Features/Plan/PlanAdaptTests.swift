@@ -86,7 +86,7 @@ struct PlanAdaptTests {
         await model.load()
         func fileKey() throws -> String {
             let saved = try #require(model.snapshot?.saved)
-            return PlanExportMenu.fileKey(planId: saved.planId, revision: saved.revision)
+            return PlanExportKey.file(planId: saved.planId, revision: saved.revision)
         }
         let before = try fileKey()
         let current = try #require(try store.savedPlan())

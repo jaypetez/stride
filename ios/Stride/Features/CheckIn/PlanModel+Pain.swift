@@ -1,9 +1,11 @@
 import Foundation
 import StrideEngine
 
-/// What came of keeping a pain answer: whether it was saved, the question about its note and the advice.
+/// What came of keeping a pain answer: whether it was saved, or counts without, the question about its note and the
+/// advice.
 private struct KeptPain: Sendable {
-    let saved: Bool
+    var saved = true
+    var counts = true
     var asking: SignQuestion?
     var draft: PainDraft?
 }
@@ -24,22 +26,32 @@ extension PlanModel {
         let context = context
         let engine = engine
         let kept = await Task.detached { () -> KeptPain in
-            guard let store = context.store() else { return KeptPain(saved: true) }
-            let saved = (try? context.checkIns.answer(report, in: store, clock: context.clock)) != nil
+            guard let store = context.store() else { return KeptPain() }
+            var kept = KeptPain()
+            do {
+                try context.checkIns.answer(report, in: store, clock: context.clock)
+            } catch {
+                kept.saved = false
+                kept.counts = (error as? CheckInNotSaved)?.counts == true
+            }
             // Read before anything else is answered: only the note just given can be asked about.
-            let asking = report.note.flatMap { context.checkIns.question(note: $0, store.mode) }
-            // "Nothing hurts" that could not be kept ends nothing, so it gets no advice to run either.
-            guard saved || report.severity != .none else { return KeptPain(saved: false) }
-            let draft = try? PainCheckInLoader.draft(report, store: store, context: context, engine: engine)
-            return KeptPain(saved: saved, asking: asking, draft: draft)
+            kept.asking = report.note.flatMap { context.checkIns.question(note: $0, store.mode) }
+            // "Nothing hurts" or a milder answer that was not saved eases nothing, so it gets no advice to run either.
+            if kept.counts {
+                kept.draft = try? PainCheckInLoader.draft(report, store: store, context: context, engine: engine)
+            }
+            return kept
         }.value
         // The sheet was closed meanwhile: the answer is kept, but nothing of the note outlives the sheet.
         if sheet == self.sheet {
             painDraft = kept.draft
             painReport = kept.asking == nil ? nil : report
             checkIn.pain = PainCheckInState(
-                asking: kept.asking, advice: kept.draft?.advice, failed: kept.draft == nil)
-            if !kept.saved { checkIn.message = CheckInText.notSaved }
+                asking: kept.asking, advice: kept.draft?.advice, failed: kept.counts && kept.draft == nil)
+            if !kept.saved {
+                // The stop for a warning sign counts, whatever became of the pain.
+                checkIn.message = kept.counts || kept.asking != nil ? CheckInText.notSaved : CheckInText.notCounted
+            }
         }
         await checkInChanged()
     }
@@ -139,6 +151,7 @@ extension PlanModel {
 
     /// The three answers about today, each 1 to 5. They can ease today's session, never add to it.
     func saveFeel(energy: Int, soreness: Int, stress: Int) async {
+        checkIn.feelFailed = false
         let context = context
         let feel = SelfReport(date: context.clock.today, energy: energy, soreness: soreness, stress: stress)
         let saved = await Task.detached { () -> Bool in
@@ -151,6 +164,8 @@ extension PlanModel {
         if saved {
             if checkIn.open { checkIn.feel = feel }
             context.checkIns.announce()
+        } else if !checkIn.open {
+            announce(CheckInText.feelFailed)
         }
         await checkInChanged()
     }

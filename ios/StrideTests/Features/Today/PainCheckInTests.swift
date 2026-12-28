@@ -169,4 +169,75 @@ struct PainCheckInTests {
             #expect(try loader.load().feel?.energy == 1)
         }
     }
+
+    // MARK: - VoiceOver
+
+    /// The state with a cold's outcome, as a base for the changes below.
+    private static func outcome() throws -> PlanCheckInState {
+        let store = CheckInStore()
+        let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
+        try store.answer(.aboveNeck, .real, clock: clock)
+        var state = PlanCheckInState(open: true)
+        state.result = StrideEngine.shared.checkInWithoutPlan(store.kept(.real).checkIn, today: clock.today)
+        return state
+    }
+
+    @Test("VoiceOver goes to the card that takes the form's place, the question and the stop first")
+    func focusFollowsTheAnswer() async throws {
+        try await Self.withFixture { _, _, model in
+            var before = model.checkIn
+            model.checkIn.form = PainForm(severity: .mild, area: .knee, note: "I fainted on Tuesday")
+            #expect(model.checkIn.focus(after: before) == nil, "typing moves nothing")
+            before = model.checkIn
+            await model.runPain()
+            #expect(model.checkIn.focus(after: before) == .sign)
+            before = model.checkIn
+            await model.answerSign(had: true)
+            #expect(model.checkIn.focus(after: before) == .stop)
+        }
+        try await Self.withFixture { _, _, model in
+            model.checkIn.form = PainForm(severity: .mild, area: .knee, note: "I fainted on Tuesday")
+            await model.runPain()
+            let before = model.checkIn
+            await model.answerSign(had: false)
+            #expect(model.checkIn.focus(after: before) == .advice)
+        }
+    }
+
+    @Test("An illness answer moves VoiceOver each time, and another topic does not")
+    func focusOnTheOutcome() throws {
+        let done = try Self.outcome()
+        var running = done
+        running.running = true
+        #expect(done.focus(after: running) == .outcome, "the same answer again")
+        #expect(done.focus(after: PlanCheckInState(open: true)) == .outcome)
+        var pain = done
+        pain.topic = .pain
+        #expect(pain.focus(after: done) == nil && done.focus(after: pain) == nil)
+        var failed = running
+        failed.result = nil
+        failed.running = false
+        failed.failed = true
+        #expect(failed.focus(after: running) == nil && failed.news(after: running) == PlanAdaptText.checkInFailed)
+    }
+
+    @Test("What failed is said once, each time it happens")
+    func newsOfFailures() {
+        let quiet = PlanCheckInState(open: true)
+        #expect(quiet.news(after: quiet) == nil)
+        let changes: [(WritableKeyPath<PlanCheckInState, Bool>, String)] = [
+            (\.pain.signFailed, CheckInText.signFailed), (\.pain.failed, PlanAdaptText.checkInFailed),
+            (\.pain.planChanged, CheckInText.planChanged), (\.pain.applied, CheckInText.applied),
+            (\.feelFailed, CheckInText.feelFailed),
+        ]
+        for (path, words) in changes {
+            var next = quiet
+            next[keyPath: path] = true
+            #expect(next.news(after: quiet) == words)
+            #expect(next.news(after: next) == nil && quiet.news(after: next) == nil)
+        }
+        var message = quiet
+        message.message = CheckInText.notCounted
+        #expect(message.news(after: quiet) == CheckInText.notCounted)
+    }
 }
