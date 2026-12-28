@@ -12497,7 +12497,8 @@
             "needsFuel": false,
             "canSend": true
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
         "plan": [],
         "planWeek": {
@@ -13996,7 +13997,8 @@
             "needsFuel": false,
             "canSend": true
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
         "plan": [],
         "planWeek": {
@@ -15059,9 +15061,11 @@
             "moveDays": [],
             "shorterMinutes": [],
             "needsFuel": false,
-            "canSend": true
+            "canSend": true,
+            "reason": "Low readiness: easy instead of 7-8 × 2 min H w/1 min jg, which moved to 2026-12-11."
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
         "plan": [
           "2026-12-10 Easy run (39 min): Planned: Interval run. Easy running only for now."
@@ -15981,9 +15985,11 @@
             "moveDays": [],
             "shorterMinutes": [],
             "needsFuel": false,
-            "canSend": true
+            "canSend": true,
+            "reason": "Low readiness: easy instead of 7-8 × 2 min H w/1 min jg, which moved to 2026-12-11."
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
         "plan": [
           "2026-12-10 Easy run (39 min): Planned: Interval run. Easy running only for now."
@@ -16801,7 +16807,8 @@
         },
         "session": {
           "kind": "none",
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": [],
         "planWeek": {
@@ -17777,7 +17784,8 @@
         },
         "session": {
           "kind": "none",
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Planned: Interval run. No running for now.",
@@ -18457,7 +18465,8 @@
         },
         "session": {
           "kind": "none",
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Planned: Interval run. No running for now.",
@@ -19112,7 +19121,8 @@
         },
         "session": {
           "kind": "none",
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": [
           "2026-12-13 Easy run (45 min): Planned: Marathon-pace run. Easy running only for now."
@@ -20101,9 +20111,11 @@
             "moveDays": [],
             "shorterMinutes": [],
             "needsFuel": false,
-            "canSend": true
+            "canSend": true,
+            "reason": "Head cold: easy only, at most 45 min."
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
         "plan": [
           "2026-12-10 Easy run (39 min): Planned: Interval run. Easy running only for now."
@@ -21021,7 +21033,8 @@
             "needsFuel": false,
             "canSend": true
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
         "plan": [
           "2026-12-10 Easy run (29 min): Planned: Interval run. Easy running only for now.",
@@ -21932,7 +21945,8 @@
         },
         "session": {
           "kind": "none",
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Planned: Interval run. No running for now.",
@@ -22604,7 +22618,8 @@
             "needsFuel": false,
             "canSend": true
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
         "plan": [
           "2026-12-10 Easy run (29 min): Planned: Interval run. Easy running only for now.",
@@ -23494,7 +23509,8 @@
         },
         "session": {
           "kind": "none",
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Planned: Interval run. No running for now.",
@@ -24084,7 +24100,8 @@
           "messages": [
             "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
             "No return-to-running plan is made until a clinician has cleared you."
-          ]
+          ],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Training is paused.",
@@ -24335,7 +24352,8 @@
           "messages": [
             "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
             "No return-to-running plan is made until a clinician has cleared you."
-          ]
+          ],
+          "onWatch": false
         },
         "plan": [
           "2026-12-11 Rest day: Training is paused.",
@@ -24615,7 +24633,8 @@
           "messages": [
             "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
             "Do not run until a professional has cleared you."
-          ]
+          ],
+          "onWatch": false
         },
         "plan": [
           "2026-12-11 Rest day: Training is paused.",
@@ -24862,7 +24881,8 @@
           "kind": "halted",
           "messages": [
             "Stride could not read your last health check-in, so training is paused. Check in again before you train."
-          ]
+          ],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Training is paused.",
@@ -25030,7 +25050,8 @@
           "kind": "halted",
           "messages": [
             "Stride could not work out your training for today, so it shows none. Close Stride and open it again."
-          ]
+          ],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Training is paused.",
@@ -25210,7 +25231,8 @@
           "kind": "halted",
           "messages": [
             "Stride could not work out your training for today, so it shows none. Close Stride and open it again."
-          ]
+          ],
+          "onWatch": false
         },
         "plan": [
           "2026-12-10 Rest day: Training is paused.",
@@ -25312,14 +25334,6 @@
               "skipped": false
             },
             "others": [],
-            "change": {
-              "kind": "eased",
-              "word": "Made easier",
-              "sentence": "Race, but shorter than planned.",
-              "planned": "Race",
-              "today": "Race",
-              "byReadiness": false
-            },
             "messages": [],
             "why": "Race day: the taper has you fresh, so run the goal pace you trained for."
           },
@@ -25436,9 +25450,9 @@
               }
             ],
             "change": {
-              "kind": "eased",
-              "word": "Made easier",
-              "sentence": "Race, but shorter than planned.",
+              "kind": "kept",
+              "word": "Kept as planned",
+              "sentence": "Race stays as planned.",
               "planned": "Race",
               "today": "Race",
               "byReadiness": false
@@ -25555,23 +25569,15 @@
             "key": "2027-01-31.0",
             "isToday": true,
             "isPast": false,
-            "change": {
-              "kind": "eased",
-              "word": "Made easier",
-              "sentence": "Race day: the taper has you fresh, so run the goal pace you trained for.",
-              "planned": "Race",
-              "byReadiness": false
-            },
             "moveDays": [],
             "shorterMinutes": [],
             "needsFuel": true,
-            "canSend": false
+            "canSend": true
           },
-          "messages": []
+          "messages": [],
+          "onWatch": true
         },
-        "plan": [
-          "2027-01-31 Race (105 min): Race day: the taper has you fresh, so run the goal pace you trained for."
-        ],
+        "plan": [],
         "planWeek": {
           "weekNumber": 12,
           "weekCount": 12,
@@ -25784,7 +25790,7 @@
               "dateText": "Sun 31 Jan",
               "isToday": true,
               "isPast": false,
-              "canEdit": false,
+              "canEdit": true,
               "sessions": [
                 {
                   "key": "2027-01-31.0",
@@ -25835,10 +25841,35 @@
           "planSession": true,
           "halted": false
         },
-        "exportedPlan": [
-          "2027-01-31 Race (105 min): Race day: the taper has you fresh, so run the goal pace you trained for."
+        "exportedPlan": [],
+        "watchWeek": [
+          {
+            "key": "2027-01-31.0",
+            "date": "2027-01-31",
+            "year": 2027,
+            "month": 1,
+            "day": 31,
+            "workout": {
+              "displayName": "Race (105 min)",
+              "blocks": [
+                {
+                  "iterations": 1,
+                  "steps": [
+                    {
+                      "purpose": "work",
+                      "step": {
+                        "goal": "distance",
+                        "distanceM": 21097.0,
+                        "speedTargetMps": 3.3444816053511706
+                      }
+                    }
+                  ]
+                }
+              ],
+              "fallbacks": []
+            }
+          }
         ],
-        "watchWeek": [],
         "coachPlanFacts": {
           "subject": "plan",
           "distance_unit": "km",
@@ -26076,7 +26107,7 @@
             "change": {
               "kind": "eased",
               "word": "Made easier",
-              "sentence": "Race, but shorter than planned.",
+              "sentence": "Do not race while you are recovering.",
               "planned": "Race",
               "today": "Race",
               "byReadiness": true
@@ -26207,7 +26238,8 @@
             "needsFuel": true,
             "canSend": false
           },
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": [
           "2027-01-31 Race: Do not race while you are recovering."
@@ -26745,9 +26777,11 @@
             "moveDays": [],
             "shorterMinutes": [],
             "needsFuel": false,
-            "canSend": true
+            "canSend": true,
+            "reason": "You're reasonably fresh (TSB -3) and only 0% of this week has been hard — a threshold session nudges you toward the ~20% quality target."
           },
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": null,
         "planWeek": null,
@@ -26987,7 +27021,8 @@
         },
         "session": {
           "kind": "none",
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": null,
         "planWeek": null,
@@ -27297,7 +27332,8 @@
             "needsFuel": false,
             "canSend": true
           },
-          "messages": []
+          "messages": [],
+          "onWatch": false
         },
         "plan": null,
         "planWeek": null,
@@ -27465,7 +27501,8 @@
           "messages": [
             "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
             "No return-to-running plan is made until a clinician has cleared you."
-          ]
+          ],
+          "onWatch": false
         },
         "plan": null,
         "planWeek": null,

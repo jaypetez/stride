@@ -294,7 +294,6 @@ class DayGoldenTest {
     @Test
     fun theWatchGetsWhatTheSessionPageShows() {
         var sent = 0
-        val held = mutableSetOf<String>()
         for ((name, c) in cases) {
             val day = read(c)
             val week = day.watchWeek().associate { it.key to it.workout }
@@ -306,22 +305,26 @@ class DayGoldenTest {
                         assertEquals(WatchWorkouts.workout(assertNotNull(page.model).session.session), week[key], "$name $key")
                         assertTrue(page.model.canSend, "$name $key")
                         sent++
-                    } else if (page.model?.key != null) {
-                        held += "$name, day ${DateKeys.daysBetween(c.today, date)}"
+                    } else if (date == c.today && page.model?.key != null) {
+                        assertEquals("race day with a head cold", name, "only a held race of today is not sent")
                     }
                 }
             }
         }
         assertTrue(sent > cases.size)
-        // A race on a held day, and a session that readiness moved there from today: the week has that day as it is saved.
-        assertEquals(setOf("race day with a head cold, day 0", "a hard day eased by the readings, day 1"), held)
+        // Readiness moved today's session to tomorrow and nothing saved that: the week still has tomorrow's own.
+        val moved = read(cases.getValue("a hard day eased by the readings")).session(DateKeys.addDays(DAY, 1), 0)
+        assertNotNull(moved.model)
+        assertFalse(moved.onWatch)
     }
 
     /** After a break the view notes today's fitness on the race too. It keeps its pace, so nothing about it changed. */
     @Test
     fun aRaceAfterABreakIsNotHeld() {
         val day = read(cases.getValue("race day"))
-        assertEquals(SessionChangeKind.KEPT, day.report().readiness?.change.kind)
+        val held = read(cases.getValue("race day with a head cold")).report().readiness?.change
+        assertEquals("Do not race while you are recovering.", held?.sentence)
+        assertEquals(SessionChangeKind.KEPT, day.report().readiness?.change?.kind)
         val page = day.session(raceDay, 0)
         assertEquals(true, page.model?.canSend)
         assertEquals(null, page.model?.change)

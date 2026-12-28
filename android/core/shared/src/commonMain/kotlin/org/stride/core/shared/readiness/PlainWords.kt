@@ -19,11 +19,14 @@ fun ReadinessScreenModel.inPlainWords(sessions: List<WorkoutSuggestion>): Readin
     val planned = change.planned?.let(::plain)
     val today = change.today?.let(::plain)
     val same = change.kind == SessionChangeKind.EASED && planned != null && planned == today
+    val race = sessions.lastOrNull { it.type == WorkoutType.RACE && PlanModels.titleOf(it) == planned }
     val sentence = when {
         !same -> plain(change.sentence)
 
-        // A race keeps its distance: after a break its pace is the one the runner is fit for now.
-        names.any { it.type == WorkoutType.RACE && PlanModels.titleOf(it) == planned } -> "$planned, but slower than planned."
+        // A race keeps its distance. After a break its pace is the one the runner is fit for now; a held one has only a reason.
+        race != null && race.targetPaceSecPerKm == null -> race.rationale
+
+        race != null -> "$planned, but slower than planned."
 
         // "Easy run became Easy run" says nothing: the same kind of run, made shorter.
         else -> "$planned, but shorter than planned."

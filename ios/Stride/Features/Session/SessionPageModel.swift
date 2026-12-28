@@ -41,7 +41,8 @@ enum SessionLoader {
         else { return SessionContent(page: page) }
         let revision = try TrainingPlan(json: record.planJson).revision ?? 1
         return SessionContent(
-            page: page, watch: SessionWatch(planId: record.planId, revision: revision, today: today.day.report.answer.date))
+            page: page,
+            watch: SessionWatch(planId: record.planId, revision: revision, today: today.day.report.answer.date))
     }
 }
 

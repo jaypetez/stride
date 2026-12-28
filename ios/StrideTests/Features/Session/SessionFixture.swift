@@ -73,16 +73,18 @@ enum SessionFixture {
     }
 
     /// The first session of `type` after today in the demo plan, as its page shows it.
-    static func planned(_ type: String, in fixture: TodayFixture.Synced) throws -> (date: String, content: SessionContent) {
+    static func planned(
+        _ type: String, in fixture: TodayFixture.Synced
+    ) throws -> (date: String, content: SessionContent) {
         let context = context(fixture)
         let day = try TodayLoader(fixture.store, context: context).day(fixture.clock).day
         var week = try #require(day.planWeek()).weekNumber
         while let shown = day.planWeek(week) {
-            for on in shown.days where on.date > fixture.clock.today {
-                if let session = on.sessions.first(where: { $0.type == type }),
+            for day in shown.days where day.date > fixture.clock.today {
+                if let session = day.sessions.first(where: { $0.type == type }),
                     let index = session.key.split(separator: ".").last.flatMap({ Int($0) })
                 {
-                    return (on.date, try SessionLoader.load(date: on.date, index: index, context: context))
+                    return (day.date, try SessionLoader.load(date: day.date, index: index, context: context))
                 }
             }
             week += 1

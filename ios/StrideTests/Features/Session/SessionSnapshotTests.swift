@@ -34,8 +34,8 @@ struct SessionSnapshotTests {
             case .long: .loaded(try planned("long"))
             case .tempo: .loaded(try planned("threshold"))
             case .race: .loaded(try planned("race"))
-            case .stopped: .loaded(try stop("a cardiac sign", .cardiac))
-            case .unreadable: .loaded(try stop("an answer that cannot be read", nil))
+            case .stopped: .loaded(try stop("a cardiac sign"))
+            case .unreadable: .loaded(try stop("an answer that cannot be read"))
             default: .loaded(SessionContent(page: try golden(), watch: watch))
             }
         }
@@ -51,10 +51,8 @@ struct SessionSnapshotTests {
             return try SessionFixture.planned(type, in: fixture).content
         }
 
-        private func stop(_ name: String, _ symptom: CheckInSymptom?) throws -> SessionContent {
-            SessionContent(
-                page: try SessionFixture.page(name),
-                stop: try TodayFixture.page(name, symptom: symptom, unreadable: symptom == nil))
+        private func stop(_ name: String) throws -> SessionContent {
+            SessionContent(page: try SessionFixture.page(name), stop: try TodayFixture.page(name))
         }
 
         private func golden() throws -> SessionPage {

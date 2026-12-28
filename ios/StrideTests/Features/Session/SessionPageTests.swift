@@ -105,50 +105,37 @@ struct SessionPageTests {
         #expect(try WatchWeekLoader.sessions(context: context).isEmpty)
     }
 
-    @Test("Send to Apple Watch sends the steps on the page, also on a day the readings eased")
+    @Test("Send to Apple Watch sends the steps on the page, also on a day a check-in eased")
     func watchSendsWhatThePageShows() throws {
         let fixture = try TodayFixture.demoAfterSync()
         defer { fixture.cleanUp() }
         try TodayFixture.unlinkToday(fixture)
-        let before = try Self.sent(fixture)
-        // A bad night: the engine makes today's hard session an easy one.
-        try fixture.store.write { db in
-            try db.execute(
-                sql: "UPDATE daily_wellness SET resting_hr = 66, hrv_last_night_ms = 25, sleep_sec = 14400 WHERE date = ?",
-                arguments: [fixture.clock.today])
-        }
-        let after = try Self.sent(fixture)
-        #expect(after.page.change != nil && after.page.session.title != before.page.session.title)
-        #expect(before.workout != after.workout)
-        for sent in [before, after] {
-            #expect(sent.shown == sent.steps, "\(sent.page.session.title)")
-        }
+        let checkIns = CheckInStore()
+        let context = SessionFixture.context(fixture, checkIns)
+        let hard = try Self.sent(context)
+        #expect(hard.page.change == nil && !hard.page.detail.steps.isEmpty)
+        let shown = hard.page.detail.steps.reduce(0) { $0 + $1.repeat * $1.parts.count }
+        let ends = [hard.workout.warmup, hard.workout.cooldown].compactMap { $0 }.count
+        #expect(shown == ends + hard.workout.blocks.reduce(0) { $0 + $1.iterations * $1.steps.count })
+
+        try checkIns.answer(.aboveNeck, .real, clock: context.clock)
+        let eased = try Self.sent(context)
+        #expect(eased.page.change != nil && eased.page.detail.steps.isEmpty)
+        // One easy step, as long as the page says.
+        #expect(eased.workout.warmup == nil && eased.workout.cooldown == nil && eased.workout.blocks.count == 1)
+        let step = try #require(eased.workout.blocks.first?.steps.first?.step)
+        let minutes = Int((try #require(step.durationSec) / 60).rounded())
+        #expect(eased.page.session.durationText == "\(minutes)m" && minutes <= 45)
+        #expect(step.speedLowMps == nil && step.speedTargetMps == nil)
     }
 
-    /// Today's session on its page and as the watch gets it.
-    private struct Sent {
-        let page: SessionPage.Model
-        let workout: WatchWorkoutPlan
-        /// How many steps the page lists, repeats included, and the watch's.
-        let shown: Int
-        let steps: Int
-    }
-
-    private static func sent(_ fixture: TodayFixture.Synced) throws -> Sent {
-        let context = SessionFixture.context(fixture)
-        let content = try SessionLoader.load(date: fixture.clock.today, index: 0, context: context)
+    /// Today's session on its page, and the workout the watch gets for it.
+    private static func sent(_ context: PlanContext) throws -> (page: SessionPage.Model, workout: WatchWorkoutPlan) {
+        let content = try SessionLoader.load(date: context.clock.today, index: 0, context: context)
         #expect(content.watch != nil)
         let model = try #require(content.page.model)
         let session = try #require(try WatchWeekLoader.sessions(context: context).first { $0.key == model.key })
-        // The same workout as the engine's day has beside the page.
-        let day = try TodayLoader(fixture.store, context: context).day(fixture.clock).day
-        #expect(try day.watchWeek().contains(session))
-        let workout = session.workout
-        return Sent(
-            page: model, workout: workout,
-            shown: model.detail.steps.reduce(0) { $0 + $1.repeat * $1.parts.count },
-            steps: workout.blocks.reduce(0) { $0 + $1.iterations * $1.steps.count }
-                + [workout.warmup, workout.cooldown].compactMap { $0 }.count)
+        return (model, session.workout)
     }
 
     @Test("The race goes to the watch the day before, and not when a check-in holds it")

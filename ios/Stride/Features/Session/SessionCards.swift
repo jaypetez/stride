@@ -117,7 +117,8 @@ struct SessionStepsCard: View {
                 let step = steps[index]
                 if step.repeat > 1 {
                     VStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
-                        LeanTag(text: SessionText.times(step.repeat), fill: FloodlitColors.track, ink: FloodlitColors.text)
+                        LeanTag(
+                            text: SessionText.times(step.repeat), fill: FloodlitColors.track, ink: FloodlitColors.text)
                         parts(step)
                     }
                     .padding(FloodlitSpacing.medium)

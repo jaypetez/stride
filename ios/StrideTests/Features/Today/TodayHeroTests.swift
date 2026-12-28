@@ -19,7 +19,7 @@ struct TodayHeroTests {
         #expect(hero.supporting == "About 39m, with 10 min at 4:16 /km")
         #expect(hero.details == session.description && hero.steps == session.steps)
         #expect(hero.change == nil)
-        #expect(hero.actions == [.adjust])
+        #expect(hero.actions == [.openSession(date: TodayFixture.day, index: 0), .adjust])
     }
 
     @Test("A changed session says what was planned, what happened to it, and only that")
@@ -68,10 +68,12 @@ struct TodayHeroTests {
 
         let skipped = TodayHeroContent(try TodayFixture.session("SKIPPED", ["skipped": true]))
         #expect(skipped.tone == .calm && skipped.tag == TodayText.tagSkipped)
-        #expect(skipped.number == nil && skipped.steps.isEmpty && skipped.actions == [.openPlan])
+        #expect(skipped.number == nil && skipped.steps.isEmpty)
+        #expect(skipped.actions == [.openSession(date: TodayFixture.day, index: 0)])
 
         let suggested = TodayHeroContent(try TodayFixture.page("no plan"))
-        #expect(suggested.tag == TodayText.tagSuggested && suggested.actions.isEmpty)
+        #expect(suggested.tag == TodayText.tagSuggested)
+        #expect(suggested.actions == [.openSession(date: TodayFixture.day, index: 0)])
         let next = TodayHeroContent(
             try TodayFixture.page("no plan") { report in
                 try TodayFixture.edit(&report, "beside") { $0["ranToday"] = true }
@@ -208,7 +210,7 @@ struct TodayHeroTests {
 
     @Test("Only buttons whose page exists are offered")
     func onlyBuiltPages() throws {
-        #expect(!Route.session(date: TodayFixture.day, index: 0).hasScreen, "offer the session's page on the hero now")
+        #expect(Route.session(date: TodayFixture.day, index: 0).hasScreen)
         #expect(TodayScreen.coach(try TodayFixture.page("a normal day").report).hasScreen)
         #expect(Route.metric(id: "restingHr").hasScreen && Route.metric(id: "sleep").hasScreen)
     }
