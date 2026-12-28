@@ -515,6 +515,7 @@ export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'run-detail-screen.json',
   'run-feel.json',
+  'run-page.json',
   'week-review-screen.json',
   'check-in-answers.json',
   'coach-facts.json',

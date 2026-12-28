@@ -3,7 +3,6 @@ package org.stride.core.shared.runs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -14,9 +13,6 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.science.route.RoutePaceBand
 import org.stride.core.science.route.RouteSplitUnit
 import org.stride.core.shared.demo.DemoDataGenerator
-import org.stride.core.shared.plan.PlanBuildOutcome
-import org.stride.core.shared.plan.PlanBuilder
-import org.stride.core.shared.plan.PlanFixtures
 
 /** IOS-042: the Runs screens' numbers and text, the same on every target (Android's FormatTest values). */
 class RunsViewTest {
@@ -78,26 +74,11 @@ class RunsViewTest {
     }
 
     @Test
-    fun chartsDownsampleTheDemoStreams() {
-        val run = DemoDataGenerator.generate(LocalDate.parse("2026-11-01")).activities.first { it.streams != null }
-        val s = assertNotNull(run.streams)
-        val charts = assertNotNull(RunsView.charts(s.timeSec.toList(), s.heartRate?.toList(), s.speedMps?.toList()))
-        assertTrue(charts.timeSec.size <= RunsView.MAX_CHART_POINTS)
-        assertEquals(charts.timeSec.size, charts.paceSecPerKm?.size)
-        assertEquals(listOf(0, charts.timeSec.lastIndex), listOf(charts.ticks.first().index, charts.ticks.last().index))
-        val range = assertNotNull(charts.heartRateRange)
-        assertTrue(range.min <= range.max)
-        assertNull(RunsView.charts(listOf(0.0), null, null))
-        assertNull(RunsView.charts(listOf(0.0, 1.0), listOf(Double.NaN, Double.NaN), null))
-    }
-
-    @Test
     fun downsamplingAveragesBucketsAndKeepsGaps() {
         assertEquals(listOf(1.5, 3.5), RunsView.downsample(listOf(1.0, 2.0, 3.0, 4.0), 2))
         assertEquals(listOf(Double.NaN, 4.0), RunsView.downsample(listOf(Double.NaN, Double.NaN, Double.NaN, 4.0), 2))
         assertTrue(RunsView.paceSecPerKm(0.2).isNaN())
         assertEquals(250.0, RunsView.paceSecPerKm(4.0))
-        assertNull(RunsView.range(listOf(Double.NaN)))
     }
 
     @Test
@@ -109,21 +90,6 @@ class RunsViewTest {
         assertEquals(180.0, bars[1].seconds)
         assertTrue(RunsView.zoneBars(null).isEmpty())
         assertTrue(RunsView.zoneBars("0,0,0,0,0").isEmpty())
-    }
-
-    @Test
-    fun theRouteDrawingHonoursTheTrim() {
-        val run = DemoDataGenerator.generate(LocalDate.parse("2026-11-01")).activities.first { it.route != null }
-        val drawing = assertNotNull(RunsView.routeDrawing(run.route, 0, 300f, 200f, 16f))
-        assertTrue(drawing.xs.all { it in 0f..300f } && drawing.ys.all { it in 0f..200f })
-        assertTrue(RunsView.hasRouteDrawing(run.route, 1000))
-        // About 111 m long: a 200 m trim at each end leaves nothing to draw.
-        val short = Polyline.encode(listOf(LatLng(51.5, 0.0), LatLng(51.501, 0.0)))
-        assertTrue(RunsView.hasRouteDrawing(short, 0))
-        assertFalse(RunsView.hasRouteDrawing(short, 200))
-        assertNull(RunsView.routeDrawing(short, 200, 300f, 200f, 16f))
-        assertNull(RunsView.routeDrawing(null, 0, 300f, 200f, 16f))
-        assertFalse(RunsView.hasRouteDrawing("", 0))
     }
 
     @Test
@@ -210,14 +176,5 @@ class RunsViewTest {
         val short = Polyline.encode(listOf(LatLng(51.5, 0.0), LatLng(51.501, 0.0)))
         assertNull(RunsView.routeThumbnail(short, 200, 48f, 48f, 6f))
         assertNull(RunsView.routeThumbnail(null, 0, 48f, 48f, 6f))
-    }
-
-    @Test
-    fun aDanielsPlanGivesItsVdot() {
-        val (_, request) = PlanFixtures.requests.first()
-        val plan = assertIs<PlanBuildOutcome.Built>(PlanBuilder.build(request, PlanFixtures.context())).plan
-        val vdot = assertNotNull(RunsView.planVdot(plan))
-        assertTrue(vdot in 30.0..85.0)
-        assertNull(RunsView.planVdot(plan.copy(weeks = emptyList())))
     }
 }

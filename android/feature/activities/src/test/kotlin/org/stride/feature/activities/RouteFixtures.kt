@@ -23,6 +23,9 @@ import org.stride.core.shared.fuel.FuelledRun
 import org.stride.core.shared.runs.PlannedSessionLink
 import org.stride.core.shared.runs.RunExecutionView
 import org.stride.core.shared.runs.RunStepRow
+import org.stride.core.shared.runs.routePositions
+import org.stride.core.shared.runs.routeWithTimes
+import org.stride.core.shared.runs.streamCharts
 
 /**
  * The RACE-006 `demoRoutePolyline()` from packages/core (a ~10 km loop near Nairobi), frozen here for tests and

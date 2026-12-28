@@ -13,6 +13,7 @@ import org.stride.core.model.DataSource
 import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
 import org.stride.core.model.SportType
+import org.stride.core.shared.runs.streamCharts
 
 /** Hand-written sample data for IDE previews (screenshot tests use the real demo pipeline). */
 internal object ActivitySamples {

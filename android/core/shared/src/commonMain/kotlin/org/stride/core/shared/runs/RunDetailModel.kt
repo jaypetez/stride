@@ -154,8 +154,7 @@ object RunDetails {
         val laps = rows.laps.map(::runLap)
         val match = RunPlanLinks.match(rows.activity.id, rows.plan, rows.progress)
         val report = match?.let { (_, session) -> executionReport(session, run, ExecutionOptions(laps, rows.conditions, rows.resting)) }
-        val unitM = if (units == UnitSystem.IMPERIAL) METRES_PER_MILE else METRES_PER_KM
-        val splits = if (rows.activity.sport.isRun) runSplits(run, laps, unitM) else emptyList()
+        val splits = if (rows.activity.sport.isRun) runSplits(run, laps, splitMetres(units)) else emptyList()
         return RunDetailModel(
             activityId = rows.activity.id,
             headline = headline(rows.activity, rows.load, units),
@@ -167,6 +166,9 @@ object RunDetails {
             feel = rows.feel?.let(RunFeelView::of)
         )
     }
+
+    /** One split: a km or a mile. */
+    internal fun splitMetres(units: UnitSystem): Double = if (units == UnitSystem.IMPERIAL) METRES_PER_MILE else METRES_PER_KM
 
     /** The execution report of a stored run against the session it was matched to; null when it was not. */
     fun report(rows: RunDetailRows): ExecutionReport? = RunPlanLinks.match(rows.activity.id, rows.plan, rows.progress)?.let { (_, s) ->

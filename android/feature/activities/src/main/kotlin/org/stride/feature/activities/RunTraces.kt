@@ -54,6 +54,11 @@ import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Route
+import org.stride.core.shared.runs.MIN_CLIMB_SPAN_M
+import org.stride.core.shared.runs.MIN_HR_SPAN
+import org.stride.core.shared.runs.MIN_PACE_SPAN_SEC
+import org.stride.core.shared.runs.StreamCharts
+import org.stride.core.shared.runs.traceRange
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 
@@ -84,9 +89,6 @@ private class Trace(
     val high: Double get() = told.endInclusive
 }
 
-private const val MIN_PACE_SPAN_SEC = 40.0
-private const val MIN_HR_SPAN = 20.0
-private const val MIN_CLIMB_SPAN_M = 20.0
 
 @Composable
 private fun rememberTraces(charts: StreamCharts, units: UnitSystem): List<Trace> {

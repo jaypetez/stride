@@ -47,6 +47,7 @@ import org.stride.core.shared.plan.SafetyChange
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
+import org.stride.core.shared.plan.currentVdot
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.fitnessSource
 import org.stride.core.shared.plan.recoverySources
@@ -256,6 +257,9 @@ class DaySession(
     /** The plan's resolved VDOT, for the coach's facts. */
     internal val vdot: VdotResolution? get() = inputs?.resolved
 
+    /** What pace colours are judged by; null when nothing is known. */
+    internal val currentVdot: Double? by lazy { rows.currentVdot(request.today, zone) }
+
     fun addStreams(activityStreams: ActivityStreams) {
         streams[activityStreams.activityId] = activityStreams
     }
@@ -360,6 +364,15 @@ class DayReader(
     private fun <T> of(work: (DayPicture) -> T): T = runCatching { work(worked ?: stopped) }.getOrElse { work(stopped) }
 
     fun report(): DayReport = of { reportOf(it, unread = worked == null) }
+
+    /**
+     * A check-in rests today or stops training, or that is not known: what is said of a run already done has no advice for the
+     * next ones then.
+     */
+    val resting: Boolean get() = session?.let { s -> runCatching { s.picture.hold.rests }.getOrNull() } ?: true
+
+    /** The VDOT a past run's pace colours are judged by, also while training is stopped; null when it is not known. */
+    val currentVdot: Double? get() = session?.let { s -> runCatching { s.currentVdot }.getOrNull() }
 
     private fun reportOf(day: DayPicture, unread: Boolean) = DayReport(
         answer = day.answer,
