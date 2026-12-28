@@ -149,8 +149,11 @@ internal class DayLogTest : DayGoldenCases() {
             "pain" to CheckInAnswers().sore(stopped, "2026-11-30")
         )
         for ((name, kept) in answers) {
-            // Only how the week went is left: no date of a held day.
-            assertEquals(log.copy(days = emptyList(), weeks = listOf(week(PlanWeekState.KEPT))), kept.heldInto(log, DAY).deleted(), name)
+            // Of the week only how it went is left. This week's dates stay, as the question before deleting says: the stop holds
+            // until the next answer, the fever was over by then.
+            val thisWeek = if (name == "pain") DateKeys.eachDay("2026-12-07", "2026-12-09").toSet() else emptySet()
+            val left = log.copy(days = emptyList(), excused = thisWeek, weeks = listOf(week(PlanWeekState.KEPT)))
+            assertEquals(left, kept.heldInto(log, DAY).deleted(), name)
         }
         assertEquals(listOf(week(PlanWeekState.NOT_KEPT)), log.deleted().weeks, "without an answer")
     }
