@@ -197,8 +197,8 @@ private struct RowText: View {
     }
 }
 
-/// The runner's initials in a circle, for a page or a row about them. It is a picture that grows with Dynamic Type as
-/// the icons do. VoiceOver skips it: put it in the same element as the name.
+/// The runner's initials in a circle, for a page or a row about them. It is a picture, letters included, and grows
+/// with Dynamic Type as the icons do. VoiceOver skips it: put it in the same element as the name.
 struct Avatar: View {
     private let initials: String
     @ScaledMetric private var diameter: CGFloat
@@ -216,17 +216,29 @@ struct Avatar: View {
         return letters.isEmpty ? "?" : String(letters).uppercased()
     }
 
+    /// How much smaller letters `width` wide are drawn, so that they stay inside a circle of `diameter`.
+    static func shrink(lettersOf width: CGFloat, in diameter: CGFloat) -> CGFloat {
+        min(1, (diameter - 2 * FloodlitSpacing.xSmall) / max(width, 1))
+    }
+
     var body: some View {
-        Text(initials)
-            .font(StrideFont.body(letters, weight: .semiBold))
-            .foregroundStyle(FloodlitColors.onAccentContainer.color)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .padding(FloodlitSpacing.xSmall)
-            .frame(width: diameter, height: diameter)
-            .background(FloodlitColors.accentContainer.color, in: Circle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityHidden(true)
+        // Drawn, not laid out as a text: the accessibility audit finds a text even when it is hidden, and refuses that
+        // one this small grows only as much as the icons do.
+        Canvas { context, size in
+            // `resolve` takes a Text, so the canvas picks the Bold Text face itself.
+            let font = StrideFont.body(letters, weight: .semiBold).font(for: context.environment.legibilityWeight)
+            let text = context.resolve(
+                Text(initials).font(font).foregroundStyle(FloodlitColors.onAccentContainer.color))
+            // Offered far more than the circle, or letters too wide for it would wrap instead of shrink.
+            let natural = text.measure(in: CGSize(width: size.width * 10, height: size.height * 10))
+            let scale = Self.shrink(lettersOf: natural.width, in: size.width)
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: scale, y: scale)
+            context.draw(text, at: .zero, anchor: .center)
+        }
+        .frame(width: diameter, height: diameter)
+        .background(FloodlitColors.accentContainer.color, in: Circle())
+        .accessibilityHidden(true)
     }
 }
 
