@@ -21,7 +21,8 @@ import Testing
                 "pacingPage": { c in try Golden.tree(try days.day(c, fixture).pacingPage(try entries(c))) },
                 "raceWeek": { c in try Golden.tree(try days.day(c, fixture).raceWeek(try entries(c)).page) },
                 "raceClock": { c in
-                    let clock = try days.day(c, fixture).raceWeek(try entries(c)).clock(epochSec: Int64(try int(c, "at")))
+                    let clock = try days.day(c, fixture).raceWeek(try entries(c)).clock(
+                        epochSec: Int64(try int(c, "at")))
                     return try Golden.tree(clock)
                 },
                 "fuelPage": { c in try Golden.tree(try days.day(c, fixture).fuelPage(try entries(c))) },
