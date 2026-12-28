@@ -86,6 +86,10 @@ class FitnessSession(private val request: FitnessRequest, private val plan: Trai
         user = request.vdotInputs
     )
 
-    /** The screen for the range named [range] (a [FitnessRange] name; anything else is the default). */
-    fun screen(range: String?, imperial: Boolean): FitnessScreenModel = fitnessScreen(data, FitnessRange.of(range), imperial)
+    /**
+     * The screen for the range named [range] (a [FitnessRange] name; anything else is the default). While a check-in has
+     * [stopped] training it has no pace and no race time.
+     */
+    fun screen(range: String?, imperial: Boolean, stopped: Boolean = false): FitnessScreenModel =
+        fitnessScreen(if (stopped) data.whileStopped() else data, FitnessRange.of(range), imperial)
 }

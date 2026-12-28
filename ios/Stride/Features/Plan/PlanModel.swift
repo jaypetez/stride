@@ -65,8 +65,6 @@ final class PlanModel {
     var painDraft: PainDraft?
     /// The answer whose question about a warning sign is open. Its note is never stored.
     var painReport: PainReport?
-    /// Counts the changes to the kept answer: Today reads its data again after each.
-    var checkInRevision = 0
 
     let context: PlanContext
     let engine: StrideEngine
@@ -74,8 +72,11 @@ final class PlanModel {
     typealias Reader = @Sendable (PlanContext, StrideEngine) async -> PlanSnapshot?
     private let read: Reader
     private var formStarted = false
-    /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
-    private var latest = 0
+    /// The newest ``load()``: an older one that ends later must not bring back the plan of an older check-in answer.
+    private var latestLoad = 0
+    @ObservationIgnored private var running: RunningLoad?
+    /// How often the store was read.
+    @ObservationIgnored private(set) var reads = 0
 
     init(context: PlanContext, engine: StrideEngine = .shared, read: @escaping Reader = PlanModel.readStore) {
         self.context = context
@@ -115,12 +116,27 @@ final class PlanModel {
         }.value
     }
 
-    /// Reads the store again.
+    /// Reads the store again. While a load runs and nothing has changed since it began, a second call waits for that
+    /// one.
     func load() async {
-        latest += 1
-        let ours = latest
+        let revision = context.revision()
+        if let running, running.revision == revision {
+            await running.task.value
+            return
+        }
+        latestLoad += 1
+        let ours = latestLoad
+        let task = Task { await run(ours) }
+        running = RunningLoad(revision: revision, task: task)
+        await task.value
+    }
+
+    private func run(_ ours: Int) async {
+        guard ours == latestLoad else { return }
+        reads += 1
         let result = await read(context, engine)
-        guard ours == latest else { return }
+        guard ours == latestLoad else { return }
+        running = nil
         guard let result else {
             phase = .failed
             // The widget knows a stop without the plan.

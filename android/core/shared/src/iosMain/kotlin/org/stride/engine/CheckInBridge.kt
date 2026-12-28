@@ -120,7 +120,8 @@ object CheckInBridge {
         KeptCheckIn.of(checkIn, today).over(plan, progress),
         timeZone,
         PlanBuilder.createdAt(epochSec),
-        imperial
+        imperial,
+        progress
     )
 
     /** The plan whose sessions go into a calendar as events; null while training is stopped. */

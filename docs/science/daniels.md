@@ -204,6 +204,9 @@ checks each structured session against its week's planned distance
 ([`danielsVolumeCaps`](../../packages/core/src/coach/guardrail-daniels.ts)),
 and [`repairDanielsCaps`](../../packages/core/src/coach/guardrail-daniels.ts)
 trims what is over: fewer reps first, then shorter reps. Paces never change.
+What a capped long run loses goes to the week's easy runs, each at most 25%
+longer and never past 150 min, the time limit of a normal long run. The rest is
+left out.
 
 | Work | Cap per session |
 |---|---|
@@ -251,6 +254,10 @@ and [`repairDanielsLoad`](../../packages/core/src/coach/guardrail-daniels.ts):
 - **Easy share (warning).** At least 70% of a week's running time easy.
 
 ACWR is never used to fail or repair a plan.
+
+When a plan under way is repaired, only the days ahead change. Days that are
+over count as they are: a finished week is the base for the ramp of the next
+one, and is never cut first.
 
 **Sources.** Frandsen et al. 2025 (588,071 sessions): weekly ratios and ACWR
 showed no positive link with injury, while one run more than 10% longer than
@@ -1041,7 +1048,19 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   the limit grows 1.3 times a week, and the weeks themselves are built that
   way: the first at the limit, each later one up to 1.3 times more, until they
   meet the plan built without it. A week that gets clearly lighter becomes a
-  recovery week. When no re-plan passes like that,
+  recovery week. Moving the race moves the weeks to other days, and a run
+  can land on a rest day your plan had in the 7 days after your last long run.
+  It goes back to rest when, with that run, some 7 days hold more than 1.1 times
+  the most you ran in any 7 of the last 28 days. That 1.1 is Stride's own choice,
+  the common rule of thumb of 10%, not a measured limit. The running goes to no
+  other day; other runs of the same week may get shorter or go, those of another
+  week never. The run stays when no 7 days are that heavy, when it is the long
+  run itself, when resting would shorten another week, break a limit or leave
+  7 days in a row without a run, in the 7 days before the race, where the taper
+  is kept as it was built, and when
+  you chose other running days yourself. A marathon-pace or threshold run that
+  stands in for the long run can go: a hard session on a rest day of a heavy week
+  is what you want least. When no re-plan passes like that,
   close to a race on low volume, the taper shrinks with the join: its easy runs
   first, and when half of them is not enough its quality goes easy too.
   A plan from before race weekdays were fixed may then keep the weekdays it
@@ -1219,7 +1238,7 @@ that its value matches the code.
 | `STRIDE_MAX_SEC` | 30 s | guardrail-daniels.ts | An R step this short is a stride |
 | `CAP_TOLERANCE_M` | 1 m | guardrail-daniels.ts | Rounding slack on volume caps |
 | `LONG_CAP_MARGIN_M` | 5 m | guardrail-daniels.ts | Repairs cap the long run this far under its limit |
-| `LONG_EXCESS_MAX_GROWTH` | 25% | guardrail-daniels.ts | Most an easy run grows to absorb a capped long run |
+| `LONG_EXCESS_MAX_GROWTH` | 25% | guardrail-daniels.ts | Most an easy run grows to absorb a capped long run, and never past 150 min |
 | `TAPER_GUARDRAIL_MIN_MEAN_CUT` | 30% | guardrail-taper.ts | A smaller mean cut is no taper |
 | `TAPER_GUARDRAIL_MAX_MEAN_CUT` | 70% | guardrail-taper.ts | A larger mean cut detrains |
 | `TAPER_LENGTH_DAYS` | 5k 7, 10k 10, half 14 days | taper.ts | Taper length below the marathon |
@@ -1265,6 +1284,10 @@ that its value matches the code.
 | `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
 | `REPLAN_LONG_GAP_DAYS` | 4 days | replan.ts | A rebuilt long run this soon after one already run becomes easy |
+| `REPLAN_REST_AFTER_LONG_DAYS` | 7 days | replan.ts | A rest day of the saved plan this soon after the last long run stays one when a rebuilt plan has a run there that makes 7 days too heavy |
+| `REPLAN_REST_OVER` | 1.1 | replan.ts | Too heavy: 7 days with that run hold more than this many times the most of the last 28 days. A choice (the 10% rule of thumb), not a measured limit |
+| `REPLAN_REST_LOOKBACK_DAYS` | 28 days | replan.ts | The days whose biggest 7 days `REPLAN_REST_OVER` is held against |
+| `REPLAN_REST_BEFORE_RACE_DAYS` | 7 days | replan.ts | No rest day is forced this close to the race |
 | `REPLAN_JOIN_LOOKBACK_DAYS` | 42 days | replan.ts | Days whose biggest 7 days cap the days around a re-plan (x 1.3) |
 | `REPLAN_GONE_RUN_M` | 100 m | replan.ts | A run ahead that a re-plan cut to less than this is a rest day |
 | `REPLAN_LONG_REST_DAYS` | 7 days | replan.ts | A healthy athlete whose race moves close to it gets their own days when the re-plan would leave this many in a row without a run |

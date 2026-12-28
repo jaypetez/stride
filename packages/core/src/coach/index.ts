@@ -28,6 +28,7 @@ export * from './plan-edit';
 export * from './plan-facts';
 export * from './plan-inputs';
 export * from './plan-keep';
+export * from './plan-shown';
 export * from './plan-text';
 export * from './plan-view';
 export * from './plan-visuals';

@@ -2,6 +2,7 @@ package org.stride.core.shared.fitness
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.vdot.VdotEvidence
 import org.stride.core.science.vdot.VdotEvidenceKind
 import org.stride.core.science.vdot.VdotHistory
@@ -57,7 +58,7 @@ data class VdotChartModel(
 
 /**
  * One piece of evidence for a step, as numbers for the sentence the app words: [kind] is `start`, `break`,
- * `checkpoint`, `race` or `time_trial`. [distanceKmText] and [timeText] are both set or both null.
+ * `checkpoint`, `race` or `time_trial`. [distanceText] ("8.6 km", "5.3 mi") and [timeText] are both set or both null.
  */
 @Serializable
 data class VdotEvidenceRow(
@@ -65,7 +66,7 @@ data class VdotEvidenceRow(
     val used: Boolean,
     /** The evidence's VDOT, or "–" when it has none. */
     val vdotText: String,
-    val distanceKmText: String? = null,
+    val distanceText: String? = null,
     val timeText: String? = null,
     /** A break's length in days (0 when unknown). */
     val gapDays: Int = 0,
@@ -87,12 +88,12 @@ data class VdotBandRow(
     val highTimeText: String
 )
 
-/** The goal race: its [name], else its standard [race] key (`5k`, `10k`, `half`, `marathon`), else "[distanceKmText] km". */
+/** The goal race: its [name], else its standard [race] key (`5k`, `10k`, `half`, `marathon`), else [distanceText] ("12.0 km", "7.5 mi"). */
 @Serializable
 data class VdotGoalModel(
     val name: String? = null,
     val race: String? = null,
-    val distanceKmText: String,
+    val distanceText: String,
     /** "Goal [goalTimeText] needs VDOT [goalVdotText]": both set, or both null. */
     val goalTimeText: String? = null,
     val goalVdotText: String? = null
@@ -120,11 +121,11 @@ data class VdotProgressionModel(
     val band: List<VdotBandRow> = emptyList()
 )
 
-/** One fused race estimate: [race] is the standard key (`5k`, `10k`, `half`, `marathon`), else null ("N km"). */
+/** One fused race estimate: [race] is the standard key (`5k`, `10k`, `half`, `marathon`), else null ([distanceText] names it). */
 @Serializable
 data class VdotEstimateRow(
     val race: String? = null,
-    val distanceKmText: String,
+    val distanceText: String,
     val timeText: String,
     /** The 80% range; both set, or both null. */
     val lowText: String? = null,
@@ -142,10 +143,9 @@ data class VdotCardModel(
 
 /** Split marks every four weeks from the window start, as on the web chart (PLAN-045). */
 private const val SPLIT_DAYS = 28L
-private const val METRES_PER_KM = 1000.0
 private const val VDOT_DECIMALS = 1
 private const val FACTOR_DECIMALS = 3
-private const val KM_DECIMALS = 1
+private const val DISTANCE_DECIMALS = 1
 private const val MISSING = "–"
 
 /** The standard race keys by distance band (Android `raceLabelRes`). */
@@ -159,18 +159,18 @@ private val RACE_BANDS = listOf(
 /** The standard race key for [metres] (5k, 10k, half, marathon), else null. */
 fun vdotRaceKey(metres: Double): String? = RACE_BANDS.firstOrNull { (_, band) -> metres in band }?.first
 
-/** The card, or null when Android shows none (no history step and no estimate). */
-fun vdotCard(vdot: FitnessVdot?): VdotCardModel? {
+/** The card, distances in miles when [imperial], or null when Android shows none (no history step and no estimate). */
+fun vdotCard(vdot: FitnessVdot?, imperial: Boolean = false): VdotCardModel? {
     if (vdot == null) return null
     if (vdot.history.steps.isEmpty() && vdot.predictions.isEmpty()) return null
     return VdotCardModel(
         currentVdotText = vdot.currentVdot?.let { FitnessFormat.number(it, VDOT_DECIMALS) },
-        progression = progression(vdot.history),
+        progression = progression(vdot.history, imperial),
         predictions = vdot.predictions.map { p ->
             val range = if (p.lowSec != null && p.highSec != null) p.lowSec to p.highSec else null
             VdotEstimateRow(
                 race = vdotRaceKey(p.distanceM),
-                distanceKmText = km(p.distanceM),
+                distanceText = distanceText(p.distanceM, imperial),
                 timeText = RunsFormat.duration(p.timeSec),
                 lowText = range?.let { RunsFormat.duration(it.first) },
                 highText = range?.let { RunsFormat.duration(it.second) }
@@ -179,11 +179,14 @@ fun vdotCard(vdot: FitnessVdot?): VdotCardModel? {
     )
 }
 
-private fun km(metres: Double): String = FitnessFormat.number(metres / METRES_PER_KM, KM_DECIMALS)
+private fun distanceText(metres: Double, imperial: Boolean): String {
+    val units = if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC
+    return "${RunsFormat.distance(metres, units, DISTANCE_DECIMALS)} ${RunsFormat.distanceUnit(units)}"
+}
 
 private fun vdotText(vdot: Double): String = FitnessFormat.number(vdot, VDOT_DECIMALS)
 
-private fun progression(history: VdotHistory): VdotProgressionModel {
+private fun progression(history: VdotHistory, imperial: Boolean): VdotProgressionModel {
     val goal = history.goal
     val goalTime = goal?.goalTimeSec
     val goalVdot = goal?.vdot
@@ -200,7 +203,7 @@ private fun progression(history: VdotHistory): VdotProgressionModel {
             VdotGoalModel(
                 name = it.name,
                 race = vdotRaceKey(it.distanceM),
-                distanceKmText = km(it.distanceM),
+                distanceText = distanceText(it.distanceM, imperial),
                 goalTimeText = needs?.first,
                 goalVdotText = needs?.second
             )
@@ -208,7 +211,7 @@ private fun progression(history: VdotHistory): VdotProgressionModel {
         chart = chart(history),
         reason = history.reason,
         bandReason = history.bandReason,
-        steps = history.steps.map { s -> VdotStepRow(s.date, vdotText(s.vdot), s.evidence.map(::evidenceRow)) },
+        steps = history.steps.map { s -> VdotStepRow(s.date, vdotText(s.vdot), s.evidence.map { evidenceRow(it, imperial) }) },
         bandRaceDate = band?.raceDate,
         band = band?.points.orEmpty().map { p ->
             VdotBandRow(
@@ -222,10 +225,10 @@ private fun progression(history: VdotHistory): VdotProgressionModel {
     )
 }
 
-private fun evidenceRow(e: VdotEvidence): VdotEvidenceRow {
+private fun evidenceRow(e: VdotEvidence, imperial: Boolean): VdotEvidenceRow {
     val distance = e.distanceM
     val time = e.timeSec
-    val effort = if (distance != null && time != null) km(distance) to RunsFormat.duration(time) else null
+    val effort = if (distance != null && time != null) distanceText(distance, imperial) to RunsFormat.duration(time) else null
     return VdotEvidenceRow(
         kind = when (e.kind) {
             VdotEvidenceKind.START -> "start"
@@ -236,7 +239,7 @@ private fun evidenceRow(e: VdotEvidence): VdotEvidenceRow {
         },
         used = e.used,
         vdotText = e.vdot?.let(::vdotText) ?: MISSING,
-        distanceKmText = effort?.first,
+        distanceText = effort?.first,
         timeText = effort?.second,
         gapDays = e.gapDays ?: 0,
         factorText = FitnessFormat.number(e.factor ?: 1.0, FACTOR_DECIMALS)

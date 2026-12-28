@@ -121,6 +121,6 @@ fun metresRunView(plan: TrainingPlan, progress: PlanProgress, runs: List<RecentR
     val r = metresRunByDay(plan, progress, runs)
     return buildJsonObject {
         put("byDay", encode(r.byDay))
-        put("doneElsewhere", encode(r.doneElsewhere.sorted()))
+        put("doneElsewhere", encode(r.doneElsewhere.keys.sorted()))
     }
 }

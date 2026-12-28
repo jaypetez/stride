@@ -158,13 +158,15 @@ struct SessionPageContent: View {
         if !model.isHeldRace {
             SessionWhyCard(purpose: model.detail.purpose, reason: model.reason)
         }
-        NavigationLink(value: Self.coach(date)) {
-            LinkRowLabel(
-                SessionText.coach, subtitle: SessionText.coachHint,
-                icon: .system("bubble.left.and.bubble.right"))
+        RowGroup {
+            NavigationLink(value: Self.coach(date)) {
+                LinkRowLabel(
+                    SessionText.coach, subtitle: SessionText.coachHint,
+                    icon: .system("bubble.left.and.bubble.right"))
+            }
+            .buttonStyle(.floodlitPress)
+            .accessibilityIdentifier(SessionID.coach)
         }
-        .buttonStyle(.floodlitPress)
-        .accessibilityIdentifier(SessionID.coach)
     }
 
     /// The coach, about this session once it can be (IOS-112).

@@ -1,4 +1,10 @@
-import { PROFILE_SET_NOTE, type VdotEvidence, type VdotHistory } from '@stride/core/science';
+import {
+  PROFILE_SET_NOTE,
+  raceLengthText,
+  type VdotEvidence,
+  type VdotHistory,
+} from '@stride/core/science';
+import type { Units } from '@stride/schemas';
 import {
   Area,
   CartesianGrid,
@@ -66,20 +72,25 @@ const KIND_LABEL: Record<VdotEvidence['kind'], string> = {
 /** A profile VDOT dated inside the window: set that day, not carried in. */
 const setInProfile = (e: VdotEvidence) => e.kind === 'start' && e.note === PROFILE_SET_NOTE;
 
-/** One readable phrase per evidence item (core's numbers, formatted). */
-export function describeEvidence(e: VdotEvidence): string {
+/** One readable phrase per evidence item (core's numbers, formatted), a race's length in `units`. */
+export function describeEvidence(e: VdotEvidence, units: Units): string {
   if (setInProfile(e)) return 'Set in the profile';
   if (e.kind === 'start') return `Carried in from the ${e.ref.replace('_', ' ')}`;
   if (e.kind === 'break') return `${e.gapDays}-day break (× ${e.factor})`;
   if (e.kind === 'checkpoint') return `Checkpoint: ${e.note}`;
   const effort =
     e.distanceM && e.timeSec
-      ? ` ${(e.distanceM / 1000).toFixed(1)} km in ${formatRaceTime(e.timeSec)}`
+      ? ` ${raceLengthText(e.distanceM, units)} in ${formatRaceTime(e.timeSec)}`
       : '';
   return `${KIND_LABEL[e.kind]}${effort}, VDOT ${e.vdot ?? '—'}${e.used ? '' : ' (not used)'}`;
 }
 
-function VdotTooltip({ active, payload, goalLabel }: TipProps & { goalLabel: string }) {
+function VdotTooltip({
+  active,
+  payload,
+  goalLabel,
+  units,
+}: TipProps & { goalLabel: string; units: Units }) {
   const p = payload?.[0]?.payload as (Row & Partial<Dot>) | undefined;
   if (!active || !p) return null;
   const rows: Array<{ key: string; label: string; value: string; swatch?: string }> = [];
@@ -87,7 +98,7 @@ function VdotTooltip({ active, payload, goalLabel }: TipProps & { goalLabel: str
     rows.push({
       key: 'ev',
       label: setInProfile(p.evidence) ? 'Profile' : KIND_LABEL[p.evidence.kind],
-      value: describeEvidence(p.evidence),
+      value: describeEvidence(p.evidence, units),
     });
   }
   if (p.vdot !== undefined && !p.evidence) {
@@ -153,7 +164,7 @@ function EvidenceDot(props: { cx?: number; cy?: number; payload?: Dot }) {
  * the goal-distance finish time. Every number comes from core (`GET /vdot`);
  * the visually hidden tables are the text alternative.
  */
-export function VdotChart({ history }: { history: VdotHistory }) {
+export function VdotChart({ history, units }: { history: VdotHistory; units: Units }) {
   const { steps, band, goal, axis } = history;
   if (steps.length === 0 || !axis) {
     return <p className="muted">{history.reason ?? 'No VDOT history yet.'}</p>;
@@ -282,7 +293,7 @@ export function VdotChart({ history }: { history: VdotHistory }) {
             />
           )}
           <Tooltip
-            content={<VdotTooltip goalLabel={goalLabel} />}
+            content={<VdotTooltip goalLabel={goalLabel} units={units} />}
             cursor={{ stroke: 'var(--chart-axis)', strokeDasharray: '3 3' }}
             isAnimationActive={false}
           />
@@ -405,7 +416,7 @@ export function VdotChart({ history }: { history: VdotHistory }) {
               <th scope="row">{s.date}</th>
               <td>{s.vdot.toFixed(1)}</td>
               <td>{s.goalTimeSec ? formatRaceTime(s.goalTimeSec) : '—'}</td>
-              <td>{s.evidence.map(describeEvidence).join('; ')}</td>
+              <td>{s.evidence.map((e) => describeEvidence(e, units)).join('; ')}</td>
             </tr>
           ))}
         </tbody>

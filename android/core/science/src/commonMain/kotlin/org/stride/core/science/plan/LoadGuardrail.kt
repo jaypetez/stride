@@ -239,6 +239,14 @@ internal class Slot(
     val abs: Int
 )
 
+/** The days a repair may change. The others are over and count as they are (#1306). Mirrors guardrail-daniels.ts#FreeDays. */
+typealias FreeDays = (PlanWeek, PlanDay) -> Boolean
+
+internal val ALL_DAYS: FreeDays = { _, _ -> true }
+
+/** Whether a repair may change a day of [week]. */
+internal fun hasFreeDay(week: PlanWeek, free: FreeDays): Boolean = week.days.any { free(week, it) }
+
 /** Weeks by number, each with its days by day number. */
 internal fun sortedWeeks(plan: TrainingPlan): List<PlanWeek> =
     plan.weeks.sortedBy { it.weekNumber }.map { w -> w.copy(days = w.days.sortedBy { it.day }) }
@@ -592,13 +600,14 @@ internal fun replaceSession(weeks: MutableList<PlanWeek>, slot: Slot, next: Work
 
 /**
  * Repairs the error-level load findings: (1) downgrades sessions to easy until spacing is clean, then (2) caps each
- * spike at its limit in calendar order. Warnings are never repaired; week totals are not recomputed.
+ * spike at its limit in calendar order. Warnings are never repaired; week totals are not recomputed. Only the [free] days change.
  * Mirrors guardrail-daniels.ts#repairDanielsLoad.
  */
 fun repairDanielsLoad(
     plan: TrainingPlan,
     ctx: LoadGuardrailContext = LoadGuardrailContext(),
-    policy: GuardrailPolicy = LOAD_GUARDRAIL_POLICY
+    policy: GuardrailPolicy = LOAD_GUARDRAIL_POLICY,
+    free: FreeDays = ALL_DAYS
 ): RepairResult {
     val fixed = mutableListOf<GuardrailViolation>()
     val weeks = sortedWeeks(plan).toMutableList()
@@ -607,7 +616,8 @@ fun repairDanielsLoad(
         val maxIters = timeline(weeks).size + 1
         var iters = 0
         while (iters++ < maxIters) {
-            val issue = spacingIssues(weeks, policy).firstOrNull { it.fix.session.type != WorkoutType.RACE } ?: break
+            val issue = spacingIssues(weeks, policy)
+                .firstOrNull { it.fix.session.type != WorkoutType.RACE && free(it.fix.week, it.fix.day) } ?: break
             replaceSession(weeks, issue.fix, downgradeSessionToEasy(issue.fix.session))
             fixed += violation(
                 issue.rule,
@@ -622,9 +632,13 @@ fun repairDanielsLoad(
     if (spike.severity == ERROR) {
         val caps = mutableListOf<Triple<Slot, WorkoutSuggestion, SpikeCheck>>()
         walkSpikes(weeks, plan, ctx, policy) { slot, check ->
-            val capped = capSessionDistance(slot.session, check.limitM)
-            caps += Triple(slot, capped, check)
-            sessionDistanceM(capped)
+            if (free(slot.week, slot.day)) {
+                val capped = capSessionDistance(slot.session, check.limitM)
+                caps += Triple(slot, capped, check)
+                sessionDistanceM(capped)
+            } else {
+                check.distanceM
+            }
         }
         for ((slot, session, check) in caps) {
             replaceSession(weeks, slot, session)

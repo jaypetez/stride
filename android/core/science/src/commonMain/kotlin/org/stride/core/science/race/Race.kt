@@ -299,6 +299,9 @@ private fun rollingBestVdot(a: Activity, ctx: RaceContext): Double {
     return best
 }
 
+/** "5k", "half marathon": the standard race distance within 2% of [meters]; null without one. Mirrors race.ts#standardDistanceLabel. */
+fun standardDistanceLabel(meters: Double): String? = nearestStandard(meters)?.label
+
 private fun nearestStandard(distanceM: Double): StandardDistance? =
     STANDARD_RACE_DISTANCES.firstOrNull { kotlin.math.abs(distanceM - it.meters) <= it.meters * STANDARD_DISTANCE_TOLERANCE }
 

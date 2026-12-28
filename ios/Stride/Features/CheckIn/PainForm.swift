@@ -25,6 +25,9 @@ struct PainTopic: View {
             PainFormCard(form: state.form, state: state.pain, onForm: actions.onForm, onSubmit: actions.onPain)
                 // A swipe or a tap beside the sheet must not throw away what was typed; Close still does.
                 .interactiveDismissDisabled(state.hasUnsent())
+            if actions.hold.unsaved.pain {
+                NotSavedYet(onSave: actions.hold.onSave)
+            }
         }
     }
 }

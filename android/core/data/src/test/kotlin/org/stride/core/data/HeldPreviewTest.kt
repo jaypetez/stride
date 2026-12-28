@@ -34,6 +34,7 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
@@ -56,7 +57,8 @@ class HeldPreviewTest {
         return adaptation.hold.first().over(saved, progress.done.first().ran, today, adaptation.todayView()?.plan)
     }
 
-    private fun TrainingPlan.words(): Map<String, String> = weeks.flatMap { w ->
+    /** Each day by the names the plan's screens show. */
+    private fun TrainingPlan.words(): Map<String, String> = asShown(null).weeks.flatMap { w ->
         w.days.map { d ->
             planDayDate(this, w, d) to d.sessions.filter { it.type != WorkoutType.REST }
                 .joinToString(" and ") { s -> listOfNotNull(PlanModels.titleOf(s), PlanModels.totalsText(s, false)).joinToString(", ") }

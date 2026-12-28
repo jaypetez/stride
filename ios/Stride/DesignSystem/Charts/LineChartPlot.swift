@@ -9,11 +9,18 @@ struct PlotLabel: Hashable, Sendable {
 /// The plot of a `LineChart` with its labels and the picked moment. Only this view reads the scrubber, so the lines
 /// themselves are not drawn again while it moves.
 struct ScrubbedPlot: View {
+    enum PickedWords {
+        case bubble
+        case underPlot
+        /// Not on the chart: the screen shows them.
+        case elsewhere
+    }
+
     let model: PlotModel
     let height: CGFloat
     let scrubber: ChartScrubber
-    /// Whether the picked values stand in a bubble over the plot, or in a line under it.
-    let showsBubble: Bool
+    /// Where the picked values stand.
+    let pickedWords: PickedWords
     let valueLabels: [PlotLabel]
     let sampleLabels: [PlotLabel]
     let endLabels: [PlotLabel]
@@ -42,12 +49,12 @@ struct ScrubbedPlot: View {
                         .minimumScaleFactor(0.7)
                         .layoutValue(key: PlotRole.self, value: .endLabel(label.place))
                 }
-                if showsBubble, let picked {
+                if pickedWords == .bubble, let picked {
                     bubble(words(picked))
-                        .layoutValue(key: PlotRole.self, value: .bubble(SamplePlaces.along(picked, of: model.count)))
+                        .layoutValue(key: PlotRole.self, value: .bubble(model.along(picked)))
                 }
             }
-            if !showsBubble, let picked {
+            if pickedWords == .underPlot, let picked {
                 pickedText(words(picked).joined(separator: ", "))
             }
         }
@@ -66,7 +73,8 @@ struct ScrubbedPlot: View {
                 EmptyChart(height: 0)
             } else {
                 ScrubSurface(
-                    scrubber: scrubber, count: model.count, latest: model.latest, stops: model.marks.map(\.index))
+                    scrubber: scrubber, count: model.count, latest: model.latest, stops: model.marks.map(\.index),
+                    inSlots: model.hasBars)
             }
         }
     }
