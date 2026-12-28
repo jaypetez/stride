@@ -69,6 +69,46 @@ import Testing
         }
     }
 
+    /// The note on how a run felt (#1313): what it asks for by the day of the run, and what is kept of the stop.
+    @Test func aRunsNoteIsScreenedAsOnAndroid() throws {
+        let notes = try #require(root["runNotes"] as? [[String: Any]])
+        #expect(notes.count > 10)
+        for golden in notes {
+            let note = golden["note"] as? String
+            let runDate = try #require(golden["runDate"] as? String)
+            let name = "\(note ?? "none") on \(runDate)"
+            let screen = try engine.screenRunNote(
+                note, before: golden["noteBefore"] as? String, runDate: runDate, today: day)
+            #expect(screen.rawValue.lowercased() == golden["screen"] as? String, "\(name)")
+            var kept = KeptCheckIns(stored: nil)
+            if screen == .stops {
+                kept = try engine.stoppedByRun(kept, note: note ?? "", today: day)
+            }
+            #expect(engine.signQuestion(kept, note: note)?.question == golden["question"] as? String, "\(name)")
+            #expect(engine.checkInSummary(kept, today: day).stopped == golden["stopped"] as? Bool, "\(name)")
+            try expectStored(kept, golden["kept"], name)
+            let closed = try engine.deniedOnRun(KeptCheckIns(stored: kept.stored))
+            #expect(closed == kept, "closed before the answer: \(name)")
+            let ended = try engine.deniedOnRun(kept)
+            #expect(engine.checkInSummary(ended, today: day).stopped == golden["stoppedAfterNo"] as? Bool, "\(name)")
+            try expectStored(ended, golden["keptAfterNo"], name)
+        }
+    }
+
+    @Test func theNoticesAreTheEngines() throws {
+        let notices = try #require(root["runNotices"] as? [[String: String]])
+        for (golden, notice) in zip(notices, [RunNoteNotice.stopped, RunNoteNotice.older]) {
+            #expect(golden["title"] == notice.title && golden["text"] == notice.text)
+            #expect(golden["action"] == notice.action)
+        }
+        #expect(notices.map { $0["notice"] } == ["stopped", "older"])
+    }
+
+    private func expectStored(_ kept: KeptCheckIns, _ golden: Any?, _ name: String) throws {
+        let stored: Any = try kept.stored.map { try Golden.parse($0) } ?? NSNull()
+        #expect((stored as? NSObject) == (golden as? NSObject), "\(name)")
+    }
+
     @Test func adviceWithoutAPlanChangesNothing() throws {
         let advice = try engine.painAdvice(
             PainReport(area: .foot, severity: .severe, changesStride: true, since: day), today: day)

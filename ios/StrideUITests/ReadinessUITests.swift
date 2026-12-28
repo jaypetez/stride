@@ -110,6 +110,10 @@ final class ReadinessUITests: XCTestCase {
         scroll(to: submit, in: app)
         submit.tap()
         XCTAssertTrue(element("checkin.hold.cleared", in: app).waitForExistence(timeout: Self.timeout))
+        // A page opened under the sheet cannot be read.
+        let close = element("checkin.close", in: app)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 30))
         app.open(try XCTUnwrap(URL(string: "stride://today/readiness")))
         XCTAssertTrue(element("readiness.stop", in: app).waitForExistence(timeout: Self.timeout))
         for id in ["readiness.hero", "readiness.change", "readiness.signal.sleep", "today.feel"] {
@@ -154,5 +158,38 @@ final class ReadinessUITests: XCTestCase {
         remove.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 30))
         XCTAssertFalse(card.label.contains("of 10"), card.label)
+    }
+
+    /// A warning sign in a run's note (#1313) is asked about with training stopped already; "yes" leads to Today.
+    @MainActor
+    func testAWarningSignInARunsNoteStopsTraining() throws {
+        let app = launchToday()
+        let run = element("today.lastrun", in: app)
+        scroll(to: run, in: app)
+        run.tap()
+        let card = element("run.feel", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: Self.timeout))
+        scroll(to: card, in: app)
+        card.tap()
+        let note = element("run.feel.note", in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 30))
+        scroll(to: note, in: app)
+        note.tap()
+        note.typeText("chest pain, nearly passed out")
+        let save = element("run.feel.save", in: app)
+        scroll(to: save, in: app)
+        save.tap()
+        let yes = element("checkin.sign.yes", in: app)
+        XCTAssertTrue(yes.waitForExistence(timeout: Self.timeout))
+        settle()
+        try AuditRules.audit(app)
+        scroll(to: yes, in: app)
+        yes.tap()
+        let open = element("run.note.action", in: app)
+        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        scroll(to: open, in: app)
+        open.tap()
+        XCTAssertTrue(element("checkin.hold.cleared", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(element("today.session", in: app).exists)
     }
 }

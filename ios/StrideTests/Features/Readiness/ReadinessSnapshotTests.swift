@@ -18,6 +18,7 @@ struct ReadinessSnapshotTests {
         case stopped, unreadable
         case loading, error
         case runFeelEmpty, runFeelAnswered, runFeelForm, runFeelFormAnswered
+        case runNoteStopped, runNoteOlder
 
         @MainActor @ViewBuilder
         func view() throws -> some View {
@@ -26,6 +27,8 @@ struct ReadinessSnapshotTests {
             case .runFeelAnswered: RunFeelSummary(feel: try Self.runFeel())
             case .runFeelForm: RunFeelForm(feel: nil) { _, _ in }
             case .runFeelFormAnswered: RunFeelForm(feel: try Self.runFeel(), failed: true) { _, _ in }
+            case .runNoteStopped: NoticeSample(notice: .stopped)
+            case .runNoteOlder: NoticeSample(notice: .older)
             default:
                 ReadinessContent(
                     state: try state(), problem: self == .notSaved ? CheckInText.notChanged : nil,
@@ -62,6 +65,13 @@ struct ReadinessSnapshotTests {
             default: "a normal day"
             }
         }
+    }
+
+    private struct NoticeSample: View {
+        let notice: RunNoteNotice
+        @AccessibilityFocusState private var focus: CheckInCard?
+
+        var body: some View { RunNoteNoticeCard(notice: notice, focus: $focus) {} }
     }
 
     private static func assertPage(

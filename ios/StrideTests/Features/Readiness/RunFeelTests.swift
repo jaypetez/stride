@@ -15,13 +15,15 @@ struct RunFeelTests {
     @MainActor
     private struct Kept {
         let rows: StrideStore
+        let checkIns: CheckInStore
         let feels: RunFeelStore
         let run: Int64
 
         init() throws {
             let store = try RunsFixture.store()
             rows = store
-            feels = RunFeelStore(store: { store }, clock: RunFeelTests.clock)
+            checkIns = CheckInStore()
+            feels = RunFeelStore(store: { store }, clock: RunFeelTests.clock, checkIns: checkIns)
             run = try RunsFixture.routedRun(in: store).id
         }
     }
@@ -56,7 +58,7 @@ struct RunFeelTests {
         #expect(model.failed)
         #expect(try rows.runFeel(activityId: run) == nil)
 
-        let closed = RunFeelModel(store: RunFeelStore(store: { nil }, clock: Self.clock))
+        let closed = RunFeelModel(store: RunFeelStore(store: { nil }, clock: Self.clock, checkIns: CheckInStore()))
         await closed.load(run)
         #expect(!closed.isReady, "no invitation over an answer that could not be read")
         #expect(await closed.save(run, effort: 5, note: nil) == false)
@@ -99,13 +101,13 @@ struct RunFeelTests {
         let coach = StoreCoachFactsSource(holder: holder, clock: Self.clock, progress: progress)
         let before = try #require(try await coach.facts(for: .activity, activityId: run)).json
 
-        let feels = RunFeelStore(store: { store }, clock: Self.clock)
-        try feels.save(run, effort: 9, note: "Zebra crossing pain")
+        let feels = RunFeelStore(store: { store }, clock: Self.clock, checkIns: CheckInStore())
+        #expect(feels.save(run, effort: 9, note: "Zebra crossing pain").saved)
         #expect(try #require(try await coach.facts(for: .activity, activityId: run)).json == before)
 
         let export = try YouDataExporter.json(store, profile: RunnerProfile(), at: "2026-12-10T12:00:00Z")
         #expect(export.contains("Zebra crossing pain"))
-        try feels.save(run, effort: nil, note: nil)
+        #expect(feels.save(run, effort: nil, note: nil).saved)
         #expect(
             try !YouDataExporter.json(store, profile: RunnerProfile(), at: "2026-12-10T12:00:00Z").contains("Zebra"))
     }

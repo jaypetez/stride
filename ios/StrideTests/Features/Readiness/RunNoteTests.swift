@@ -1,0 +1,153 @@
+import Foundation
+import GRDB
+import StrideEngine
+import Testing
+
+@testable import Stride
+
+/// A warning sign in the note on how a run felt (#1313; Android `RunFeelCheckInTest`): training stops first, then the page
+/// asks, and nothing but a clear "no" or a clinician's clearance ends it.
+@MainActor
+@Suite("A warning sign in a run's note")
+struct RunNoteTests {
+    private static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
+    private static let sign = "chest pain, nearly passed out"
+
+    /// The demo's runs as the runner's own, one of them, and a folder for the answers.
+    @MainActor
+    private struct Kept {
+        let rows: StrideStore
+        let run: Int64
+        let folder: URL
+        var file: URL { folder.appending(component: CheckInStore.fileName) }
+
+        /// `daysAgo`: the day of the run, before the fixture's today.
+        init(daysAgo: Int = 1) throws {
+            rows = try StrideStore.inMemory(.real)
+            try DemoMode.load(into: rows, today: PlanFixture.today, fallbackZone: .gmt)
+            run = try RunsFixture.routedRun(in: rows).id
+            folder = FileManager.default.temporaryDirectory.appending(
+                component: "run-note-\(UUID().uuidString)", directoryHint: .isDirectory)
+            let day = StrideClock.pinned(at: PlanFixture.now.addingTimeInterval(Double(-daysAgo) * 86_400), zone: .gmt)
+            let id = run
+            try rows.write { db in
+                try db.execute(sql: "UPDATE activity SET local_date = ? WHERE id = ?", arguments: [day.today, id])
+            }
+        }
+
+        /// The app after a restart.
+        func feels() -> RunFeelStore {
+            let store = rows
+            return RunFeelStore(
+                store: { store }, clock: RunNoteTests.clock, checkIns: CheckInStore(directory: folder))
+        }
+
+        func remove() { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    private static func isStopped(_ feels: RunFeelStore) -> Bool {
+        feels.checkIns.summary(.real, clock: clock).stopped
+    }
+
+    @Test("It stops training at once, and changing or removing the note ends nothing")
+    func stopsFirst() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let feels = kept.feels()
+        let model = RunFeelModel(store: feels)
+        let writes = feels.checkIns.writes
+        #expect(await model.save(kept.run, effort: 7, note: Self.sign) == false, "the sheet stays")
+        #expect(model.asking != nil && !model.failed && model.feel?.note == Self.sign)
+        #expect(Self.isStopped(feels) && feels.checkIns.writes > writes, "every page and the widget hear of it")
+
+        model.closed()
+        #expect(await model.save(kept.run, effort: 5, note: Self.sign), "the same note is not asked about again")
+        #expect(await model.save(kept.run, effort: nil, note: "Fine after all"))
+        #expect(await model.save(kept.run, effort: nil, note: nil))
+        #expect(Self.isStopped(feels) && Self.isStopped(kept.feels()))
+    }
+
+    @Test("Yes and no answer keep the stop; only a no ends it, and never after a restart")
+    func theAnswers() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let feels = kept.feels()
+        let model = RunFeelModel(store: feels)
+        _ = await model.save(kept.run, effort: nil, note: Self.sign)
+        #expect(await model.answerSign(had: true) == false)
+        #expect(model.asking == nil && model.notice == .stopped && Self.isStopped(feels))
+        try feels.checkIns.clinicianCleared(.real, clock: Self.clock)
+
+        _ = await model.save(kept.run, effort: nil, note: "I fainted")
+        #expect(await model.answerSign(had: false))
+        #expect(model.asking == nil && model.notice == nil && !Self.isStopped(feels))
+
+        _ = await model.save(kept.run, effort: nil, note: "I fainted, windy")
+        let later = kept.feels()
+        #expect(try later.deny(), "closed before the answer")
+        #expect(Self.isStopped(later))
+    }
+
+    @Test("Severe pain stops without a question, and beside another sign it outlives the no")
+    func severePain() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        let feels = kept.feels()
+        let model = RunFeelModel(store: feels)
+        _ = await model.save(kept.run, effort: nil, note: "severe pain in my shin")
+        #expect(model.asking == nil && model.notice == .stopped && Self.isStopped(feels))
+        try feels.checkIns.deletePain(in: kept.rows)
+        #expect(!Self.isStopped(feels))
+
+        _ = await model.save(kept.run, effort: nil, note: "severe pain and dizzy")
+        #expect(await model.answerSign(had: false) == false)
+        #expect(model.asking == nil && model.notice == .stopped && Self.isStopped(feels))
+    }
+
+    @Test("A run of more than four weeks ago stops nothing, but says what to do")
+    func olderRun() async throws {
+        let old = try Kept(daysAgo: 29)
+        defer { old.remove() }
+        let model = RunFeelModel(store: old.feels())
+        #expect(await model.save(old.run, effort: nil, note: Self.sign) == false)
+        #expect(model.asking == nil && model.notice == .older && model.feel?.note == Self.sign)
+        #expect(!Self.isStopped(old.feels()))
+
+        let recent = try Kept(daysAgo: 28)
+        defer { recent.remove() }
+        let feels = recent.feels()
+        #expect(feels.save(recent.run, effort: nil, note: Self.sign).asking != nil)
+        #expect(Self.isStopped(feels))
+    }
+
+    @Test("A stop that cannot be saved still holds, and the note waits to be saved again")
+    func notSaved() async throws {
+        let kept = try Kept()
+        defer { kept.remove() }
+        // A file where the folder should be: nothing can be written.
+        try Data().write(to: kept.folder)
+        let feels = kept.feels()
+        let model = RunFeelModel(store: feels)
+        #expect(await model.save(kept.run, effort: 7, note: Self.sign) == false)
+        #expect(model.failed && model.unsaved == RunFeelDraft(effort: 7, note: Self.sign))
+        #expect(Self.isStopped(feels))
+        #expect(try kept.rows.runFeel(activityId: kept.run) == nil, "its stop would not be screened again")
+
+        try FileManager.default.removeItem(at: kept.folder)
+        _ = await model.save(kept.run, effort: 7, note: Self.sign)
+        #expect(!model.failed && model.unsaved == nil)
+        #expect(try kept.rows.runFeel(activityId: kept.run)?.note == Self.sign)
+        #expect(Self.isStopped(kept.feels()), "in the file now")
+    }
+
+    @Test("In the demo nothing touches the runner's own answers")
+    func demo() async throws {
+        let store = try RunsFixture.store()
+        let run = try RunsFixture.routedRun(in: store).id
+        let feels = RunFeelStore(store: { store }, clock: Self.clock, checkIns: CheckInStore())
+        try #require(store.mode == .demo)
+        #expect(feels.save(run, effort: nil, note: Self.sign).screen != .clear)
+        #expect(!Self.isStopped(feels))
+        #expect(!feels.save(-1, effort: nil, note: Self.sign).saved, "a run of the other side")
+    }
+}

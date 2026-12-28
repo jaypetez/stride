@@ -84,6 +84,11 @@ final class CheckInStore: Sendable {
         engine.checkInSummary(kept(mode), today: clock.today)
     }
 
+    /// The "no" to the question about the note on a run. Without an open question nothing changes either.
+    func denyOnRun(_ mode: StoreMode) throws {
+        try end(mode) { try engine.deniedOnRun($0) }
+    }
+
     /// "I tapped this by mistake" is possible for the last illness answer.
     func canTakeBack(_ mode: StoreMode, clock: StrideClock) -> Bool {
         engine.takeBackLeft(kept(mode), now: clock.epochSec) != nil
@@ -100,10 +105,24 @@ final class CheckInStore: Sendable {
     /// Keeps `symptom` as the engine's rule allows: a milder answer changes nothing while a stricter hold is on. Throws
     /// ``CheckInNotSaved`` when it cannot be saved.
     func answer(_ symptom: CheckInSymptom, _ mode: StoreMode, clock: StrideClock) throws {
+        try hold(mode, clock) {
+            try engine.illnessAnswered($0, symptom: symptom, today: clock.today, at: clock.epochSec)
+        }
+    }
+
+    /// Stops training for a warning sign in the `note` on how a run felt (#1313), which is read and never kept. Throws
+    /// as ``answer(_:_:clock:)`` does; the stop counts either way.
+    func stop(forRunNote note: String, _ mode: StoreMode, clock: StrideClock) throws {
+        try hold(mode, clock) { try engine.stoppedByRun($0, note: note, today: clock.today) }
+    }
+
+    private func hold(
+        _ mode: StoreMode, _ clock: StrideClock, _ change: (KeptCheckIns) throws -> KeptCheckIns
+    ) throws {
         defer { announce() }
         try state.withLock { kept in
             let before = read(mode, kept)
-            let next = try engine.illnessAnswered(before, symptom: symptom, today: clock.today, at: clock.epochSec)
+            let next = try change(before)
             do {
                 try replace(next, mode, &kept)
             } catch {

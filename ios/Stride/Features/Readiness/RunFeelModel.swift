@@ -20,28 +20,91 @@ extension RunFeel {
     }
 }
 
-/// How one run felt, read from and written to the store (Android `RunFeelRepository`). Blocking. It changes no engine
+/// What came of saving how a run felt.
+struct RunFeelSaved: Sendable {
+    var screen = RunNoteScreen.clear
+    /// To ask, with training stopped already; nil when there is nothing to ask.
+    var asking: SignQuestion?
+    /// False: the note, or the stop for it, could not be saved. The stop holds all the same until the app closes.
+    var saved = false
+
+    /// What to say when there is nothing to ask.
+    var notice: RunNoteNotice? {
+        guard asking == nil else { return nil }
+        switch screen {
+        case .clear: return nil
+        case .stops: return .stopped
+        case .older: return .older
+        }
+    }
+}
+
+/// An effort and a note as they were typed.
+struct RunFeelDraft: Equatable, Sendable {
+    var effort: Int?
+    var note: String?
+}
+
+/// How one run felt, read from and written to the store (Android `RunFeelCheckIn`). Blocking. It changes no engine
 /// number, and the note never leaves the phone but in the export the runner makes.
 struct RunFeelStore: Sendable {
     let store: @Sendable () -> StrideStore?
     let clock: StrideClock
     var engine: StrideEngine = .shared
+    /// Where a warning sign in the note stops training (#1313).
+    var checkIns: CheckInStore = .app
 
     /// The answer in words, nil before there is one. `isRun` is false for an activity that is not a run, or is gone.
     func read(_ activityId: Int64) throws -> (isRun: Bool, feel: RunFeelView?) {
         guard let store = store() else { throw TodayLoader.NoDatabase() }
-        guard let activity = try store.read({ db in try ActivityRecord.fetchOne(db, key: activityId) }),
-            engine.isRun(sport: activity.sport)
-        else { return (false, nil) }
-        return (true, try store.runFeel(activityId: activityId).map { try engine.runFeelView(RunFeel($0)) })
+        guard let activity = try run(activityId, in: store) else { return (false, nil) }
+        return (true, try store.runFeel(activityId: activity.id).map { try engine.runFeelView(RunFeel($0)) })
     }
 
-    /// Replaces what was there; an answer with neither effort nor note removes it.
-    func save(_ activityId: Int64, effort: Int?, note: String?) throws {
+    /// Replaces what was there; an answer with neither effort nor note removes it. A warning sign in the note of a
+    /// recent run stops training before the note is kept, and a note whose stop could not be saved is not kept either,
+    /// so saving it again screens it again. What failed is never logged: it could say what the note held.
+    func save(_ activityId: Int64, effort: Int?, note: String?) -> RunFeelSaved {
+        var result = RunFeelSaved()
+        do {
+            guard let store = store(), let run = try run(activityId, in: store) else {
+                throw TodayLoader.NoDatabase()
+            }
+            let given = RunFeel(activityId: activityId, effort: effort, note: note, updatedAt: clock.nowISO)
+            // First of all: an effort off the scale must not hide what the note says.
+            result.screen = try engine.screenRunNote(
+                note, before: try store.runFeel(activityId: activityId)?.note, runDate: run.localDate,
+                today: clock.today)
+            if result.screen == .stops, let note {
+                defer { result.asking = checkIns.question(note: note, store.mode) }
+                try checkIns.stop(forRunNote: note, store.mode, clock: clock)
+            }
+            try keep(given, in: store)
+            result.saved = true
+        } catch {
+            result.saved = false
+        }
+        return result
+    }
+
+    /// The "no" to the question about the note. Returns whether something still stops training, "severe pain" in the
+    /// same note among it; throws when it could not be saved, and then the stop and its question stay.
+    func deny() throws -> Bool {
         guard let store = store() else { throw TodayLoader.NoDatabase() }
-        let given = RunFeel(activityId: activityId, effort: effort, note: note, updatedAt: clock.nowISO)
+        try checkIns.denyOnRun(store.mode)
+        return checkIns.summary(store.mode, clock: clock).stopped
+    }
+
+    private func run(_ activityId: Int64, in store: StrideStore) throws -> ActivityRecord? {
+        guard let activity = try store.read({ db in try ActivityRecord.fetchOne(db, key: activityId) }),
+            engine.isRun(sport: activity.sport)
+        else { return nil }
+        return activity
+    }
+
+    private func keep(_ given: RunFeel, in store: StrideStore) throws {
         guard let entry = try engine.runFeelEntry(given) else {
-            return try store.deleteRunFeel(activityId: activityId)
+            return try store.deleteRunFeel(activityId: given.activityId)
         }
         try store.saveRunFeel(
             RunFeelRecord(
@@ -57,6 +120,15 @@ final class RunFeelModel {
     private(set) var isReady = false
     private(set) var feel: RunFeelView?
     private(set) var failed = false
+    /// What could not be saved, to try again with; in memory only.
+    private(set) var unsaved: RunFeelDraft?
+    /// The question about a warning sign in the note. Training is stopped until it is answered with "no".
+    private(set) var asking: SignQuestion?
+    private(set) var isAnswering = false
+    /// The "no" could not be saved: training is still stopped, and it is asked again.
+    private(set) var signFailed = false
+    /// What a warning sign in the note led to, when there is nothing to ask.
+    private(set) var notice: RunNoteNotice?
     private let store: RunFeelStore
 
     init(store: RunFeelStore) {
@@ -70,17 +142,55 @@ final class RunFeelModel {
         feel = read?.feel
     }
 
-    /// True once the answer is stored, or removed without an effort and a note.
+    /// True once the answer is stored, or removed without an effort and a note, and there is nothing to ask or to say
+    /// about it: the sheet can close.
     func save(_ activityId: Int64, effort: Int?, note: String?) async -> Bool {
         let store = store
-        let saved = await Task.detached { (try? store.save(activityId, effort: effort, note: note)) != nil }.value
-        failed = !saved
-        if saved { await load(activityId) }
-        return saved
+        let result = await Task.detached { store.save(activityId, effort: effort, note: note) }.value
+        failed = !result.saved
+        unsaved = result.saved ? nil : RunFeelDraft(effort: effort, note: note)
+        asking = result.asking
+        signFailed = false
+        notice = result.notice
+        if result.saved { await load(activityId) }
+        return result.saved && asking == nil && notice == nil
     }
 
-    /// The sheet opens again: what went wrong before is over.
+    /// The answer to the question. Only a "no" that is saved ends the stop. True when there is nothing left to show.
+    func answerSign(had: Bool) async -> Bool {
+        guard let question = asking, !isAnswering else { return false }
+        if had {
+            asking = nil
+            signFailed = false
+            notice = .stopped
+            return false
+        }
+        isAnswering = true
+        signFailed = false
+        let store = store
+        let stopped = await Task.detached { try? store.deny() }.value
+        isAnswering = false
+        // The sheet was closed meanwhile.
+        guard asking == question else { return false }
+        guard let stopped else {
+            signFailed = true
+            return false
+        }
+        asking = nil
+        notice = stopped ? .stopped : nil
+        return !stopped && unsaved == nil
+    }
+
+    /// The sheet opens: what went wrong before is over, but what could not be saved is there to go on from.
     func opened() {
         failed = false
+        closed()
+    }
+
+    /// The sheet is gone: without an answer the stop stays.
+    func closed() {
+        asking = nil
+        signFailed = false
+        notice = nil
     }
 }

@@ -167,6 +167,7 @@ extension PlanModel {
         }.value
         checkIn.feelFailed = !saved
         if saved {
+            adaptMessage = nil
             if checkIn.open { checkIn.feel = feel }
             context.checkIns.announce()
         } else if !checkIn.open {

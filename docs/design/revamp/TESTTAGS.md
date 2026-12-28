@@ -92,7 +92,7 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 | `checkin.tab.illness`, `.pain`, `.energy` | The topics (Today only) |
 | `checkin.pain.severity.<none, mild, moderate, severe>`, `checkin.pain.area.<area>`, `checkin.pain.since.<today, days, week, longer>` | The pain answers |
 | `checkin.pain.stride`, `checkin.pain.note`, `checkin.pain.submit` | The switch, the note and the button |
-| `checkin.sign`, `checkin.sign.yes`, `checkin.sign.no` | The question about a warning sign the runner wrote in the pain note or to the coach, and its answers |
+| `checkin.sign`, `checkin.sign.yes`, `checkin.sign.no` | The question about a warning sign the runner wrote in the pain note, in a run's note or to the coach, and its answers |
 | `checkin.pain.advice`, `checkin.pain.apply` | The advice, and the button that changes the plan |
 | `checkin.pain.again`, `checkin.pain.changed` | Answer again; the plan changed meanwhile, so the advice is fresh |
 | `checkin.stop` | The safety message. With it, no option, no tab and no submit may be on screen |
@@ -168,7 +168,8 @@ Changing the plan (`PlanEditRoute`):
 | `metric.<metric>` | A metric's page, once it has loaded |
 | `progress.runs.row` | One run in the list |
 | `run.detail`, `run.load`, `run.splits` | A run's page, its training load and its splits |
-| `run.feel`, `run.feel.sheet`, `run.feel.effort.<1-10>`, `run.feel.note`, `run.feel.save`, `run.feel.remove` | How the run felt: the card, its sheet, each effort, the note and the two buttons (`run.feel.close` on iOS) |
+| `run.feel`, `run.feel.sheet`, `run.feel.effort.<1-10>`, `run.feel.note`, `run.feel.save`, `run.feel.remove`, `run.feel.failed` | How the run felt: the card, its sheet with the effort, the note and the buttons (`run.feel.close` on iOS), and that it could not be saved |
+| `run.note.sheet`, `run.note.action` | What a warning sign in the note led to: the question (`checkin.sign`) or what to do now, with its button (iOS: in `run.feel.sheet`) |
 | `run.shoe`, `run.shoe.option`, `run.shoe.none`, `run.shoe.default` | A run's shoes: the card, then in its sheet each pair, none of them, and the default for that day |
 | `run.fuel`, `run.fuel.log`, `run.fuel.amount`, `run.fuel.comfort.<good\|mild\|bad>`, `run.fuel.open` | Fuel on a long run: the card, the first tap, the amount, the answer that saves, and the Fuel page |
 

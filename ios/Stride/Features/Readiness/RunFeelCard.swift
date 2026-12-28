@@ -9,17 +9,25 @@ enum RunFeelID {
     static let save = "run.feel.save"
     static let remove = "run.feel.remove"
     static let close = "run.feel.close"
+    static let failed = "run.feel.failed"
+    /// The button under what a warning sign in the note led to.
+    static let noteAction = "run.note.action"
 
     static func effort(_ effort: Int) -> String { "run.feel.effort.\(effort)" }
 }
 
 /// "How did it feel?" for one run, with its sheet (IOS-123; Android `FeelCard`): put it on the run's page. It reads and
-/// stores its own answer, and is not there for an activity that is not a run.
+/// stores its own answer, and is not there for an activity that is not a run. A warning sign in the note is asked about
+/// in the same sheet, with training stopped already (#1313).
 struct RunFeelCard: View {
     let activityId: Int64
     @State private var model: RunFeelModel
     @State private var isOpen = false
     @State private var saves = 0
+    /// The check-in, which the notice about an older run leads to.
+    @State private var plan = PlanModel(context: .live)
+    @State private var opensCheckIn = false
+    @Environment(AppNavigation.self) private var navigation: AppNavigation?
 
     init(
         activityId: Int64, store: RunFeelStore = RunFeelStore(store: RunsContext.live.store, clock: AppServices.clock)
@@ -32,7 +40,7 @@ struct RunFeelCard: View {
         // Empty until the answer is read, and still there for the task below.
         VStack(spacing: 0) {
             if model.isReady {
-                RunFeelSummary(feel: model.feel) {
+                RunFeelSummary(feel: model.feel, failed: model.unsaved != nil) {
                     model.opened()
                     isOpen = true
                 }
@@ -40,9 +48,9 @@ struct RunFeelCard: View {
         }
         .task { await model.load(activityId) }
         .strideHaptic(.confirm, trigger: saves)
-        .sheet(isPresented: $isOpen) {
+        .sheet(isPresented: $isOpen, onDismiss: afterSheet) {
             RunFeelSheet(
-                feel: model.feel, failed: model.failed,
+                model: model,
                 onSave: { effort, note in
                     Task {
                         guard await model.save(activityId, effort: effort, note: note) else { return }
@@ -50,17 +58,40 @@ struct RunFeelCard: View {
                         isOpen = false
                     }
                 },
+                onAnswer: { had in
+                    Task {
+                        if await model.answerSign(had: had) { isOpen = false }
+                    }
+                },
+                onAction: act,
                 onClose: { isOpen = false })
         }
+        .checkInSheet(plan)
         .onChange(of: model.failed) { _, failed in
             if failed { AccessibilityNotification.Announcement(ReadinessText.notSaved).post() }
         }
+    }
+
+    private func act(on notice: RunNoteNotice) {
+        opensCheckIn = notice == .older
+        isOpen = false
+        if notice == .stopped { navigation?.open(.home) }
+    }
+
+    /// One sheet at a time: the check-in opens once this one is gone.
+    private func afterSheet() {
+        model.closed()
+        guard opensCheckIn else { return }
+        opensCheckIn = false
+        plan.setCheckInOpen(true)
     }
 }
 
 /// An invitation while there is no answer, then the runner's own words.
 struct RunFeelSummary: View {
     let feel: RunFeelView?
+    /// The last try could not be saved.
+    var failed = false
     var onOpen: () -> Void = {}
 
     var body: some View {
@@ -99,22 +130,43 @@ struct RunFeelSummary: View {
             if feel == nil {
                 CheckInLine(ReadinessText.runFeelEmpty, isQuiet: true)
             }
+            if failed {
+                CheckInProblem(ReadinessText.notSaved)
+                    .accessibilityIdentifier(RunFeelID.failed)
+            }
         }
     }
 }
 
-/// The sheet: an effort from 1 to 10, a note, or both.
+/// The sheet: an effort from 1 to 10, a note, or both; then the question about a warning sign in the note, or what to do
+/// now, alone. Closing it leaves the stop.
 struct RunFeelSheet: View {
-    let feel: RunFeelView?
-    var failed = false
+    let model: RunFeelModel
     /// Neither an effort nor a note: remove the answer.
     let onSave: (_ effort: Int?, _ note: String?) -> Void
+    let onAnswer: (_ had: Bool) -> Void
+    let onAction: (RunNoteNotice) -> Void
     let onClose: () -> Void
+    @AccessibilityFocusState private var focus: CheckInCard?
+
+    /// What takes the place of the form.
+    private var card: CheckInCard? {
+        if model.asking != nil { return .sign }
+        return model.notice == nil ? nil : .stop
+    }
 
     var body: some View {
         NavigationStack {
             FloodlitPage {
-                RunFeelForm(feel: feel, failed: failed, onSave: onSave)
+                if let asking = model.asking {
+                    SignQuestionCard(
+                        asking: asking, isSaving: model.isAnswering, failed: model.signFailed, focus: $focus,
+                        onAnswer: onAnswer)
+                } else if let notice = model.notice {
+                    RunNoteNoticeCard(notice: notice, focus: $focus) { onAction(notice) }
+                } else {
+                    RunFeelForm(feel: model.feel, unsaved: model.unsaved, failed: model.failed, onSave: onSave)
+                }
             }
             .scrollDismissesKeyboard(.interactively)
             .accessibilityIdentifier(RunFeelID.sheet)
@@ -129,6 +181,34 @@ struct RunFeelSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .onChange(of: card) { _, card in
+            guard let card else { return }
+            Task {
+                // The card has to be there first.
+                try? await Task.sleep(for: .milliseconds(300))
+                focus = card
+            }
+        }
+        .onChange(of: model.signFailed) { _, failed in
+            if failed { AccessibilityNotification.Announcement(CheckInText.signFailed).post() }
+        }
+    }
+}
+
+/// What a warning sign in the note led to, when there is nothing to ask: when to call for help first, then one way on.
+struct RunNoteNoticeCard: View {
+    let notice: RunNoteNotice
+    let focus: AccessibilityFocusState<CheckInCard?>.Binding
+    let onAction: () -> Void
+
+    var body: some View {
+        FloodlitCard(title: notice.title) {
+            CheckInLine(PlanAdaptText.emergency, weight: .bold)
+                .accessibilityFocused(focus, equals: .stop)
+            CheckInLine(notice.text)
+            StrideButton(notice.action, action: onAction)
+                .accessibilityIdentifier(RunFeelID.noteAction)
+        }
     }
 }
 
@@ -144,12 +224,17 @@ struct RunFeelForm: View {
     @State private var note: String
     @State private var taps = 0
 
-    init(feel: RunFeelView?, failed: Bool = false, onSave: @escaping (_ effort: Int?, _ note: String?) -> Void) {
+    /// `unsaved` is what the last try could not save, to go on from.
+    init(
+        feel: RunFeelView?, unsaved: RunFeelDraft? = nil, failed: Bool = false,
+        onSave: @escaping (_ effort: Int?, _ note: String?) -> Void
+    ) {
         self.feel = feel
         self.failed = failed
         self.onSave = onSave
-        _effort = State(initialValue: feel?.effort)
-        _note = State(initialValue: feel?.note ?? "")
+        let start = unsaved ?? RunFeelDraft(effort: feel?.effort, note: feel?.note)
+        _effort = State(initialValue: start.effort)
+        _note = State(initialValue: start.note ?? "")
     }
 
     var body: some View {
@@ -172,6 +257,8 @@ struct RunFeelForm: View {
             }
         }
         .strideHaptic(.tick, trigger: taps)
+        // A swipe must not throw away what was typed; Close still does.
+        .interactiveDismissDisabled(note != (feel?.note ?? ""))
     }
 
     private var isEmpty: Bool {

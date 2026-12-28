@@ -15,14 +15,14 @@ import Testing
                     let given = try JSONDecoder().decode(RunFeel.self, from: Data(Golden.text(c.input).utf8))
                     do {
                         guard let entry = try engine.runFeelEntry(given) else {
-                            return ["refused": false, "entry": NSNull(), "view": NSNull()]
+                            return ["refused": false, "entry": NSNull(), "view": NSNull()] as [String: Any]
                         }
                         return [
                             "refused": false, "entry": try Golden.tree(entry),
                             "view": try Golden.tree(engine.runFeelView(entry)),
-                        ]
+                        ] as [String: Any]
                     } catch {
-                        return ["refused": true, "entry": NSNull(), "view": NSNull()]
+                        return ["refused": true, "entry": NSNull(), "view": NSNull()] as [String: Any]
                     }
                 }
             ])

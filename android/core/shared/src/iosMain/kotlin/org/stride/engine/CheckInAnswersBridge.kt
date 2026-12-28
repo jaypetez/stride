@@ -139,7 +139,7 @@ object CheckInAnswersBridge {
     internal fun read(kept: EngineKeptCheckIns): CheckInAnswers =
         CheckInAnswers.read(kept.stored).copy(given = kept.given, asked = kept.asked)
 
-    private fun write(answers: CheckInAnswers) = EngineKeptCheckIns(answers.stored, answers.given, answers.asked)
+    internal fun write(answers: CheckInAnswers) = EngineKeptCheckIns(answers.stored, answers.given, answers.asked)
 
     internal fun write(change: CheckInChange) = EngineCheckInChange(write(change.answers), change.plans)
 
