@@ -95,7 +95,16 @@ data class RunFadeView(
 
 /** How the run felt, as entered. */
 @Serializable
-data class RunFeelView(val effort: Int?, val effortText: String?, val note: String?)
+data class RunFeelView(val effort: Int?, val effortText: String?, val note: String?) {
+    companion object {
+        /** [feel] as every screen words it: "7 of 10, hard". */
+        fun of(feel: RunFeel) = RunFeelView(
+            feel.effort,
+            feel.effort?.let { "$it of ${RunFeel.MAX_EFFORT}, ${RunFeel.effortWord(it).lowercase()}" },
+            feel.note
+        )
+    }
+}
 
 /** What the run page shows besides its map and charts, as text: a screen draws it and computes nothing. */
 @Serializable
@@ -155,7 +164,7 @@ object RunDetails {
             splitUnit = RunsFormat.distanceUnit(units),
             splits = splits.map { splitRow(it, units) },
             fade = fade(durability(run, match?.second, rows.conditions), units),
-            feel = rows.feel?.let(::feel)
+            feel = rows.feel?.let(RunFeelView::of)
         )
     }
 
@@ -279,7 +288,4 @@ object RunDetails {
         }
         return "The last third was $pace the first, $hr."
     }
-
-    private fun feel(f: RunFeel) =
-        RunFeelView(f.effort, f.effort?.let { "$it of ${RunFeel.MAX_EFFORT}, ${RunFeel.effortWord(it).lowercase()}" }, f.note)
 }
