@@ -9,6 +9,9 @@ enum PlanAdaptText {
         String(localized: value, table: "Plan")
     }
 
+    /// What the check-in made of a day.
+    static func change(before: String, after: String) -> String { text("Was \(before), now \(after)") }
+
     // MARK: Session status and marks
 
     /// A session's status in words: the glyph never carries it alone.

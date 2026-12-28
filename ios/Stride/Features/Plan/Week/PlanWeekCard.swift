@@ -63,7 +63,7 @@ struct PlanWeekCard: View {
                 arrow("chevron.forward", PlanPageText.nextWeek, by: 1, key: "]")
                     .accessibilityIdentifier(PlanID.nextWeek)
             }
-            PlanWeekTotals(week: week)
+            PlanWeekTotalsView(week: week)
         }
         .multilineTextAlignment(.center)
         .ownHeight()
@@ -96,7 +96,7 @@ struct PlanWeekCard: View {
 }
 
 /// A week's distance planned and done, with a track once something is done.
-struct PlanWeekTotals: View {
+struct PlanWeekTotalsView: View {
     let week: PlanWeekModel
     var alignment: Alignment = .center
 
