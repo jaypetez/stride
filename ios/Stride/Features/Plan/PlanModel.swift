@@ -53,7 +53,8 @@ final class PlanModel {
 
     let context: PlanContext
     let engine: StrideEngine
-    private var formStarted = false
+    /// Which database the form was opened for: the demo's opens without the runner's own race. Nil until it was.
+    private var formMode: StoreMode?
 
     init(context: PlanContext, engine: StrideEngine = .shared) {
         self.context = context
@@ -69,7 +70,7 @@ final class PlanModel {
             form
             ?? PlanFormState(
                 raceDate: snapshot.defaults.defaultRaceDate, buildWeeks: snapshot.defaults.defaultBuildWeeks)
-        formStarted = true
+        formMode = context.storeMode
         phase = .loaded(snapshot)
     }
 
@@ -95,9 +96,12 @@ final class PlanModel {
             phase = .failed
             return
         }
-        if !formStarted {
-            formStarted = true
-            form.start(with: result.defaults, profile: context.preferences.profile, engine: engine)
+        let mode = context.storeMode
+        if formMode != mode {
+            formMode = mode
+            form = PlanFormState(raceDate: context.clock.today, buildWeeks: 8)
+            let profile = mode == .demo ? RunnerProfile() : context.preferences.profile
+            form.start(with: result.defaults, profile: profile, engine: engine)
         }
         phase = .loaded(result)
         // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).

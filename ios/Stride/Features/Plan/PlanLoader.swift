@@ -16,6 +16,9 @@ struct PlanContext: Sendable {
     /// Takes back this morning's notification when an answer holds or stops today.
     var notifier: any MorningNotifying = SystemMorningNotifier()
 
+    /// The open database's mode; real when there is none.
+    var storeMode: StoreMode { store()?.mode ?? .real }
+
     static let live = PlanContext(
         store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units },
         checkIns: .app)

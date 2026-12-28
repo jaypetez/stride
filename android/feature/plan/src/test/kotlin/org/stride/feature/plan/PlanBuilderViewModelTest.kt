@@ -28,6 +28,7 @@ import org.stride.core.model.Activity
 import org.stride.core.model.DataSource
 import org.stride.core.model.RaceGoal
 import org.stride.core.model.SportType
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanPreferences
@@ -184,6 +185,26 @@ class PlanBuilderViewModelTest {
             val state = awaitWhere { it.form.distance == RaceDistance.MARATHON }
             assertEquals(LocalDate.parse("2027-04-18"), state.form.raceDate)
             assertEquals("3:30:00", state.form.goalTime)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The demo's plan form never opens with the runner's own race. */
+    @Test
+    fun theDemoOpensWithoutTheRunnersRace() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.prefs.updateProfile(
+            fx.prefs.current().profile.copy(unitSystem = UnitSystem.IMPERIAL, raceGoal = RaceGoal(42_195.0, "2027-04-18", 12_600.0))
+        )
+        fx.prefs.setDemoMode(true)
+        val vm = main.closing(fx.builderViewModel())
+        vm.uiState.test {
+            // The units come from the same settings as the race.
+            awaitWhere { it.units == UnitSystem.IMPERIAL }
+            main.testDispatcher.scheduler.advanceUntilIdle()
+            val form = vm.uiState.value.form
+            assertEquals(RaceDistance.TEN_K, form.distance)
+            assertEquals("", form.goalTime)
             cancelAndIgnoreRemainingEvents()
         }
     }

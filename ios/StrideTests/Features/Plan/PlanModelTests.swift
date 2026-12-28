@@ -105,6 +105,35 @@ struct PlanModelTests {
         #expect(model.snapshot?.saved?.view.distance == "10k")
         #expect(model.snapshot?.units == .imperial)
     }
+
+    @Test("The demo's form opens without the runner's own race, and the real one with it again (IOS-135)")
+    func demoHasNoRace() async throws {
+        let suite = "PlanModelTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let half = try #require(StrideEngine.shared.profileRaceDistances.first { $0.key == "half" })
+        var profile = RunnerProfile()
+        profile.raceGoal = ProfileRaceGoal(distanceM: half.metres, date: "2027-04-11")
+        let open = OpenStore(try StrideStore.inMemory(.demo))
+        var context = PlanContext(
+            store: { open.store }, clock: .pinned(at: PlanFixture.now, zone: .gmt), units: { .metric })
+        context.preferences = SyncPreferences(defaults: defaults)
+        context.preferences.profile = profile
+
+        let model = PlanModel(context: context)
+        await model.load()
+        #expect(model.form.distance == .tenK && model.form.raceDate == "2027-03-04")
+        open.store = try StrideStore.inMemory()
+        await model.load()
+        #expect(model.form.distance == .half && model.form.raceDate == "2027-04-11")
+        // What the runner typed stays while the same database is open.
+        model.form.raceDate = "2027-05-02"
+        await model.load()
+        #expect(model.form.raceDate == "2027-05-02")
+        open.store = try StrideStore.inMemory(.demo)
+        await model.load()
+        #expect(model.form.distance == .tenK && model.form.raceDate == "2027-03-04")
+    }
 }
 
 /// The store and units a test context reads, changed between loads.
