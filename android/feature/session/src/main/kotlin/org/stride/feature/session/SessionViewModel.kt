@@ -31,10 +31,17 @@ import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.session.SessionMoveDay
+import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
 
 /** The change being made in the sheet. */
 enum class SessionEditKind { MOVE, SHORTEN }
+
+/** There is a day to move it to, or a shorter length to pick: not once a check-in holds its day. */
+internal fun SessionScreenModel.allows(edit: SessionEditKind): Boolean = when (edit) {
+    SessionEditKind.MOVE -> moveDays.isNotEmpty()
+    SessionEditKind.SHORTEN -> shorterMinutes.isNotEmpty()
+}
 
 /** The edit sheet: first the choices of [kind], then [preview] of the one picked. Nothing is saved before Apply. */
 @Immutable
@@ -113,8 +120,7 @@ class SessionViewModel @AssistedInject constructor(
             SessionUiState(
                 screen = screen,
                 units = now.settings.unitSystem,
-                // A stop also closes a change that was being made.
-                edit = e.takeIf { screen !is SessionScreenState.Halted },
+                edit = e?.let { openOn(screen, it) },
                 date = day
             )
         }
@@ -133,6 +139,22 @@ class SessionViewModel @AssistedInject constructor(
                 else -> SessionEffect.Cleared
             }
         )
+    }
+
+    /**
+     * [open] while [screen] still offers it. Else it is closed for good, also once the check-in that stopped training or holds
+     * the day is over. A change that is being saved stays: saving looks at the check-in itself.
+     */
+    private fun openOn(screen: SessionScreenState, open: SessionEditState): SessionEditState? {
+        val offered = when (screen) {
+            is SessionScreenState.Session -> open.applying || screen.model.allows(open.kind)
+            is SessionScreenState.None -> open.applying
+            is SessionScreenState.Waiting -> true
+            is SessionScreenState.Halted -> false
+        }
+        if (offered) return open
+        if (edit.compareAndSet(open, null)) draft = null
+        return null
     }
 
     fun openEdit(kind: SessionEditKind) {
