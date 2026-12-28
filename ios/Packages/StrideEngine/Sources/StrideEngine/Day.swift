@@ -462,7 +462,8 @@ public struct SessionPage: Codable, Sendable, Equatable {
 /// Today put together. ``report``, ``session(date:index:)``, ``plan``, ``planWeek(_:)`` and ``planSession(_:)`` are for the
 /// app's own screens. The others may leave it: they say "rest" or "easy" and never why.
 public struct EngineDay: Sendable {
-    private let ref: KotlinRef<DayReader>
+    /// Also read by the calls in `PlanPaces.swift`.
+    let ref: KotlinRef<DayReader>
     private let today: String
 
     fileprivate init(_ day: DayReader, today: String) {

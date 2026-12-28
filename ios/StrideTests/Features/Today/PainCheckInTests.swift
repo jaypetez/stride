@@ -96,10 +96,12 @@ struct PainCheckInTests {
             await model.runPain()
             #expect(model.checkIn.pain.asking != nil)
             let loader = TodayFixture.loader(fixture, checkIns)
-            #expect(try loader.load().report.answer.kind == .halted)
+            let stopped = try loader.load().report
+            #expect(stopped.answer.kind == .halted)
             await model.answerSign(had: true)
             #expect(model.checkIn.pain.asking == nil && model.checkIn.pain.advice?.level == .halt)
-            #expect(try loader.load().report.checkIn.needsClearance)
+            let answered = try loader.load().report
+            #expect(answered.checkIn.needsClearance)
         }
     }
 
@@ -124,7 +126,8 @@ struct PainCheckInTests {
             model.setCheckInOpen(false)
             #expect(model.checkIn == PlanCheckInState() && model.painReport == nil && model.painDraft == nil)
             await model.answerSign(had: false)
-            #expect(try TodayFixture.loader(fixture, checkIns).load().report.checkIn.needsClearance)
+            let report = try TodayFixture.loader(fixture, checkIns).load().report
+            #expect(report.checkIn.needsClearance)
         }
     }
 
