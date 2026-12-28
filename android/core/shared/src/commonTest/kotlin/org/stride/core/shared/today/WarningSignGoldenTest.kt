@@ -144,6 +144,9 @@ class WarningSignGoldenTest {
                     // Null: the chat asks nothing and the stop stays.
                     put("chatQuestion", signQuestion(note, SignSource.MESSAGE)?.question)
                     put("noteAfterNo", knee(note).withoutSign().note)
+                    // "Severe pain" in the note is a stop of its own, which the question was not about.
+                    val after = CheckInAnswers().sore(knee(note), DAY).denied(knee(note), DAY, emptyList()).answers
+                    put("stoppedAfterNo", after.state(DAY).stopped)
                 }
             }
         }

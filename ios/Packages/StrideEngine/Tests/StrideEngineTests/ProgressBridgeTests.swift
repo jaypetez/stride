@@ -21,21 +21,22 @@ import Testing
     @Test func progressScreenGoldenMatches() throws {
         let session = try session()
         let today = try today()
-        func kept(_ c: GoldenCase) throws -> KeptCheckIns {
-            guard let raw = c.string("symptom") else { return .nothing }
-            return try engine.illnessAnswered(
-                .nothing, symptom: try #require(CheckInSymptom(rawValue: raw)), today: today, at: 0)
+        func hold(_ c: GoldenCase) throws -> ProgressHold {
+            guard let raw = c.string("symptom") else { return .none }
+            let kept = try engine.checkInAnswered(
+                nil, symptom: try #require(CheckInSymptom(rawValue: raw)), today: today)
+            return engine.progressHold(KeptCheckIns(checkIn: kept), today: today)
         }
         let checked = try Golden.replay(
             "progress-screen.json",
             [
-                "progressHub": { c in try Golden.tree(try session.hub(kept: try kept(c))) },
+                "progressHub": { c in try Golden.tree(try session.hub(hold: try hold(c))) },
                 "progressPage": { c in
                     let range = try #require(c.string("range").flatMap(MetricRange.init(rawValue:)))
                     let units: Units = (c.input["imperial"] as? Bool) == true ? .imperial : .metric
-                    let kept = try kept(c)
+                    let hold = try hold(c)
                     return try MetricId.allCases.map { id -> [String: Any] in
-                        let page = try session.page(id, range: range, kept: kept, units: units)
+                        let page = try session.page(id, range: range, hold: hold, units: units)
                         var tree = try #require(try Golden.tree(page) as? [String: Any])
                         tree["detail"] = nil
                         tree["id"] = id.rawValue
@@ -68,18 +69,17 @@ import Testing
     @Test func aStopHidesPacesAndRaceTimesAndLastsUntilItIsCleared() throws {
         let session = try session()
         let today = try today()
-        let cardiac = try engine.illnessAnswered(.nothing, symptom: .cardiac, today: "2020-01-01", at: 0)
-        let note = PainReport(area: .knee, severity: .mild, changesStride: false, note: "chest pain when I run")
-        let sore = try engine.painAnswered(.nothing, report: note, today: today, plans: []).kept
-        let plain = try session.hub(kept: .nothing)
+        let cardiac = try engine.checkInAnswered(nil, symptom: .cardiac, today: "2020-01-01")
+        let plain = try session.hub(hold: .none)
         #expect(!plain.stopped && !plain.resting)
-        // A cardiac answer of years ago, a warning sign in a pain note, and an answer that cannot be read.
-        for kept in [cardiac, sore, KeptCheckIns(stored: "not an answer")] {
-            #expect(engine.checkInSummary(kept, today: today).stopped)
-            let hub = try session.hub(kept: kept)
+        // A cardiac answer of years ago, and an answer that cannot be read.
+        for kept in [cardiac, "not an answer"] {
+            let hold = engine.progressHold(KeptCheckIns(checkIn: kept), today: today)
+            #expect(hold == .stop)
+            let hub = try session.hub(hold: hold)
             #expect(hub.stopped && hub.resting && hub.season == plain.season)
             for (before, now) in zip(plain.tiles, hub.tiles) {
-                let page = try session.page(now.id, range: .fourWeeks, kept: kept, units: .metric)
+                let page = try session.page(now.id, range: .fourWeeks, hold: hold, units: .metric)
                 #expect(page.explanation == nil)
                 if now.id == .racePrediction || now.id == .trainingPaces {
                     #expect(now.stopped && now.value == nil && page.chart == nil && page.detail.series.isEmpty)
@@ -89,6 +89,21 @@ import Testing
                 }
             }
         }
+    }
+
+    /// Pain counts as illness does, from the kept answer; a text that cannot be read is a stop.
+    @Test func painHoldsTheDayToo() throws {
+        let today = try today()
+        func hold(_ severity: PainReport.Severity, note: String? = nil) throws -> ProgressHold {
+            let report = PainReport(area: .knee, severity: severity, changesStride: false, note: note)
+            let kept = try engine.painAnswered(KeptCheckIns(stored: nil), report: report, today: today, plans: []).kept
+            return engine.progressHold(kept, today: today)
+        }
+        #expect(try hold(.mild, note: "I fainted on Tuesday") == .stop)
+        let severe = try hold(.severe)
+        #expect(severe.resting && !severe.stopped)
+        #expect(try hold(.none) == .none)
+        #expect(engine.progressHold(.unreadable, today: today) == .stop)
     }
 
     @Test func theCardsOfAPageHaveNoPaceWhileStopped() throws {

@@ -15,6 +15,11 @@ struct PlanDayKey: Hashable, Sendable {
     }
 }
 
+extension EnvironmentValues {
+    /// Off in a picture: it is taken before the list has drawn the days it jumped to.
+    @Entry var agendaOpensAtDay = true
+}
+
 /// The selected day beside the agenda: its week, phase and distance, then the day's lane with every session's steps and
 /// paces. A session opens its page.
 struct PlanSelectedDay: View {
@@ -25,6 +30,8 @@ struct PlanSelectedDay: View {
     var totals: PlanWeekModel?
     /// What a check-in changed on it, in words.
     var held: [String] = []
+    /// Whether the session with this key may be marked done.
+    var canBeDone: (String) -> Bool = { _ in true }
     var onMark: ((String, PlanMarkAction) -> Void)?
     var titleFocus: AccessibilityFocusState<Bool>.Binding?
 
@@ -38,7 +45,8 @@ struct PlanSelectedDay: View {
             if let totals {
                 PlanWeekTotalsView(week: totals, alignment: .leading)
             }
-            PlanDayLane(day: day, paceUnit: paceUnit, standings: Self.standings(totals), onMark: onMark)
+            PlanDayLane(
+                day: day, paceUnit: paceUnit, standings: Self.standings(totals), canBeDone: canBeDone, onMark: onMark)
             ForEach(held, id: \.self) { CheckInLine($0) }
         }
     }
@@ -58,6 +66,7 @@ struct PlanAgendaList: View {
     /// The day it scrolls to when it appears, also while none is selected.
     let opensAt: PlanDayKey?
     @Binding var selection: PlanDayKey?
+    @Environment(\.agendaOpensAtDay) private var opensAtDay
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -70,7 +79,7 @@ struct PlanAgendaList: View {
                                 .tag(key as PlanDayKey?)
                                 .id(key)
                                 .accessibilityIdentifier(PlanID.agendaDay(key))
-                                .listRowBackground(BrandColors.background.color)
+                                .listRowBackground(FloodlitColors.background.color)
                         }
                     } header: {
                         PlanAgendaWeekHeader(week: week)
@@ -79,10 +88,11 @@ struct PlanAgendaList: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .background(FloodlitColors.background.color)
             // The selected row's fill: the raised surface, on which the rows' text keeps its contrast.
-            .tint(BrandColors.surfaceRaised.color)
+            .tint(FloodlitColors.surfaceRaised.color)
             .onAppear {
-                if let opensAt {
+                if opensAtDay, let opensAt {
                     proxy.scrollTo(opensAt, anchor: .top)
                 }
             }
@@ -104,7 +114,7 @@ struct PlanAgendaWeekHeader: View {
     var body: some View {
         Text(Self.title(week))
             .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
+            .foregroundStyle(FloodlitColors.text.color)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -116,7 +126,7 @@ struct PlanAgendaRow: View {
     let isSelected: Bool
 
     private var secondary: Color {
-        isSelected ? BrandColors.text.color : BrandColors.textMuted.color
+        isSelected ? FloodlitColors.text.color : FloodlitColors.textMuted.color
     }
 
     var body: some View {
@@ -124,7 +134,7 @@ struct PlanAgendaRow: View {
             VStack(alignment: .leading, spacing: Spacing.step1) {
                 Text(day.date.map { PlanDates.weekday($0) } ?? PlanText.day(day.day))
                     .font(StrideFont.body(TypeScale.small, weight: day.isToday ? .bold : .semiBold))
-                    .foregroundStyle(BrandColors.text.color)
+                    .foregroundStyle(FloodlitColors.text.color)
                 if let date = day.date {
                     Text(PlanDates.shortDate(date))
                         .font(StrideFont.body(TypeScale.small))
@@ -149,7 +159,7 @@ struct PlanAgendaRow: View {
                         }
                         Text(session.title)
                             .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                            .foregroundStyle(BrandColors.text.color)
+                            .foregroundStyle(FloodlitColors.text.color)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

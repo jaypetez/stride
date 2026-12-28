@@ -120,8 +120,8 @@ extension CheckInStore {
         }
     }
 
-    /// Keeps the past days `before` held, which the next pain answer does not: before that takes its place. Best effort,
-    /// and right too when the new answer cannot be saved.
+    /// Keeps the past days `before` held, which the next pain answer does not: before that takes its place, and before
+    /// the answers are deleted and their weeks settled. Best effort, and right too when the change cannot be saved.
     func keepHeldDays(of before: KeptCheckIns, _ mode: StoreMode, _ clock: StrideClock, _ kept: inout Kept) {
         guard let log = try? kept.days.read(mode),
             let next = try? engine.planDaysHeld(log, kept: before, today: clock.today), next != log

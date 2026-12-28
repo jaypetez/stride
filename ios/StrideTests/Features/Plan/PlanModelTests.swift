@@ -158,8 +158,8 @@ struct PlanModelTests {
         let model = PlanModel(context: PlanFixture.context(try PlanFixture.storeWithPlan()))
         await model.load()
         let before = model.reads
-        await model.changeCheckIn { checkIns, store, clock in
-            try checkIns.answer(.cardiac, store.mode, clock: clock)
+        await model.changeCheckIn { store, plans, clock in
+            try store.answer(.cardiac, plans.mode, clock: clock)
             // The listener of another window, before this screen loads.
             Task { @MainActor in await model.load() }
         }

@@ -13,8 +13,10 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.PlanDayRecord
 import org.stride.core.science.plan.PlanWeekOutcome
 import org.stride.core.science.plan.PlanWeekState
+import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
@@ -132,4 +134,29 @@ internal class DayLogTest : DayGoldenCases() {
         val stop = CheckInAnswers().sore(stopped, monday)
         assertEquals("2027-01-04", stop.heldInto(none, "2027-03-01").excused.min())
     }
+
+    /** Both apps note the days first when the answers are deleted: the week is over and synced, and is judged for good then. */
+    @Test
+    fun deletingTheAnswersDoesNotMakeTheDaysTheyHeldMissed() {
+        val days = DateKeys.eachDay("2026-11-30", "2026-12-06").map {
+            PlanDayRecord(it, missed = if (it in "2026-12-01".."2026-12-02") 1 else 0, open = 0)
+        }
+        val log = PlanDayLog(days = days, since = "2026-09-01", syncedOn = DAY)
+        fun PlanDayLog.deleted() = forgetting(null, null, DAY, emptySet(), all = true)
+        val stopped = PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, note = "severe pain at night")
+        val answers = mapOf(
+            "fever" to CheckInAnswers().ill(IllnessKind.SYSTEMIC, "2026-12-01", at = 0),
+            "pain" to CheckInAnswers().sore(stopped, "2026-11-30")
+        )
+        for ((name, kept) in answers) {
+            // Of the week only how it went is left. This week's dates stay, as the question before deleting says: the stop holds
+            // until the next answer, the fever was over by then.
+            val thisWeek = if (name == "pain") DateKeys.eachDay("2026-12-07", "2026-12-09").toSet() else emptySet()
+            val left = log.copy(days = emptyList(), excused = thisWeek, weeks = listOf(week(PlanWeekState.KEPT)))
+            assertEquals(left, kept.heldInto(log, DAY).deleted(), name)
+        }
+        assertEquals(listOf(week(PlanWeekState.NOT_KEPT)), log.deleted().weeks, "without an answer")
+    }
+
+    private fun week(state: PlanWeekState) = PlanWeekOutcome("2026-11-30", state)
 }

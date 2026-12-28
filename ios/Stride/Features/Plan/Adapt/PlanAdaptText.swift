@@ -97,21 +97,20 @@ enum PlanAdaptText {
     static var checkInSaved: String {
         text(
             """
-            Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can \
+            Your answer is saved on this device only. It is never shown in a notification or a widget, and you can \
             delete it. Check in again when your symptoms change.
             """)
     }
     static var checkInSavedStopped: String {
         text(
             """
-            Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted \
+            Your answer is saved on this device only. It is never shown in a notification or a widget. It is deleted \
             when you confirm that a clinician has cleared you, or when you delete all data in the app.
             """)
     }
     static var checkInSaveFailed: String {
         text("Your answer could not be saved. It counts until you close Stride. Please check in again.")
     }
-    static var checkInChangeFailed: String { text("Your answer could not be changed. Try again.") }
     static var checkInStopTitle: String { text("Stop and see a clinician") }
     static var checkInResultTitle: String { text("What changed and why") }
     static func checkInToday(_ sessions: String) -> String { text("Today: \(sessions)") }

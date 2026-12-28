@@ -179,7 +179,7 @@ struct ProgressModelTests {
         let model = ProgressModel(
             source: FitnessSource(
                 store: { throw FixtureError(message: "disk on fire") }, profile: { RunnerProfile() },
-                checkIns: { _ in .nothing }, clock: FitnessFixture.clock))
+                kept: { _ in KeptCheckIns(stored: nil) }, clock: FitnessFixture.clock))
         model.loadNow()
         #expect(model.phase == .failed)
         #expect(model.tiles.isEmpty && model.page(.form) == nil)

@@ -66,7 +66,7 @@ struct ReviewLoaderTests {
         let store = CheckInStore()
         let clock = FitnessFixture.clock
         let loader = ReviewLoader(
-            source: try FitnessFixture.syncedSource(checkIns: { store.kept($0) }), make: WeekPage.of(nil))
+            source: try FitnessFixture.syncedSource(kept: { store.kept($0) }), make: WeekPage.of(nil))
         await loader.load()
         let plain = try #require(loader.page?.page.review)
         #expect(!plain.nextSessions.isEmpty && plain.nextWeekNote == nil)
@@ -80,7 +80,7 @@ struct ReviewLoaderTests {
         try store.deleteIllness(in: try StrideStore.inMemory(.real), clock: clock)
         await loader.loadIfOld()
         let again = ReviewLoader(
-            source: try FitnessFixture.syncedSource(checkIns: { store.kept($0) }), make: WeekPage.of(nil))
+            source: try FitnessFixture.syncedSource(kept: { store.kept($0) }), make: WeekPage.of(nil))
         await again.load()
         for page in [loader.page, again.page] {
             let review = try #require(page?.page.review)
@@ -98,7 +98,7 @@ struct ReviewLoaderTests {
         for offset in [0, 1, 7, 30] {
             let instant = Date(timeIntervalSince1970: 1_796_904_000 + Double(offset) * 86_400)
             let source = try FitnessFixture.syncedSource(
-                checkIns: { _ in .unreadable }, clock: .pinned(at: instant, zone: .gmt))
+                kept: { _ in .unreadable }, clock: .pinned(at: instant, zone: .gmt))
             let review = try #require(ReviewFixture.loaded(source, WeekPage.of(nil)).page?.page.review)
             #expect(review.nextSessions.isEmpty, "\(offset) days on")
         }
@@ -148,7 +148,7 @@ struct ReviewLoaderTests {
         let demo = try StrideStore.inMemory(.demo)
         let source = FitnessSource(
             store: { isDemo.withLock { $0 } ? demo : season.store }, profile: { profile.withLock { $0 } },
-            checkIns: { _ in .nothing }, clock: FitnessFixture.clock)
+            kept: { _ in .nothing }, clock: FitnessFixture.clock)
         let loader = ReviewLoader(source: source, make: WeekPage.of(ReviewFixture.lastWeek))
         await loader.loadIfOld()
         let distance = try #require(loader.page?.page.share.figures.first)

@@ -169,6 +169,28 @@ struct PlanPageTests {
         }
     }
 
+    @Test("A race ahead or held is not marked done, on iPhone and iPad; every other session can be")
+    func raceMarks() async throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let toRace = TodayFixture.daysToRace
+        func marks(_ checkIns: CheckInStore = CheckInStore(), days: Int) async throws -> (race: Bool, others: [Bool]) {
+            let page = try #require(await Self.model(fixture, checkIns, days: days).snapshot?.saved?.page)
+            let sessions = page.weeks.flatMap { $0.week.days }.flatMap(\.sessions).filter { $0.state != .rest }
+            let race = try #require(sessions.last { $0.type == "race" })
+            return (page.canBeDone(race.key), sessions.filter { $0.type != "race" }.map { page.canBeDone($0.key) })
+        }
+        let ahead = try await marks(days: toRace - 1)
+        #expect(!ahead.race && !ahead.others.isEmpty && ahead.others.allSatisfy { $0 })
+        #expect(try await marks(days: toRace).race)
+        #expect(try await marks(days: toRace + 1).race)
+
+        let checkIns = CheckInStore()
+        let raceDay = SessionFixture.clock(fixture, days: toRace)
+        try checkIns.answer(.systemic, fixture.store.mode, clock: raceDay)
+        #expect(try await !marks(checkIns, days: toRace).race)
+    }
+
     @Test("A stop leaves no page of the plan, not the next day, after a restart or through a rebuild")
     func stop() async throws {
         let fixture = try TodayFixture.demoAfterSync()
