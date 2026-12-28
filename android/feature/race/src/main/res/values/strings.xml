@@ -206,6 +206,9 @@
     <string name="raceday_fuel_at">%1$s, at %2$s</string>
     <string name="raceday_next_split">Plan for %1$s %2$s</string>
     <string name="raceday_screen_on">Keep the screen on</string>
+    <string name="raceday_signs">When to stop</string>
+    <string name="raceday_signs_lead">Stop and get help if you have any of these.</string>
+    <string name="raceday_signs_more">If something feels seriously wrong, stop and get help, even if it is not listed.</string>
     <string name="raceday_not_live">This is your plan on a clock. Stride does not follow where you are and does not coach you live.</string>
     <string name="raceday_item_race_details">Check the start time, place and bag drop</string>
     <string name="raceday_item_travel">Book travel and a place to stay</string>

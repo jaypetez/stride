@@ -174,7 +174,7 @@ Changing the plan (`PlanEditRoute`):
 | `raceday.add`, `raceday.item.text`, `raceday.item.save` | Adding an item, its words and Save. iOS also has `raceday.item.day`, `raceday.item.remove` and `raceday.close` |
 | `raceday.start`, `raceday.start.correct`, `raceday.finish` | Starting, correcting and ending the race clock (iOS: `raceday.start.again` and `raceday.finish.confirm` in the questions, `raceday.clock` the time) |
 | `raceday.screenOn` | Keep the screen on |
-| `raceday.signs`, `raceday.signs.list` | The warning signs to stop for, one tap away on race day (iOS) |
+| `raceday.signs`, `raceday.signs.list` | The warning signs to stop for, one tap away on race day |
 | `race.over`, `race.nextGoal` | The race is over (iOS), and the next one |
 
 ## Progress and a run
