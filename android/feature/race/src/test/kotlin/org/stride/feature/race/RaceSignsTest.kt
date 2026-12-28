@@ -103,7 +103,8 @@ class RaceSignsTest {
             setContent { StrideTheme { RaceDayScreen(state, actions, onBack = {}) } }
             onNodeWithTag(RaceTags.DAY_SIGNS).assertIsDisplayed()
             open()
-            for (line in RaceStopSigns.list + "If something feels seriously wrong, stop and get help, even if it is not listed." + "Close") {
+            val more = "If something feels seriously wrong, stop and get help, even if it is not listed."
+            for (line in RaceStopSigns.list + more + "Close") {
                 onNodeWithText(line).performScrollTo().assertIsDisplayed()
             }
         }
