@@ -34,10 +34,7 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.UndoResult
-import org.stride.core.data.plan.holdsRace
 import org.stride.core.data.plan.over
-import org.stride.core.data.plan.raceRun
-import org.stride.core.data.plan.ranUnder
 import org.stride.core.data.plan.stripEntries
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
@@ -53,6 +50,10 @@ import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SafetyLine
 import org.stride.core.shared.plan.SeasonSize
 import org.stride.core.shared.plan.seasonSize
+import org.stride.core.shared.plan.under
+import org.stride.core.shared.today.holdsRace
+import org.stride.core.shared.today.raceRun
+import org.stride.core.shared.today.ranUnder
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.ui.UiText
@@ -315,10 +316,6 @@ internal fun planState(
         raceRun = stored.raceRun(hold.ranUnder(stored, ran, today))
     )
 }
-
-/** No run moves onto or off a day the check-in holds. */
-internal fun PlanWeekModel.under(held: HeldPlan): PlanWeekModel =
-    if (held.days.isEmpty()) this else copy(days = days.map { if (held.holds(it.date)) it.copy(canEdit = false) else it })
 
 /** Why a re-plan was refused, in words (PLAN-064). */
 internal fun ReplanErrorCode?.messageRes(): Int = when (this) {

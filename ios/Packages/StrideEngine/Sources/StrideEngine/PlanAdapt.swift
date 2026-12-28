@@ -49,8 +49,66 @@ public struct PlanAdaptRows: Codable, Sendable, Equatable {
     public var wellness: [AdaptWellnessRow] = []
     /// The daily-load series, sorted by date.
     public var dailyLoads: [AdaptLoadRow] = []
+    /// Every stored wellness day in full: readiness as Android scores it, from resting HR, HRV, sleep and load. Nil keeps
+    /// the older score over `wellness`, which knows less.
+    public var recovery: [TodayWellnessRow]?
+    /// The stored load of every activity: the limits on running are seeded from the runs alone. Nil uses `dailyLoads`.
+    public var loads: [AdaptActivityLoad]?
+    /// The runner's answers about energy, soreness and stress. They stay on the phone (ADR 0011).
+    public var selfReports: [SelfReport] = []
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case activities, profile, entries, overrides, races, raceOverrides, wellness, dailyLoads, recovery, loads
+        case selfReports
+    }
+
+    /// A key that is absent is empty, as the engine reads it.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func rows<T: Decodable>(_ key: CodingKeys) throws -> [T] { try c.decodeIfPresent([T].self, forKey: key) ?? [] }
+        activities = try rows(.activities)
+        profile = try c.decodeIfPresent(RunnerProfile.self, forKey: .profile) ?? RunnerProfile()
+        entries = try rows(.entries)
+        overrides = try rows(.overrides)
+        races = try rows(.races)
+        raceOverrides = try rows(.raceOverrides)
+        wellness = try rows(.wellness)
+        dailyLoads = try rows(.dailyLoads)
+        recovery = try c.decodeIfPresent([TodayWellnessRow].self, forKey: .recovery)
+        loads = try c.decodeIfPresent([AdaptActivityLoad].self, forKey: .loads)
+        selfReports = try rows(.selfReports)
+    }
+}
+
+/// One activity's stored load and how it was worked out (`activity_metrics`).
+public struct AdaptActivityLoad: Codable, Sendable, Equatable {
+    public let activityId: Int64
+    public let load: Double
+    /// The stored `loadMethod`.
+    public let method: String
+
+    public init(activityId: Int64, load: Double, method: String) {
+        self.activityId = activityId
+        self.load = load
+        self.method = method
+    }
+}
+
+/// How the runner says they feel on a day, each from 1 to 5. A health answer: it stays on the phone (ADR 0011).
+public struct SelfReport: Codable, Sendable, Equatable {
+    public let date: String
+    public let energy: Int
+    public let soreness: Int
+    public let stress: Int
+
+    public init(date: String, energy: Int, soreness: Int, stress: Int) {
+        self.date = date
+        self.energy = energy
+        self.soreness = soreness
+        self.stress = stress
+    }
 }
 
 /// One call of the loop: the state stored with the plan, the rows and the clock.
@@ -64,8 +122,10 @@ public struct PlanAdaptRequest: Codable, Sendable, Equatable {
     public var now: String
     /// The phone's zone (IANA or offset).
     public var zone: String
-    /// The kept check-in as it is stored; nil without one.
+    /// The kept illness answer as it is stored, from an app that keeps no other; nil without one.
     public var checkIn: String?
+    /// Everything kept of the check-ins, pain too (``KeptCheckIns/stored``). It counts in place of `checkIn`.
+    public var checkIns: String?
 
     public init(
         stateJson: String?, rows: PlanAdaptRows, today: String, now: String, zone: String, checkIn: String? = nil
@@ -76,6 +136,12 @@ public struct PlanAdaptRequest: Codable, Sendable, Equatable {
         self.now = now
         self.zone = zone
         self.checkIn = checkIn
+    }
+
+    /// With everything `kept` of the check-ins.
+    public init(stateJson: String?, rows: PlanAdaptRows, today: String, now: String, zone: String, kept: KeptCheckIns) {
+        self.init(stateJson: stateJson, rows: rows, today: today, now: now, zone: zone)
+        checkIns = kept.stored
     }
 }
 

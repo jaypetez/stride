@@ -2,17 +2,15 @@ package org.stride.core.data.readiness
 
 import java.time.LocalDate
 import java.time.ZoneId
-import org.stride.core.data.metrics.toScience
+import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.data.repository.toModel
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.SelfReportEntity
-import org.stride.core.database.localDate
 import org.stride.core.database.toModel
-import org.stride.core.model.LoadMethod
-import org.stride.core.science.model.LoadMethod as ScienceLoadMethod
 import org.stride.core.science.pmc.SportLoad
 import org.stride.core.science.wellness.SelfReport
+import org.stride.core.shared.load.sportLoad
 import org.stride.core.shared.plan.AdaptLoadRow
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.readiness.RecoverySources
@@ -42,19 +40,6 @@ internal suspend fun StrideDatabase.sportLoads(zone: ZoneId): List<SportLoad> {
     val metrics = metricsDao().allActivityMetrics().associateBy { it.activityId }
     return activityDao().allChronological().mapNotNull { entity ->
         val m = metrics[entity.id]?.toModel() ?: return@mapNotNull null
-        val activity = entity.toModel()
-        SportLoad(
-            id = activity.id.toString(),
-            date = activity.localDate(zone),
-            sportType = activity.sport.toScience(),
-            tss = m.load,
-            durationSec = activity.movingTimeSec ?: activity.durationSec,
-            distanceM = activity.distanceM,
-            method = when (m.loadMethod) {
-                LoadMethod.RTSS -> ScienceLoadMethod.RTSS
-                LoadMethod.TRIMP -> ScienceLoadMethod.TRIMP
-                LoadMethod.DURATION -> ScienceLoadMethod.DURATION
-            }
-        )
+        entity.toModel().sportLoad(m.load, m.loadMethod, zone.toKotlinTimeZone())
     }
 }

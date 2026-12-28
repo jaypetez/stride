@@ -25,7 +25,6 @@ import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.UndoResult
-import org.stride.core.data.plan.over
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanProgressAction
@@ -33,7 +32,6 @@ import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.session.SessionMoveDay
 import org.stride.core.shared.session.SessionScreenState
-import org.stride.core.shared.session.SessionScreens
 
 /** The change being made in the sheet. */
 enum class SessionEditKind { MOVE, SHORTEN }
@@ -102,14 +100,7 @@ class SessionViewModel @AssistedInject constructor(
 
     val uiState: StateFlow<SessionUiState> = retryable.flow(onError = { SessionUiState(loadFailed = true) }) {
         combine(today.observe(), shownDate, edit) { now, day, e ->
-            val date = now.data.today
-            // The held days come from the check-in itself, so no hard session shows while today's view is worked out.
-            val held = now.plan?.let { now.hold.over(it, now.ran, date, now.heldPlan) }
-            val screen = if (now.hold.stopped) {
-                SessionScreenState.Halted(now.answer.messages)
-            } else {
-                SessionScreens.build(day, index, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, held)
-            }
+            val screen = now.session(day, index)
             SessionUiState(
                 screen = screen,
                 units = now.settings.unitSystem,

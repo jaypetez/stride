@@ -48,6 +48,9 @@ enum PlanAdaptLoader {
             .compactMap { day in day.restingHr.map { AdaptWellnessRow(date: day.date, restingHr: $0) } }
         rows.dailyLoads = try store.read { db in try DailyLoadRecord.order(Column("date")).fetchAll(db) }
             .map { day in AdaptLoadRow(date: day.date, load: day.load, ctl: day.ctl, atl: day.atl, tsb: day.tsb) }
+        rows.recovery = try store.wellnessDays()
+        rows.loads = try store.read { db in try ActivityMetricsRecord.fetchAll(db) }
+            .map { AdaptActivityLoad(activityId: $0.activityId, load: $0.load, method: $0.loadMethod) }
         return PlanAdaptRequest(
             stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
             zone: clock.zone.identifier, checkIn: checkIns?.text(store.mode))
