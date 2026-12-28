@@ -17,11 +17,8 @@ extension StrideEngine {
         to next: TrainingPlan, from before: TrainingPlan?, profile: RunnerProfile?
     ) throws -> Bool {
         let stored = try profile.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
-        return try Bridge.call {
-            try RaceRowsBridge.shared.distanceChanged(
-                next: next.ref.value, before: before?.ref.value, profileJson: stored
-            ).boolValue
-        }
+        return RaceRowsBridge.shared.distanceChanged(
+            next: next.ref.value, before: before?.ref.value, profileJson: stored)
     }
 
     /// What is stored about the race itself, for ``DayRequest/racePlan``; nil when nothing is. `rows` encode to

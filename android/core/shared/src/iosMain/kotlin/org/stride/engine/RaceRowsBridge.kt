@@ -15,11 +15,13 @@ object RaceRowsBridge {
 
     /**
      * Saving [next] gives the race on its day another distance ([RaceDistances.changed]). [before] is the plan it replaces, else
-     * the one just deleted; [profileJson] is the stored profile, null when its race stays out of it, as in the demo.
+     * the one just deleted; [profileJson] is the stored profile, null when its race stays out of it, as in the demo. A
+     * profile that cannot be read has no race. Never throws.
      */
-    @Throws(Throwable::class)
     fun distanceChanged(next: TrainingPlan, before: TrainingPlan?, profileJson: String?): Boolean {
-        val own = profileJson?.let { storedProfileJson.decodeFromString(AthleteProfile.serializer(), it).raceGoal }
+        val own = profileJson?.let {
+            runCatching { storedProfileJson.decodeFromString(AthleteProfile.serializer(), it).raceGoal }.getOrNull()
+        }
         return RaceDistances.changed(next, before, own)
     }
 

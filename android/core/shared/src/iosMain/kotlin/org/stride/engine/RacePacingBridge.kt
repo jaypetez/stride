@@ -29,9 +29,6 @@ object RacePacingBridge {
         return wireJson.encodeToString(RacePlanInputs.serializer(), inputs.steppedBy(minutes, shownSec))
     }
 
-    /** The item of the race-week list that is ticked with the splits. */
-    fun pacePlanItem(): String = RaceEdits.PACE_PLAN_ITEM
-
     /** More bytes than this are never a course: an app stops reading there. */
     fun maxCourseBytes(): Int = GPX_MAX_CHARS
 

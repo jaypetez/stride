@@ -237,9 +237,6 @@ extension StrideEngine {
         }
     }
 
-    /// The item of the race-week list that is ticked with the splits.
-    public var pacePlanItem: String { RacePacingBridge.shared.pacePlanItem() }
-
     /// A file with more bytes than this is never a course: stop reading there and pass nil to
     /// ``course(gpx:distanceM:units:)``.
     public var maxCourseBytes: Int { Int(RacePacingBridge.shared.maxCourseBytes()) }
