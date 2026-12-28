@@ -348,7 +348,9 @@ class HeldDaysRebuildTest : PainAppCase() {
         app.adaptation.checkInPain(pain(PainSeverity.MILD).copy(since = today.toString()))
         app.edit(PlanEditRequest.Skip(today.toString()))
         val skipped = app.saved()
-        assertIs<UndoResult.Stays>(app.editing.undo())
+        // Not "your plan is back": the run stays out while the answer holds the day.
+        val why = "The days it changed are held to easier running or rest for now."
+        assertEquals(UndoResult.Stays(why), app.editing.undo())
         assertEquals(skipped, app.saved())
         app.adaptation.checkIn(CheckInSymptom.CARDIAC)
         assertEquals(UndoResult.Stays("Training is paused."), app.editing.undo())
