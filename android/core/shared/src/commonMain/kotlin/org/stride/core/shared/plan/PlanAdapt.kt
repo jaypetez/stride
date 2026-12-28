@@ -8,11 +8,13 @@ import org.stride.core.science.model.Activity
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
+import org.stride.core.science.model.PlanHoldCause
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.AthleteGuardrailContext
 import org.stride.core.science.plan.CHECKPOINT_FLAG_WINDOW_DAYS
 import org.stride.core.science.plan.CheckpointAction
@@ -130,9 +132,12 @@ class AdaptInputs internal constructor(
 /** Starts the key of an automatic change that shortened the longer long runs (#1219). */
 private const val LONG_RUNS_KEY = "long_runs:"
 
+/** Why an undo left the plan as it is. It names no check-in. */
+private const val DAYS_HELD = "The days it changed are held to easier running or rest for now."
+
 /**
  * What an undo puts back ([PlanAdapt.undo]): the caller saves [next] in place of the plan. Null: the limits still hold, so
- * the plan stays as it is. [reasons] says in plain words why some longer long runs do not come back.
+ * the plan stays as it is. [reasons] says in plain words why nothing comes back, or not some longer long runs.
  */
 class UndoDecision(val next: AdaptPlan?, val reasons: List<String> = emptyList())
 
@@ -387,16 +392,42 @@ object PlanAdapt {
     }
 
     /**
-     * An undo of the last change of [stored]: [previous] comes back. When that change had [rebuilt] the plan, no day of [held]
-     * gets more running than it has now, or anything hard. And no longer long run (#1219) comes back that is too soon after
-     * [held] days or too long for what the runner really runs ([restoreLongRuns]). No plan and no reason: nothing can be undone.
+     * An undo of the last change of [stored], whatever it was: [previous] comes back, but no day of [held] gets more running than
+     * it has now, or anything hard (#1277). When that leaves nothing to bring back, the plan stays. And no longer long run (#1219)
+     * comes back that is too soon after [held] days or too long for what the runner really runs ([restoreLongRuns]). No plan and
+     * no reason: nothing can be undone.
      */
-    @Suppress("ReturnCount") // one early return per refusal
     fun undo(stored: AdaptPlan, previous: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): UndoDecision {
+        // Pain days saved in the plan by that change: the kept answer eases them again by itself, and twice is too much.
+        val savedPain = stored.plan.holds.orEmpty() - previous.plan.holds.orEmpty().toSet()
+        val still = savedPain.any { it.cause == PlanHoldCause.PAIN && it.unnamed != true }
+        val before = when {
+            stored.log?.lastChange?.rebuilt == true -> previous.easedOn(held, stored.plan, inputs.progress, today)
+
+            still -> previous
+
+            else -> held.on(previous.plan.changedFrom(stored.plan)).let { days ->
+                if (days.isEmpty()) previous else previous.easedOn(days, stored.plan, inputs.progress, today)
+            }
+        }
+        return when {
+            before == null -> UndoDecision(null)
+            before != previous && before.plan.asksAs(stored.plan) -> UndoDecision(null, listOf(DAYS_HELD))
+            else -> withoutLongRuns(stored, before, inputs, today, held)
+        }
+    }
+
+    /** [before] in place of [stored], without a longer long run that may not come back. */
+    @Suppress("ReturnCount") // one early return per refusal
+    private fun withoutLongRuns(
+        stored: AdaptPlan,
+        before: AdaptPlan,
+        inputs: AdaptInputs,
+        today: String,
+        held: List<HeldDays>
+    ): UndoDecision {
         val log = stored.log?.afterUndo()
         val opts = ReplanOptions(today, inputs.profile, inputs.runs, held = held, easedUntil = easedUntil(stored, held))
-        val before = if (stored.log?.lastChange?.rebuilt == true) previous.easedOn(held, stored.plan, inputs.progress, today) else previous
-        if (before == null) return UndoDecision(null)
         val back = restoreLongRuns(before.plan, stored.plan, inputs.progress, opts)
         if (back.reasons.isEmpty()) return UndoDecision(AdaptPlan(back.plan, before.context, log))
         val accepted = acceptedFindings(back.plan, inputs.progress, today, before.context, before = before.plan)
@@ -415,6 +446,27 @@ object PlanAdapt {
         return AdaptPlan(eased, context.copy(accepted = accepted)).takeIf { validatePlan(it.plan, it.context).valid }
     }
 
+    /** These held days, only on [dates]: an undo leaves the days it does not change as they are, for the hold itself to ease. */
+    private fun List<HeldDays>.on(dates: List<String>): List<HeldDays> = dates.mapNotNull { date ->
+        val all = filter { date in it.from..it.to }
+        if (all.isEmpty()) null else HeldDays(date, date, stop = all.any { it.stop })
+    }
+
+    /** The dates with other sessions than in [other]. */
+    private fun TrainingPlan.changedFrom(other: TrainingPlan): List<String> {
+        val theirs = other.weeks.flatMap { it.days }.associate { it.date to it.sessions }
+        return weeks.flatMap { it.days }.filter { theirs[it.date] != it.sessions }.mapNotNull { it.date }
+    }
+
+    /** Nothing but words is different in [other]: the same runs, goal, races and holds. */
+    private fun TrainingPlan.asksAs(other: TrainingPlan): Boolean {
+        fun TrainingPlan.runs() = weeks.flatMap { it.days }.map { d ->
+            d.date to d.sessions.filter { it.type != WorkoutType.REST }.map { Triple(it.type, it.targetDurationSec, it.targetDistanceM) }
+        }
+        return goal == other.goal && tuneUps.orEmpty() == other.tuneUps.orEmpty() && holds.orEmpty() == other.holds.orEmpty() &&
+            endDate == other.endDate && runs() == other.runs()
+    }
+
     /**
      * A deleted plan brought back: [stored], without a longer long run (#1219) that is too soon after [held] days, after the last
      * held day its log knows of, or after a break. Its [inputs] have the progress deleted with it. Both apps ask here.
@@ -422,7 +474,7 @@ object PlanAdapt {
     fun broughtBack(stored: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): AdaptPlan {
         // Nothing is undone here, so the last change is no reason to leave the plan as it is.
         val known = stored.copy(log = stored.log?.copy(lastChange = null))
-        val back = undo(known, AdaptPlan(stored.plan, stored.context), inputs, today, held).next ?: return stored
+        val back = withoutLongRuns(known, AdaptPlan(stored.plan, stored.context), inputs, today, held).next ?: return stored
         return stored.copy(plan = back.plan, context = back.context)
     }
 

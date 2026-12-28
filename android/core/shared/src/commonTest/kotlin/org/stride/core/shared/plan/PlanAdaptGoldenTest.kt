@@ -25,6 +25,7 @@ import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
@@ -188,8 +189,31 @@ class PlanAdaptGoldenTest {
         return PlanAdapt.undo(known, stored(builtState), inputs, TODAY, kept.heldDays(TODAY, replanned.plan))
     }
 
-    private fun undoCase(name: String, kept: CheckInAnswers): JsonObject {
-        val replanned = replannedUnder(kept)
+    /** [plan] with the hardest coming run of the held days moved to a rest day after them, before any answer. */
+    private fun movedAway(): AdaptPlan {
+        val days = plan.weeks.flatMap { it.days }.filter { it.date.orEmpty() > TODAY }
+        val from = days.first { d -> d.sessions.any { it.type != WorkoutType.REST } }
+        val until = (fever.heldDays(TODAY, plan) + severePain.heldDays(TODAY, plan)).maxOf { it.to }
+        val to = days.first { d -> d.date.orEmpty() > until && d.sessions.all { it.type == WorkoutType.REST } }
+        val moved = plan.copy(
+            revision = 2,
+            weeks = plan.weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        when (d.date) {
+                            from.date -> d.copy(sessions = to.sessions.map { it.copy(date = d.date) })
+                            to.date -> d.copy(sessions = from.sessions.map { it.copy(date = d.date) })
+                            else -> d
+                        }
+                    }
+                )
+            }
+        )
+        val change = AppliedAdaptation("edit:$TODAY:2", AdaptationKind.MANUAL, TODAY, 2, listOf("Moved a run."))
+        return AdaptPlan(moved, stored(builtState).context, AdaptationLog(lastChange = change))
+    }
+
+    private fun undoCase(name: String, kept: CheckInAnswers, replanned: AdaptPlan = replannedUnder(kept)): JsonObject {
         val u = undoUnder(kept, replanned)
         val next = assertNotNull(u.next)
         return case(
@@ -227,14 +251,38 @@ class PlanAdaptGoldenTest {
             val hard = back.weeks.flatMap { it.days }.filter { d -> isHeld(d.date.orEmpty()) && d.sessions.any(::isPlannedQuality) }
             assertEquals(emptyList(), hard.map { it.date }, name)
             assertTrue(validatePlan(back, assertNotNull(undoUnder(kept, replanned).next).context).valid, "$name: it can be saved")
-
-            // An edit that rebuilt nothing is undone exactly: the plan had those days all along, and the hold eases them.
-            val skip = replanned.log?.lastChange?.copy(key = "edit:$TODAY:2")
-            val edited = replanned.copy(log = replanned.log?.copy(lastChange = skip))
-            assertEquals(plan, undoUnder(kept, edited).next?.plan, "$name: an edit")
         }
         assertEquals(plan, undoUnder(CheckInAnswers(), replannedUnder(CheckInAnswers())).next?.plan, "without an answer it is exact")
     }
+
+    /** Whatever was undone: a run moved away before the answer does not come back onto a day it holds, and the other day is free. */
+    @Test
+    fun undoingAMoveAddsNothingToAHeldDay() {
+        val moved = movedAway()
+        fun TrainingPlan.minutes() = weeks.flatMap { it.days }
+            .associate { d -> d.date.orEmpty() to d.sessions.sumOf { it.targetDurationSec ?: 0.0 } / 60 }
+        val (from, to) = plan.minutes().filter { (date, minutes) -> moved.plan.minutes().getValue(date) != minutes }.keys.sorted()
+        assertEquals(plan, undoUnder(CheckInAnswers(), moved).next?.plan, "without an answer it is exact")
+        for ((name, kept) in listOf("fever" to fever, "severe pain" to severePain)) {
+            val back = assertNotNull(undoUnder(kept, moved).next, name)
+            assertEquals(0.0, back.plan.minutes().getValue(from), "$name: $from is held")
+            assertEquals(0.0, back.plan.minutes().getValue(to), "$name: $to rests again")
+            assertTrue(validatePlan(back.plan, back.context).valid, name)
+        }
+        // A run left out on a held day: nothing else changed, so nothing comes back, and it says why.
+        val skipped = moved.copy(
+            plan = plan.copy(
+                weeks = plan.weeks.map { w ->
+                    w.copy(days = w.days.map { d -> if (d.date == from) moved.plan.day(from) else d })
+                }
+            )
+        )
+        val stays = undoUnder(fever, skipped)
+        assertNull(stays.next)
+        assertEquals(1, stays.reasons.size)
+    }
+
+    private fun TrainingPlan.day(date: String) = weeks.flatMap { it.days }.first { it.date == date }
 
     @Test
     fun planAdaptGolden() {
@@ -266,7 +314,9 @@ class PlanAdaptGoldenTest {
             replanCase("re-plan now without a reason", afterBreak, null),
             undo,
             undoCase("undo a re-plan during a fever: no held day gets longer or hard again", fever),
-            undoCase("undo a re-plan with severe pain: no held day gets longer or hard again", severePain)
+            undoCase("undo a re-plan with severe pain: no held day gets longer or hard again", severePain),
+            undoCase("undo a move during a fever: the run does not come back onto a held day", fever, movedAway()),
+            undoCase("undo a move with severe pain: the run does not come back onto a held day", severePain, movedAway())
         ) + CheckInSymptom.entries.map(::checkInCase)
         checkKotlinGolden(
             "plan-adapt.json",

@@ -300,12 +300,55 @@ class HeldDaysRebuildTest : PainAppCase() {
                 app.adaptation.deleteAnswers()
             }
         }
-        // A change that rebuilt nothing is undone exactly: the plan had the longer run all along, and the hold eases it.
-        app.save(plan)
+    }
+
+    /** The change was made before the answer: its undo puts no longer or hard run back on a day the answer holds, whatever it was. */
+    @Test
+    fun undoingAnEarlierChangeAddsNothingToAHeldDay() = test(5.minutes) { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 30.0)
+        val today = DAY.plusDays(14)
+        app.at(today)
+        app.ran(plan, missed = today..today)
+        val hard = DAY.plusDays(15)
+        assertTrue(plan.on(hard).any(::isPlannedQuality), "a hard session tomorrow")
+        val changes = listOf(
+            Step("new days") { app.edit(PlanEditRequest.Days(longRunDay = 6)) },
+            Step("a move") { app.edit(PlanEditRequest.Move(hard.toString(), DAY.plusDays(19).toString())) },
+            Step("a swap") { app.edit(PlanEditRequest.Swap(hard.toString(), DAY.plusDays(17).toString())) }
+        )
+        for (change in changes) {
+            for (answer in app.answers()) {
+                val case = "${change.name}, ${answer.name}"
+                app.save(plan)
+                change.run()
+                val changed = app.saved()
+                assertTrue(changed != plan, case)
+                answer.run()
+                val until = app.heldUntil()
+                assertIs<UndoResult.Restored>(app.editing.undo(), case)
+                assertEquals(emptyList(), app.worseThan(changed, app.saved(), until), case)
+                app.adaptation.deleteAnswers()
+            }
+        }
+    }
+
+    /** A stop refuses every undo, and a run left out on a held day stays out: the undo says why. */
+    @Test
+    fun anUndoThatMayBringNothingBackSaysWhy() = test { app ->
+        app.plan()
+        val plan = app.handPlan("QEEEREE", easyMin = 30.0)
+        val today = DAY.plusDays(15)
+        app.at(today)
+        app.ran(plan, missed = today..today)
         app.adaptation.checkInPain(pain(PainSeverity.MILD).copy(since = today.toString()))
         app.edit(PlanEditRequest.Skip(today.toString()))
-        assertIs<UndoResult.Restored>(app.editing.undo())
-        assertEquals(plan, app.saved())
+        val skipped = app.saved()
+        assertIs<UndoResult.Stays>(app.editing.undo())
+        assertEquals(skipped, app.saved())
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertEquals(UndoResult.Stays("Training is paused."), app.editing.undo())
+        assertEquals(skipped, app.saved())
     }
 
     /** A new plan in place of another one, also when the old one already had the pain's stages in it. */
