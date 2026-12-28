@@ -57,7 +57,7 @@ struct RaceClockTests {
         #expect(model.raceClock?.phase == .unset)
     }
 
-    @Test("A start put right after midnight keeps the clock, and the planned start ends it")
+    @Test("A start put right after midnight keeps the clock, also as the planned start")
     func correctedAfterMidnight() async throws {
         let fixture = try TodayFixture.demoAfterSync()
         defer { fixture.cleanUp() }
@@ -71,7 +71,24 @@ struct RaceClockTests {
         #expect(model.raceClock?.elapsedText == "2:05:00" && model.state.content?.ahead?.startTime == "22:00")
         #expect(try fixture.store.racePlan(raceDate: race)?.startedAt == "\(race)T22:25:00Z")
         await model.save(.undoStart)
-        #expect(model.state.content?.page.state.kind == .passed && model.raceClock?.phase == .unset)
+        #expect(model.raceClock?.elapsedText == "2:30:00" && model.state.content?.isRaceDay == true)
+        #expect(try fixture.store.racePlan(raceDate: race)?.startedAt == "\(race)T22:00:00Z")
+    }
+
+    @Test("The planned start picked during the race keeps the clock past midnight")
+    func plannedStartPastMidnight() async throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        try fixture.store.updateRacePlan(raceDate: race) { $0.targetSec = 5_400 }
+        let clock = try TurnableClock("\(race)T22:34:00Z")
+        let model = try await loaded(fixture, clock, startTime: "22:30")
+        await model.save(.start)
+        try clock.turn(to: "\(race)T22:40:00Z")
+        await model.save(.undoStart)
+        #expect(model.raceClock?.elapsedText == "10:00")
+        try clock.turn(to: "2027-02-01T00:00:00Z")
+        await model.tick()
+        #expect(model.raceClock?.elapsedText == "1:30:00" && model.state.content?.isRaceDay == true)
     }
 
     @Test(
@@ -177,7 +194,7 @@ struct RaceClockTests {
         await model.save(.start)
         #expect(model.raceClock?.elapsedText == "0:00" && model.state.content?.ahead?.started == true)
         await model.save(.undoStart)
-        #expect(model.raceClock?.elapsedText == "10:00" && model.state.content?.ahead?.started == false)
+        #expect(model.raceClock?.elapsedText == "10:00" && model.state.content?.ahead?.started == true)
         await model.save(.start)
         await model.save(.startTime("09:35"))
         #expect(model.raceClock?.elapsedText == "5:00" && model.state.content?.ahead?.started == true)

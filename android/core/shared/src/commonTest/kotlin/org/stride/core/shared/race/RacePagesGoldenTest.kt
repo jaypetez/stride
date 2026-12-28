@@ -254,6 +254,9 @@ class RacePagesGoldenTest {
             StartCase("a tap put right after midnight", tapped, "22:25", late),
             StartCase("a tap put right to a start after midnight", tapped, "00:05", late),
             StartCase("a tap put right to a time still to come", tapped, "23:30", "${race}T22:40:00Z"),
+            StartCase("a tap put right to the planned start", tapped, "22:00", "${race}T22:40:00Z"),
+            StartCase("a tap put right to the planned start after midnight", tapped, "22:00", late),
+            StartCase("a tap before the planned start, by mistake", tapped, "22:00", "${race}T21:55:00Z"),
             StartCase("a tap put right in Auckland after midnight", tapped, "22:25", abroad, "Pacific/Auckland")
         ).map { c ->
             val at = epoch(c.now)

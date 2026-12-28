@@ -108,7 +108,7 @@ class RacePastMidnightTest {
         assertAfter(at("00:30:00", tapped.copy(startedAt = "soon")), "a start that cannot be read")
     }
 
-    /** Still racing: the clock and its end count from the corrected time. The planned start, which is no tap, ends it. */
+    /** Still racing: the clock and its end count from the corrected time, the planned one too. */
     @Test
     fun aTapPutRightAfterMidnightIsStillATap() {
         val typedAt = Instant.parse("${next}T00:30:00Z").epochSeconds
@@ -119,7 +119,8 @@ class RacePastMidnightTest {
         val on = at("00:30:00", typed("22:25"))
         assertEquals("2:05:00", read(on).clock(on).elapsedText)
         assertAfter(at("01:55:01", typed("22:25")), "three and a half hours after the corrected start")
-        assertAfter(at("00:30:00", tapped.copy(startedAt = null)), "back to the planned start")
+        val asPlanned = at("00:30:00", typed("22:15"))
+        assertEquals("2:15:00", read(asPlanned).clock(asPlanned).elapsedText, "the planned start")
     }
 
     /** Before midnight a time still to come is a plan, and without a tap a typed time always is. */
@@ -127,7 +128,9 @@ class RacePastMidnightTest {
     fun aTypedTimeIsOnlyAStartAfterATap() {
         val evening = Instant.parse("${race}T22:40:00Z").epochSeconds
         assertEquals(tapped.copy(startTime = "23:30", startedAt = null), RaceClocks.startingAt(tapped, "23:30", evening, TimeZone.UTC))
+        val early = Instant.parse("${race}T22:10:00Z").epochSeconds
         val planned = tapped.copy(startedAt = null)
+        assertEquals(planned, RaceClocks.startingAt(tapped, "22:15", early, TimeZone.UTC), "a tap by mistake, before the start")
         assertEquals(planned.copy(startTime = "22:25"), RaceClocks.startingAt(planned, "22:25", evening, TimeZone.UTC))
     }
 

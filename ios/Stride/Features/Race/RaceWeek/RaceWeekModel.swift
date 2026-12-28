@@ -78,7 +78,8 @@ enum RaceWeekEdit: Sendable, Equatable {
     /// HH:mm. The planned start, or the right time of one that was tapped.
     case startTime(String)
     case start
-    /// Back to the planned start.
+    /// The start was the planned one, also when the race is on; while that time is still to come, the tap was a
+    /// mistake.
     case undoStart
     /// The race is over: finished, or stopped on the way.
     case over(RaceOutcome)
@@ -89,16 +90,13 @@ enum RaceWeekEdit: Sendable, Equatable {
         switch self {
         case .tick, .reword, .add, .remove: try saveItem(raceDate, in: store, now: now, engine: engine)
         case .startTime(let time):
+            try store.updateRacePlan(raceDate: raceDate) { try Self.putStart(&$0, at: time, context.clock, engine) }
+        case .undoStart:
             try store.updateRacePlan(raceDate: raceDate) { row in
-                var inputs = RacePlanInputs(raceDate: raceDate)
-                inputs.startTime = row.startTime
-                inputs.startedAt = row.startedAt
-                let clock = context.clock
-                let put = try engine.starting(inputs, at: time, epochSec: clock.epochSec, zone: clock.zone)
-                row.startTime = put.startTime
-                row.startedAt = put.startedAt
+                let planned = row.startTime
+                try Self.putStart(&row, at: planned, context.clock, engine)
             }
-        case .start, .undoStart, .over:
+        case .start, .over:
             try store.updateRacePlan(raceDate: raceDate) { change(&$0, now: now) }
         }
         // Every page about the race reads it again, in every window.
@@ -132,12 +130,27 @@ enum RaceWeekEdit: Sendable, Equatable {
         }
     }
 
+    /// The engine says whether `time` is when the race started or when it is planned. Without one there is no start.
+    private static func putStart(
+        _ row: inout RacePlanRecord, at time: String?, _ clock: StrideClock, _ engine: StrideEngine
+    ) throws {
+        guard let time else {
+            row.startedAt = nil
+            return
+        }
+        var inputs = RacePlanInputs(raceDate: row.raceDate)
+        inputs.startTime = row.startTime
+        inputs.startedAt = row.startedAt
+        let put = try engine.starting(inputs, at: time, epochSec: clock.epochSec, zone: clock.zone)
+        row.startTime = put.startTime
+        row.startedAt = put.startedAt
+    }
+
     private func change(_ row: inout RacePlanRecord, now: String) {
         switch self {
         case .start: row.startedAt = now
-        case .undoStart: row.startedAt = nil
         case .over(let outcome): row.outcome = outcome.rawValue
-        case .tick, .reword, .add, .remove, .startTime: break
+        case .tick, .reword, .add, .remove, .startTime, .undoStart: break
         }
     }
 }

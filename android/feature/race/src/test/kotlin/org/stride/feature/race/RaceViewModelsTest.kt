@@ -177,23 +177,41 @@ class RaceViewModelsTest {
     /** #1325: the runner who puts the start right after midnight is still racing, and the clock counts from the new time. */
     @Test
     fun aStartPutRightAfterMidnightKeepsTheClock() = test { s ->
+        assertEquals("2:05:00", corrected(s, "2027-02-01T00:30:00Z") { it.setStartTime(LocalTime.of(22, 25)) })
+    }
+
+    /** "Use the planned start" is a time put right too: the race went on from there. */
+    @Test
+    fun thePlannedStartPickedAfterMidnightKeepsTheClock() = test { s ->
+        assertEquals("2:30:00", corrected(s, "2027-02-01T00:30:00Z") { it.undoStart() })
+    }
+
+    @Test
+    fun thePlannedStartPickedInTheRaceKeepsTheClockPastMidnight() = test { s ->
+        assertEquals("2:30:00", corrected(s, "${RACE_DATE}T23:00:00Z") { it.undoStart() })
+    }
+
+    /**
+     * The race clock at 00:30, on a page opened then, after [correct] at [instant]: planned for 22:00, tapped at 22:30. The page
+     * [correct] is on shows the new time for a moment also when it then ends the race.
+     */
+    private suspend fun TestScope.corrected(s: RaceSeason, instant: String, correct: (RaceDayViewModel) -> Unit): String? {
         s.marathon()
         s.until(RACE_DATE)
-        s.data.racePlans.update(RACE_DATE) { it.copy(startTime = "22:00", startedAt = "${RACE_DATE}T22:30:00Z") }
-        s.data.clock.instant = Instant.parse("${RACE_DATE}T22:30:00Z").plusSeconds(2 * 3_600)
-        fun open() = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
-            .also { backgroundScope.keep(it.state) }
-        val page = open()
-        assertEquals("2:00:00", page.state.until { !it.race.isLoading }.clock.elapsedText)
-        page.setStartTime(LocalTime.of(22, 25))
-        s.data.racePlans.observe(RACE_DATE).first { it.startTime != "22:00" || it.startedAt != "${RACE_DATE}T22:30:00Z" }
-        // Opened again: the open page shows the new time for a moment also when it then ends the race.
-        val again = open()
-        val put = again.state.until { !it.race.isLoading }
-        assertEquals(true to "2:05:00", put.isRaceDay to put.clock.elapsedText)
-        again.undoStart()
-        again.state.until { it.race.hub is RaceHub.Passed }
+        val tapped = "${RACE_DATE}T22:30:00Z"
+        s.data.racePlans.update(RACE_DATE) { it.copy(startTime = "22:00", startedAt = tapped) }
+        s.data.clock.instant = Instant.parse(instant)
+        val page = raceDay(s)
+        page.state.until { it.race.ahead?.inputs?.startedAt == tapped }
+        correct(page)
+        s.data.racePlans.observe(RACE_DATE).first { it.startTime != "22:00" || it.startedAt != tapped }
+        s.data.clock.instant = Instant.parse("2027-02-01T00:30:00Z")
+        return raceDay(s).state.until { !it.race.isLoading }.clock.elapsedText
     }
+
+    private fun TestScope.raceDay(s: RaceSeason) =
+        main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
+            .also { backgroundScope.keep(it.state) }
 
     @Test
     fun raceDayTicksStartsAndFinishes() = test { s ->
