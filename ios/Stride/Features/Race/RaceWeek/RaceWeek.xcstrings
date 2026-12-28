@@ -410,6 +410,17 @@
         }
       }
     },
+    "If something feels seriously wrong, stop and get help, even if it is not listed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If something feels seriously wrong, stop and get help, even if it is not listed."
+          }
+        }
+      }
+    },
     "In the local time of the race.": {
       "extractionState": "manual",
       "localizations": {
@@ -982,13 +993,13 @@
         }
       }
     },
-    "Your race clock ends here.": {
+    "Your race clock ends here. You cannot undo this yet. If you stopped early, tap Cancel.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your race clock ends here."
+            "value": "Your race clock ends here. You cannot undo this yet. If you stopped early, tap Cancel."
           }
         }
       }

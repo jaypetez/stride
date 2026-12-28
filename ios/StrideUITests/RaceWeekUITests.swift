@@ -90,7 +90,9 @@ final class RaceWeekUITests: XCTestCase {
         let save = element("raceday.startTime.save", in: app)
         XCTAssertTrue(save.waitForExistence(timeout: 30))
         settle()
-        try AuditRules.audit(app)
+        // The wheel stays, as it is one touch for one hand and VoiceOver turns it. UIKit fades the hours next to the
+        // chosen one and keeps their size, so contrast and Dynamic Type are not judged on this sheet.
+        try AuditRules.audit(app, for: TextGrowth.otherChecks.subtracting(.contrast))
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 30))
         // The picker opens at nine.

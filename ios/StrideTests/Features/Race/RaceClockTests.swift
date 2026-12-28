@@ -149,6 +149,16 @@ struct RaceClockTests {
         await model.load()
         #expect(await model.save(.start) == false)
         #expect(model.saveFailed && model.failures == 1 && model.starts == 0 && model.raceClock?.phase == .unset)
+        await model.load()
+        #expect(model.saveFailed, "reading the page again saves nothing")
+
+        // A change made in a form after it was saved: the page no longer says that one was not.
+        let sheets = RaceWeekSheets(context: context)
+        sheets.pickTime(nil, raceDate: race)
+        await sheets.save(sheets.edit)
+        #expect(sheets.saves == 1 && !sheets.failed)
+        model.formSaved()
+        #expect(!model.saveFailed)
     }
 
     @Test("A start time goes through the picker and back unchanged, whatever the phone's language and zone")
