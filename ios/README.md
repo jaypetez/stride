@@ -306,14 +306,14 @@ mismatch its log has the patch. No Mac is asked for until it passes. Then two ma
    [Maestro journeys](#maestro-journeys)). Its screenshots, JUnit report and logs
    are uploaded as `ios-maestro-smoke-results`.
 7. Merge the unit and UI `.xcresult` bundles and upload `xccov`'s report as JSON
-   (`ios-coverage-iphone`, `ios-coverage-ipad`).
+   (`ios-coverage-iphone`, `ios-coverage-ipad`), also after a failed test.
 8. On failure, upload the `.xcresult` bundles (`ios-xcresult-<device>`) and the
    snapshot diff images (`ios-snapshot-diffs-<device>`).
 
 Then **`ios`**, on Ubuntu, is the result of the workflow: it fails unless both
 jobs passed, and runs [`scripts/ios-coverage.mjs`](../scripts/ios-coverage.mjs) on
 the two coverage reports, which fails below a floor (IOS-071) and writes the table
-to the job summary. Floors and how to raise them:
+to the job summary, also when a test failed. Floors and how to raise them:
 [`docs/testing/coverage.md`](../docs/testing/coverage.md#ios-swift).
 
 **Why this layout.** GitHub's `macos-26` runners are scarce: a job waits minutes
