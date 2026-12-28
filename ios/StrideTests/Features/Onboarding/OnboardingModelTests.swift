@@ -130,6 +130,29 @@ struct OnboardingModelTests {
         #expect(harness.model.step == .parq)
     }
 
+    @Test("A race has no day until the runner picks one: Continue asks for it, and no race is fine too")
+    func raceDayIsPicked() throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.walk(to: .goal)
+        let model = harness.model
+        model.profile.selectRace("half")
+        #expect(model.profile.form.raceDate == nil && model.canContinue(.goal))
+        model.next(from: .goal)
+        #expect(model.step == .goal && model.profile.error(.raceDate) == "Pick the race date")
+        // Closed here, it still has no day.
+        harness.relaunch()
+        #expect(harness.model.step == .goal && harness.model.profile.form.raceDistance == "half")
+        #expect(harness.model.profile.form.raceDate == nil)
+        harness.model.profile.raceDay = harness.model.profile.today
+        harness.model.next(from: .goal)
+        #expect(harness.model.step == .finish)
+
+        model.profile.selectRace(nil)
+        model.next(from: .goal)
+        #expect(model.step == .finish && model.profile.errors.isEmpty)
+    }
+
     @Test("Create your plan saves the profile, the goal race and a cleared screening")
     func finishWithPlan() async throws {
         let harness = try OnboardingHarness()

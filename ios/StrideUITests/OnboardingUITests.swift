@@ -164,6 +164,14 @@ final class OnboardingUITests: XCTestCase {
         arrive(at: "goal", in: app)
         try audit(app)
         tap("profile.race.half", in: app)
+        // The race has no day of its own: Continue asks for it.
+        goOn(in: app)
+        XCTAssertTrue(app.staticTexts["Pick the race date"].waitForExistence(timeout: Self.timeout))
+        tap("profile.raceDate.pick", in: app)
+        XCTAssertTrue(element("profile.raceDate.use", in: app).waitForExistence(timeout: Self.timeout))
+        try audit(app)
+        reveal("profile.raceDate.use", in: app)
+        tap("profile.raceDate.use", in: app)
         XCTAssertTrue(element("profile.raceDate", in: app).waitForExistence(timeout: Self.timeout))
         goOn(in: app)
 

@@ -157,13 +157,24 @@ struct OnboardingSnapshotTests {
         Self.assertPage(Self.page(try Self.model(Self.draft(.source, source: .appleHealth))), "source", largest: true)
     }
 
-    @Test("The goal: a race, and none")
+    @Test("The goal: a race, one without its day, and none")
     func goal() throws {
         Self.assertPage(Self.page(try Self.model(Self.draft(.goal))), "race", largest: true)
+        var noDay = Self.draft(.goal)
+        noDay.profile.raceDate = nil
+        let asks = try Self.model(noDay)
+        asks.next(from: .goal)
+        Self.assertPage(Self.page(asks), "noDay", largest: true)
         var none = Self.draft(.goal)
         none.profile.raceDistance = nil
         none.profile.raceDate = nil
         Self.assertPage(Self.page(try Self.model(none)), "none")
+    }
+
+    @Test("The calendar for the race day")
+    func raceDaySheet() throws {
+        let today = try #require(YouDays.date("2026-12-10"))
+        Self.assertPage(YouRaceDaySheet(today: today) { _ in }, "calendar", height: 700)
     }
 
     // MARK: - The last step
