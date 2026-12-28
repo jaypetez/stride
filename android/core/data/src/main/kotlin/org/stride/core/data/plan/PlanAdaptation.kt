@@ -505,11 +505,11 @@ class PlanAdaptation @Inject constructor(
 
     /**
      * Undoes [change] from its notification, maybe hours later and with the app closed: nothing happens when it is not the
-     * plan's last change any more, in demo mode, or while a check-in has stopped training. Held days stay held, as in [undo].
+     * plan's last change any more or in demo mode. A stop and held days keep what they keep in the app, as in [undo].
      */
     suspend fun undo(change: PlanChangeRef): UndoResult = withContext(dispatcher) {
         mutex.withLock {
-            if (holder.isDemo || holdNow().stopped) return@withLock UndoResult.TooLate
+            if (holder.isDemo) return@withLock UndoResult.TooLate
             val out = plans.undo(change.revision, only = change, limits = ::undoLimits)
             if (out is UndoResult.Restored) progress.refresh()
             out

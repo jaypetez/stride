@@ -1037,6 +1037,17 @@
         }
       }
     },
+    "This change can't be undone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This change can't be undone."
+          }
+        }
+      }
+    },
     "This plan was made before Daniels plans; create a new plan to re-plan.": {
       "extractionState": "manual",
       "localizations": {

@@ -52,6 +52,23 @@ struct PlanAdaptTests {
         return try #require(sessions.first { $0.progressKey == key }).status
     }
 
+    @Test("An undo that cannot be done says so, also when what is stored cannot be read (#1277)")
+    func undoFails() async throws {
+        let (store, context) = try Self.setUp("undo-fails")
+        let model = PlanModel(context: context)
+        await model.load()
+        try store.deletePlan()
+        await model.undo()
+        #expect(model.adaptMessage == PlanAdaptText.undoFailed)
+
+        try store.savePlan(id: "broken", json: "not a plan", keepingPrevious: false)
+        try store.savePlan(id: "broken", json: "not a plan either", keepingPrevious: true)
+        model.adaptMessage = nil
+        await model.undo()
+        #expect(model.adaptMessage == PlanAdaptText.undoFailed)
+        #expect(try store.savedPlan()?.planJson == "not a plan either")
+    }
+
     @Test("Re-plan now saves a new revision; undo restores the previous one exactly")
     func replanAndUndo() async throws {
         let (store, context) = try Self.setUp("replan")

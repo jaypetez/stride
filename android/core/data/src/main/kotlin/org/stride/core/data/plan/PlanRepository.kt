@@ -169,8 +169,11 @@ sealed interface UndoResult {
         val daysHeld: Boolean = false
     ) : UndoResult
 
-    /** Nothing was undone: the change keeps the longer long runs within their limits, which still hold; [why] says it plainly. */
-    data class Stays(val why: String) : UndoResult
+    /**
+     * Nothing was undone: the change keeps the runner within limits that still hold; [why] says it plainly. [longRuns]: they
+     * are those of the longer long runs, and not a check-in's.
+     */
+    data class Stays(val why: String, val longRuns: Boolean = false) : UndoResult
 
     /** No plan, or nothing to undo. */
     data object NothingToUndo : UndoResult
@@ -547,7 +550,7 @@ class PlanRepository @Inject constructor(
                 when {
                     next != null -> restore(now, next, back)
                     back.reasons.isEmpty() -> UndoResult.NothingToUndo
-                    else -> UndoResult.Stays(back.reasons.joinToString(" "))
+                    else -> UndoResult.Stays(back.reasons.joinToString(" "), back.longRuns)
                 }
             }
         }
