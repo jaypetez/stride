@@ -19,8 +19,9 @@ struct SkeletonBlock: View {
         FractionShape(fraction: fraction, cornerRadius: cornerRadius)
             .fill(FloodlitColors.track.color)
             .frame(height: height)
-            .opacity(isDimmed && !motion.isReduced ? 0.45 : 1)
-            .animation(Self.pulse(motion), value: isDimmed)
+            // Only the opacity breathes. An endless animation on the whole block also catches the page's first change of
+            // width, and the bars then keep growing and shrinking.
+            .animation(Self.pulse(motion)) { $0.opacity(isDimmed && !motion.isReduced ? 0.45 : 1) }
             .onAppear { isDimmed = true }
             .accessibilityHidden(true)
     }
