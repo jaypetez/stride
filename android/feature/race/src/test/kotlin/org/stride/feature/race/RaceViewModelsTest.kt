@@ -179,18 +179,15 @@ class RaceViewModelsTest {
     fun aStartPutRightAfterMidnightKeepsTheClock() = test { s ->
         s.marathon()
         s.until(RACE_DATE)
+        s.data.racePlans.update(RACE_DATE) { it.copy(startTime = "22:00", startedAt = "${RACE_DATE}T22:30:00Z") }
+        // Opened on the new day, so that nothing is left of the page before midnight.
+        s.data.clock.instant = Instant.parse("${RACE_DATE}T22:30:00Z").plusSeconds(2 * 3_600)
         val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
         backgroundScope.keep(vm.state)
-        vm.state.until { it.isRaceDay }
-        vm.setStartTime(LocalTime.of(22, 0))
-        vm.state.until { it.race.ahead?.inputs?.startTime == "22:00" }
-        s.data.clock.instant = Instant.parse("${RACE_DATE}T22:30:00Z")
-        vm.start()
-        vm.state.until { it.race.ahead?.inputs?.startedAt != null }
-        s.data.clock.instant = Instant.parse("${RACE_DATE}T22:30:00Z").plusSeconds(2 * 3_600)
-        vm.state.until { it.clock.elapsedText == "2:00:00" }
+        assertEquals("2:00:00", vm.state.until { !it.race.isLoading }.clock.elapsedText)
         vm.setStartTime(LocalTime.of(22, 25))
-        vm.state.until { it.isRaceDay && it.clock.elapsedText == "2:05:00" }
+        val put = vm.state.until { it.clock.elapsedText != "2:00:00" }
+        assertEquals(true to "2:05:00", put.isRaceDay to put.clock.elapsedText)
         vm.undoStart()
         vm.state.until { it.race.hub is RaceHub.Passed }
     }

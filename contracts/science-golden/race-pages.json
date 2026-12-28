@@ -10235,6 +10235,141 @@
         }
       },
       "output": null
+    },
+    {
+      "name": "typed before the race",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false
+        },
+        "time": "09:30",
+        "at": 1801378800,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "09:30",
+        "splitsReady": false
+      }
+    },
+    {
+      "name": "a tap put right on race day",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "22:25",
+        "at": 1801435200,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "22:00",
+        "splitsReady": false,
+        "startedAt": "2027-01-31T22:25:00Z"
+      }
+    },
+    {
+      "name": "a tap put right after midnight",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "22:25",
+        "at": 1801441800,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "22:00",
+        "splitsReady": false,
+        "startedAt": "2027-01-31T22:25:00Z"
+      }
+    },
+    {
+      "name": "a tap put right to a start after midnight",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "00:05",
+        "at": 1801441800,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "22:00",
+        "splitsReady": false,
+        "startedAt": "2027-02-01T00:05:00Z"
+      }
+    },
+    {
+      "name": "a tap put right to a time still to come",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "23:30",
+        "at": 1801435200,
+        "zone": "UTC"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "23:30",
+        "splitsReady": false
+      }
+    },
+    {
+      "name": "a tap put right in Auckland after midnight",
+      "fn": "startingAt",
+      "input": {
+        "inputs": {
+          "raceDate": "2027-01-31",
+          "negativeSplit": false,
+          "startTime": "22:00",
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "time": "22:25",
+        "at": 1801395000,
+        "zone": "Pacific/Auckland"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "negativeSplit": false,
+        "startTime": "22:00",
+        "splitsReady": false,
+        "startedAt": "2027-01-31T09:25:00Z"
+      }
     }
   ]
 }
