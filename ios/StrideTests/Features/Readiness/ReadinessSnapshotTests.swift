@@ -71,6 +71,10 @@ struct ReadinessSnapshotTests {
         let notice: RunNoteNotice
         @AccessibilityFocusState private var focus: CheckInCard?
 
+        init(notice: RunNoteNotice) {
+            self.notice = notice
+        }
+
         var body: some View { RunNoteNoticeCard(notice: notice, focus: $focus) {} }
     }
 

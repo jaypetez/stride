@@ -149,6 +149,18 @@ struct RunFeelSheet: View {
     let onClose: () -> Void
     @AccessibilityFocusState private var focus: CheckInCard?
 
+    init(
+        model: RunFeelModel, onSave: @escaping (_ effort: Int?, _ note: String?) -> Void,
+        onAnswer: @escaping (_ had: Bool) -> Void, onAction: @escaping (RunNoteNotice) -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.model = model
+        self.onSave = onSave
+        self.onAnswer = onAnswer
+        self.onAction = onAction
+        self.onClose = onClose
+    }
+
     /// What takes the place of the form.
     private var card: CheckInCard? {
         if model.asking != nil { return .sign }

@@ -33,7 +33,8 @@ public struct RunNoteNotice: Sendable, Equatable {
 
 extension StrideEngine {
     /// Screens the `note` typed for the run of `runDate` on `today`, before it is kept, next to the note kept `before`.
-    public func screenRunNote(_ note: String?, before: String?, runDate: String, today: String) throws -> RunNoteScreen {
+    public func screenRunNote(_ note: String?, before: String?, runDate: String, today: String) throws -> RunNoteScreen
+    {
         let name = try Bridge.call {
             try RunNoteBridge.shared.screen(note: note, kept: before, runDate: runDate, today: today)
         }
