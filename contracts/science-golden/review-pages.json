@@ -645,6 +645,60 @@
       }
     },
     {
+      "name": "three runs, too few to compare the longest with",
+      "fn": "runningLoadPage",
+      "input": {
+        "range": "4w",
+        "steps": [],
+        "excused": [],
+        "plan": true,
+        "empty": false,
+        "newest": 3,
+        "imperial": false
+      },
+      "output": {
+        "headline": {
+          "valueText": "342",
+          "totalText": "342",
+          "statusWord": "In range",
+          "tone": "accent2"
+        },
+        "weeks": [
+          {
+            "from": "2026-12-04",
+            "to": "2026-12-10",
+            "running": 341.6,
+            "other": 0.0,
+            "runningText": "342",
+            "totalText": "342"
+          }
+        ],
+        "ticks": [
+          {
+            "value": 0.0,
+            "label": "0"
+          },
+          {
+            "value": 200.0,
+            "label": "200"
+          },
+          {
+            "value": 400.0,
+            "label": "400"
+          }
+        ],
+        "sentence": "All of your last 7 days' load of 342 came from running.",
+        "ratioText": "0.96",
+        "spike": {
+          "word": "Not enough data yet",
+          "sentence": "Only 0 runs in the 30 days before (needs 3), so there is nothing to compare this run with yet.",
+          "jumped": false
+        },
+        "spikeEvidence": "From one large study that followed about 5,200 runners (Frandsen 2025). Injuries were more common after a run more than 10% longer than the longest of the 30 days before. It shows a link, not a cause, and it has better support than weekly load ratios.",
+        "method": "Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you. Running load counts only your runs. Your running limits use it, because a bike ride does not prepare your legs for more running."
+      }
+    },
+    {
       "name": "nothing stored",
       "fn": "runningLoadPage",
       "input": {
