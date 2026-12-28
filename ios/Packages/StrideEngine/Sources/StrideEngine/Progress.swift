@@ -2,9 +2,29 @@ import Foundation
 internal import StrideEngineKt
 
 // The redesigned Progress hub and metric pages (#1244): core:shared `progressHub` and `progressPage`, whose lines,
-// normal ranges and hero days Android's Progress draws too. `kept` is everything kept of the check-ins, illness
-// and pain: while they stop training no pace and no race time comes back, and on a day they rest no page says what to
-// do. contracts/science-golden's progress-screen.json pins them for the demo season.
+// normal ranges and hero days Android's Progress draws too. A ``ProgressHold`` is what the kept check-ins, pain
+// too, leave of the day: while they stop training no pace and no race time comes back, and on a day they rest no page
+// says what to do. contracts/science-golden's progress-screen.json pins them for the demo season.
+
+/// What the check-ins and the saved plan leave of the day, for the pages that show numbers.
+public struct ProgressHold: Sendable, Equatable {
+    /// Training is stopped: no training pace and no race time is shown.
+    public let stopped: Bool
+    /// No running today: no page says what to do with its numbers.
+    public let resting: Bool
+
+    /// Nothing holds the day.
+    public static let none = ProgressHold(stopped: false, resting: false)
+    /// Training is stopped; also for a saved plan that cannot be read, which may hold a stop.
+    public static let stop = ProgressHold(stopped: true, resting: true)
+
+    init(stopped: Bool, resting: Bool) {
+        self.stopped = stopped
+        self.resting = resting
+    }
+
+    var kotlin: StrideEngineKt.ProgressHold { StrideEngineKt.ProgressHold(stopped: stopped, resting: resting) }
+}
 
 /// A tile's small line, over the runner's normal range when there is one.
 public struct MetricLine: Codable, Sendable, Equatable {
@@ -103,17 +123,17 @@ extension MetricTile {
 }
 
 extension MetricTilesSession {
-    /// The hub under `kept`.
-    public func hub(kept: KeptCheckIns) throws -> ProgressHub {
-        let json = try Bridge.call { try ProgressBridge.shared.hub(session: ref.value, kept: kept.kotlin) }
+    /// The hub under `hold`.
+    public func hub(hold: ProgressHold) throws -> ProgressHub {
+        let json = try Bridge.call { try ProgressBridge.shared.hub(session: ref.value, hold: hold.kotlin) }
         return try MetricsJSON.decode(ProgressHub.self, json, "progress hub")
     }
 
-    /// `id`'s page over `range` under `kept`, its axis in `units`.
-    public func page(_ id: MetricId, range: MetricRange, kept: KeptCheckIns, units: Units) throws -> MetricPage {
+    /// `id`'s page over `range` under `hold`, its axis in `units`.
+    public func page(_ id: MetricId, range: MetricRange, hold: ProgressHold, units: Units) throws -> MetricPage {
         let json = try Bridge.call {
             try ProgressBridge.shared.page(
-                session: ref.value, id: id.rawValue, range: range.rawValue, kept: kept.kotlin,
+                session: ref.value, id: id.rawValue, range: range.rawValue, hold: hold.kotlin,
                 imperial: units == .imperial)
         }
         return try MetricsJSON.decode(MetricPage.self, json, "metric page")
@@ -132,6 +152,15 @@ extension FitnessSession {
 }
 
 extension StrideEngine {
+    /// What `kept` and the saved `plan` with its state leave of `today`, as on Today. What cannot be read is a stop.
+    public func progressHold(
+        _ kept: KeptCheckIns, plan: TrainingPlan? = nil, stateJson: String? = nil, today: String, zone: String = "UTC"
+    ) -> ProgressHold {
+        let k = ProgressBridge.shared.hold(
+            kept: kept.kotlin, plan: plan?.ref.value, stateJson: stateJson, today: today, zone: zone)
+        return ProgressHold(stopped: k.stopped, resting: k.resting)
+    }
+
     /// What stands in place of a pace or a race time while training is stopped.
     public var trainingPaused: String {
         ProgressBridge.shared.paused()

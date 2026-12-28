@@ -116,6 +116,7 @@ import {
   type PlanHistoryRun,
 } from '../packages/core/src/coach/plan-inputs.ts';
 import { holdOn } from '../packages/core/src/coach/plan-keep.ts';
+import { planAsShown } from '../packages/core/src/coach/plan-shown.ts';
 import {
   glyphText,
   planHeaderPlate,
@@ -474,6 +475,7 @@ import {
   reviewRun,
   reviewWellness,
   runOf,
+  SHORT_LONG_PLAN,
   TEMPO,
 } from '../packages/core/test/run-fixtures.ts';
 import {
@@ -9772,7 +9774,7 @@ function replanFile(): GoldenFile {
         const r = metresRunByDay(i.plan, i.progress, i.runs);
         return {
           byDay: Object.fromEntries([...r.byDay].sort(([a], [b]) => a.localeCompare(b))),
-          doneElsewhere: [...r.doneElsewhere].sort(),
+          doneElsewhere: [...r.doneElsewhere.keys()].sort(),
         };
       },
     );
@@ -11690,6 +11692,112 @@ function raceWeekFile(): GoldenFile {
   };
 }
 
+/** Short long runs under the name they are shown by (#1223): the copy to show, and what is written from it. */
+function planShownFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const legacy = buildPlanSkeleton({
+    goal: RaceGoal.parse({ distance: 'half' }),
+    startDate: '2026-07-27',
+    weeks: 2,
+    planId: 'legacy',
+    createdAt: '2026-07-20T00:00:00Z',
+    profile: AthleteProfile.parse({}),
+    seed: { weeklyMinutes: 240, longestRunMin: 25, vdot: 48.3, runCount: 12 },
+  });
+  const withSteps: TrainingPlan = {
+    ...SHORT_LONG_PLAN,
+    weeks: SHORT_LONG_PLAN.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => ({
+        ...d,
+        sessions: d.sessions.map((s) =>
+          s.type === 'long'
+            ? {
+                ...s,
+                steps: [{ kind: 'steady' as const, intensity: 'E' as const, durationSec: 1200 }],
+              }
+            : s,
+        ),
+      })),
+    })),
+  };
+  const longer: TrainingPlan = {
+    ...SHORT_LONG_PLAN,
+    weeks: SHORT_LONG_PLAN.weeks.map((w) => ({ ...w, extraLongRun: true })),
+  };
+  const why = (rationale: string): TrainingPlan => ({
+    ...SHORT_LONG_PLAN,
+    weeks: SHORT_LONG_PLAN.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => ({
+        ...d,
+        sessions: d.sessions.map((s) => (s.type === 'long' ? { ...s, rationale } : s)),
+      })),
+    })),
+  });
+  const builds =
+    "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).";
+  const done = (status: PlanSessionStatus) => reviewProgress({ '2026-07-05': status });
+  const plans: [string, TrainingPlan, PlanProgress | null][] = [
+    ['no short long run', REVIEW_PLAN, null],
+    ['a long run cut under the easy runs', SHORT_LONG_PLAN, null],
+    ['the same, done', SHORT_LONG_PLAN, done('completed')],
+    ['the same, partly done', SHORT_LONG_PLAN, done('partial')],
+    ['the same, missed', SHORT_LONG_PLAN, done('missed')],
+    [
+      'the progress of another plan',
+      SHORT_LONG_PLAN,
+      { ...done('completed'), planId: 'another-plan' },
+    ],
+    ['with faster parts or steps', withSteps, null],
+    ['a week with a longer long run', longer, null],
+    ['no reason of its own', why(''), null],
+    ['a cut of its own', why("Shortened: the long run's share of a lighter week."), null],
+    [
+      'what a long run is for, then two caps',
+      why(
+        `${builds} Capped at 6.8 km to stay within 30% of the week (Daniels' long-run cap). Capped at 6.5 km.`,
+      ),
+      null,
+    ],
+    [
+      'a race week',
+      why('Race week (DRF4 ch. 15): two-thirds of your normal long run keeps endurance.'),
+      null,
+    ],
+    ['a check-in', why('Planned: Long run. Easy running only for now.'), null],
+    ['a plan from before Daniels, seeded with short long runs', legacy, null],
+  ];
+  for (const [name, plan, progress] of plans) {
+    run(cases, name, 'planAsShown', { plan, progress }, (i) => planAsShown(i.plan, i.progress));
+  }
+  for (const progress of [null, done('completed')]) {
+    const name = progress ? 'done' : 'ahead';
+    run(cases, `calendar, ${name}`, 'planToIcs', { plan: SHORT_LONG_PLAN, progress }, (i) =>
+      planToIcs(i.plan, { progress: i.progress }),
+    );
+    const p = {
+      raceDate: '2026-07-12',
+      asOf: '2026-07-05',
+      plan: SHORT_LONG_PLAN,
+      progress,
+      edits: [],
+    };
+    run(cases, `race week, ${name}`, 'raceWeekView', { p }, (i) => raceWeekView(i.p));
+  }
+  return {
+    file: 'plan-shown.json',
+    description:
+      'A long run that ended up shorter than the easy runs of its week, under the name it is shown by (#1223). The stored plan stays as it is.',
+    functions: {
+      planAsShown: 'packages/core/src/coach/plan-shown.ts',
+      planToIcs: 'packages/core/src/coach/ics.ts',
+      raceWeekView: 'packages/core/src/coach/race-week.ts',
+    },
+    cases,
+  };
+}
+
 function recoveryFile(): GoldenFile {
   const cases: GoldenCase[] = [];
   for (const raceDistanceM of [0, 5000, 10_000, 21_097, 30_000, 42_195, 100_000]) {
@@ -12439,6 +12547,7 @@ function weekReviewFile(): GoldenFile {
     }),
     wellness: reviewWellness(50, 7.5, 55, 6.6),
   };
+  const missed = reviewProgress({ '2026-06-30': 'completed', '2026-07-05': 'missed' });
   const justStarted: WeekReviewInput = {
     ...base,
     plan: null,
@@ -12479,6 +12588,10 @@ function weekReviewFile(): GoldenFile {
         asOf: '2026-07-01',
         progress: reviewProgress({ '2026-06-30': 'completed' }),
       },
+    ],
+    [
+      'a long run cut under the easy runs, missed',
+      { ...mixed, plan: SHORT_LONG_PLAN, progress: missed },
     ],
     [
       'a week with days a check-in held or eased',
@@ -13090,6 +13203,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     fitWorkoutFile(),
     fuellingFile(),
     raceWeekFile(),
+    planShownFile(),
     recoveryFile(),
     longRunsFile(),
     executionFile(),

@@ -17,7 +17,7 @@ import org.stride.core.shared.today.CheckInHoldState
  * band or a dashed value travels as a key. Only iOS reads [MetricChart.ticks]: Android's LineChart picks its own.
  */
 
-/** What a check-in leaves of today, for the screens that show numbers. */
+/** What the check-ins leave of today, for the screens that show numbers. */
 data class ProgressHold(
     /** Training is stopped: no training pace and no race time is shown. */
     val stopped: Boolean = false,
@@ -25,7 +25,8 @@ data class ProgressHold(
     val resting: Boolean = false
 ) {
     companion object {
-        fun of(hold: CheckInHoldState) = ProgressHold(stopped = hold.stopped, resting = hold.rests)
+        /** Illness and pain, the stricter one. */
+        fun of(state: CheckInHoldState) = ProgressHold(stopped = state.stopped, resting = state.rests)
     }
 }
 

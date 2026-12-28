@@ -23,7 +23,7 @@ import Testing
         try engine.painAnswered(kept, report: report, today: day, plans: []).kept
     }
 
-    @Test func everyNoteIsAskedAboutAndANoEndsTheStop() throws {
+    @Test func everyNoteIsAskedAboutAndANoEndsItsStop() throws {
         let notes = try #require(root["notes"] as? [[String: Any]])
         #expect(notes.count > 10)
         for golden in notes {
@@ -39,7 +39,10 @@ import Testing
                         unanswered: try #require(root["unanswered"] as? String)
                     ))
             let ended = try engine.signDenied(kept, report: knee(note), today: day, plans: []).kept
-            #expect(!engine.checkInSummary(ended, today: day).stopped)
+            // "Severe pain" in the note is a stop of its own, which the question was not about.
+            let summary = engine.checkInSummary(ended, today: day)
+            #expect(summary.stopped == (golden["stoppedAfterNo"] as? Bool), "\(note)")
+            #expect(!summary.needsClearance, "\(note)")
             #expect(engine.signQuestion(ended, note: note) == nil)
             // Its words are not asked about, or warned of, again.
             #expect(try engine.reportWithoutSign(knee(note)).note == golden["noteAfterNo"] as? String)

@@ -76,7 +76,7 @@ class KeptCheckIn private constructor(
         val held = over(saved, progress)
         if (held.stopped) return emptyList()
         val races = held.days.filterValues { it.race }.keys
-        return WatchWorkouts.week(held.plan, today).filter { it.date !in races }
+        return WatchWorkouts.week(held.plan, today, progress).filter { it.date !in races }
     }
 
     /** [view], worked out for [note] and [hold], with the hold applied last: no later rule can put a hard session back. */

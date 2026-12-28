@@ -24,7 +24,7 @@ fun DayPicture.planFacts(saved: TrainingPlan, today: String, units: UnitSystem, 
     val view = shownView?.withoutHealthAnswer()
     // Without a view the saved day would be explained as today's: a check-in has eased it all the same.
     val plan = (if (view == null && coachPhase != null) shownDays else null) ?: saved
-    val facts = buildPlanFacts(plan.withoutPainNote(), today, units, vdot, adapted = view)
+    val facts = buildPlanFacts(plan.withoutPainNote(), today, units, vdot, adapted = view, progress = progress)
     return if (facts.plan?.safetyStop != null) facts else facts.leftBy(coachPhase)
 }
 

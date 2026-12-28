@@ -20,7 +20,7 @@ struct EnteredPrivacyTests {
         var context = PlanContext(store: { store }, clock: clock, units: { .metric })
         context.preferences = preferences
         let progress = FitnessSource(
-            store: { store }, profile: { preferences.profile }, checkIns: { _ in .nothing }, clock: clock)
+            store: { store }, profile: { preferences.profile }, kept: { _ in KeptCheckIns(stored: nil) }, clock: clock)
         let coach = StoreCoachFactsSource(holder: holder, clock: clock, progress: progress)
         let today = TodayLoader(store: store, preferences: preferences, clock: clock)
         return [

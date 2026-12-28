@@ -95,6 +95,7 @@ import {
 import { EASY_FOR_NOW, NO_RUNNING_FOR_NOW } from './hold-words';
 import { plannedIntensityLevel, planSessions, sessionKey, TYPE_LEVEL } from './matching';
 import type { PlanHistoryRun } from './plan-inputs';
+import { planAsShown } from './plan-shown';
 import {
   carryPaceAnchors,
   makeSession,
@@ -1442,6 +1443,8 @@ function diffChanges(
   fallback: string,
 ): DisruptionChange[] {
   const b = daysByDate(before);
+  // The names only: what counts as a change is read from the plans themselves.
+  const [was, now] = [before, after].map((p) => daysByDate(planAsShown(p)));
   const out: DisruptionChange[] = [];
   for (const [date, { day }] of [...daysByDate(after).entries()].sort(([x], [y]) =>
     x.localeCompare(y),
@@ -1451,8 +1454,8 @@ function diffChanges(
     if (JSON.stringify(old?.sessions) === JSON.stringify(day.sessions)) continue;
     out.push({
       date,
-      before: describeDay(old),
-      after: describeDay(day),
+      before: describeDay(was.get(date)?.day),
+      after: describeDay(now.get(date)?.day),
       reason: reasons.get(date) ?? fallback,
     });
   }

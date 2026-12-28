@@ -1213,35 +1213,24 @@
         }
       }
     },
-    "Your answer could not be changed. Try again.": {
+    "Your answer is saved on this device only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answer could not be changed. Try again."
+            "value": "Your answer is saved on this device only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change."
           }
         }
       }
     },
-    "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.": {
+    "Your answer is saved on this device only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change."
-          }
-        }
-      }
-    },
-    "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
+            "value": "Your answer is saved on this device only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
           }
         }
       }

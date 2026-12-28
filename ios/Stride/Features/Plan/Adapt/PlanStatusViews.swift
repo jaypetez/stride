@@ -103,11 +103,15 @@ struct PlanSessionStanding: Equatable {
 /// A session's marks (Android `SessionActions`): mark it done or skipped, or unlink the run matched to it.
 struct PlanSessionMarks: View {
     let canUnlink: Bool
+    /// False for a race ahead or held (``StrideEngine/PlanWeekDay/canBeDone(_:change:)``).
+    let canBeDone: Bool
     let onMark: (PlanMarkAction) -> Void
 
     var body: some View {
-        Button(PlanAdaptText.markDone) { onMark(.done) }
-            .accessibilityIdentifier(PlanID.mark(.done))
+        if canBeDone {
+            Button(PlanAdaptText.markDone) { onMark(.done) }
+                .accessibilityIdentifier(PlanID.mark(.done))
+        }
         Button(PlanAdaptText.markSkipped) { onMark(.skipped) }
             .accessibilityIdentifier(PlanID.mark(.skipped))
         if canUnlink {
@@ -124,11 +128,12 @@ struct PlanSessionMenu: View {
     let date: String
     let key: String
     let canUnlink: Bool
+    let canBeDone: Bool
     let onMark: (PlanMarkAction) -> Void
 
     var body: some View {
         Menu {
-            PlanSessionMarks(canUnlink: canUnlink, onMark: onMark)
+            PlanSessionMarks(canUnlink: canUnlink, canBeDone: canBeDone, onMark: onMark)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))

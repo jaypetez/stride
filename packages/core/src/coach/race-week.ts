@@ -8,6 +8,7 @@
  */
 import type { TrainingPlan, WorkoutSuggestion, WorkoutType } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { type DoneRuns, planAsShown } from './plan-shown';
 import { planDayDate } from './replan';
 
 /** Race week starts this many days before the race. */
@@ -148,6 +149,8 @@ export function raceWeekView(p: {
   raceDate: string;
   asOf: string;
   plan?: TrainingPlan;
+  /** What was done: a run that is done keeps its name. */
+  progress?: DoneRuns | null;
   edits: RaceChecklistEdit[];
 }): RaceWeekView {
   const raceDate = toDateKey(p.raceDate);
@@ -155,9 +158,10 @@ export function raceWeekView(p: {
   const daysToRace = daysBetween(today, raceDate);
   const items = checklist(raceDate, today, p.edits);
   const sessions = new Map<string, WorkoutSuggestion[]>();
-  for (const week of p.plan?.weeks ?? []) {
+  const plan = p.plan && planAsShown(p.plan, p.progress);
+  for (const week of plan?.weeks ?? []) {
     for (const day of week.days) {
-      const date = planDayDate(p.plan as TrainingPlan, week, day);
+      const date = planDayDate(plan as TrainingPlan, week, day);
       sessions.set(date, [...(sessions.get(date) ?? []), ...day.sessions]);
     }
   }

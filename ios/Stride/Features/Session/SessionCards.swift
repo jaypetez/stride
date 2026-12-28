@@ -162,7 +162,8 @@ struct SessionStepRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: FloodlitSpacing.medium) {
             LeanShape()
-                .fill((ChartColors.routeBands[part.zone] ?? FloodlitColors.track).color)
+                // Recovery has no colour of its own; the outline still shows on the panel of a repeat.
+                .fill((ChartColors.routeBands[part.zone] ?? FloodlitColors.outline).color)
                 .frame(width: 14, height: 36)
                 .accessibilityHidden(true)
             SideBySide(alignment: .center) {

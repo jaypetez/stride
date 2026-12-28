@@ -934,12 +934,15 @@ internal fun diffChanges(
     fallback: String
 ): List<DisruptionChange> {
     val b = daysByDate(before)
+    // The names only: what counts as a change is read from the plans themselves.
+    val was = daysByDate(before.asShown(null))
+    val now = daysByDate(after.asShown(null))
     val out = mutableListOf<DisruptionChange>()
     for ((date, at) in daysByDate(after).entries.sortedBy { it.key }) {
         if (date < asOf) continue
         val old = b[date]?.day
         if (old != null && old.sessions == at.day.sessions) continue
-        out += DisruptionChange(date, describeDay(old), describeDay(at.day), reasons[date] ?: fallback)
+        out += DisruptionChange(date, describeDay(was[date]?.day), describeDay(now[date]?.day), reasons[date] ?: fallback)
     }
     return out
 }
