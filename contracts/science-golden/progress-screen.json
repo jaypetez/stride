@@ -1031,7 +1031,7 @@
             "id": "trainingPaces",
             "group": "performance",
             "unit": "secPerKm",
-            "value": 309.0,
+            "value": 309.279754,
             "statusKey": "race",
             "tone": "neutral",
             "change": {
@@ -4320,7 +4320,7 @@
             "id": "trainingPaces",
             "group": "performance",
             "unit": "secPerKm",
-            "value": 309.0,
+            "value": 309.279754,
             "statusKey": "race",
             "tone": "neutral",
             "change": {
@@ -10595,7 +10595,7 @@
         },
         {
           "id": "trainingPaces",
-          "explanation": "Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 39.4 set by a race.",
+          "explanation": "Threshold pace 8:18/mi, easy 10:49-9:39/mi, from VDOT 39.4 set by a race.",
           "method": "Your training paces come from Daniels' tables at your current VDOT.",
           "chart": {
             "latest": 12,
