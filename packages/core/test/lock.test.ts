@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -106,6 +107,8 @@ describe('the short lock (#1279)', () => {
   });
 
   it('looks again before it takes over: one who took over first keeps the lock', async () => {
+    // The waits are ours, so the other can come exactly between the look and the take-over on any machine.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const file = await lockFile();
     await writeFile(file, 'dead');
     const old = new Date(Date.now() - 60_000);
@@ -114,13 +117,18 @@ describe('the short lock (#1279)', () => {
     const waiting = withFileLock(file, async () => {
       ran = true;
     });
-    // The other is faster: it takes the dead lock over while this one waits.
-    await rm(file);
-    await writeFile(file, 'another');
-    await new Promise((done) => setTimeout(done, 200));
+    const untilItWaits = async () => {
+      while (!ran && vi.getTimerCount() === 0) await new Promise((done) => setImmediate(done));
+    };
+    await untilItWaits();
+    // It saw the dead lock. The other is faster and takes it over, in one step: a file that is gone is a free lock.
+    writeFileSync(file, 'another');
+    await vi.advanceTimersByTimeAsync(20);
+    await untilItWaits();
     expect(ran).toBe(false);
     expect(await readFile(file, 'utf8')).toBe('another');
     await rm(file);
+    await vi.advanceTimersByTimeAsync(20);
     await waiting;
     expect(ran).toBe(true);
     await expect(stat(file)).rejects.toThrow();
