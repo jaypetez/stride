@@ -196,7 +196,7 @@ struct PlanEditTests {
         #expect(try fixture.plan().json != before)
         await fixture.model.undo()
         #expect(try fixture.plan().json == before)
-        #expect(fixture.model.change.notice == .undone)
+        #expect(fixture.model.change.notice == .undone(message: PlanAdaptText.undone))
         // There is nothing more to take back.
         #expect(await fixture.model.change.undo() == false)
         #expect(try fixture.plan().json == before)
@@ -299,7 +299,7 @@ extension PlanEditTests {
         }
         #expect(moved.page.kind == .session && moved.page.model?.date == fixture.target)
         await page.undoEdit()
-        #expect(page.date == fixture.from && page.change.notice == .undone)
+        #expect(page.date == fixture.from && page.change.notice == .undone(message: PlanAdaptText.undone))
         #expect(page.state == .loaded(content))
     }
 

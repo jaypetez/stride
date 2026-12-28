@@ -886,17 +886,6 @@
         }
       }
     },
-    "Your plan is back as it was": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your plan is back as it was"
-          }
-        }
-      }
-    },
     "Your race is too close for another one before it.": {
       "extractionState": "manual",
       "localizations": {

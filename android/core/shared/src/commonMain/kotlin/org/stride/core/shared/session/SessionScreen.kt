@@ -63,7 +63,7 @@ data class SessionScreenModel(
     val needsFuel: Boolean,
     /** A race on a day a check-in holds has no workout to send. */
     val canSend: Boolean = true,
-    /** Why it is this session: for a suggestion or a changed day, and only when [change] has not said it. */
+    /** Why it is this session: for a suggestion, a changed day or a longer long run, and only when [change] has not said it. */
     val reason: String? = null
 )
 
@@ -193,7 +193,8 @@ object SessionScreens {
                     needsFuel = s.type == WorkoutType.LONG || s.type == WorkoutType.RACE,
                     canSend = heldDay?.race != true,
                     reason = detail.why.takeIf {
-                        it.isNotBlank() && it != change?.sentence && (source == SessionSource.SUGGESTION || change != null)
+                        it.isNotBlank() && it != change?.sentence &&
+                            (source == SessionSource.SUGGESTION || change != null || PlanModels.isLongerLongRun(s))
                     }
                 )
             )

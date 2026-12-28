@@ -7,7 +7,10 @@ import SwiftUI
 enum PlanChangeNotice: Equatable, Sendable {
     /// Saved, in the words of the preview; the card offers Undo.
     case saved(title: String)
-    case undone
+    /// Undone; the words also say when longer long runs did not come back.
+    case undone(message: String)
+    /// Nothing was undone: the change keeps the runner within limits that still hold, and the words say which.
+    case undoStays(message: String)
     /// Nothing was undone: the plan changed again since, or training is stopped.
     case undoRefused
     case failed
@@ -16,7 +19,7 @@ enum PlanChangeNotice: Equatable, Sendable {
     var message: String {
         switch self {
         case .saved(let title): PlanEditText.applied(title)
-        case .undone: PlanEditText.undone
+        case .undone(let message), .undoStays(let message): message
         case .undoRefused: PlanEditText.undoRefused
         case .failed: PlanEditText.failed
         case .paused: PlanEditText.refusedWhilePaused
@@ -122,7 +125,7 @@ final class PlanChangeModel {
         self.notice = notice
         switch notice {
         case .saved, .undone: successes += 1
-        case .undoRefused, .failed, .paused: failures += 1
+        case .undoStays, .undoRefused, .failed, .paused: failures += 1
         }
         AccessibilityNotification.Announcement(notice.message).post()
     }
@@ -157,12 +160,18 @@ final class PlanChangeModel {
         guard let change = saved, !isUndoing else { return false }
         isUndoing = true
         let store = store
-        let undone = await Task.detached(priority: .userInitiated) { store.undo(change) }.value
+        let result = await Task.detached(priority: .userInitiated) { store.undo(change) }.value
         isUndoing = false
         saved = nil
-        if undone { planChanged() }
-        say(undone ? .undone : .undoRefused)
-        return undone
+        switch result {
+        case .restored(let message):
+            planChanged()
+            say(.undone(message: message))
+            return true
+        case .stays(let message): say(.undoStays(message: message))
+        case .nothing: say(.undoRefused)
+        }
+        return false
     }
 
     /// Training was stopped while a change was looked at, or after one: nothing of it stays.

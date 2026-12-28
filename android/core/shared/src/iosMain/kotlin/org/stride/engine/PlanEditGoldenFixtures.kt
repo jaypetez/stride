@@ -17,6 +17,7 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.editPlan
 import org.stride.core.science.plan.editScene
 import org.stride.core.science.plan.holdOn
+import org.stride.core.science.plan.longerLongRuns
 import org.stride.core.science.plan.mergePlanDays
 import org.stride.core.science.plan.painCheckIn
 import org.stride.core.science.plan.raceScene
@@ -36,6 +37,7 @@ object PlanEditGoldenFixtures {
         val input = Input(wireJson.parseToJsonElement(inputJson).jsonObject)
         val out = when (fn) {
             "editPlan" -> edit(input)
+            "shortenInMiles" -> json(scene(input).shortenedInMiles(input.of("date"), input.of("minutes")))
             "painCheckIn" -> pain(input)
             "holdOn" -> json(holdOn(input.of<List<PlanHold>>("holds"), input.of("date")))
             "repairPlan" -> repair(input)
@@ -114,7 +116,9 @@ object PlanEditGoldenFixtures {
             km = c.of("km"),
             vdot = c.of("vdot"),
             weeks = c.of<Int?>("weeks") ?: 12,
-            asOf = c.of("asOf")
+            asOf = c.of("asOf"),
+            preferences = longerLongRuns(c.of("runDaysPerWeek"), c.of("longRunDay")).takeIf { c.of<Boolean?>("longer") == true },
+            missed = c.of<Int?>("missed") ?: 0
         ).holding(c.of<List<HeldDays>?>("held").orEmpty()).replaying(c.of("steps"))
     )
 }

@@ -186,7 +186,6 @@ enum PlanEditText {
 
     static func applied(_ change: String) -> String { text("Done: \(change)") }
     static var undo: String { text("Undo") }
-    static var undone: String { text("Your plan is back as it was") }
     static var undoRefused: String {
         text("Nothing was undone. This change is too old, or your plan has changed since.")
     }

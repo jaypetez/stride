@@ -42,6 +42,9 @@ object NoOpNavigator : StrideNavigator {
 
 val LocalNavigator = staticCompositionLocalOf<StrideNavigator> { NoOpNavigator }
 
+/** Opens the check-in, over Today, from any page. The shell provides it. */
+val LocalOpenCheckIn = staticCompositionLocalOf<() -> Unit> { {} }
+
 /** While [enabled], tapping the shown tab again calls [onReselect] and leaves the page open, so nothing on it is lost. */
 @Composable
 fun GuardTabReselect(enabled: Boolean, onReselect: () -> Unit) {

@@ -104,13 +104,14 @@ struct PlanChangeStore: Sendable {
         }
     }
 
-    /// Brings the plan before `change` back; false when the plan changed again since, and while training is stopped.
-    func undo(_ change: SavedPlanChange) -> Bool {
-        guard let store = context.store() else { return false }
+    /// Brings the plan before `change` back, as far as today's limits allow; nothing when the plan changed again since,
+    /// and while training is stopped.
+    func undo(_ change: SavedPlanChange) -> PlanUndoResult {
+        guard let store = context.store() else { return .nothing }
         return
             (try? PlanAdaptLoader.undo(
                 store, preferences: context.preferences, clock: context.clock.stopped, engine: engine,
-                checkIns: context.checkIns, change: change)) ?? false
+                checkIns: context.checkIns, change: change)) ?? .nothing
     }
 
     private func isStopped(_ store: StrideStore) -> Bool {

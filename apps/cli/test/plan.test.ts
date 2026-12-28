@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { LocalStore } from '@stride/core';
+import { addDays, CLEARED_CONFIRM, LocalStore } from '@stride/core';
 import { RaceGoal } from '@stride/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkInCommand } from '../src/commands/check-in';
 import { goalAssessmentLine, parseWeekday, planCommand } from '../src/commands/plan';
 
 // PLAN-025: goal time and custom distance on `stride plan`. Same isolation as
@@ -159,6 +160,58 @@ describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
     }
     const goal = await new LocalStore(dir).loadGoal();
     expect(goal?.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
+  });
+
+  it('--extra-long-runs: the reason when the training is not enough, and saved with the goal', async () => {
+    const opts = { json: true, race: 'marathon', weeks: '18' };
+    await planCommand(opts);
+    const normal = lastJson().plan;
+    await planCommand({ ...opts, extraLongRuns: true });
+    const asked = lastJson();
+    expect(asked.extraLongRuns).toMatchObject({ on: false, refusal: 'weekly_km' });
+    expect(asked.plan.weeks).toEqual(normal.weeks);
+    expect(asked.plan.goal.preferences?.extraLongRuns).toBeUndefined();
+    const store = new LocalStore(dir);
+    expect((await store.loadGoal())?.preferences?.extraLongRuns).toBe(true);
+    // A new plan keeps the wait of the one it replaces.
+    await store.savePlan({ ...asked.plan, longRunsNotUntil: asked.plan.endDate });
+    await planCommand({ ...opts, extraLongRuns: true });
+    expect(lastJson().plan.longRunsNotUntil).toBe(asked.plan.endDate);
+    await planCommand({ race: 'marathon', weeks: '18' });
+    expect(output()).toContain('No longer long runs: Longer long runs need at least 55 km a week.');
+    await planCommand({ ...opts, extraLongRuns: false });
+    expect(lastJson().extraLongRuns).toBeUndefined();
+    expect((await store.loadGoal())?.preferences?.extraLongRuns).toBeUndefined();
+  });
+
+  it('a new plan has no longer long run beside one of the plan it replaces (#1219)', async () => {
+    const opts = { json: true, race: 'marathon', weeks: '18', extraLongRuns: true };
+    await planCommand(opts);
+    const { plan } = lastJson();
+    plan.weeks[3].extraLongRun = true;
+    await new LocalStore(dir).savePlan(plan);
+    const { date } = plan.weeks[3].days.find((d: any) => d.sessions[0]?.type === 'long');
+    await planCommand({ ...opts, start: addDays(date, 1) });
+    expect(lastJson().plan.longRunsNotUntil).toBe(addDays(date, 8));
+  });
+
+  it('a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {
+    const opts = { json: true, race: 'marathon', weeks: '18' };
+    const file = path.join(dir, 'plan.json');
+    await planCommand({ ...opts, extraLongRuns: true });
+    fs.writeFileSync(file, '{');
+    await planCommand({ ...opts, extraLongRuns: true, note: 'chest pain on the hills' });
+    expect(lastJson().halted).toBe(true);
+    expect(fs.readFileSync(file, 'utf8')).toBe('{');
+    // The stop is kept (#1279) until a clinician has cleared the runner.
+    await checkInCommand('cleared', undefined, { confirm: CLEARED_CONFIRM });
+    await planCommand({ ...opts, extraLongRuns: true });
+    expect(lastJson().plan.longRunsNotUntil).toBe('2026-07-23');
+    fs.writeFileSync(file, '{');
+    await planCommand({ ...opts, extraLongRuns: false });
+    expect(lastJson().plan.longRunsNotUntil).toBeUndefined();
+    expect((await new LocalStore(dir).loadPlan())?.weeks).toHaveLength(18);
+    expect(process.exitCode).toBeUndefined();
   });
 
   it.each([

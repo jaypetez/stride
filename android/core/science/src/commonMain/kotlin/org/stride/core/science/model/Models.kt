@@ -129,7 +129,12 @@ data class PlanPreferences(
     /** Days the athlete cannot run; rest, except that race week keeps three runs (its focus says so). */
     val unavailableDays: List<Int>? = null,
     /** Display units for the plan: "km" or "mi". */
-    val units: String = "km"
+    val units: String = "km",
+    /**
+     * #1219: the runner asks for long runs of 28 to 32 km in a marathon plan. Null means off. The plan builder decides
+     * whether they are safe.
+     */
+    val extraLongRuns: Boolean? = null
 )
 
 /** Mirrors packages/schemas/src/metrics.ts#HrZone. */
@@ -332,7 +337,12 @@ data class PlanWeek(
     /** PLAN-013: allows Daniels' race-week I-then-T back-to-back Q days in this week (Daniels plans only). */
     val allowBackToBackQ: Boolean? = null,
     /** PLAN-020: the Daniels phase of this week; null on legacy plans and marathon 2Q weeks. Last so positional callers keep working. */
-    val danielsPhase: DanielsPhase? = null
+    val danielsPhase: DanielsPhase? = null,
+    /**
+     * #1219: this week's long run may go past the normal limits, up to those of the option for longer marathon long
+     * runs. Set by the plan builder only; null means the normal limits.
+     */
+    val extraLongRun: Boolean? = null
 )
 
 /** Mirrors packages/schemas/src/coach.ts#TrainingPlan. */
@@ -366,7 +376,14 @@ data class TrainingPlan(
      * are counted from. While it is set the training only gets easier. Internal: never shown. A re-plan with room for a
      * new taper drops it. Null = the goal's date.
      */
-    val raceBuiltFor: String? = null
+    val raceBuiltFor: String? = null,
+    /**
+     * The last day (YYYY-MM-DD) without a longer long run (#1219), after a break, an illness, an injury or pain, or after
+     * a longer long run of the plan it replaced. Only for a plan that asks for them; null = no such day.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val longRunsNotUntil: String? = null
 )
 
 /** A race inside a plan, run before the goal race (never the goal race itself). Mirrors coach.ts#TuneUpRace. */

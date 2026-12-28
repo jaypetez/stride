@@ -101,7 +101,10 @@ private fun StepRow(part: SessionStepPart, modifier: Modifier = Modifier) {
     }
 }
 
-/** What the session is for; for a suggestion, or a day that changed, also the reason it is this one today. */
+/**
+ * What the session is for; for a suggestion, or a day that changed, also the reason it is this one today, and for a longer
+ * long run (#1219) why it is longer and when to stop.
+ */
 @Composable
 internal fun WhyCard(model: SessionScreenModel, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag("session.why"), title = stringResource(R.string.session_why)) {

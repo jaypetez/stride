@@ -40,6 +40,8 @@ enum PlanAdaptText {
     static var replanned: String { text("Plan rebuilt") }
     static func replannedFrom(_ day: String) -> String { text("Plan rebuilt from \(day)") }
     static var undone: String { text("Your plan is back as it was") }
+    static func undoneLess(_ why: String) -> String { text("Plan restored, with shorter long runs. \(why)") }
+    static func undoStays(_ why: String) -> String { text("Nothing was undone. \(why)") }
     static var replanLegacy: String {
         text("This plan was made before Daniels plans; create a new plan to re-plan.")
     }
