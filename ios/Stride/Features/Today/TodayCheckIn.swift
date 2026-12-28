@@ -110,6 +110,7 @@ final class CheckInStore: Sendable {
         defer { announce() }
         try state.withLock { kept in
             let before = read(mode, kept)
+            keepHeldDays(of: before, mode, clock, &kept)
             let next = try change(before)
             do {
                 try replace(next, mode, &kept)
