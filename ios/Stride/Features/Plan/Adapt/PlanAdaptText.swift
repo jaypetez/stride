@@ -53,6 +53,7 @@ enum PlanAdaptText {
         guard let why else { return daysHeld ? undoneHeld : undone }
         return daysHeld ? undoneLessHeld(why) : undoneLess(why)
     }
+    static var undoFailed: String { text("This change can't be undone.") }
     static func undoStays(_ why: String) -> String { text("Nothing was undone. \(why)") }
     static var replanLegacy: String {
         text("This plan was made before Daniels plans; create a new plan to re-plan.")

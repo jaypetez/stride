@@ -88,6 +88,9 @@ internal enum class UndoneFromNotification(@param:StringRes val title: Int, @par
     ALREADY(R.string.plan_undo_done, R.string.plan_undo_already_text),
 
     /** The change keeps the longer long runs within limits that still hold. */
+    LONG_RUNS(R.string.plan_undo_refused, R.string.plan_undo_long_runs_text),
+
+    /** A check-in stops training or holds the days (#1277): said without naming it. */
     STAYS(R.string.plan_undo_refused, R.string.plan_undo_stays_text),
     REFUSED(R.string.plan_undo_refused, R.string.plan_undo_refused_text)
 }
@@ -112,7 +115,7 @@ internal suspend fun undoFromNotification(
 
         undone is UndoResult.Restored -> if (undone.less == null) UndoneFromNotification.DONE else UndoneFromNotification.LESS
 
-        undone is UndoResult.Stays -> UndoneFromNotification.STAYS
+        undone is UndoResult.Stays -> if (undone.longRuns) UndoneFromNotification.LONG_RUNS else UndoneFromNotification.STAYS
 
         plans.current()?.hasUndone(change) == true -> UndoneFromNotification.ALREADY
 

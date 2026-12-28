@@ -77,6 +77,7 @@ import org.stride.core.science.plan.neverAddsLoad
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.planTrainingVdot
 import org.stride.core.science.vdot.predictRaceTimeSec
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 
 /**
  * PLAN-063: the plan adaptation loop on Android, over the real repositories (in-memory Room, temp-file DataStores)
@@ -285,7 +286,7 @@ class PlanAdaptationTest {
 
         env.adaptation.checkIn(CheckInSymptom.CARDIAC)
         val stopped = env.plans.current()
-        assertEquals(UndoResult.TooLate, env.adaptation.undo(change))
+        assertEquals(UndoResult.Stays(PAUSED_FOR_NOW), env.adaptation.undo(change), "not that it is too late: it is not")
         assertEquals(stopped, env.plans.current())
         env.adaptation.confirmClearedByClinician()
 

@@ -48,6 +48,7 @@ import org.stride.core.data.sync.SyncNews
 import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.AthleteProfile
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -130,8 +131,8 @@ class ColdStartTest {
         return plan to assertNotNull(plans.current()?.changeRef)
     }
 
-    /** As [changedPlan], for a marathon plan whose longer long runs (#1219) may not all come back yet. */
-    private suspend fun changedLongRuns(): PlanChangeRef {
+    /** As [changedPlan], for a marathon plan whose longer long runs (#1219) may not all come back yet; [key] is the change's. */
+    private suspend fun changedLongRuns(key: String = "gap:${clock.today()}"): PlanChangeRef {
         prefs.completeOnboarding(AthleteProfile(name = "Cold", birthYear = 1990), parqFlagged = false)
         val goal = RaceGoal(
             distance = RaceDistance.MARATHON,
@@ -147,7 +148,7 @@ class ColdStartTest {
             .replace(Regex("""\d{4}-\d{2}-\d{2}""")) { DateKeys.addDays(it.value, shift) }
         val plan = Json.decodeFromString(TrainingPlan.serializer(), text).copy(longRunsNotUntil = DateKeys.addDays(today, 60))
         val context = PlanGuardrailContext(recentRuns = lived.runs.map { RecentRun(DateKeys.addDays(it.date, shift), it.distanceM) })
-        val log = AdaptationLog(lastChange = AppliedAdaptation("gap:$today", AdaptationKind.GAP, today, 2, listOf("A break.")))
+        val log = AdaptationLog(lastChange = AppliedAdaptation(key, AdaptationKind.GAP, today, 2, listOf("A break.")))
         plans.save(StoredPlan(plan.copy(revision = 2), context, previous = PreviousPlan(plan, context), adaptation = log))
         return assertNotNull(plans.current()?.changeRef)
     }
@@ -174,6 +175,24 @@ class ColdStartTest {
     fun aSecondTapDoesNotSayThatShorterLongRunsAreAllBack() {
         val undone = twoQuickTaps { changedLongRuns() }
         assertEquals(setOf(UndoneFromNotification.LESS, UndoneFromNotification.ALREADY), undone.toSet())
+    }
+
+    /** A stop is not "too late", and says nothing of long runs. No word names a check-in: anyone can read a lock screen. */
+    @Test
+    fun undoDuringAStopSaysThatThePlanStaysForNow() {
+        hilt.inject()
+        val (undone, longRuns) = runBlocking {
+            val change = changedPlan().second
+            adaptation.checkIn(CheckInSymptom.CARDIAC)
+            val during = undoFromNotification(change, adaptation, plans, prefs)
+            assertEquals(2, plans.current()?.plan?.revision, "nothing is undone")
+            adaptation.confirmClearedByClinician()
+            val limits = changedLongRuns(key = "long_runs:test")
+            during to undoFromNotification(limits, adaptation, plans, prefs)
+        }
+        assertEquals(UndoneFromNotification.STAYS, undone)
+        assertEquals("Your plan stays as it is for now. Open Stride to see why.", app.getString(undone.text))
+        assertEquals(UndoneFromNotification.LONG_RUNS, longRuns)
     }
 
     /** Posts the notification for [change] and taps its "Undo"; returns what the notification says then. */

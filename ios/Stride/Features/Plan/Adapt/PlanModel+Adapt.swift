@@ -87,7 +87,9 @@ extension PlanModel {
             adaptMessage = message
             announce(message)
         case .nothing:
-            break
+            // Also when something stored could not be read: a tap is never without an answer.
+            adaptMessage = PlanAdaptText.undoFailed
+            announce(PlanAdaptText.undoFailed)
         }
     }
 
