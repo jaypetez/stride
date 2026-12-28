@@ -42,7 +42,17 @@ struct RunNoteTests {
                 store: { store }, clock: RunNoteTests.clock, checkIns: CheckInStore(directory: folder))
         }
 
-        func remove() { try? FileManager.default.removeItem(at: folder) }
+        /// The folder is there and can be read, but nothing can be written to it; or it can be again.
+        func setWritable(_ isWritable: Bool) throws {
+            let attributes = [FileAttributeKey.posixPermissions: isWritable ? 0o700 : 0o500]
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes(attributes, ofItemAtPath: folder.path())
+        }
+
+        func remove() {
+            try? setWritable(true)
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 
     private static func isStopped(_ feels: RunFeelStore) -> Bool {
@@ -145,28 +155,44 @@ struct RunNoteTests {
     func notSaved() async throws {
         let kept = try Kept()
         defer { kept.remove() }
-        // A file where the folder should be: nothing can be written.
-        try Data().write(to: kept.folder)
+        try kept.setWritable(false)
         let feels = kept.feels()
         let model = RunFeelModel(store: feels)
         #expect(await model.save(kept.run, effort: 7, note: Self.sign) == false)
         #expect(model.failed && model.unsaved == RunFeelDraft(effort: 7, note: Self.sign))
-        #expect(Self.isStopped(feels))
+        #expect(Self.isStopped(feels) && !Self.isStopped(kept.feels()), "until the app closes")
+        #expect(model.asking != nil && model.stopUnsaved, "the question says so")
         #expect(try kept.rows.runFeel(activityId: kept.run) == nil, "its stop would not be screened again")
 
         model.closed()
-        try FileManager.default.removeItem(at: kept.folder)
+        try kept.setWritable(true)
         _ = await model.save(kept.run, effort: 7, note: Self.sign)
-        #expect(!model.failed && model.unsaved == nil && model.asking != nil, "asked again, or no \"no\" could end it")
+        #expect(!model.failed && !model.stopUnsaved && model.unsaved == nil && model.asking != nil, "asked again, or no \"no\" could end it")
         #expect(try kept.rows.runFeel(activityId: kept.run)?.note == Self.sign)
         #expect(Self.isStopped(kept.feels()), "in the file now")
         #expect(await model.answerSign(had: false))
         #expect(!Self.isStopped(feels) && !Self.isStopped(kept.feels()))
     }
 
+    @Test("A yes whose stop cannot be saved says so")
+    func yesNotSaved() async throws {
+        for savesLater in [false, true] {
+            let kept = try Kept()
+            defer { kept.remove() }
+            try kept.setWritable(false)
+            let feels = kept.feels()
+            let model = RunFeelModel(store: feels)
+            _ = await model.save(kept.run, effort: 7, note: Self.sign)
+            if savesLater { try kept.setWritable(true) }
+            #expect(await model.answerSign(had: true) == false)
+            #expect(model.notice == .stopped && model.stopUnsaved == !savesLater && Self.isStopped(feels))
+            #expect(Self.isStopped(kept.feels()) == savesLater)
+        }
+    }
+
     @Test("Two quick saves are kept in their order, and the second leaves the question of the first")
     func twoSaves() async throws {
-        for second in ["I fainted", "Windy"] {
+        for second in ["I fainted", "Windy", "I fainted. Windy"] {
             let kept = try Kept()
             defer { kept.remove() }
             let feels = kept.feels()

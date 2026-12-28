@@ -50,8 +50,10 @@ struct WatchStopTests {
         }
         let folder = FileManager.default.temporaryDirectory.appending(component: "\(name)-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
-        // A file where the folder should be: nothing can be written.
-        if !saves { try Data().write(to: folder) }
+        // It can be read, but nothing can be written to it.
+        try FileManager.default.createDirectory(
+            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: saves ? 0o700 : 0o500])
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path()) }
         context.checkIns = CheckInStore(directory: folder)
         let notifier = FakeMorningNotifier()
         context.notifier = notifier
@@ -72,7 +74,7 @@ struct WatchStopTests {
         try await follower.settle(runs: 1)
         #expect(scheduler.plans.isEmpty && notifier.cancelCount == 1)
 
-        if !saves { try FileManager.default.removeItem(at: folder) }
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path())
         _ = await model.answerSign(had: false)
         try await follower.settle(runs: 2)
         #expect(scheduler.plans.count == sent && notifier.cancelCount == 1)
@@ -90,8 +92,123 @@ struct WatchStopTests {
         let session = try #require(model.sessions.first)
         await scheduler.schedule(
             WatchWorkoutBuilder.workoutPlan(session.workout), at: WatchWorkoutBuilder.dateComponents(session))
-        await model.clear()
+        await model.resendAfterAnswer(key: nil)
         #expect(scheduler.removeCount == 0)
+    }
+
+    /// A week that was sent, and what follows the answers in `folder`.
+    @MainActor
+    private struct Sent {
+        let context: PlanContext
+        let scheduler: FakeWatchScheduler
+        let memory: WatchSendMemory
+        let folder: URL
+        let count: Int
+
+        init(_ name: String, pause: Duration = .zero) async throws {
+            var context = try PlanFixture.adaptStore(name).1
+            folder = FileManager.default.temporaryDirectory.appending(component: "\(name)-\(UUID().uuidString)")
+            context.checkIns = CheckInStore(directory: folder)
+            self.context = context
+            let defaults = try #require(UserDefaults(suiteName: name))
+            defaults.removePersistentDomain(forName: name)
+            memory = WatchSendMemory(defaults: defaults)
+            scheduler = FakeWatchScheduler(.authorized, pause: pause)
+            await WatchSendModel(context: context, scheduler: scheduler, memory: memory).send(key: "before")
+            count = scheduler.plans.count
+            try #require(count > 0)
+        }
+
+        func follower() -> CheckInFollower {
+            CheckInFollower(context: context, scheduler: scheduler, memory: memory)
+        }
+
+        func remove() { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    @Test("A stop that was never followed is followed when the app opens; a normal start sends nothing")
+    func atLaunch() async throws {
+        let sent = try await Sent("watch-launch")
+        defer { sent.remove() }
+        let follower = sent.follower()
+        await follower.checkForStop()
+        try await follower.settle(runs: 0)
+        #expect(sent.scheduler.removeCount == 0 && sent.memory.sentKey == "before")
+
+        // The app ended between keeping the stop and following it.
+        try CheckInStore(directory: sent.folder).answer(.cardiac, .real, clock: sent.context.clock)
+        await follower.checkForStop()
+        try await follower.settle(runs: 1)
+        #expect(sent.scheduler.plans.isEmpty)
+    }
+
+    @Test("Answers that cannot be read any more are a stop, on the watch too")
+    func unreadableAtLaunch() async throws {
+        let sent = try await Sent("watch-unreadable")
+        defer { sent.remove() }
+        try FileManager.default.createDirectory(at: sent.folder, withIntermediateDirectories: true)
+        try Data("{".utf8).write(to: sent.folder.appending(component: CheckInStore.fileName))
+        let follower = sent.follower()
+        await follower.checkForStop()
+        try await follower.settle(runs: 1)
+        #expect(sent.scheduler.plans.isEmpty)
+    }
+
+    @Test("The demo changes nothing on the runner's own watch")
+    func demo() async throws {
+        let sent = try await Sent("watch-demo")
+        defer { sent.remove() }
+        let demo = try StrideStore.inMemory(.demo)
+        try DemoMode.load(into: demo, today: PlanFixture.adaptToday, fallbackZone: .gmt)
+        let checkIns = CheckInStore()
+        let notifier = FakeMorningNotifier()
+        let context = PlanContext(
+            store: { demo }, clock: sent.context.clock, units: { .metric }, preferences: sent.context.preferences,
+            checkIns: checkIns, notifier: notifier)
+        let follower = CheckInFollower(context: context, scheduler: sent.scheduler, memory: sent.memory)
+        follower.start()
+        try checkIns.answer(.cardiac, .demo, clock: context.clock)
+        try await follower.settle(runs: 1)
+        await follower.checkForStop()
+        try await follower.settle(runs: 1)
+        await WatchSendModel(context: context, scheduler: sent.scheduler, memory: sent.memory)
+            .resendIfNeeded(key: "demo")
+        #expect(sent.scheduler.removeCount == 0 && sent.scheduler.plans.count == sent.count)
+        #expect(notifier.cancelCount == 0 && sent.memory.sentKey == "before")
+    }
+
+    @Test("Whoever asks, one replacement ends before the next begins: no workout twice")
+    func oneAtATime() async throws {
+        let sent = try await Sent("watch-turns", pause: .milliseconds(5))
+        defer { sent.remove() }
+        let models = (0..<3).map { _ in
+            WatchSendModel(context: sent.context, scheduler: sent.scheduler, memory: sent.memory)
+        }
+        let turns = models.enumerated().map { index, model in
+            Task { await model.resendIfNeeded(key: "revision \(index)") }
+        }
+        for turn in turns { await turn.value }
+        #expect(sent.scheduler.plans.count == sent.count)
+    }
+
+    @Test("A stop during another replacement still takes every workout away")
+    func aStopDuringAResend() async throws {
+        let sent = try await Sent("watch-stop-during", pause: .milliseconds(20))
+        defer { sent.remove() }
+        let follower = sent.follower()
+        follower.start()
+        let page = WatchSendModel(context: sent.context, scheduler: sent.scheduler, memory: sent.memory)
+        let resend = Task { await page.resendIfNeeded(key: "after") }
+        for _ in 0..<500 where sent.scheduler.removeCount == 0 {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        try sent.context.checkIns.answer(.cardiac, .real, clock: sent.context.clock)
+        await resend.value
+        try await follower.settle(runs: 1)
+        #expect(sent.scheduler.plans.isEmpty)
+        // The page's next try finds the stop.
+        await page.resendIfNeeded(key: "later")
+        #expect(sent.scheduler.plans.isEmpty)
     }
 }
 

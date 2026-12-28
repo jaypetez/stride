@@ -41,6 +41,28 @@ struct WatchSendMemory: @unchecked Sendable {
     }
 }
 
+/// Whose turn it is to replace the watch's workouts: one replacement at a time in the whole app, in the order they were
+/// asked for. Two at once would leave every workout twice, or add workouts just after a stop took them away.
+@MainActor
+final class WatchTurns {
+    static let app = WatchTurns()
+    private var last: Task<Void, Never>?
+
+    private init() {}
+
+    /// Runs `work` once everything asked for before is done. It runs to its end, also when the caller is cancelled:
+    /// half a week is worse than one too many.
+    func take(_ work: @escaping @MainActor () async -> Void) async {
+        let before = last
+        let turn = Task {
+            await before?.value
+            await work()
+        }
+        last = turn
+        await turn.value
+    }
+}
+
 /// Where "Send to Apple Watch" is.
 enum WatchSendStep: Equatable, Sendable {
     case idle
@@ -100,29 +122,50 @@ final class WatchSendModel {
             step = .denied
             return
         }
-        if !loaded { await prepare() }
-        let count = await replace(with: sessions)
-        memory.sentKey = key
-        step = .sent(count: count)
+        await WatchTurns.app.take {
+            await self.replaceWithWeek(key: key)
+            // A stop since the week was shown leaves nothing to send, and the sheet says so.
+            self.step = self.sessions.isEmpty ? .idle : .sent(count: self.sessions.count)
+        }
     }
 
     /// After a re-plan, an undo, a new plan or a new day: sends the week again when the user sent one before and
-    /// permission is still on. Never asks for permission.
+    /// permission is still on. Never asks for permission, and never for the demo's plan: the watch is the runner's own.
     func resendIfNeeded(key: String) async {
-        guard let sent = memory.sentKey, sent != key, scheduler.isSupported else { return }
-        guard await scheduler.authorization() == .authorized else { return }
-        await prepare()
-        _ = await replace(with: sessions)
-        memory.sentKey = key
+        await WatchTurns.app.take {
+            guard self.memory.sentKey != key, await self.canResend() else { return }
+            await self.replaceWithWeek(key: key)
+        }
     }
 
-    /// Removes the week sent before, with nothing in its place. It is sent again once there is one. Never asks for
-    /// permission.
-    func clear() async {
-        guard memory.sentKey != nil, scheduler.isSupported, await scheduler.authorization() == .authorized else {
-            return
+    /// After an answer about illness or pain, which changes the week and not its `key`; nil when the plan cannot be read:
+    /// then the week sent before is removed with nothing in its place, and sent again once there is one.
+    func resendAfterAnswer(key: String?) async {
+        await WatchTurns.app.take {
+            // In the turn: a week that was being sent when the answer came would take this back.
+            self.memory.expire()
+            guard await self.canResend() else { return }
+            if let key {
+                await self.replaceWithWeek(key: key)
+            } else {
+                await self.replace(with: [])
+            }
         }
-        _ = await replace(with: [])
+    }
+
+    /// The user has sent a week before, permission is still on, and it is not the demo.
+    private func canResend() async -> Bool {
+        guard memory.sentKey != nil, scheduler.isSupported else { return false }
+        let context = context
+        guard await Task.detached(operation: { context.store()?.mode != .demo }).value else { return false }
+        return await scheduler.authorization() == .authorized
+    }
+
+    /// The week is read here and not before: what was asked for first may have changed it.
+    private func replaceWithWeek(key: String) async {
+        await prepare()
+        await replace(with: sessions)
+        memory.sentKey = key
     }
 
     /// Closes the message.
@@ -131,7 +174,7 @@ final class WatchSendModel {
     }
 
     /// Removes every workout Stride scheduled that is not done yet, then schedules `sessions` on their days.
-    private func replace(with sessions: [WatchSession]) async -> Int {
+    private func replace(with sessions: [WatchSession]) async {
         for old in await scheduler.scheduledWorkouts() where !old.complete {
             await scheduler.remove(old.plan, at: old.date)
         }
@@ -139,6 +182,5 @@ final class WatchSendModel {
             await scheduler.schedule(
                 WatchWorkoutBuilder.workoutPlan(session.workout), at: WatchWorkoutBuilder.dateComponents(session))
         }
-        return sessions.count
     }
 }

@@ -257,7 +257,8 @@ data class CheckInAnswers(
 
     /**
      * The stop for a warning sign in [text]; [asked] is open when there is a question for it. A stop that is kept already is
-     * not asked about, unless it could not be saved and this is the next try with the same question.
+     * not asked about, unless it could not be saved and this is the next try with the same question. A question that is open
+     * stays open when the same is asked once more ([AskedSign.isNew] is false then), as Android's `CheckInHolds.stopForWords`.
      */
     private fun stoppedBy(text: String, source: SignSource, today: String): CheckInAnswers {
         val stop = illness.answered(IllnessKind.CARDIAC, today)
@@ -278,6 +279,12 @@ data class CheckInAnswers(
         val severe = severePainOnRun(note) ?: return flagged
         return flagged.copy(pain = pain.answered(severe, today) ?: pain)
     }
+
+    /**
+     * "Yes", said to the question about the [note] on a run: training is stopped, also when something ended the stop since, and
+     * the question is closed.
+     */
+    fun confirmedOnRun(note: String, today: String): CheckInAnswers = stoppedByRun(note, today).copy(asked = null)
 
     /**
      * "No, I have not had it", said to the question about the note on a run: the stop it caused ends, and "severe pain" beside it

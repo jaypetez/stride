@@ -71,7 +71,30 @@ struct ReadinessScreen: View {
     }
 
     private var isStopped: Bool {
-        if case .loaded(let page) = state { ReadinessContent.isStopped(page.report) } else { false }
+        if case .stop = ReadinessShown(state) { true } else { false }
+    }
+}
+
+/// What the page shows. While training is stopped neither the verdict nor what it made of the session is there.
+enum ReadinessShown {
+    case loading
+    case error
+    case stop(TodayPage)
+    case readiness(ReadinessScreenModel, feel: SelfReport?)
+
+    init(_ state: TodayState) {
+        switch state {
+        case .loading: self = .loading
+        case .failed: self = .error
+        case .loaded(let page):
+            if page.report.answer.kind == .halted {
+                self = .stop(page)
+            } else if let model = page.report.readiness {
+                self = .readiness(model, feel: page.feel)
+            } else {
+                self = .error
+            }
+        }
     }
 }
 
@@ -83,28 +106,21 @@ struct ReadinessContent: View {
     var actions = ReadinessActions()
 
     var body: some View {
-        switch state {
+        switch ReadinessShown(state) {
         case .loading:
             SkeletonScreen(label: ReadinessText.loading)
                 .accessibilityIdentifier(ReadinessID.loading)
-        case .failed:
+        case .error:
             error
-        case .loaded(let page):
-            if Self.isStopped(page.report) {
-                content {
-                    SafetyStopHero(today: page, messages: [])
-                        .accessibilityIdentifier(ReadinessID.stop)
-                }
-            } else if let model = page.report.readiness {
-                content { readiness(model, feel: page.feel) }
-            } else {
-                error
+        case .stop(let page):
+            content {
+                SafetyStopHero(today: page, messages: [])
+                    .accessibilityIdentifier(ReadinessID.stop)
             }
+        case .readiness(let model, let feel):
+            content { readiness(model, feel: feel) }
         }
     }
-
-    /// No training: neither the verdict nor what it made of the session is shown.
-    static func isStopped(_ report: DayReport) -> Bool { report.answer.kind == .halted }
 
     private func content<Parts: View>(@ViewBuilder _ parts: () -> Parts) -> some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.large) { parts() }

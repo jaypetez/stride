@@ -37,6 +37,7 @@ struct StrideApp: App {
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.
                 .task { _ = await sync?.syncOnLaunch() }
                 .task { await Self.forgetOldCheckIns() }
+                .task { await Self.checkForStop() }
         }
         // Back in front in the morning: the same morning report check as at launch (IOS-105). Only while one is due,
         // and a sync already running (the launch's) refuses it.
@@ -44,6 +45,7 @@ struct StrideApp: App {
             if ReloadOnDataChange.reloads(from: old, to: phase) {
                 Task { await sync?.checkMorningReportOnResume() }
                 Task { await Self.forgetOldCheckIns() }
+                Task { await Self.checkForStop() }
             }
         }
         // ⌘1 to ⌘4 and ⌘R on a hardware keyboard (IOS-060).
@@ -51,6 +53,11 @@ struct StrideApp: App {
         .backgroundTask(.appRefresh(BackgroundSync.taskIdentifier)) { [sync] in
             _ = await sync?.handleAppRefresh()
         }
+    }
+
+    /// No workout stays on the watch while training is stopped.
+    private static func checkForStop() async {
+        if !AppServices.isTestHost { await CheckInFollower.app.checkForStop() }
     }
 
     /// Days of an illness or pain too old to count are not kept (IOS-121).
