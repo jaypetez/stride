@@ -111,7 +111,7 @@ struct PlanEditPageContent: View {
     }
 
     private func section(
-        _ section: PlanEditSection, icon: StrideGlyph, @ViewBuilder content: () -> some View
+        _ section: PlanEditSection, icon: StrideGlyph, @ViewBuilder content: @escaping () -> some View
     ) -> some View {
         PlanEditCard(
             section: section, icon: icon, isOpen: model.section == section, onToggle: { model.toggle(section) },
