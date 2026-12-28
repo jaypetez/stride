@@ -9,7 +9,7 @@ import org.stride.core.shared.fitness.ACWR_SPIKE
 import org.stride.core.shared.fitness.AxisTick
 import org.stride.core.shared.fitness.FitnessFormat
 import org.stride.core.shared.runs.RunsFormat
-import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.CheckInHoldState
 
 /*
  * What the Progress hub and the metric pages draw around the engine's tiles and details (#1244), so the screens only lay
@@ -25,10 +25,7 @@ data class ProgressHold(
     val resting: Boolean = false
 ) {
     companion object {
-        fun of(phase: CheckInPhase?) = ProgressHold(
-            stopped = phase == CheckInPhase.STOPPED,
-            resting = phase == CheckInPhase.STOPPED || phase == CheckInPhase.REST
-        )
+        fun of(hold: CheckInHoldState) = ProgressHold(stopped = hold.stopped, resting = hold.rests)
     }
 }
 

@@ -18,28 +18,27 @@ import org.stride.core.shared.metrics.metricTrend
 import org.stride.core.shared.metrics.progressHub
 import org.stride.core.shared.metrics.progressPage
 import org.stride.core.shared.metrics.weeklyLoadSplit as weekSplit
-import org.stride.core.shared.today.KeptCheckIn
+import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.PAUSED_FOR_NOW
 
 /**
  * The redesigned Progress hub and metric pages for the iOS app (#1244; rules as [EngineBridge]): it only forwards to
- * core:shared and maps types. `checkIn` is the text the app stores and never reads ([KeptCheckIn]); null is no answer,
- * and one that cannot be read is a stop. Results cross as JSON, decoded by the `StrideEngine` package (`Progress.swift`).
+ * core:shared and maps types. `kept` is everything kept of the check-ins, illness and pain; what cannot be read is a stop. Results cross as JSON, decoded by the `StrideEngine` package (`Progress.swift`).
  */
 object ProgressBridge {
-    private fun hold(checkIn: String?, today: String) = ProgressHold.of(KeptCheckIn.of(checkIn, today).phase)
+    private fun hold(kept: EngineKeptCheckIns, today: String) = ProgressHold.of(CheckInAnswers.read(kept.stored).state(today))
 
     /** The hub of [session] as [ProgressHub] JSON. */
     @Throws(Throwable::class)
-    fun hub(session: MetricTilesSession, checkIn: String?): String =
-        wireJson.encodeToString(ProgressHub.serializer(), session.progressHub(hold(checkIn, session.asOf)))
+    fun hub(session: MetricTilesSession, kept: EngineKeptCheckIns): String =
+        wireJson.encodeToString(ProgressHub.serializer(), session.progressHub(hold(kept, session.asOf)))
 
     /** One metric's page as [MetricPage] JSON; [id] and [range] are wire names (`"loadRatio"`, `"3m"`). */
     @Throws(Throwable::class)
-    fun page(session: MetricTilesSession, id: String, range: String, checkIn: String?, imperial: Boolean): String {
+    fun page(session: MetricTilesSession, id: String, range: String, kept: EngineKeptCheckIns, imperial: Boolean): String {
         val metric = requireNotNull(MetricId.of(id)) { "unknown metric id: $id" }
         val span = requireNotNull(MetricRange.of(range)) { "unknown metric range: $range" }
-        val page = session.progressPage(metric, span, hold(checkIn, session.asOf), imperial)
+        val page = session.progressPage(metric, span, hold(kept, session.asOf), imperial)
         return wireJson.encodeToString(MetricPage.serializer(), page)
     }
 

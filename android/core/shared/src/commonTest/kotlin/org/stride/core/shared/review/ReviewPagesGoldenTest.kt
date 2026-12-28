@@ -14,14 +14,19 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.PlanWeekOutcome
+import org.stride.core.science.plan.PlanWeekState
 import org.stride.core.science.run.DurabilityDirection
 import org.stride.core.shared.golden.checkKotlinGolden
 import org.stride.core.shared.load.RunningLoadPage
 import org.stride.core.shared.load.RunningLoadTile
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.SyncRecomputeGolden
+import org.stride.core.shared.plan.PlanDayLog
+import org.stride.core.shared.plan.forgottenDays
 import org.stride.core.shared.plan.plainReason
 import org.stride.core.shared.runs.DurabilityPage
+import org.stride.core.shared.today.CheckInStep
 import org.stride.core.shared.today.NO_RUNNING_FOR_NOW
 import org.stride.core.shared.today.PAUSED_FOR_NOW
 
@@ -60,7 +65,30 @@ class ReviewPagesGoldenTest {
             lastWeek,
             steps = listOf(ReviewPages.ill(IllnessKind.ABOVE_NECK, "2026-12-01"), ReviewPages.ill(IllnessKind.NONE, "2026-12-03"))
         ),
-        "last week, with a held day from the log" to PageCase(lastWeek, excused = setOf("2026-12-03"))
+        "last week, after a fever in it was deleted" to PageCase(
+            lastWeek,
+            steps = listOf(
+                ReviewPages.ill(IllnessKind.SYSTEMIC, "2026-12-01"),
+                ReviewPages.step(CheckInStep.Act.DELETE_ILLNESS, "2026-12-08")
+            ),
+            // The days of a week that is over go with the answer: only how it went is left.
+            log = ReviewPages.stored(PlanDayLog(weeks = listOf(PlanWeekOutcome(lastWeek, PlanWeekState.KEPT)), since = "2026-09-28"))
+        ),
+        "last week, after a clinician cleared a stop in it" to PageCase(
+            lastWeek,
+            steps = listOf(
+                ReviewPages.ill(IllnessKind.CARDIAC, "2026-12-01"),
+                ReviewPages.step(CheckInStep.Act.CLEARED, "2026-12-08")
+            )
+        ),
+        "last week, with severe pain in it" to
+            PageCase(lastWeek, steps = listOf(ReviewPages.sore(PainSeverity.SEVERE, "2026-12-01"))),
+        "last week, with a stop for pain in it" to
+            PageCase(lastWeek, steps = listOf(ReviewPages.sore(PainSeverity.MILD, "2026-12-01", note = "severe pain at night"))),
+        "last week, with a held day in it from the log" to
+            PageCase(lastWeek, log = ReviewPages.stored(PlanDayLog(excused = setOf("2026-12-03")))),
+        "the week the held days are kept back to" to PageCase("2026-10-19"),
+        "the week before the held days are kept" to PageCase("2026-10-12")
     )
 
     private fun case(name: String, fn: String, input: PageCase, output: JsonElement) = buildJsonObject {
@@ -161,7 +189,6 @@ class ReviewPagesGoldenTest {
         assertEquals("stride-week-$lastWeek.png", ReviewPages.week(PageCase(lastWeek)).share.fileName)
     }
 
-    /** A day a check-in held is over, and its session is held against nobody; the answer's own words are nowhere in the page. */
     @Test
     fun aRunWithNothingToCompareItWithIsNoAllClear() {
         val check = assertNotNull(ReviewPages.session(PageCase(newest = 3)).runningLoad(MetricRange.FOUR_WEEKS).spike)
@@ -170,11 +197,25 @@ class ReviewPagesGoldenTest {
         assertTrue(check.sentence.endsWith("nothing to compare this run with yet."), check.sentence)
     }
 
+    /** Held days are kept for eight weeks: an older week may have had some, so it is not called a week that went wrong. */
+    @Test
+    fun aWeekWhoseHeldDaysAreGoneIsNotComparedWithThePlan() {
+        val known = ReviewPages.week(weeks.getValue("the week the held days are kept back to")).review
+        val gone = ReviewPages.week(weeks.getValue("the week before the held days are kept")).review
+        assertNotNull(known.keptText)
+        assertNull(gone.keptText)
+        assertTrue(gone.keySessions.isEmpty(), "${gone.keySessions}")
+        val log = PlanDayLog()
+        assertEquals(emptySet(), log.forgottenDays("2026-10-19", SyncRecomputeGolden.TODAY))
+        assertEquals(7, log.forgottenDays("2026-10-12", SyncRecomputeGolden.TODAY).size)
+    }
+
+    /** A day a check-in held is over, and its session is held against nobody; the answer's own words are nowhere in the page. */
     @Test
     fun aHeldDayIsNotJudgedAndNoAnswerIsNamed() {
         val plain = ReviewPages.week(PageCase(lastWeek))
-        val hold = weeks.filterKeys { "in it" in it || "log" in it }
-        assertEquals(3, hold.size)
+        val hold = weeks.filterKeys { "in it" in it }
+        assertEquals(7, hold.size)
         for ((name, c) in hold) {
             val page = ReviewPages.week(c)
             assertNull(page.review.keptText, name)

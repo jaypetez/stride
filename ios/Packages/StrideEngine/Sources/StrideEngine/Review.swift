@@ -13,9 +13,6 @@ public struct ReviewRequest: Codable, Sendable, Equatable {
     public var efforts: [StoredBestEffort]
     /// What the runner wrote down of a run's weather, by activity id.
     public var conditions: [String: Weather]
-    /// Past days a check-in or tired readings held, from the app's own log of the plan's days. Those the kept check-ins
-    /// still know are added.
-    public var excused: Set<String>
 
     public struct Weather: Codable, Sendable, Equatable {
         public let altitudeM: Double?
@@ -30,13 +27,11 @@ public struct ReviewRequest: Codable, Sendable, Equatable {
     }
 
     public init(
-        day: DayRequest, efforts: [StoredBestEffort] = [], conditions: [String: Weather] = [:],
-        excused: Set<String> = []
+        day: DayRequest, efforts: [StoredBestEffort] = [], conditions: [String: Weather] = [:]
     ) {
         self.day = day
         self.efforts = efforts
         self.conditions = conditions
-        self.excused = excused
     }
 }
 
@@ -313,16 +308,19 @@ public struct ReviewSession: Sendable {
 }
 
 extension StrideEngine {
-    /// The pages opened from Progress over `request`, the saved `plan` (nil: none) and what is `kept` of the check-ins.
+    /// The pages opened from Progress over `request`, the saved `plan` (nil: none), what is `kept` of the check-ins and the
+    /// `log` of the days they held or eased, whose sessions are held against nobody.
     /// Rows that cannot be read throw: show an error then, and nothing of them.
     public func reviewSession(
-        _ request: ReviewRequest, plan: TrainingPlan?, kept: KeptCheckIns, units: Units
+        _ request: ReviewRequest, plan: TrainingPlan?, kept: KeptCheckIns, log: PlanDayLog = PlanDayLog(stored: nil),
+        units: Units
     ) throws -> ReviewSession {
         let json = try Bridge.json(request)
         return ReviewSession(
             try Bridge.call {
                 try ReviewBridge.shared.session(
-                    kept: kept.kotlin, plan: plan?.ref.value, requestJson: json, imperial: units == .imperial)
+                    kept: kept.kotlin, log: log.stored, plan: plan?.ref.value, requestJson: json,
+                    imperial: units == .imperial)
             })
     }
 

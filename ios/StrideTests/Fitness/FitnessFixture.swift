@@ -40,16 +40,22 @@ enum FitnessFixture {
     /// A source over `store` with `profile` and the kept answer `checkIn` gives.
     static func source(
         _ store: StrideStore?, profile: RunnerProfile = RunnerProfile(),
-        checkIn: @escaping @Sendable (StoreMode) -> String? = { _ in nil }, clock: StrideClock = FitnessFixture.clock
+        checkIns: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in .nothing }, clock: StrideClock = FitnessFixture.clock
     ) -> FitnessSource {
-        FitnessSource(store: { store }, profile: { profile }, checkIn: checkIn, clock: clock)
+        FitnessSource(store: { store }, profile: { profile }, checkIns: checkIns, clock: clock)
+    }
+
+    /// What is kept once the runner answered `symptom` on `day`; nothing for nil.
+    static func kept(_ symptom: CheckInSymptom?, on day: String = today) throws -> KeptCheckIns {
+        guard let symptom else { return .nothing }
+        return try StrideEngine.shared.illnessAnswered(.nothing, symptom: symptom, today: day, at: 0)
     }
 
     /// The Fitness tab's model over the synced season, loaded.
     @MainActor
     static func syncedModel(imperial: Bool = false, checkIn: CheckInSymptom? = nil) throws -> ProgressModel {
-        let kept = try checkIn.flatMap { try StrideEngine.shared.checkInAnswered(nil, symptom: $0, today: today) }
-        let model = ProgressModel(source: try syncedSource(imperial: imperial, checkIn: { _ in kept }))
+        let kept = try kept(checkIn)
+        let model = ProgressModel(source: try syncedSource(imperial: imperial, checkIns: { _ in kept }))
         model.loadNow()
         return model
     }
@@ -63,7 +69,7 @@ enum FitnessFixture {
 
     /// A source over the synced season, in km or in miles.
     static func syncedSource(
-        imperial: Bool = false, checkIn: @escaping @Sendable (StoreMode) -> String? = { _ in nil },
+        imperial: Bool = false, checkIns: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in .nothing },
         clock: StrideClock = FitnessFixture.clock
     ) throws -> FitnessSource {
         let season = try synced.get()
@@ -71,7 +77,7 @@ enum FitnessFixture {
         if imperial {
             profile.unitSystem = "IMPERIAL"
         }
-        return source(season.store, profile: profile, checkIn: checkIn, clock: clock)
+        return source(season.store, profile: profile, checkIns: checkIns, clock: clock)
     }
 }
 

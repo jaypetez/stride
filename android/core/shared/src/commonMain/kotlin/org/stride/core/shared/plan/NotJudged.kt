@@ -4,7 +4,10 @@ import kotlinx.datetime.TimeZone
 import org.stride.core.model.Activity
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.metrics.localDate
+
+private const val DAYS_PER_WEEK = 7
 
 /**
  * What nothing may be held against the plan (#1269): the [days] that are over and on which a check-in, or tired readings, asked
@@ -24,6 +27,16 @@ data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> =
             return NotJudged(days, activities.filter { it.localDate(zone) in days }.mapTo(mutableSetOf()) { it.id.toString() })
         }
     }
+}
+
+/**
+ * The days of the week from [monday] when the log no longer says which of them were eased: it keeps them for [CHECK_IN_DAYS], and a
+ * runner who deletes their answers deletes them too ([PlanDayLog.forgetting]). Such a week is not compared with the plan, whether or
+ * not a day of it was eased, so this tells nothing about one. None while the days are still known.
+ */
+fun PlanDayLog.forgottenDays(monday: String, today: String): Set<String> {
+    val gone = monday < DateKeys.addDays(today, -CHECK_IN_DAYS) || weeks.any { it.weekStart == monday }
+    return if (gone) DateKeys.eachDay(monday, DateKeys.addDays(monday, DAYS_PER_WEEK - 1)).toSet() else emptySet()
 }
 
 /** This without what is [not] judged: a run is held against its session only by the rest. */

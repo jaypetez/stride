@@ -118,7 +118,7 @@ object PlanEditBridge {
 
     private fun answers(kept: EngineKeptCheckIns): CheckInAnswers = CheckInAnswers.read(kept.stored).copy(given = kept.given)
 
-    private fun read(log: String?): PlanDayLog =
+    internal fun read(log: String?): PlanDayLog =
         log?.let { runCatching { logJson.decodeFromString(PlanDayLog.serializer(), it) }.getOrNull() } ?: PlanDayLog()
 
     private fun write(log: PlanDayLog): String = logJson.encodeToString(PlanDayLog.serializer(), log)

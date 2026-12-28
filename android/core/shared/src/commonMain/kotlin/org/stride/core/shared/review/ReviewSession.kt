@@ -31,6 +31,8 @@ import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.NotJudged
+import org.stride.core.shared.plan.PlanDayLog
+import org.stride.core.shared.plan.forgottenDays
 import org.stride.core.shared.plan.sportLoads
 import org.stride.core.shared.plan.without
 import org.stride.core.shared.race.RaceConditions
@@ -73,12 +75,7 @@ data class ReviewRequest(
     /** Every run's fastest stretches, for the week's records. */
     val efforts: List<StoredBestEffort> = emptyList(),
     /** What the runner wrote down of a run's weather, by activity id. */
-    val conditions: Map<String, RaceConditions> = emptyMap(),
-    /**
-     * Past days a check-in or tired readings held, stopped or eased, from the app's own log of the plan's days. Those the kept
-     * check-ins still know are added ([heldBefore]).
-     */
-    val excused: Set<String> = emptySet()
+    val conditions: Map<String, RaceConditions> = emptyMap()
 )
 
 /** Where a week stands from today, for the words above it. */
@@ -108,8 +105,8 @@ data class WeekReviewPage(
 )
 
 /**
- * The pages opened from Progress (IOS-133) over [request], the saved [plan] and what is [kept] of the check-ins, put together as
- * Android's `RunReviewRepository` and `ProgressRepository` do. Add the runs of [weekRunIds] before [week], and those of
+ * The pages opened from Progress (IOS-133) over [request], the saved [plan], what is [kept] of the check-ins and the [log] of the days
+ * they held or eased, put together as Android's `RunReviewRepository` and `ProgressRepository` do. Add the runs of [weekRunIds] before [week], and those of
  * [longRunIds] before [durability]: one at a time, for only what is said of a run is kept. Rows that cannot be read throw, and
  * then no page shows anything.
  */
@@ -118,7 +115,8 @@ class ReviewSession(
     state: AdaptState,
     plan: TrainingPlan?,
     kept: CheckInAnswers,
-    imperial: Boolean
+    imperial: Boolean,
+    private val log: PlanDayLog = PlanDayLog()
 ) {
     private val rows = request.day.rows
     private val today: String = request.day.today
@@ -131,7 +129,7 @@ class ReviewSession(
     private val picture = day.picture
     private val saved: TrainingPlan? = picture.plan
     private val resting: Boolean = picture.hold.rests
-    private val notJudged = NotJudged.of(request.excused + kept.heldBefore(today), today, activities, zone)
+    private val notJudged = NotJudged.of(log.excused + kept.heldBefore(today), today, activities, zone)
     private val progress: PlanProgress? = day.done.all?.without(notJudged)
 
     private val loads by lazy { rows.loads.orEmpty().associate { it.activityId to it.load } }
@@ -200,7 +198,7 @@ class ReviewSession(
                 adaptation = day.adaptation,
                 executions = executions,
                 resting = resting,
-                notJudged = notJudged.daysIn(day.done.all)
+                notJudged = notJudged.daysIn(day.done.all) + log.forgottenDays(monday, today)
             ),
             units
         )

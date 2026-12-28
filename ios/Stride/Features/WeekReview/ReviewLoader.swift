@@ -99,7 +99,7 @@ final class ReviewLoader<Page: Sendable> {
             guard mine == started else { return }
             // Answered while this load ran: it may have been read under the answer before.
             let now = source.revision()
-            if now.checkIn != revision.checkIn {
+            if now.kept != revision.kept {
                 hide(before: now)
                 revision = now
                 running?.revision = now
@@ -114,7 +114,7 @@ final class ReviewLoader<Page: Sendable> {
 
     /// Takes away what was read under another answer.
     private func hide(before revision: LoadRevision) {
-        guard let shown, shown.checkIn != revision.checkIn else { return }
+        guard let shown, shown.kept != revision.kept else { return }
         self.shown = nil
         page = nil
         phase = .loading

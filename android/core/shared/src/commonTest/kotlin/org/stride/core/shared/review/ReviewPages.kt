@@ -3,6 +3,7 @@ package org.stride.core.shared.review
 import kotlin.test.assertNotNull
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.stride.core.model.Lap
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.PainArea
@@ -15,6 +16,7 @@ import org.stride.core.shared.plan.AdaptLoadRow
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptWellnessRow
+import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.races.StoredBestEffort
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.CheckInStep
@@ -29,8 +31,8 @@ internal data class PageCase(
     val range: String? = null,
     /** What the runner answered, oldest first. */
     val steps: List<CheckInStep> = emptyList(),
-    /** Held days from the app's own log. */
-    val excused: Set<String> = emptySet(),
+    /** The app's own log of the plan's days, as stored; null: none yet. */
+    val log: String? = null,
     val plan: Boolean = true,
     /** Nothing is stored at all. */
     val empty: Boolean = false,
@@ -85,14 +87,16 @@ internal object ReviewPages {
                     it.startOffsetSec
                 )
             }
-        },
-        excused = c.excused
+        }
     )
 
     fun kept(steps: List<CheckInStep>): CheckInAnswers = steps.fold(CheckInAnswers()) { was, s ->
         when (s.act) {
             CheckInStep.Act.ILLNESS -> was.ill(assertNotNull(s.symptom), s.today, at = 0)
             CheckInStep.Act.PAIN -> was.sore(assertNotNull(s.report), s.today)
+            CheckInStep.Act.CLEARED -> was.cleared(s.today)
+            CheckInStep.Act.DELETE_ILLNESS -> was.withoutIllness(s.today)
+            CheckInStep.Act.DELETE_PAIN -> was.withoutPain()
             else -> CheckInAnswers.read(assertNotNull(s.stored))
         }
     }
@@ -101,14 +105,20 @@ internal object ReviewPages {
     fun session(c: PageCase): ReviewSession {
         val answers = CheckInAnswers.read(kept(c.steps).stored)
         val plan = SyncRecomputeGolden.plan.takeIf { c.plan }
-        val session = ReviewSession(request(c), AdaptState(), plan, answers, c.imperial)
+        val session = ReviewSession(request(c), AdaptState(), plan, answers, c.imperial, c.log?.let(::log) ?: PlanDayLog())
         for (id in (session.weekRunIds(c.week) + session.longRunIds).distinct()) session.addRun(id, streams[id], laps[id].orEmpty())
         return session
     }
 
+    fun log(stored: String): PlanDayLog = Json.decodeFromString(PlanDayLog.serializer(), stored)
+
+    fun stored(log: PlanDayLog): String = Json.encodeToString(PlanDayLog.serializer(), log)
+
     fun week(c: PageCase): WeekReviewPage = session(c).week(c.week)
 
     fun ill(symptom: IllnessKind, on: String = TODAY) = CheckInStep(on, CheckInStep.Act.ILLNESS, symptom = symptom)
+
+    fun step(act: CheckInStep.Act, on: String = TODAY) = CheckInStep(on, act)
 
     fun sore(severity: PainSeverity, on: String = TODAY, note: String? = null) =
         CheckInStep(on, CheckInStep.Act.PAIN, report = PainReport(PainArea.KNEE, severity, changesStride = false, note = note))

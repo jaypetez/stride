@@ -13,12 +13,8 @@ import Testing
 struct ProgressScreenTests {
     private let engine = StrideEngine.shared
 
-    static func answer(_ symptom: CheckInSymptom, on day: String = FitnessFixture.today) throws -> String {
-        try #require(try StrideEngine.shared.checkInAnswered(nil, symptom: symptom, today: day))
-    }
-
-    static func model(_ checkIn: String?) throws -> ProgressModel {
-        let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIn: { _ in checkIn }))
+    static func model(_ kept: KeptCheckIns) throws -> ProgressModel {
+        let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIns: { _ in kept }))
         model.loadNow()
         return model
     }
@@ -38,7 +34,7 @@ struct ProgressScreenTests {
         for golden in cases {
             let input = try #require(golden["input"] as? [String: Any])
             let symptom = (input["symptom"] as? String).flatMap(CheckInSymptom.init(rawValue:))
-            let model = try Self.model(try symptom.map { try Self.answer($0) })
+            let model = try Self.model(try FitnessFixture.kept(symptom))
             let output = golden["output"] ?? NSNull()
             let actual: Any
             if golden["fn"] as? String == "progressHub" {
@@ -58,8 +54,8 @@ struct ProgressScreenTests {
     ) throws -> [[String: Any]] {
         var model = metric
         if imperial {
-            let kept = try checkIn.map { try answer($0) }
-            model = ProgressModel(source: try FitnessFixture.syncedSource(imperial: true, checkIn: { _ in kept }))
+            let kept = try FitnessFixture.kept(checkIn)
+            model = ProgressModel(source: try FitnessFixture.syncedSource(imperial: true, checkIns: { _ in kept }))
             model.loadNow()
         }
         return try MetricId.allCases.map { id in
@@ -76,7 +72,7 @@ struct ProgressScreenTests {
 
     @Test("Picking a day on the hero moves all three numbers to it, and only their words")
     func pickingADayMovesTheHerosNumbers() throws {
-        let model = try Self.model(nil)
+        let model = try Self.model(.nothing)
         #expect(model.heroTiles.map(\.id) == [.fitness, .fatigue, .form])
         let day = try #require(model.season.first)
         for tile in model.heroTiles {
@@ -93,7 +89,7 @@ struct ProgressScreenTests {
 
     @Test("Picking a day on a page moves the headline to it; a day without a reading says so")
     func pickingADayMovesTheHeadline() throws {
-        let model = try Self.model(nil)
+        let model = try Self.model(.nothing)
         let page = try #require(model.page(.hrv))
         let name = ProgressText.name(.hrv)
         func words(_ index: Int?) -> MetricHeadlineWords {
@@ -114,7 +110,7 @@ struct ProgressScreenTests {
 
     @Test("Form has its sign, a minus is spoken, and a change has none")
     func signs() throws {
-        let formatter = try Self.model(nil).formatter
+        let formatter = try Self.model(.nothing).formatter
         #expect(formatter.value(.form, 5.2).text == "+5.2")
         #expect(formatter.value(.form, -2.7).text == "−2.7")
         #expect(formatter.value(.form, -2.7).spoken == "minus 2.7")

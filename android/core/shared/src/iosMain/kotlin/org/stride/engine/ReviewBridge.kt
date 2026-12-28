@@ -34,13 +34,16 @@ import org.stride.core.shared.today.CheckInAnswers
  */
 @Suppress("TooManyFunctions") // one entry point per engine call, by design
 object ReviewBridge {
-    /** The session over the [ReviewRequest] in [requestJson], the saved [plan] (null: none) and what is [kept] of the check-ins. */
+    /**
+     * The session over the [ReviewRequest] in [requestJson], the saved [plan] (null: none), what is [kept] of the check-ins and the
+     * [log] of the plan's days as [PlanEditBridge] writes it.
+     */
     @Throws(Throwable::class)
-    fun session(kept: EngineKeptCheckIns, plan: TrainingPlan?, requestJson: String, imperial: Boolean): ReviewSession {
+    fun session(kept: EngineKeptCheckIns, log: String?, plan: TrainingPlan?, requestJson: String, imperial: Boolean): ReviewSession {
         val answers = CheckInAnswers.read(kept.stored).copy(given = kept.given)
         return quietly("the stored rows could not be read") {
             val request = wireJson.decodeFromString(ReviewRequest.serializer(), requestJson)
-            ReviewSession(request, PlanAdaptBridge.decodeState(request.day.stateJson), plan, answers, imperial)
+            ReviewSession(request, PlanAdaptBridge.decodeState(request.day.stateJson), plan, answers, imperial, PlanEditBridge.read(log))
         }
     }
 

@@ -66,7 +66,7 @@ struct ReviewLoaderTests {
         let store = CheckInStore()
         let clock = FitnessFixture.clock
         let loader = ReviewLoader(
-            source: try FitnessFixture.syncedSource(checkIn: { store.text($0) }), make: WeekPage.of(nil))
+            source: try FitnessFixture.syncedSource(checkIns: { store.kept($0) }), make: WeekPage.of(nil))
         await loader.load()
         let plain = try #require(loader.page?.page.review)
         #expect(!plain.nextSessions.isEmpty && plain.nextWeekNote == nil)
@@ -77,10 +77,10 @@ struct ReviewLoaderTests {
         #expect(loader.page?.page.review.nextSessions.first == nil, "nothing of before the answer")
         await loading.value
         // Nor does deleting the answer, or a restart, bring the sessions back.
-        try store.delete(.real, clock: clock)
+        try store.deleteIllness(in: try StrideStore.inMemory(.real), clock: clock)
         await loader.loadIfOld()
         let again = ReviewLoader(
-            source: try FitnessFixture.syncedSource(checkIn: { store.text($0) }), make: WeekPage.of(nil))
+            source: try FitnessFixture.syncedSource(checkIns: { store.kept($0) }), make: WeekPage.of(nil))
         await again.load()
         for page in [loader.page, again.page] {
             let review = try #require(page?.page.review)
@@ -98,7 +98,7 @@ struct ReviewLoaderTests {
         for offset in [0, 1, 7, 30] {
             let instant = Date(timeIntervalSince1970: 1_796_904_000 + Double(offset) * 86_400)
             let source = try FitnessFixture.syncedSource(
-                checkIn: { _ in "not an answer" }, clock: .pinned(at: instant, zone: .gmt))
+                checkIns: { _ in .unreadable }, clock: .pinned(at: instant, zone: .gmt))
             let review = try #require(ReviewFixture.loaded(source, WeekPage.of(nil)).page?.page.review)
             #expect(review.nextSessions.isEmpty, "\(offset) days on")
         }
@@ -115,6 +115,27 @@ struct ReviewLoaderTests {
         #expect(!words.contains(#/(?i)\b(pain|ill|illness|sick|fever|injur\w*|symptoms?)\b/#))
     }
 
+    @Test("A cleared stop and pain hold their week too, the picture says no more, and older weeks are not compared")
+    func clearedStopsAndPain() throws {
+        let plain = try #require(try ReviewFixture.week(under: .nothing))
+        let day = "2026-12-01"
+        func sore(_ severity: PainReport.Severity, note: String? = nil) throws -> KeptCheckIns {
+            let report = PainReport(area: .knee, severity: severity, changesStride: false, note: note)
+            return try engine.painAnswered(.nothing, report: report, today: day, plans: []).kept
+        }
+        let cleared = try engine.clearedByClinician(try FitnessFixture.kept(.cardiac, on: day), today: "2026-12-08")
+        for kept in [cleared, try sore(.severe), try sore(.mild, note: "severe pain at night")] {
+            // From the text, as after a restart.
+            let held = try #require(try ReviewFixture.week(under: KeptCheckIns(stored: kept.stored)))
+            #expect(held.review.keptText == nil && held.share.keptText == nil && !held.review.headline.contains("did not"))
+            #expect(held.share.figures == plain.share.figures)
+            #expect(!String(describing: held).contains(#/(?i)\b(pain|knee|ill|illness|sick|clinician|symptoms?)\b/#))
+        }
+        // The days are kept for eight weeks: what an older week asked for in the end is not known.
+        let old = try #require(try ReviewFixture.week("2026-10-12").page?.page.review)
+        #expect(old.keptText == nil && old.keySessions.isEmpty)
+    }
+
     @Test("Other units and other rows reach a page that was left open")
     func newUnitsAndRows() async throws {
         let season = try FitnessFixture.synced.get()
@@ -123,7 +144,7 @@ struct ReviewLoaderTests {
         let demo = try StrideStore.inMemory(.demo)
         let source = FitnessSource(
             store: { isDemo.withLock { $0 } ? demo : season.store }, profile: { profile.withLock { $0 } },
-            checkIn: { _ in nil }, clock: FitnessFixture.clock)
+            checkIns: { _ in .nothing }, clock: FitnessFixture.clock)
         let loader = ReviewLoader(source: source, make: WeekPage.of(ReviewFixture.lastWeek))
         await loader.loadIfOld()
         let distance = try #require(loader.page?.page.share.figures.first)

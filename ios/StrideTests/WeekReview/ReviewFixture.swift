@@ -12,8 +12,13 @@ enum ReviewFixture {
     static func source(
         imperial: Bool = false, checkIn: CheckInSymptom? = nil, on day: String = FitnessFixture.today
     ) throws -> FitnessSource {
-        let kept = try checkIn.flatMap { try StrideEngine.shared.checkInAnswered(nil, symptom: $0, today: day) }
-        return try FitnessFixture.syncedSource(imperial: imperial, checkIn: { _ in kept })
+        let kept = try FitnessFixture.kept(checkIn, on: day)
+        return try FitnessFixture.syncedSource(imperial: imperial, checkIns: { _ in kept })
+    }
+
+    /// Last week under `kept`, on the fixture's day.
+    static func week(under kept: KeptCheckIns) throws -> WeekReviewPage? {
+        loaded(try FitnessFixture.syncedSource(checkIns: { _ in kept }), WeekPage.of(lastWeek)).page?.page
     }
 
     static func loaded<Page: Sendable>(

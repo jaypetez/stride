@@ -2,9 +2,9 @@ import Foundation
 internal import StrideEngineKt
 
 // The redesigned Progress hub and metric pages (#1244): core:shared `progressHub` and `progressPage`, whose lines,
-// normal ranges and hero days Android's Progress draws too. `checkIn` is the text the app keeps and never reads
-// (`checkInState(_:today:)`): while it stops training no pace and no race time comes back, and on a day it rests no
-// page says what to do. contracts/science-golden's progress-screen.json pins them for the demo season.
+// normal ranges and hero days Android's Progress draws too. `kept` is everything kept of the check-ins, illness
+// and pain: while they stop training no pace and no race time comes back, and on a day they rest no page says what to
+// do. contracts/science-golden's progress-screen.json pins them for the demo season.
 
 /// A tile's small line, over the runner's normal range when there is one.
 public struct MetricLine: Codable, Sendable, Equatable {
@@ -103,17 +103,17 @@ extension MetricTile {
 }
 
 extension MetricTilesSession {
-    /// The hub under `checkIn`.
-    public func hub(checkIn: String?) throws -> ProgressHub {
-        let json = try Bridge.call { try ProgressBridge.shared.hub(session: ref.value, checkIn: checkIn) }
+    /// The hub under `kept`.
+    public func hub(kept: KeptCheckIns) throws -> ProgressHub {
+        let json = try Bridge.call { try ProgressBridge.shared.hub(session: ref.value, kept: kept.kotlin) }
         return try MetricsJSON.decode(ProgressHub.self, json, "progress hub")
     }
 
-    /// `id`'s page over `range` under `checkIn`, its axis in `units`.
-    public func page(_ id: MetricId, range: MetricRange, checkIn: String?, units: Units) throws -> MetricPage {
+    /// `id`'s page over `range` under `kept`, its axis in `units`.
+    public func page(_ id: MetricId, range: MetricRange, kept: KeptCheckIns, units: Units) throws -> MetricPage {
         let json = try Bridge.call {
             try ProgressBridge.shared.page(
-                session: ref.value, id: id.rawValue, range: range.rawValue, checkIn: checkIn,
+                session: ref.value, id: id.rawValue, range: range.rawValue, kept: kept.kotlin,
                 imperial: units == .imperial)
         }
         return try MetricsJSON.decode(MetricPage.self, json, "metric page")

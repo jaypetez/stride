@@ -38,6 +38,8 @@ import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.NotJudged
+import org.stride.core.shared.plan.PlanDayLog
+import org.stride.core.shared.plan.forgottenDays
 import org.stride.core.shared.plan.without
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.shared.review.WeekReviewRows
@@ -76,7 +78,8 @@ class RunReviewRepository @Inject constructor(
         val stored: StoredPlan?,
         val done: PlanDone,
         val weather: Map<Long, RunConditions>,
-        not: NotJudged
+        not: NotJudged,
+        val log: PlanDayLog
     ) {
         /** Without the past days a check-in held or eased, and their runs: none is held against a harder saved session (#1269). */
         val progress: PlanProgress? = done.all?.without(not)
@@ -88,7 +91,7 @@ class RunReviewRepository @Inject constructor(
     private val weather: Flow<Map<Long, RunConditions>> = holder.current.flatMapLatest { it.raceInputDao().observeConditions() }
         .map { rows -> rows.mapNotNull { row -> row.toConditions().weather()?.let { row.activityId to it } }.toMap() }
 
-    private val savedRows: Flow<Saved> = combine(plans.stored, progress.done, weather, progress.notJudged, ::Saved)
+    private val savedRows: Flow<Saved> = combine(plans.stored, progress.done, weather, progress.notJudged, plans.dayLog, ::Saved)
 
     /** The [saved] rows with the [plan] as the check-ins leave it, and whether they rest today, with or without a plan. */
     private class Held(val saved: Saved, val plan: HeldPlan?, val rests: Boolean)
@@ -147,9 +150,10 @@ class RunReviewRepository @Inject constructor(
             prefs.settings
         ) { runs, days, records, held, settings ->
             val saved = held.saved
+            val today = clock.today().toString()
             val rows = WeekReviewRows(
                 weekStart = monday.toString(),
-                today = clock.today().toString(),
+                today = today,
                 zone = zone(),
                 activities = runs.map { it.activity },
                 loads = runs.mapNotNull { r -> r.metrics?.let { r.activity.id to it.load } }.toMap(),
@@ -161,7 +165,7 @@ class RunReviewRepository @Inject constructor(
                 progress = saved.progress,
                 adaptation = saved.stored?.adaptation,
                 resting = held.rests,
-                notJudged = saved.notJudged
+                notJudged = saved.notJudged + saved.log.forgottenDays(monday.toString(), today)
             )
             Triple(rows, saved.weather, settings.unitSystem)
         }.mapLatest { (rows, weather, units) ->

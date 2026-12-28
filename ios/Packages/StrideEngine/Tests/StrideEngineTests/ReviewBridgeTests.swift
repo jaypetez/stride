@@ -13,7 +13,7 @@ import Testing
         let week: String?
         let range: String?
         let steps: [DayBridgeTests.Step]
-        let excused: Set<String>
+        let log: String?
         let plan: Bool
         let empty: Bool
         let newest: Int?
@@ -62,6 +62,10 @@ import Testing
             case "pain":
                 let report = try #require(step.report)
                 return try engine.painAnswered(was, report: report, today: step.today, plans: []).kept
+            case "cleared":
+                return try engine.clearedByClinician(was, today: step.today)
+            case "delete_illness":
+                return try engine.illnessDeleted(was, today: step.today, plans: []).kept
             default:
                 let stored: String = try #require(step.stored)
                 return KeptCheckIns(stored: stored)
@@ -87,10 +91,9 @@ import Testing
             let activities = request.day.rows.activities.sorted { $0.startEpochSec < $1.startEpochSec }
             request.day.rows.activities = activities.suffix(newest)
         }
-        request.excused = page.excused
         let session = try engine.reviewSession(
             request, plan: page.plan ? season.plan : nil, kept: try kept(page.steps),
-            units: page.imperial ? .imperial : .metric)
+            log: PlanDayLog(stored: page.log), units: page.imperial ? .imperial : .metric)
         let ids = Set(session.weekRunIds(page.week)).union(session.longRunIds)
         for run in season.demo.activities where ids.contains(run.activity.id) {
             try session.addRun(run.activity.id, streams: run.streams.map(SyncBridgeTests.float32), laps: run.laps)

@@ -77,10 +77,9 @@ class ReviewParityTest : PainAppCase() {
                     it.startOffsetSec
                 )
             },
-            conditions = db.raceInputDao().allConditions().associate { it.activityId.toString() to it.toConditions() },
-            excused = env.plans.dayLog.first().excused
+            conditions = db.raceInputDao().allConditions().associate { it.activityId.toString() to it.toConditions() }
         )
-        val session = ReviewSession(request, adaptState(stored), stored?.plan, CheckInAnswers.read(kept.stored), imperial = false)
+        val session = ReviewSession(request, adaptState(stored), stored?.plan, CheckInAnswers.read(kept.stored), imperial = false, env.plans.dayLog.first())
         val weeks = listOf(0, -1, -2).flatMap { session.weekRunIds(session.weekBeside(null, it)) }
         for (id in (weeks + session.longRunIds).distinct()) {
             session.addRun(id, db.streamDao().get(id)?.toModel(), db.lapDao().get(id).map { it.toModel() })
