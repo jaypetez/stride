@@ -5358,6 +5358,7 @@
       "illnessHeld": "packages/core/src/coach/disruptions.ts",
       "longerLongRuns": "packages/core/src/coach/disruptions.ts",
       "longerLongRunsSeason": "packages/core/src/coach/disruptions.ts",
+      "newPlanAfterLongerLongRun": "packages/core/src/coach/plan-inputs.ts",
       "newPlanLongerLongRuns": "packages/core/src/coach/plan-inputs.ts",
       "restoreLongRuns": "packages/core/src/coach/replan.ts"
     },

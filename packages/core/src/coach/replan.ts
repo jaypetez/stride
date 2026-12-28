@@ -691,7 +691,8 @@ function markedLongRun(
     realRuns.filter(
       (r) =>
         r.distanceM >= enoughM &&
-        ((date < asOf && ownWeek.has(r.date)) || Math.abs(daysBetween(date, r.date)) <= MATCH_WINDOW_DAYS),
+        ((date < asOf && ownWeek.has(r.date)) ||
+          Math.abs(daysBetween(date, r.date)) <= MATCH_WINDOW_DAYS),
     ),
   );
   const onDay = longest(realRuns.filter((r) => r.date === date));

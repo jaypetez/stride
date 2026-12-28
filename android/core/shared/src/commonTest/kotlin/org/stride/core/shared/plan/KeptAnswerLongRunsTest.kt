@@ -30,7 +30,7 @@ class KeptAnswerLongRunsTest {
     private val fine = none.knee(PainSeverity.MODERATE, "2026-12-10").knee(PainSeverity.NONE, "2026-12-12")
 
     private fun CheckInAnswers.knee(severity: PainSeverity, day: String) =
-        sore(PainReport(PainArea.KNEE, severity, changesStride = false), day, emptyList()).kept
+        sore(PainReport(PainArea.KNEE, severity, changesStride = false), day, emptyList()).answers
 
     /** Four weeks of 70 km up to Sunday 2026-12-13, at [secPerKm]. */
     private fun build(secPerKm: Int, kept: CheckInAnswers, before: TrainingPlan? = null): PlanBuildOutcome.Built {
