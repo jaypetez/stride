@@ -192,6 +192,9 @@ class PlanAdaptGoldenTest {
 
     private val mildPain = CheckInAnswers().sore(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false), TODAY)
 
+    private val moderatePain =
+        CheckInAnswers().sore(PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false), TODAY)
+
     /** [plan] with the next coming [type] run, on a day the answers hold, moved to a rest day after them, before any answer. */
     private fun movedAway(type: WorkoutType = WorkoutType.THRESHOLD): AdaptPlan {
         val days = plan.weeks.flatMap { it.days }.filter { it.date.orEmpty() > TODAY }
@@ -275,6 +278,23 @@ class PlanAdaptGoldenTest {
             assertNull(stays.next, name)
             assertEquals(listOf("The days it changed are held to easier running or rest for now."), stays.reasons, name)
         }
+        // Moderate pain rests today and tomorrow and allows easy running from the day after.
+        val days = plan.weeks.flatMap { it.days }
+        val tomorrow = days.first { it.date.orEmpty() > TODAY }.date.orEmpty()
+        val run = days.first { d -> d.sessions.any { it.type == WorkoutType.EASY } }.sessions
+        val runTomorrow = plan.copy(
+            weeks = plan.weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        if (d.date == tomorrow) d.copy(sessions = run.map { it.copy(date = tomorrow) }) else d
+                    }
+                )
+            }
+        )
+        val inputs = PlanAdapt.inputs(plan, rows.sources(plan, TODAY, TimeZone.UTC), TODAY, NOW)
+        val previous = AdaptPlan(runTomorrow, stored(builtState).context)
+        val kept = moderatePain.heldDays(TODAY, hard.plan)
+        assertNull(PlanAdapt.undo(hard, previous, inputs, TODAY, kept).next, "an easy run does not go back onto a rest day")
         val back = undoUnder(mildPain, easy)
         assertEquals(plan, back.next?.plan, "an easy run goes back onto a day that allows easy running")
         assertEquals(emptyList(), back.reasons)

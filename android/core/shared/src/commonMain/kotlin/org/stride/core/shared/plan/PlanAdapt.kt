@@ -494,7 +494,7 @@ object PlanAdapt {
             val holds = held.filter { date in it.from..it.to }
             val done = date < today || d.sessions.indices.any { sessionKey(date, it) in ran }
             holds.isEmpty() || done || runsOf(d) == now.weeks.runsOn(date) || d.sessions.all { s ->
-                val easy = s.type in EASY_RUNS && !hasHardWork(s) && holds.none { it.stop }
+                val easy = s.type in EASY_RUNS && !hasHardWork(s) && holds.none { it.stop || it.rest }
                 s.type == WorkoutType.REST || s.type == WorkoutType.RACE || easy
             }
         }

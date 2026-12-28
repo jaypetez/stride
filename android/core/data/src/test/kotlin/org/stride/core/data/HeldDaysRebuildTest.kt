@@ -344,8 +344,8 @@ class HeldDaysRebuildTest : PainAppCase() {
                         }
                     }
 
-                    // The one that allows easy running tomorrow and the day after.
-                    change.name == EASY_MOVE && answer.name == "${PainSeverity.MILD} pain" -> {
+                    // Both allow easy running that day; moderate pain only rests the two days before it.
+                    change.name == EASY_MOVE && answer.name in listOf("${PainSeverity.MILD} pain", "${PainSeverity.MODERATE} pain") -> {
                         assertIs<UndoResult.Restored>(undone, case)
                         assertEquals(plan, back, case)
                     }

@@ -1319,7 +1319,9 @@ data class HeldDays(
      * Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either. Everyone who
      * holds days has to say it: leaving it out must never read as "may run".
      */
-    val stop: Boolean
+    val stop: Boolean,
+    /** No running on these days themselves, also when the days after them allow easy running (moderate pain). Kotlin only. */
+    val rest: Boolean = stop
 )
 
 /** The days of this hold saved in the plan. */
