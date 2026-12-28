@@ -154,8 +154,7 @@
         "share": {
           "weekStart": "2026-11-30",
           "weekEnd": "2026-12-06",
-          "headline": "You did 4 of the 5 runs the plan asked for.",
-          "keptText": "4 of 5 runs",
+          "headline": "4 runs this week.",
           "figures": [
             {
               "label": "Distance",
@@ -335,8 +334,7 @@
         "share": {
           "weekStart": "2026-11-30",
           "weekEnd": "2026-12-06",
-          "headline": "You did 4 of the 5 runs the plan asked for.",
-          "keptText": "4 of 5 runs",
+          "headline": "4 runs this week.",
           "figures": [
             {
               "label": "Distance",
@@ -511,8 +509,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "You did 2 of the 3 runs the plan asked for so far.",
-          "keptText": "2 of 3 runs",
+          "headline": "2 runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -590,7 +587,7 @@
         "share": {
           "weekStart": "2019-12-30",
           "weekEnd": "2020-01-05",
-          "headline": "A week without running. Rest counts too.",
+          "headline": "No runs this week.",
           "figures": [
             {
               "label": "Distance",
@@ -757,8 +754,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "You did 2 of the 3 runs the plan asked for so far.",
-          "keptText": "2 of 3 runs",
+          "headline": "2 runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -951,7 +947,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "Your week is just starting.",
+          "headline": "No runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -1117,8 +1113,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "You did 2 of the 3 runs the plan asked for so far.",
-          "keptText": "2 of 3 runs",
+          "headline": "2 runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -1299,8 +1294,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "You did 2 of the 3 runs the plan asked for so far.",
-          "keptText": "2 of 3 runs",
+          "headline": "2 runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -1479,8 +1473,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "You did 2 of the 3 runs the plan asked for so far.",
-          "keptText": "2 of 3 runs",
+          "headline": "2 runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -1670,8 +1663,7 @@
         "share": {
           "weekStart": "2026-11-30",
           "weekEnd": "2026-12-06",
-          "headline": "You did 4 of the 5 runs the plan asked for.",
-          "keptText": "4 of 5 runs",
+          "headline": "4 runs this week.",
           "figures": [
             {
               "label": "Distance",
@@ -1820,8 +1812,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "You did 2 of the 3 runs the plan asked for so far.",
-          "keptText": "2 of 3 runs",
+          "headline": "2 runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -1985,8 +1976,7 @@
         "share": {
           "weekStart": "2026-11-30",
           "weekEnd": "2026-12-06",
-          "headline": "You did 4 of the 5 runs the plan asked for.",
-          "keptText": "4 of 5 runs",
+          "headline": "4 runs this week.",
           "figures": [
             {
               "label": "Distance",
@@ -2285,8 +2275,7 @@
         "share": {
           "weekStart": "2026-12-07",
           "weekEnd": "2026-12-13",
-          "headline": "You did 2 of the 3 runs the plan asked for so far.",
-          "keptText": "2 of 3 runs",
+          "headline": "2 runs so far this week.",
           "figures": [
             {
               "label": "Distance",
@@ -3862,8 +3851,7 @@
         "share": {
           "weekStart": "2026-11-16",
           "weekEnd": "2026-11-22",
-          "headline": "You did 4 of the 5 runs the plan asked for.",
-          "keptText": "4 of 5 runs",
+          "headline": "4 runs this week.",
           "figures": [
             {
               "label": "Distance",
