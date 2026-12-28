@@ -970,13 +970,13 @@
         }
       }
     },
-    "Your answers are kept on this phone only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change.": {
+    "Your answers are kept on this device only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answers are kept on this phone only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change."
+            "value": "Your answers are kept on this device only. They are never shown in a notification or a widget, and you can delete them. Check in again when your symptoms change."
           }
         }
       }
