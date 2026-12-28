@@ -1196,16 +1196,59 @@ function choseOtherDays(goal: RaceGoal, next: RaceGoal): boolean {
 }
 
 /**
- * Why a run stays on a day the saved plan had rest: the plan without it breaks a limit, leaves
- * {@link REPLAN_LONG_REST_DAYS} days in a row without a run, or costs more than that run.
+ * Engineering default: a run on a rest day of the saved plan goes when, with it, some 7 days that hold it
+ * have more than this many times the most run in any 7 of the last {@link REPLAN_REST_LOOKBACK_DAYS} days
+ * (#1314). A choice, not a measured limit: the common rule of thumb of 10% more in a week.
  */
-export type RunStays = 'limit' | 'week-without-run' | 'other-runs';
+export const REPLAN_REST_OVER = 1.1;
+
+/** Engineering default: the days whose biggest 7 days {@link REPLAN_REST_OVER} is held against, four weeks. */
+export const REPLAN_REST_LOOKBACK_DAYS = 28;
+
+/** Engineering default: in this many days before the race no rest day is forced; the taper is as it was built (#1314). */
+export const REPLAN_REST_BEFORE_RACE_DAYS = 7;
 
 /**
- * True when resting `day` cost no more than its run and what its week's shares take: every other week is
- * as it was in `plan`, and in the week of `day` no easy run is shorter, no run gone and none of another kind.
+ * Why a run stays on a day the saved plan had rest: it is close to the race, it is the long run of its week,
+ * no 7 days are too heavy with it, the plan without it breaks a limit, leaves {@link REPLAN_LONG_REST_DAYS}
+ * days in a row without a run, or makes another week shorter.
  */
-function costsOnlyItsRun(
+export type RunStays =
+  | 'race-week'
+  | 'long-run'
+  | 'not-heavy'
+  | 'limit'
+  | 'week-without-run'
+  | 'other-week';
+
+/** True when some 7 days that hold `day` are over {@link REPLAN_REST_OVER} times what was run lately. */
+function heavyAround(
+  plan: TrainingPlan,
+  day: string,
+  progress: PlanProgress | null,
+  asOf: string,
+  runs: readonly RecentRun[],
+): boolean {
+  const past = metresRunByDay(plan, progress, runs).byDay;
+  const ahead = sessionsByDate(plan);
+  const dayM = (date: string) =>
+    date < asOf
+      ? (past.get(date) ?? 0)
+      : (ahead.get(date) ?? [])
+          .filter(kit.isRun)
+          .reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
+  /** The metres of the 7 days up to `last`. */
+  const sevenM = (last: string) =>
+    [0, 1, 2, 3, 4, 5, 6].reduce((t, k) => t + dayM(addDays(last, -k)), 0);
+  let most = 0;
+  for (let k = 1; k <= REPLAN_REST_LOOKBACK_DAYS; k++) {
+    most = Math.max(most, sevenM(addDays(asOf, -k)));
+  }
+  return [0, 1, 2, 3, 4, 5, 6].some((k) => sevenM(addDays(day, k)) > REPLAN_REST_OVER * most);
+}
+
+/** True when every week of `plan` but that of `day` has all its running in `next`, from `asOf` on. */
+function sparesOtherWeeks(
   plan: TrainingPlan,
   next: TrainingPlan,
   day: string,
@@ -1214,24 +1257,24 @@ function costsOnlyItsRun(
   const now = sessionsByDate(next);
   return plan.weeks.every((w) => {
     const dates = w.days.map((d) => planDayDate(plan, w, d));
-    const itsWeek = dates.includes(day);
+    if (dates.includes(day)) return true;
     return w.days.every((d, i) => {
       const date = dates[i] as string;
-      if (date < asOf || date === day) return true;
+      if (date < asOf) return true;
       return d.sessions.every((s, n) => {
         const after = now.get(date)?.[n];
         const m = s.targetDistanceM ?? 0;
         if (!kit.isRun(s) || m < REPLAN_GONE_RUN_M) return true;
-        const least = itsWeek && s.type !== 'easy' ? REPLAN_GONE_RUN_M : m - SAME_RUN_M;
-        return after?.type === s.type && (after.targetDistanceM ?? 0) >= least;
+        return after?.type === s.type && (after.targetDistanceM ?? 0) >= m - SAME_RUN_M;
       });
     });
   });
 }
 
 /**
- * `plan` with rest on `day`: its running goes nowhere else, and what is then too big a share of its week
- * gets shorter. `stays` says why the run has to stay instead; null when `day` has no run to rest.
+ * `plan` with rest on `day`, when its run makes some 7 days too heavy: its running goes nowhere else, and
+ * other runs of its week may get shorter or go. `stays` says why the run has to stay instead; null when
+ * `day` has no run to rest.
  */
 export function restOneDay(
   plan: TrainingPlan,
@@ -1240,10 +1283,15 @@ export function restOneDay(
   asOf: string,
   ctx: PlanGuardrailContext,
   overHistory: (p: TrainingPlan) => GuardrailViolation[] = () => [],
-): { plan: TrainingPlan; validation: PlanValidation; stays?: RunStays } | null {
+): { plan: TrainingPlan; validation: PlanValidation | null; stays?: RunStays } | null {
   const why = 'Rest: your plan had a rest day here, after your long run.';
   const rested = restRuns(plan, progress, asOf, why, (_, date) => date === day);
   if (rested === plan) return null;
+  const as = (stays: RunStays) => ({ plan, validation: null, stays });
+  const race = plan.goal.date ? daysBetween(day, toDateKey(plan.goal.date)) : Infinity;
+  if (race >= 0 && race <= REPLAN_REST_BEFORE_RACE_DAYS) return as('race-week');
+  if (sessionsByDate(plan).get(day)?.some((s) => s.type === 'long')) return as('long-run');
+  if (!heavyAround(plan, day, progress, asOf, ctx.recentRuns ?? [])) return as('not-heavy');
   const { plan: next, validation } = kit.finalize(plan, rested, progress, asOf, ctx);
   const done = { plan: next, validation };
   if (!validation.valid || overHistory(next).length > overHistory(plan).length) {
@@ -1253,14 +1301,15 @@ export function restOneDay(
   if (resting >= REPLAN_LONG_REST_DAYS && resting > longestRest(plan, asOf)) {
     return { ...done, stays: 'week-without-run' };
   }
-  return costsOnlyItsRun(plan, next, day, asOf) ? done : { ...done, stays: 'other-runs' };
+  return sparesOtherWeeks(plan, next, day, asOf) ? done : { ...done, stays: 'other-week' };
 }
 
 /**
  * `plan` with the rest days of `before`, the plan the athlete had, in the
  * {@link REPLAN_REST_AFTER_LONG_DAYS} days after the long run they did last (#1314): a rebuilt week
- * lies on other days and could take them. A day keeps its run when {@link restOneDay} says it has to stay;
- * all do when the athlete chose other days. `validation` is that of the plan with them, null when no day changed.
+ * lies on other days and could take them. Only a day that makes some 7 days too heavy goes back to rest, and
+ * not when {@link restOneDay} says its run has to stay. None does when the athlete chose other days.
+ * `validation` is that of the plan with them, null when no day changed.
  */
 function restAfterLongRun(
   plan: TrainingPlan,

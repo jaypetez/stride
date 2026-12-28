@@ -791,44 +791,86 @@ private fun choseOtherDays(goal: RaceGoal, next: RaceGoal): Boolean {
     return days(goal) != days(next)
 }
 
+/**
+ * Engineering default: a run on a rest day of the saved plan goes when, with it, some 7 days that hold it have more than this
+ * many times the most run in any 7 of the last [REPLAN_REST_LOOKBACK_DAYS] days (#1314). A choice, not a measured limit: the
+ * common rule of thumb of 10% more in a week.
+ */
+const val REPLAN_REST_OVER = 1.1
+
+/** Engineering default: the days whose biggest 7 days [REPLAN_REST_OVER] is held against, four weeks. */
+const val REPLAN_REST_LOOKBACK_DAYS = 28
+
+/** Engineering default: in this many days before the race no rest day is forced; the taper is as it was built (#1314). */
+const val REPLAN_REST_BEFORE_RACE_DAYS = 7
+
 /** Why a run stays on a day the saved plan had rest. Mirrors replan.ts#RunStays. */
 internal enum class RunStays {
+    /** The race is close. */
+    RACE_WEEK,
+
+    /** It is the long run of its week. */
+    LONG_RUN,
+
+    /** No 7 days are too heavy with it. */
+    NOT_HEAVY,
+
     /** The plan without it breaks a limit. */
     LIMIT,
 
     /** The plan without it has [REPLAN_LONG_REST_DAYS] days in a row without a run. */
     WEEK_WITHOUT_RUN,
 
-    /** The plan without it loses more than that run. */
-    OTHER_RUNS
+    /** The plan without it has less in another week. */
+    OTHER_WEEK
 }
 
 /** A plan with one more rest day, or why the run of that day has to stay. */
-internal class RestedDay(val plan: TrainingPlan, val validation: PlanValidation, val stays: RunStays?)
+internal class RestedDay(val plan: TrainingPlan, val validation: PlanValidation?, val stays: RunStays?)
 
 /**
- * True when resting [day] cost no more than its run and what its week's shares take: every other week is as it was in [plan],
- * and in the week of [day] no easy run is shorter, no run gone and none of another kind. Mirrors replan.ts#costsOnlyItsRun.
+ * True when some 7 days that hold [day] are over [REPLAN_REST_OVER] times what was run lately. Mirrors
+ * replan.ts#heavyAround.
  */
-private fun costsOnlyItsRun(plan: TrainingPlan, next: TrainingPlan, day: String, asOf: String): Boolean {
+private fun heavyAround(plan: TrainingPlan, day: String, progress: PlanProgress?, asOf: String, runs: List<RecentRun>): Boolean {
+    val past = metresRunByDay(plan, progress, runs).byDay
+    val ahead = sessionsByDate(plan)
+    fun dayM(date: String): Double =
+        if (date < asOf) {
+            past[date] ?: 0.0
+        } else {
+            ahead[date].orEmpty().filter(::isAdaptableRun).sumOf { it.targetDistanceM ?: 0.0 }
+        }
+
+    /** The metres of the 7 days up to [last]. */
+    fun sevenM(last: String) = (0..6).sumOf { dayM(DateKeys.addDays(last, -it)) }
+    val most = (1..REPLAN_REST_LOOKBACK_DAYS).maxOf { sevenM(DateKeys.addDays(asOf, -it)) }
+    return (0..6).any { sevenM(DateKeys.addDays(day, it)) > REPLAN_REST_OVER * most }
+}
+
+/**
+ * True when every week of [plan] but that of [day] has all its running in [next], from [asOf] on. Mirrors
+ * replan.ts#sparesOtherWeeks.
+ */
+private fun sparesOtherWeeks(plan: TrainingPlan, next: TrainingPlan, day: String, asOf: String): Boolean {
     val now = sessionsByDate(next)
-    fun keeps(s: WorkoutSuggestion, after: WorkoutSuggestion?, itsWeek: Boolean): Boolean {
+    fun keeps(s: WorkoutSuggestion, after: WorkoutSuggestion?): Boolean {
         val m = s.targetDistanceM ?: 0.0
         if (!isAdaptableRun(s) || m < REPLAN_GONE_RUN_M) return true
-        val least = if (itsWeek && s.type != WorkoutType.EASY) REPLAN_GONE_RUN_M else m - SAME_RUN_M
-        return after?.type == s.type && (after.targetDistanceM ?: 0.0) >= least
+        return after?.type == s.type && (after.targetDistanceM ?: 0.0) >= m - SAME_RUN_M
     }
     return plan.weeks.all { w ->
         val dates = w.days.map { planDayDate(plan, w, it) }
-        w.days.zip(dates).filter { (_, date) -> date >= asOf && date != day }.all { (d, date) ->
-            d.sessions.withIndex().all { (n, s) -> keeps(s, now[date]?.getOrNull(n), day in dates) }
+        day in dates || w.days.zip(dates).filter { (_, date) -> date >= asOf }.all { (d, date) ->
+            d.sessions.withIndex().all { (n, s) -> keeps(s, now[date]?.getOrNull(n)) }
         }
     }
 }
 
 /**
- * [plan] with rest on [day]: its running goes nowhere else, and what is then too big a share of its week gets shorter.
- * [RestedDay.stays] says why the run has to stay instead; null when [day] has no run to rest. Mirrors replan.ts#restOneDay.
+ * [plan] with rest on [day], when its run makes some 7 days too heavy: its running goes nowhere else, and other runs of its
+ * week may get shorter or go. [RestedDay.stays] says why the run has to stay instead; null when [day] has no run to rest.
+ * Mirrors replan.ts#restOneDay.
  */
 @Suppress("LongParameterList") // the state of the rebuild, passed explicitly
 internal fun restOneDay(
@@ -842,21 +884,30 @@ internal fun restOneDay(
     val why = "Rest: your plan had a rest day here, after your long run."
     val rested = restRuns(plan, progress, asOf, why) { _, date, _ -> date == day }
     if (rested == plan) return null
+    val race = plan.goal.date?.takeIf { it.isNotEmpty() }?.let { DateKeys.daysBetween(day, DateKeys.toDateKey(it)) }
+    val early = when {
+        race != null && race in 0..REPLAN_REST_BEFORE_RACE_DAYS -> RunStays.RACE_WEEK
+        sessionsByDate(plan)[day].orEmpty().any { it.type == WorkoutType.LONG } -> RunStays.LONG_RUN
+        !heavyAround(plan, day, progress, asOf, ctx.recentRuns.orEmpty()) -> RunStays.NOT_HEAVY
+        else -> null
+    }
+    if (early != null) return RestedDay(plan, null, early)
     val done = finalize(plan, rested, progress, asOf, ctx)
     val resting = longestRest(done.plan, asOf)
     val stays = when {
         !done.validation.valid || overHistory(done.plan).size > overHistory(plan).size -> RunStays.LIMIT
         resting >= REPLAN_LONG_REST_DAYS && resting > longestRest(plan, asOf) -> RunStays.WEEK_WITHOUT_RUN
-        costsOnlyItsRun(plan, done.plan, day, asOf) -> null
-        else -> RunStays.OTHER_RUNS
+        sparesOtherWeeks(plan, done.plan, day, asOf) -> null
+        else -> RunStays.OTHER_WEEK
     }
     return RestedDay(done.plan, done.validation, stays)
 }
 
 /**
  * [plan] with the rest days of [before], the plan the athlete had, in the [REPLAN_REST_AFTER_LONG_DAYS] days after the long
- * run they did last (#1314): a rebuilt week lies on other days and could take them. A day keeps its run when [restOneDay] says
- * it has to stay; all do when the athlete chose other days. Mirrors replan.ts#restAfterLongRun.
+ * run they did last (#1314): a rebuilt week lies on other days and could take them. Only a day that makes some 7 days too
+ * heavy goes back to rest, and not when [restOneDay] says its run has to stay. None does when the athlete chose other days.
+ * Mirrors replan.ts#restAfterLongRun.
  */
 @Suppress("LongParameterList") // the state of the rebuild, passed explicitly
 private fun restAfterLongRun(
