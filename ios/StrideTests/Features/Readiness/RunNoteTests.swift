@@ -10,12 +10,12 @@ import Testing
 @MainActor
 @Suite("A warning sign in a run's note")
 struct RunNoteTests {
-    private static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
-    private static let sign = "chest pain, nearly passed out"
+    static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
+    static let sign = "chest pain, nearly passed out"
 
     /// The demo's runs as the runner's own, one of them, and a folder for the answers.
     @MainActor
-    private struct Kept {
+    struct Kept {
         let rows: StrideStore
         let run: Int64
         let folder: URL
@@ -55,7 +55,7 @@ struct RunNoteTests {
         }
     }
 
-    private static func isStopped(_ feels: RunFeelStore) -> Bool {
+    static func isStopped(_ feels: RunFeelStore) -> Bool {
         feels.checkIns.summary(.real, clock: clock).stopped
     }
 

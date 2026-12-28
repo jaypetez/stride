@@ -95,9 +95,6 @@ enum PlanAdaptText {
             when you confirm that a clinician has cleared you, or when you delete all data in the app.
             """)
     }
-    static var checkInSaveFailed: String {
-        text("Your answer could not be saved. It counts until you close Stride. Please check in again.")
-    }
     static var checkInChangeFailed: String { text("Your answer could not be changed. Try again.") }
     static var checkInStopTitle: String { text("Stop and see a clinician") }
     static var checkInResultTitle: String { text("What changed and why") }

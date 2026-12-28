@@ -10,6 +10,9 @@ struct PainTopic: View {
     var body: some View {
         if let advice = state.pain.advice {
             PainAdviceCard(advice: advice, state: state.pain, focus: focus, onApply: actions.onApplyPain)
+            if actions.hold.unsaved.pain {
+                NotSavedYet(onSave: actions.hold.onSave)
+            }
             StrideButton(CheckInText.again, kind: .text, action: actions.onPainAgain)
                 .disabled(state.pain.applying)
                 .accessibilityIdentifier(CheckInID.answerAgain)
