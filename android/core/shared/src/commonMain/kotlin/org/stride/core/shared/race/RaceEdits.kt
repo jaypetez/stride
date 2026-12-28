@@ -41,7 +41,13 @@ object RaceEdits {
         return entry.copy(note = entry.note?.trim()?.ifEmpty { null }).takeIf { makesSense }
     }
 
-    /** The entry of the two-tap log. The id is the run's, so a double tap changes the same entry instead of adding a second one. */
-    fun logged(draft: FuelLogDraft, comfort: StomachComfort, takenG: Double = draft.plannedG): FuelLogEntry =
-        draft.toEntry(comfort, takenG).copy(id = "run-${draft.run.activityId}")
+    /**
+     * The entry of the two-tap log, with the planned amount as taken unless [takenG] says otherwise. The id is the run's, so a
+     * double tap changes the same entry instead of adding a second one. Throws without [takenG] while the planned amount is hidden:
+     * the runner cannot confirm what they do not see.
+     */
+    fun logged(draft: FuelLogDraft, comfort: StomachComfort, takenG: Double? = null): FuelLogEntry {
+        val taken = requireNotNull(takenG ?: draft.plannedG.takeUnless { draft.plannedHidden }) { "how much was taken is missing" }
+        return draft.toEntry(comfort, taken).copy(id = "run-${draft.run.activityId}")
+    }
 }

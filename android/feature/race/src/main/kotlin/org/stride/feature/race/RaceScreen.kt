@@ -109,7 +109,7 @@ fun RaceScreen(state: RaceUiState, actions: RaceActions, onBack: () -> Unit, mod
     ) {
         when (val hub = state.hub) {
             null -> Unit
-            is RaceHub.NoRace -> NoRace(hub.hasPlan, actions.onPlan)
+            is RaceHub.NoRace -> NoRace(hub, actions.onPlan)
             is RaceHub.Ahead -> Ahead(hub, actions)
             is RaceHub.Passed -> PassedRace(hub, actions)
         }
@@ -117,7 +117,9 @@ fun RaceScreen(state: RaceUiState, actions: RaceActions, onBack: () -> Unit, mod
 }
 
 @Composable
-internal fun NoRace(hasPlan: Boolean, onPlan: () -> Unit, modifier: Modifier = Modifier) {
+internal fun NoRace(hub: RaceHub.NoRace, onPlan: () -> Unit, modifier: Modifier = Modifier) {
+    if (hub.halted) return HealthStop(modifier, hasRace = false)
+    val hasPlan = hub.hasPlan
     EmptyState(
         title = stringResource(R.string.race_none_title),
         message = stringResource(if (hasPlan) R.string.race_none_build else R.string.race_none_message),

@@ -92,8 +92,13 @@ public struct FuelLogDraft: Codable, Sendable, Equatable {
     }
 
     public let run: Run
-    /// 0 when nothing was planned, or a check-in holds the race: ask for the amount.
+    /// What was planned, 0 when nothing was. Show ``shownG`` instead.
     public let plannedG: Double
+    /// A check-in holds the race: the planned amount is not shown, and ``StrideEngine/logged(_:comfort:takenG:)`` needs
+    /// what was taken.
+    public let plannedHidden: Bool
+    /// The planned amount to show; nil: ask what was taken.
+    public var shownG: Double? { plannedHidden || plannedG <= 0 ? nil : plannedG }
 }
 
 // MARK: - The pages
@@ -191,7 +196,8 @@ extension StrideEngine {
         return try Bridge.call { try FuelBridge.shared.logEntryJson(entryJson: json) }.map { try Self.entered($0) }
     }
 
-    /// The entry of the two-tap log; `takenG` nil for the planned amount. A second tap changes the same entry.
+    /// The entry of the two-tap log; `takenG` nil for the planned amount; throws then while that is hidden.
+    /// A second tap changes the same entry.
     public func logged(_ draft: FuelLogDraft, comfort: StomachComfort, takenG: Double? = nil) throws -> FuelLogEntry {
         let json = try Bridge.json(draft)
         return try Self.entered(

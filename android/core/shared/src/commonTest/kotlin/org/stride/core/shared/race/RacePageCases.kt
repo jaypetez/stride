@@ -7,7 +7,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.FuelLogEntry
@@ -42,6 +46,8 @@ internal class RacePageCases {
         val entries: RaceEntries = RaceEntries(hasHealthFlags = false),
         val imperial: Boolean = false,
         val plan: Boolean = true,
+        /** Another race on the same day, for the same plan ([RacePageCases.planOf]). */
+        val goal: RaceGoal? = null,
         /** The phone's zone, for a day that is not UTC's. */
         val zone: String = "UTC",
         /** The instant; null: seven in the morning of [today], also in a copy for another day. */
@@ -81,10 +87,25 @@ internal class RacePageCases {
         "a race finished today" to Case(race, racePlan = finished),
         "a race that was not finished" to Case(around(1), racePlan = entered.copy(outcome = RaceOutcome.NOT_FINISHED)),
         "a race that was not started" to Case(around(1), racePlan = entered.copy(outcome = RaceOutcome.NOT_STARTED)),
-        "no plan" to Case(DayGoldenCases.DAY, plan = false)
+        "a race finished today, with a fever" to Case(race, listOf(ill(IllnessKind.SYSTEMIC, race)), racePlan = finished),
+        "a race of a distance of its own" to Case(
+            DayGoldenCases.DAY,
+            goal = RaceGoal(RaceDistance.CUSTOM, customDistanceM = 15_000.0, date = race, goalTimeSec = 4_500.0)
+        ),
+        "no plan" to Case(DayGoldenCases.DAY, plan = false),
+        "a cardiac sign without a plan" to Case(DayGoldenCases.DAY, listOf(ill(IllnessKind.CARDIAC, DayGoldenCases.DAY)), plan = false)
     )
 
-    fun read(c: Case, plan: TrainingPlan? = days.plan.takeIf { c.plan }): DayReader {
+    /** The plan of [c]. With [Case.goal] its race takes no time from the plan's own race. */
+    fun planOf(c: Case): TrainingPlan? {
+        if (!c.plan) return null
+        val goal = c.goal ?: return days.plan
+        fun timeless(s: WorkoutSuggestion) = if (s.type == WorkoutType.RACE) s.copy(targetDurationSec = null) else s
+        val weeks = days.plan.weeks.map { w -> w.copy(days = w.days.map { d -> d.copy(sessions = d.sessions.map(::timeless)) }) }
+        return days.plan.copy(goal = goal, weeks = weeks)
+    }
+
+    fun read(c: Case, plan: TrainingPlan? = planOf(c)): DayReader {
         val answers = CheckInAnswers.read(days.kept(c.steps).stored)
         return DayReader(c.today, plan, answers, c.imperial) {
             val request = DayRequest(days.stateJson, days.rows, c.today, c.now, c.zone, c.racePlan)
@@ -100,6 +121,7 @@ internal class RacePageCases {
         put("entries", json.encodeToJsonElement(RaceEntries.serializer(), c.entries))
         put("imperial", c.imperial)
         put("plan", c.plan)
+        c.goal?.let { put("goal", json.encodeToJsonElement(RaceGoal.serializer(), it)) }
         put("zone", c.zone)
         put("now", c.now)
     }

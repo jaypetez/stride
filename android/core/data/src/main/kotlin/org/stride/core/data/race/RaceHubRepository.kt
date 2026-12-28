@@ -109,7 +109,11 @@ class RaceHubRepository @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { (plan, today) ->
             val raceDate = plan?.raceDate()
-            if (plan == null || raceDate == null) flowOf(RaceHub.NoRace(hasPlan = plan != null)) else race(plan, raceDate, today)
+            if (plan == null || raceDate == null) {
+                adaptation.hold.map { RaceHub.NoRace(hasPlan = plan != null, halted = it.stopped) }.distinctUntilChanged()
+            } else {
+                race(plan, raceDate, today)
+            }
         }
         .flowOn(dispatcher)
 

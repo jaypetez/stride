@@ -170,6 +170,16 @@ import Testing
         #expect(engine.maxCourseBytes > 1_000_000)
     }
 
+    /// While a check-in holds the race the runner cannot confirm an amount they do not see, and none is lost.
+    @Test func aHiddenAmountIsAskedFor() throws {
+        let json = #"{"run":{"date":"2026-12-06","durationMin":100,"activityId":7},"plannedG":50,"plannedHidden":true}"#
+        let draft = try JSONDecoder().decode(FuelLogDraft.self, from: Data(json.utf8))
+        #expect(draft.shownG == nil)
+        #expect(throws: EngineError.self) { try engine.logged(draft, comfort: .good) }
+        let entry = try engine.logged(draft, comfort: .good, takenG: 20)
+        #expect(entry.plannedG == 50 && entry.takenG == 20)
+    }
+
     @Test func theChecklistKnowsItsOwnItems() {
         #expect(engine.isOwnItem("own-1") && !engine.isOwnItem(engine.pacePlanItem))
         #expect(engine.raceMinute(130) == "2 h 10 min")

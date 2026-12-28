@@ -63,7 +63,7 @@ data class RacePage(
 
         /** [hub] with what a check-in takes away left out; [messages] say why training is stopped. */
         fun of(hub: RaceHub, messages: List<String>): RacePage = when (hub) {
-            is RaceHub.NoRace -> RacePage(Kind.NONE, hub.hasPlan)
+            is RaceHub.NoRace -> if (hub.halted) halted(messages, hub.hasPlan) else RacePage(Kind.NONE, hub.hasPlan)
 
             is RaceHub.Ahead -> {
                 val note = hub.hold?.let { RaceHoldNote(it.until, it.painToo) }

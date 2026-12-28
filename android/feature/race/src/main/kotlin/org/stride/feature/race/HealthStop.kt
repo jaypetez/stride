@@ -24,14 +24,14 @@ import org.stride.core.ui.checkin.holdWords
  * There is no way past it here; it ends where the check-in does.
  */
 @Composable
-internal fun HealthStop(modifier: Modifier = Modifier) {
+internal fun HealthStop(modifier: Modifier = Modifier, hasRace: Boolean = true) {
     StrideHero(
         modifier = modifier.testTag(RaceTags.STOP).semantics { liveRegion = LiveRegionMode.Assertive },
         tone = HeroTone.Stop,
         title = stringResource(R.string.race_stop_title),
         supporting = stringResource(R.string.race_stop_message)
     )
-    Footnote(stringResource(R.string.race_stop_kept))
+    if (hasRace) Footnote(stringResource(R.string.race_stop_kept))
 }
 
 /** The same on the black race-day screen, as large as its numbers would be. */

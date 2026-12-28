@@ -36,11 +36,11 @@ object FuelBridge {
     fun logEntryJson(entryJson: String): String? =
         RaceEdits.logEntry(wireJson.decodeFromString(FuelLogEntry.serializer(), entryJson))?.let(::json)
 
-    /** The entry of the two-tap log for the [FuelLogDraft] in [draftJson]; [takenG] null for the planned amount. */
+    /** The entry of the two-tap log for the [FuelLogDraft] in [draftJson]; [takenG] null for the planned amount, unless that is hidden. */
     @Throws(Throwable::class)
     fun loggedJson(draftJson: String, comfort: String, takenG: Double?): String {
         val draft = wireJson.decodeFromString(FuelLogDraft.serializer(), draftJson)
-        return json(RaceEdits.logged(draft, StomachComfort.entries.first { it.wire == comfort }, takenG ?: draft.plannedG))
+        return json(RaceEdits.logged(draft, StomachComfort.entries.first { it.wire == comfort }, takenG))
     }
 
     private fun json(entry: FuelLogEntry): String = wireJson.encodeToString(FuelLogEntry.serializer(), entry)
