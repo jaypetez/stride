@@ -256,7 +256,7 @@ extension YouText {
 
     /// "Morning report at 06:30".
     static func morningOn(_ minute: Int, locale: Locale) -> String {
-        let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
+        let style = Date.FormatStyle(locale: locale).hour().minute()
         return text("Morning report at \(style.format(YouMorningTime.date(minute)))")
     }
 
