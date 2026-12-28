@@ -29,6 +29,8 @@ struct RunFeelSaved: Sendable {
     var saved = false
     /// The stop could not be saved: it holds all the same until the app closes.
     var stopUnsaved = false
+    /// Whose stop it is, the demo's or the runner's.
+    var mode: StoreMode?
     /// Training is stopped already, when the run is an older one that stops nothing itself.
     var isStopped = false
 
@@ -55,7 +57,15 @@ struct RunFeelStored: Sendable {
     /// False for an activity that is not a run, or is gone.
     var isRun = false
     var feel: RunFeelView?
-    let mode: StoreMode
+}
+
+/// What the answer to the question about the note came to.
+enum RunFeelAnswered: Equatable, Sendable {
+    case ended
+    /// Something stops training. `saved`: also once the app was closed.
+    case stopped(saved: Bool)
+    /// The app is on the other side now, demo or real: the question was not about these answers.
+    case otherSide
 }
 
 /// How one run felt, read from and written to the store (Android `RunFeelCheckIn`). Blocking. It changes no engine
@@ -70,9 +80,9 @@ struct RunFeelStore: Sendable {
     /// The answer in words, nil before there is one.
     func read(_ activityId: Int64) throws -> RunFeelStored {
         guard let store = store() else { throw TodayLoader.NoDatabase() }
-        guard let activity = try run(activityId, in: store) else { return RunFeelStored(mode: store.mode) }
+        guard let activity = try run(activityId, in: store) else { return RunFeelStored() }
         let feel = try store.runFeel(activityId: activity.id).map { try engine.runFeelView(RunFeel($0)) }
-        return RunFeelStored(isRun: true, feel: feel, mode: store.mode)
+        return RunFeelStored(isRun: true, feel: feel)
     }
 
     /// Replaces what was there; an answer with neither effort nor note removes it. A warning sign in the note of a
@@ -82,6 +92,7 @@ struct RunFeelStore: Sendable {
     func save(_ activityId: Int64, effort: Int?, note: String?) -> RunFeelSaved {
         var result = RunFeelSaved()
         guard let store = store() else { return result }
+        result.mode = store.mode
         do {
             let known = Result {
                 (run: try run(activityId, in: store), feel: try store.runFeel(activityId: activityId))
@@ -99,7 +110,7 @@ struct RunFeelStore: Sendable {
                 do {
                     try checkIns.stop(forRunNote: note, store.mode, clock: clock)
                 } catch {
-                    result.stopUnsaved = true
+                    result.stopUnsaved = !checkIns.isStopSaved(store.mode, clock: clock)
                     throw error
                 }
             }
@@ -112,25 +123,24 @@ struct RunFeelStore: Sendable {
         return result
     }
 
-    /// The "no" to the question about the note. Returns whether something still stops training, "severe pain" in the
-    /// same note among it; throws when it could not be saved, and then the stop and its question stay.
-    func deny() throws -> Bool {
-        guard let store = store() else { throw TodayLoader.NoDatabase() }
-        try checkIns.denyOnRun(store.mode)
-        return checkIns.summary(store.mode, clock: clock).stopped
+    /// The "no" to the question about a note kept in `mode`. Something can still stop training, "severe pain" in the same
+    /// note among it; throws when the "no" could not be saved, and then the stop and its question stay.
+    func deny(_ mode: StoreMode) throws -> RunFeelAnswered {
+        guard store()?.mode == mode else { return .otherSide }
+        try checkIns.denyOnRun(mode)
+        return checkIns.summary(mode, clock: clock).stopped ? .stopped(saved: true) : .ended
     }
 
-    /// The "yes": training is stopped, also when something ended the stop while the question about the `note` was
-    /// open. Returns whether the stop was saved: one that was not holds all the same until the app closes.
-    func confirm(_ activityId: Int64, note: String) -> Bool {
-        guard let store = store() else { return false }
-        // Not on the other side, demo or real. A run that cannot be read stops all the same.
-        if case .success(nil) = Result(catching: { try run(activityId, in: store) }) { return false }
+    /// The "yes": training is stopped, also when something ended the stop while the question about the `note` was open, and
+    /// when the run is gone since. A stop that cannot be saved holds all the same until the app closes.
+    func confirm(note: String, _ mode: StoreMode) -> RunFeelAnswered {
+        guard store()?.mode == mode else { return .otherSide }
         do {
-            try checkIns.confirm(runNote: note, store.mode, clock: clock)
-            return true
+            try checkIns.confirm(runNote: note, mode, clock: clock)
+            return .stopped(saved: true)
         } catch {
-            return false
+            // The stop of the note itself can be on file already.
+            return .stopped(saved: checkIns.isStopSaved(mode, clock: clock))
         }
     }
 
@@ -176,12 +186,10 @@ final class RunFeelModel {
     private(set) var news = 0
     /// There is a question to answer or something to read.
     var hasNews: Bool { asking != nil || notice != nil }
-    /// The run and the note ``asking`` is about.
-    @ObservationIgnored private var asked: (run: Int64, note: String)?
+    /// The note ``asking`` is about, and whose it is.
+    @ObservationIgnored private var asked: (note: String, mode: StoreMode)?
     /// The last save: they are kept in the order of the taps.
     @ObservationIgnored private var last: Task<RunFeelSaved, Never>?
-    /// Whose answers these are, the demo's or the runner's.
-    @ObservationIgnored private var mode: StoreMode?
     private let store: RunFeelStore
 
     init(store: RunFeelStore) {
@@ -193,11 +201,8 @@ final class RunFeelModel {
         let read = await Task.detached { try? store.read(activityId) }.value
         isReady = read?.isRun == true
         feel = read?.feel
-        // What could not be saved belongs to the side it was typed on, and to a run that is still there.
-        if let read {
-            if !read.isRun || (mode != nil && mode != read.mode) { unsaved = nil }
-            mode = read.mode
-        }
+        // What could not be saved belongs to a run that is still there.
+        if read?.isRun == false { unsaved = nil }
     }
 
     /// True once the answer is stored, or removed without an effort and a note, and there is nothing to ask or to say
@@ -214,9 +219,9 @@ final class RunFeelModel {
         let result = await saving.value
         failed = !result.saved
         unsaved = result.saved ? nil : RunFeelDraft(effort: effort, note: note)
-        if let question = result.asking {
+        if let question = result.asking, let mode = result.mode {
             asking = question
-            asked = (activityId, note ?? "")
+            asked = (note ?? "", mode)
             signFailed = false
             notice = nil
             stopUnsaved = result.stopUnsaved
@@ -233,35 +238,35 @@ final class RunFeelModel {
     /// The answer to the question. Only a "no" that is saved ends the stop; a "yes" keeps it once more. True when there
     /// is nothing left to show.
     func answerSign(had: Bool) async -> Bool {
-        guard let question = asking, !isAnswering else { return false }
+        guard let question = asking, let asked, !isAnswering else { return false }
         isAnswering = true
         signFailed = false
         let store = store
-        if had {
-            var saved = false
-            if let asked { saved = await Task.detached { store.confirm(asked.run, note: asked.note) }.value }
-            isAnswering = false
-            guard asking == question else { return false }
+        let answered = await Task.detached { () -> RunFeelAnswered? in
+            had ? store.confirm(note: asked.note, asked.mode) : try? store.deny(asked.mode)
+        }.value
+        isAnswering = false
+        // The sheet was closed meanwhile.
+        guard asking == question else { return false }
+        switch answered {
+        case nil:
+            signFailed = true
+            news += 1
+            return false
+        case .ended:
+            asking = nil
+            stopUnsaved = false
+            return unsaved == nil
+        case .stopped(let saved):
             asking = nil
             notice = .stopped
             stopUnsaved = !saved
             news += 1
             return false
+        case .otherSide:
+            closed()
+            return true
         }
-        let stopped = await Task.detached { try? store.deny() }.value
-        isAnswering = false
-        // The sheet was closed meanwhile.
-        guard asking == question else { return false }
-        guard let stopped else {
-            signFailed = true
-            news += 1
-            return false
-        }
-        asking = nil
-        notice = stopped ? .stopped : nil
-        stopUnsaved = false
-        if stopped { news += 1 }
-        return !stopped && unsaved == nil
     }
 
     /// The sheet opens on what could not be saved, else on the stored answer. A question or a notice that came after the

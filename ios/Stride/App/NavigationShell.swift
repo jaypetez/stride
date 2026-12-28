@@ -23,6 +23,8 @@ struct NavigationShell: View {
         }
         // Above the tab bar and the sidebar, so that turning a large iPhone keeps an open sheet and what is typed in it.
         .runFeelSheets(navigation.runFeel) { navigation.open(.home) }
+        // Entering and leaving the demo are announced there too.
+        .onChange(of: CheckInStore.app.changes.revision) { navigation.runFeel.forgetOtherSide() }
         .environment(navigation)
     }
 

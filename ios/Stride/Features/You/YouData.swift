@@ -163,17 +163,20 @@ struct YouExportDocument: FileDocument {
 }
 
 /// You → Delete all data (IOS-050, Android `DataEraser.wipeEverything`): holding the sync lock so no sync can write
-/// rows back, cancels background sync and the morning report's notification, removes the Today widget's snapshot,
+/// rows back, cancels background sync and the morning report's notification, takes the workouts Stride scheduled off the
+/// Apple Watch, removes the Today widget's snapshot,
 /// then deletes the check-in answer, both databases, every Keychain item and every preference. With the preferences
 /// gone the app is back on onboarding. While a sync runs it throws ``YouError/syncRunning`` and changes nothing,
 /// background sync included (#924).
 enum YouDataEraser {
-    static func wipeEverything(services: YouServices) throws {
+    static func wipeEverything(services: YouServices) async throws {
         guard services.lock.tryAcquire() else { throw YouError.syncRunning }
         defer { services.lock.release() }
         services.scheduler.cancelAll()
         // The morning report's notification goes too (IOS-105); its setting goes with the preferences.
         services.notifier.cancel()
+        // While the preferences still know that a week was sent.
+        await WatchTurns.app.forgetWeek(services.watch, WatchSendMemory(defaults: services.defaults))
         // The Today widget's copy of today's plan goes too (IOS-092).
         services.clearWidget()
         // The kept check-in answer is a file of its own (#1134).

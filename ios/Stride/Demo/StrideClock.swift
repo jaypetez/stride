@@ -77,3 +77,8 @@ struct LaunchOptions: Sendable {
         return plain.date(from: text) ?? fractional.date(from: text)
     }
 }
+
+extension StrideClock {
+    /// Now, in Unix seconds.
+    var epochSec: Int64 { Int64(now.timeIntervalSince1970) }
+}

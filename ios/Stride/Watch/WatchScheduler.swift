@@ -24,6 +24,15 @@ protocol WatchWorkoutScheduling: Sendable {
     func remove(_ plan: WorkoutPlan, at date: DateComponents) async
 }
 
+extension WatchWorkoutScheduling {
+    /// Removes the workouts Stride scheduled; those done already only when `includingDone`.
+    func removeScheduled(includingDone: Bool = false) async {
+        for old in await scheduledWorkouts() where includingDone || !old.complete {
+            await remove(old.plan, at: old.date)
+        }
+    }
+}
+
 /// ``WatchWorkoutScheduling`` over `WorkoutScheduler.shared`.
 struct SystemWatchScheduler: WatchWorkoutScheduling {
     var isSupported: Bool { WorkoutScheduler.isSupported }

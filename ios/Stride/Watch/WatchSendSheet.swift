@@ -10,6 +10,7 @@ enum WatchID {
     static let send = "watch.send"
     static let close = "watch.close"
     static let empty = "watch.empty"
+    static let demo = "watch.demo"
     static func row(_ key: String) -> String { "watch.session.\(key)" }
     static func preview(_ key: String) -> String { "watch.preview.\(key)" }
 }
@@ -81,7 +82,10 @@ struct WatchSendSheet: View {
                         WatchSessionRow(session: session)
                     }
                     // Shown only with something to send: a dimmed button fails the contrast audit.
-                    if !model.sessions.isEmpty {
+                    if model.isDemo, !model.sessions.isEmpty {
+                        PlanBodyText(WatchText.demo)
+                            .accessibilityIdentifier(WatchID.demo)
+                    } else if !model.sessions.isEmpty {
                         Button(WatchText.send, systemImage: "applewatch") {
                             Task { await model.send(key: key) }
                         }
