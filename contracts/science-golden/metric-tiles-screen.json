@@ -1040,8 +1040,8 @@
             "tone": "neutral",
             "change": {
               "days": 28,
-              "from": 309.0,
-              "to": 309.0,
+              "from": 309.279754,
+              "to": 309.279754,
               "delta": 0.0,
               "direction": "flat"
             },
@@ -5216,8 +5216,8 @@
             "tone": "neutral",
             "change": {
               "days": 28,
-              "from": 309.0,
-              "to": 309.0,
+              "from": 309.279754,
+              "to": 309.279754,
               "delta": 0.0,
               "direction": "flat"
             },
