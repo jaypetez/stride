@@ -251,19 +251,25 @@ class RaceDayViewModel @Inject constructor(
     }
 
     /** The planned start, or the right time of one that was tapped. */
-    fun setStartTime(time: LocalTime) {
-        val now = clock.now().epochSecond
-        checklist { date ->
-            racePlans.update(date) { RaceClocks.startingAt(it, time.toString(), now, clock.zone().toKotlinTimeZone()) }
-        }
-    }
+    fun setStartTime(time: LocalTime) = startAt { time.toString() }
 
     fun start() {
         val now = clock.now().toString()
         checklist { date -> racePlans.update(date) { it.copy(startedAt = now) } }
     }
 
-    fun undoStart() = checklist { date -> racePlans.update(date) { it.copy(startedAt = null) } }
+    /** The start was the planned one, also when the race is on; while that time is still to come, the tap was a mistake. */
+    fun undoStart() = startAt { it.startTime }
+
+    private fun startAt(time: (RacePlanInputs) -> String?) {
+        val now = clock.now().epochSecond
+        checklist { date ->
+            racePlans.update(date) { inputs ->
+                time(inputs)?.let { RaceClocks.startingAt(inputs, it, now, clock.zone().toKotlinTimeZone()) }
+                    ?: inputs.copy(startedAt = null)
+            }
+        }
+    }
 
     fun finish() = checklist { date -> racePlans.update(date) { it.copy(outcome = RaceOutcome.FINISHED) } }
 
