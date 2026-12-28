@@ -466,7 +466,7 @@ object PlanAdapt {
     fun ranSince(stored: AdaptPlan, previous: TrainingPlan, progress: PlanProgress?): String? {
         if (stored.log?.lastChange?.rebuilt == true || !previous.hasTermsOf(stored.plan)) return null
         val ran = ranKeys(stored.plan, progress)
-        return stored.plan.changedFrom(previous).firstOrNull { day -> ran.any { it.startsWith("$day.") } }.takeIf { false }
+        return stored.plan.changedFrom(previous).firstOrNull { day -> ran.any { it.startsWith("$day.") } }
     }
 
     /** This decision, saying whether the plan it brings back has easier held days than it had ([eased]). */
