@@ -29,8 +29,7 @@ import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.MetricDetailRoute
 import org.stride.core.science.plan.RUN_SPIKE_EVIDENCE
 import org.stride.core.science.pmc.LoadOverview
-import org.stride.core.science.pmc.RUNNING_LOAD_TEXT
-import org.stride.core.science.pmc.TOTAL_LOAD_TEXT
+import org.stride.core.shared.load.RUNNING_LOAD_METHOD
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricEmptyReason
 import org.stride.core.shared.metrics.MetricId
@@ -97,7 +96,7 @@ fun RunningLoadScreen(
                 Text(text = overview.sentence, style = MaterialTheme.typography.bodyLarge)
                 RatioText(overview)
                 SpikeCard(load)
-                MethodSection("$TOTAL_LOAD_TEXT $RUNNING_LOAD_TEXT", LOAD_SERIES_ANCHOR, onOpenMethods)
+                MethodSection(RUNNING_LOAD_METHOD, LOAD_SERIES_ANCHOR, onOpenMethods)
                 Text(text = stringResource(R.string.running_load_not_converted), style = MaterialTheme.typography.bodyLarge)
                 AskCoachButton(onAskCoach)
             }

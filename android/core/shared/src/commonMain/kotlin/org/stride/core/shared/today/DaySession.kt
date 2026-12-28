@@ -34,6 +34,7 @@ import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
+import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.PlanWeekModel
@@ -229,6 +230,12 @@ class DaySession(
 
     /** The wellness rows the morning report finds last night's sleep in. */
     internal val wellness get() = rows.recovery.orEmpty()
+
+    /** The saved plan's progress as it is stored, and what was really run of it. */
+    internal val done: PlanDone get() = PlanDone(inputs?.progress, inputs?.ran)
+
+    /** What the loop changed in the saved plan. */
+    internal val adaptation: AdaptationLog? get() = stored?.log
 }
 
 /** Said when the saved plan or the rows could not be read. It names no answer: there may be none. */

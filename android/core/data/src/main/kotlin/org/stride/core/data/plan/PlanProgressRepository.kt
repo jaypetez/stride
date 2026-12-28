@@ -46,6 +46,8 @@ import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.summarizeProgress
 import org.stride.core.science.plan.weeksOnPlan
 import org.stride.core.science.util.DateKeys
+import org.stride.core.shared.plan.NotJudged
+import org.stride.core.shared.plan.without
 
 /** Re-matches the saved plan's progress after a sync (PLAN-062). */
 fun interface PlanProgressRefresher {
@@ -65,15 +67,6 @@ sealed interface MarkResult {
 
     /** A race can be marked done from its own day on, not before (#1280). */
     data object TooEarly : MarkResult
-}
-
-/**
- * What nothing may be held against the plan (#1269): the [days] that are over and on which a check-in, or tired readings, asked
- * for less than the plan, and the [runs] (activity ids) that started on them.
- */
-data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> = emptySet()) {
-    /** Also a run of such a day that the matcher gave to a session of the day before or after. */
-    operator fun contains(entry: PlanProgressEntry): Boolean = entry.date in days || entry.activityId in runs
 }
 
 /**
@@ -241,9 +234,6 @@ class PlanProgressRepository @Inject constructor(
             }
     }
 }
-
-/** This without what is [not] judged. */
-internal fun PlanProgress.without(not: NotJudged): PlanProgress = copy(entries = entries.filterNot { it in not })
 
 /** The slice of plan progress the season strip reads (PLAN-043): completed km per week. */
 fun PlanProgress.stripEntries(): List<StripProgressEntry> =
