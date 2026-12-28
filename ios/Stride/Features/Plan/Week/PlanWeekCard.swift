@@ -259,6 +259,9 @@ private struct PlanSessionRow: View {
                 }
                 state
                 bars
+                if let stop = session.stopText {
+                    PlanRowLine(stop, day: day)
+                }
                 if let change {
                     PlanRowLine(PlanPageText.held(change), day: day)
                 }

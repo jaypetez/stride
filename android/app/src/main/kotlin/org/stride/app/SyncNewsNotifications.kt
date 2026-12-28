@@ -82,10 +82,10 @@ class AndroidSyncNewsNotifier @Inject constructor(@ApplicationContext private va
     }
 
     /** Says in place of the "plan changed" notification what its "Undo" did. */
-    fun notifyUndone(undone: Boolean) = post(
+    internal fun notifyUndone(undone: UndoneFromNotification) = post(
         NewsChannel.PLAN,
-        text(if (undone) R.string.plan_undo_done else R.string.plan_undo_refused),
-        text(if (undone) R.string.plan_undo_done_text else R.string.plan_undo_refused_text),
+        text(undone.title),
+        text(undone.text),
         PLAN_LINK
     ) {
         setSilent(true)

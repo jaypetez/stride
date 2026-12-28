@@ -70,7 +70,10 @@ describe('POST /plan with a STOP note (#1060)', () => {
     expect(body).toMatchObject({ saved: false, halted: true });
     expect(body.plan.weeks).toHaveLength(1);
     expect(body.flags[0]).toMatch(/Stop exercising/);
-    expect(await snapshot()).toEqual(before);
+    // Only the stop itself is kept (#1279), without the note.
+    const after = await snapshot();
+    expect(after.filter(([f]) => f !== 'check-in.json')).toEqual(before);
+    expect(after.find(([f]) => f === 'check-in.json')?.[1]).not.toMatch(/pain|hills/);
   });
 });
 
@@ -132,7 +135,8 @@ describe('POST /plan/replan', () => {
       await expectEnvelope(res, 409, /Stop exercising.*The plan was not changed\./);
     }
     expect(await store.loadPlan()).toEqual(demoReplanPlan(NOW));
-    expect(await readdir(dir)).toEqual(['plan.json']);
+    // The stop is kept (#1279).
+    expect((await readdir(dir)).sort()).toEqual(['check-in.json', 'plan.json']);
   });
 
   it('404 without a saved plan, 409 for a finished plan, 400 for a bad body', async () => {
