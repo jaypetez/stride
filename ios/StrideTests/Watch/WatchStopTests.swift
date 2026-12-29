@@ -255,7 +255,9 @@ struct WatchStopTests {
         await sending.value
         #expect(sent.memory.sentKey == "first")
     }
+}
 
+extension WatchStopTests {
     @Test("Deleting all data takes the scheduled workouts off the watch")
     func deleteAllData() async throws {
         let harness = try YouHarness(watch: FakeWatchScheduler(.authorized))
