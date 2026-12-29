@@ -15,6 +15,8 @@ struct DateRow<Label: View, Picker: View>: View {
         SideBySide(alignment: .center) {
             label
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // The picker says the same words.
+                .accessibilityHidden(true)
             picker
                 .datePickerStyle(.compact)
                 .labelsHidden()
