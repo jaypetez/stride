@@ -1,5 +1,123 @@
 # @stride/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- e3a5ace: A marathon plan can have up to 3 long runs of 28 to 32 km (#1219). This is an option and it is off by default; a plan without it does not change. It is given only when your weekly distance, longest run, run days and pace allow it, else you get the normal plan and the reason. These long runs may take up to 3 hours and 40% of the week, and the week after each one is easier. After a break, illness or pain the longer runs go away first, and none comes within 14 days, also not after an undo or in a new plan. They may end up a little shorter than planned, depending on what you really run. Before each one Stride checks that you really ran enough in the last 4 weeks. Each says to stop after 3 hours, even if you have not reached the distance. In the CLI: `stride plan --race marathon --extra-long-runs`. In the API and MCP: `preferences.extraLongRuns`.
+- ae4c1a9: When you move your race or re-plan, a run no longer lands on a rest day your plan had in the 7 days after your last long run if that makes 7 days clearly heavier than what you have been running (#1314). Its running does not go to another day. Choosing other running days still changes them.
+- ae4c1a9: Moving your race or re-planning no longer leaves you with far too little running for weeks. Weeks that are over now count as they are, so they no longer pull the weeks ahead down (#1306, #1315). Every limit stays as it was. An easy run in a new or changed plan no longer goes over 2.5 hours when a long run is shortened (#1319).
+
+### Patch Changes
+
+- e3a5ace: The CLI and the API remember an illness you tell in a note (#1279), so it still rests or eases your training on the next days without a note, as the app does: a stop until you confirm that a clinician has cleared you, a fever for its rest and easy days, a head cold for that day. Longer marathon long runs wait 14 days after it. Only the kind and the days are kept, never your words, in a file on your computer that only you can read; it is in no calendar, workout file, log or prompt. `stride check-in` shows what holds, `stride check-in delete` deletes it, and `stride check-in cleared` ends a stop. In the API: `GET`, `POST` and `DELETE /check-in`, and `POST /check-in/cleared`. The web app reports your note once, when you check in with your own data, shows what holds, and lets you delete the answer or confirm a clearance; switching between demo and your data empties the note. After "I feel fine" or a clearance only the last day stays, until the wait of the longer long runs is over. A file that cannot be read pauses training until you answer again. The MCP server keeps to it and never mentions it. Demo keeps nothing.
+- 68e7846: MCP answers now start with the safety flags, as the CLI does: a note about chest pain no longer comes back headlined as a valid plan, and a pain or illness warning is no longer only in the data. `get_recent_activities` returns up to 50 activities when asked instead of stopping at 10, and `analyze_workout` says so when nothing has been synced.
+- a0e87a9: A note about a serious symptom no longer deletes your training plan. The stop message and the week of rest are still shown, but the plan, goal, progress and undo copy you already have stay as they are, and so do calendar and workout files you exported. The output says that nothing was saved.
+- 6cdf074: The safety screen now recognises other ways of writing the symptoms it already stops for, such as "chest pains", "pain in my chest", "my chest hurts", "passing out", "lost consciousness" and "heart skipped a beat", also with extra spaces, line breaks or curly apostrophes. Everything that stopped before still stops.
+- a5c5e5a: Claude's text in the CLI, API, web and MCP now goes through the same number check as in the phone apps. A sentence that states a pace, distance, time or other number that is not in the facts is dropped, and when too much of the text would go, Stride shows its own text instead. This covers the workout analysis, the reason for the next run, the plan summary and the reasons for the plan's sessions. Numbers the runner typed, such as a goal of 100 km weeks, do not count as facts. When the dropped sentence was a warning, Stride shows its own text too, so the go-ahead beside it never stands alone.
+  
+  The check, in the phone apps too, now reads "5 min/km" as a pace, "55/100" as a score and "12 km/h" as a speed.
+- 5267867: A note about an illness now changes the suggested next run, not only today's planned session. With a fever, a stomach bug or other symptoms below the neck it is rest. With a head cold it is an easy run of at most 45 minutes. This is the rule the plan already followed, and it can only make the day easier.
+- 5267867: When a note about an illness makes the suggested run easier, Claude's reason for it is now checked against that limit, as in the phone apps. If the text may send the runner out for anything harder or longer, Stride shows its own reason instead.
+- cc8915c: A note such as "sore legs, no fever" no longer rests a healthy runner. This only counts when a plain "no", "not" or "without" stands right before the symptom and nothing else in the note could be an illness. In doubt, as with "no fever yesterday" or "not sure if I have a fever", Stride still treats it as one.
+- e3a5ace: A new marathon plan no longer has a longer long run (#1219) within 8 days of one from the plan it replaces, and its first week stays an easier one. The same holds when you move the race after doing that run a day early or late. On Android, an illness answer you take back no longer keeps longer long runs away. A changed plan now counts a run done a day early or late once, on the day it was run: it counted twice, which allowed too much running in the days after it.
+- 8fea440: The next-workout suggestion no longer calls an old run "your last session" (#32). A hard run now holds back quality only on its own day and the next, by the athlete's local day (`CoachContext.today`), not a UTC clock that may already be on tomorrow. After more than 2 days off, the first 2 days back are easy, the plan's own rule (PLAN-033). Plan summaries say "An 8-week", "An 11-week" and "An 18-week". The Kotlin engine mirrors all of it.
+  
+  "Hard" now means at least 5 minutes in the hard zone by heart rate, or by pace for a run without heart rate (`recentActivities[].hardSec`), the same split as the week's "% hard". The old average-pace cutoff called ordinary easy runs hard. Every run of today and yesterday counts, not just the last one. A long run (14 km or more) also keeps quality off its day and the next, however easy it was, and below TSB -10 the rationale no longer says "reasonably fresh".
+- 2eda242: "Today" is now the athlete's local day everywhere a calendar day is decided (#864): plan progress (live views, `PATCH /plan/progress/:key`, `stride plan mark` and `stride sync`'s matching), the plan's today on `/next` and `stride next`, re-plans and VDOT checkpoints, a new plan's start date, wellness check-ins, time trials, the calendar streaks and the VDOT, paces, predictions, pace-plan and PR views. These took the UTC date before, so west of UTC in the evening today's session already counted as missed, and east of UTC in the morning a time trial dated today was rejected. New core helpers `localWallClockIso` and `resolveLocalNowIso` give the local wall-clock time written with a `Z`, the convention of `start_date_local`; a pinned `STRIDE_NOW` is used unchanged, so demo and pinned output is the same. Timestamps (`updatedAt`, race override `setAt`, the `.ics` DTSTAMP) stay true UTC.
+- 573e3b1: Seven plan and fitness fixes. Weekday preferences now fall on the right weekday when the race is not on a Sunday (#1162), and race week leaves unavailable days free, without longer runs on the others (#1163). When a re-plan moves the long run to another weekday, the first two weeks are eased to what you just ran, and after a break to what you ran lately. The weeks after that climb step by step to the full plan. When no safe plan can be built, your saved plan is eased the same way, and the app says so instead of announcing faster paces. A race run to the end counts as completed whatever its heart rate (#1164). Miles are written as miles in race week (#1166). The VDOT chart no longer shows a profile value before the day it was set (#1154), nor a dot at 0 for a race without a trusted pace (#1156). On race day the taper check shows the form you start with, and gives no taper advice (#1155).
+- b2fff06: Four fixes. A run changed to a ride on Strava loses its personal records and race result at the next sync (#1152). A logged time trial now feeds the race predictions, the goal rating and the race-day pace target (#1153). A new plan no longer reuses a race date that has passed or belongs to another race, and a race date in the past is refused (#1165). A new plan never shows the old plan's done and skipped marks (#1167).
+- 573e3b1: The weekly distance (the volume tile, `GET /metrics` and the web's weekly bars) counts runs only (#1182): a ride or a walk no longer adds to it, and still counts for load and time. Days synced before this version keep their old distance until `stride sync --rebuild`. The coach also gets the real weekdays of a plan whose race is not on a Sunday (#1162).
+- 2d74852: The MCP server answers within a minute even when Claude is slow. One tool call now spends at most 50 seconds on Claude; what Claude has not finished by then uses Stride's own text. Before, a plan could take over four minutes, and MCP clients drop a request after one.
+- Updated dependencies [e3a5ace]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [ae4c1a9]
+- Updated dependencies [ae4c1a9]
+- Updated dependencies [125b35e]
+- Updated dependencies [6ff7bff]
+- Updated dependencies [f993a4b]
+- Updated dependencies [df6c12e]
+- Updated dependencies [6144f9c]
+- Updated dependencies [68e7846]
+- Updated dependencies [6a962a5]
+- Updated dependencies [630d86a]
+- Updated dependencies [a0e87a9]
+- Updated dependencies [3f1bdd3]
+- Updated dependencies [6cdf074]
+- Updated dependencies [17acdd0]
+- Updated dependencies [a5c5e5a]
+- Updated dependencies [63a36e6]
+- Updated dependencies [182b3e8]
+- Updated dependencies [182b3e8]
+- Updated dependencies [5267867]
+- Updated dependencies [5267867]
+- Updated dependencies [182b3e8]
+- Updated dependencies [cc8915c]
+- Updated dependencies [182b3e8]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [fa0a9ff]
+- Updated dependencies [fa0a9ff]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [ae4c1a9]
+- Updated dependencies [7b71f5f]
+- Updated dependencies [3a6beaf]
+- Updated dependencies [3a6beaf]
+- Updated dependencies [5ec60cf]
+- Updated dependencies [4850922]
+- Updated dependencies [8064321]
+- Updated dependencies [87658a3]
+- Updated dependencies [5ec60cf]
+- Updated dependencies [d298c27]
+- Updated dependencies [9ef548f]
+- Updated dependencies [8fea440]
+- Updated dependencies [9d4b592]
+- Updated dependencies [811f996]
+- Updated dependencies [2eda242]
+- Updated dependencies [2555bbf]
+- Updated dependencies [537b22d]
+- Updated dependencies [89fcbe3]
+- Updated dependencies [e5bbcb5]
+- Updated dependencies [573e3b1]
+- Updated dependencies [b2fff06]
+- Updated dependencies [2555bbf]
+- Updated dependencies [573e3b1]
+- Updated dependencies [fe39900]
+- Updated dependencies [573e3b1]
+- Updated dependencies [e5bbcb5]
+- Updated dependencies [09dbb78]
+- Updated dependencies [96f1555]
+- Updated dependencies [c201d29]
+- Updated dependencies [5ddfb79]
+- Updated dependencies [10d4906]
+- Updated dependencies [1b724ee]
+- Updated dependencies [b9ea275]
+- Updated dependencies [ec2c330]
+- Updated dependencies [80f8154]
+- Updated dependencies [521ad34]
+- Updated dependencies [2d74852]
+- Updated dependencies [6604aef]
+- Updated dependencies [25d5446]
+- Updated dependencies [0634e0d]
+- Updated dependencies [952ed98]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [868603d]
+- Updated dependencies [3c54736]
+- Updated dependencies [182b3e8]
+- Updated dependencies [e5bbcb5]
+- Updated dependencies [013eb02]
+- Updated dependencies [013eb02]
+- Updated dependencies [da17122]
+- Updated dependencies [e3a5ace]
+- Updated dependencies [677d015]
+- Updated dependencies [6a5030b]
+  - @stride/core@0.4.0
+  - @stride/schemas@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
