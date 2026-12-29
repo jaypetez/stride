@@ -414,10 +414,7 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
-            -only-testing:StrideUITests/CheckInUITests/testPainRestsTodayUntilDeleted \
-            -only-testing:StrideUITests/CheckInUITests/testAWarningSignInTheNoteIsAskedAbout \
-            -only-testing:StrideUITests/CheckInUITests/testProbeTheHalfSheet \
-            -only-testing:StrideUITests/CheckInUITests/testProbeLargeTextInTheHalfSheet \
+            -only-testing:StrideUITests/CheckInUITests \
             -test-iterations 2 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 600 \

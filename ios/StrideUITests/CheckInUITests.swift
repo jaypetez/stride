@@ -199,8 +199,8 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(element("checkin.pain.hold", in: app).waitForNonExistence(timeout: Self.timeout))
     }
 
-    /// Audits the sheet as it stands, and its text for clipping at full height. At the iPhone's half height iOS draws the
-    /// whole sheet a little smaller, and there the audit calls texts clipped that the screen shows whole.
+    /// Audits the sheet as it stands, and its text for clipping at full height. At the iPhone's half height iOS draws
+    /// the whole sheet a little smaller, and there the audit calls texts clipped that the screen shows whole.
     @MainActor
     private func auditSheet(_ app: XCUIApplication) throws {
         try AuditRules.audit(app, for: XCUIAccessibilityAuditType.all.subtracting(.textClipped))
