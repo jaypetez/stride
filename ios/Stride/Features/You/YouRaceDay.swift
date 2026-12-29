@@ -14,14 +14,16 @@ struct YouRaceDay: View {
                 StrideButton(YouProfileText.pickRaceDay, icon: .brand(.calendar), kind: .tonal) { isPicking = true }
                     .accessibilityIdentifier(YouProfileID.pickRaceDate)
             } else {
-                DatePicker(
-                    YouProfileText.raceDay, selection: $model.raceDay, in: model.today..., displayedComponents: .date
-                )
-                .font(StrideFont.body(TypeScale.medium))
-                .foregroundStyle(FloodlitColors.text.color)
-                .tint(FloodlitColors.action.color)
-                .frame(minHeight: Spacing.step10)
-                .accessibilityIdentifier(YouProfileID.raceDate)
+                DateRow {
+                    DatePicker(
+                        YouProfileText.raceDay, selection: $model.raceDay, in: model.today...,
+                        displayedComponents: .date
+                    )
+                    .tint(FloodlitColors.action.color)
+                    .accessibilityIdentifier(YouProfileID.raceDate)
+                } label: {
+                    CheckInLine(YouProfileText.raceDay)
+                }
             }
             if let error = model.error(.raceDate) {
                 YouProfileError(text: error, field: .raceDate)

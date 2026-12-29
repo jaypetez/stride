@@ -83,6 +83,7 @@ struct StrideHero<Content: View, Actions: View, Trailing: View>: View {
             if let title {
                 UnitText(title)
                     .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
+                    .wholeWords(of: title)
                     .accessibilityAddTraits(.isHeader)
             }
             if let supporting {

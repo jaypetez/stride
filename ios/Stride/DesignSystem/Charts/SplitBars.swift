@@ -57,6 +57,11 @@ struct SplitBars: View {
             Grid(horizontalSpacing: FloodlitSpacing.small, verticalSpacing: FloodlitSpacing.small) {
                 ForEach(splits.indices, id: \.self) { index in
                     row(splits[index], progress: progress)
+                    // Not in a row of the grid, so it has the whole width.
+                    if dynamicTypeSize.isAccessibilitySize, splits[index].detail != nil {
+                        detail(splits[index])
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
             }
         }
@@ -77,15 +82,10 @@ struct SplitBars: View {
                     .font(StrideFont.body(TypeScale.xSmall, weight: .bold))
                     .foregroundStyle(FloodlitColors.text.color)
             }
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(split.valueText)
-                    .font(StrideFont.display(NumeralScale.row, weight: .semiBold))
-                    .foregroundStyle(FloodlitColors.text.color)
-                if dynamicTypeSize.isAccessibilitySize, split.detail != nil {
-                    detail(split)
-                }
-            }
-            .gridColumnAlignment(.trailing)
+            Text(split.valueText)
+                .font(StrideFont.display(NumeralScale.row, weight: .semiBold))
+                .foregroundStyle(FloodlitColors.text.color)
+                .gridColumnAlignment(.trailing)
             if !dynamicTypeSize.isAccessibilitySize, splits.contains(where: { $0.detail != nil }) {
                 detail(split)
                     .gridColumnAlignment(.trailing)

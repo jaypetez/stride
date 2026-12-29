@@ -82,6 +82,7 @@ struct PlanPreviewContent: View {
                 Text(UnitText.unbroken(preview.title))
                     .font(StrideFont.body(TypeScale.xLarge, weight: .bold))
                     .foregroundStyle(FloodlitColors.text.color)
+                    .ownHeight()
                     .accessibilityAddTraits(.isHeader)
                 CheckInLine(preview.message)
                 // The message already carries a lone reason.

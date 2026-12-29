@@ -130,15 +130,17 @@ struct RunSessionLink: View {
     let session: PlannedSessionLink
 
     var body: some View {
-        NavigationLink(value: Self.route(session)) {
-            LinkRowLabel(
-                session.title,
-                subtitle: [RunsText.plannedSession, PlanDates.day(session.date), session.statusText]
-                    .joined(separator: " · "),
-                icon: .brand(.calendar))
+        RowGroup {
+            NavigationLink(value: Self.route(session)) {
+                LinkRowLabel(
+                    session.title,
+                    subtitle: [RunsText.plannedSession, PlanDates.day(session.date), session.statusText]
+                        .joined(separator: " · "),
+                    icon: .brand(.calendar))
+            }
+            .buttonStyle(.floodlitPress)
+            .accessibilityIdentifier(RunDetailID.session)
         }
-        .buttonStyle(.floodlitPress)
-        .accessibilityIdentifier(RunDetailID.session)
     }
 
     /// The session's place on its day is at the end of its key, `<date>.<index>`.

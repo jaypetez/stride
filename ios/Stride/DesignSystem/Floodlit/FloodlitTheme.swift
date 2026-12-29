@@ -168,6 +168,13 @@ extension View {
         fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The largest text sizes end a little earlier for a text with a long word ("Congratulations"): on an iPhone the
+    /// word would not fit on a line and be cut in the middle.
+    func wholeWords(of text: String) -> some View {
+        let hasLongWord = text.split(separator: " ").contains { $0.count > 10 }
+        return dynamicTypeSize(...(hasLongWord ? DynamicTypeSize.accessibility2 : .accessibility5))
+    }
+
     /// As high as the tallest tile beside it in a `SideBySide`. Goes between a tile's `ownHeight()` and its background.
     func rowHeight() -> some View {
         modifier(RowHeight())

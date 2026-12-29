@@ -165,14 +165,14 @@ struct PlanDateField: View {
 
     var body: some View {
         if let date {
-            DatePicker(selection: binding(date), in: range(with: date), displayedComponents: .date) {
+            DateRow {
+                DatePicker(label, selection: binding(date), in: range(with: date), displayedComponents: .date)
+                    // The keys are days without a time: read and written in one zone.
+                    .environment(\.timeZone, .gmt)
+                    .accessibilityIdentifier(identifier)
+            } label: {
                 CheckInLine(label)
             }
-            .datePickerStyle(.compact)
-            // The keys are days without a time: read and written in one zone.
-            .environment(\.timeZone, .gmt)
-            .frame(minHeight: Spacing.step10)
-            .accessibilityIdentifier(identifier)
         } else {
             SideBySide(alignment: .center) {
                 CheckInLine(label)

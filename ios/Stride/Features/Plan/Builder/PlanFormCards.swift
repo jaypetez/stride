@@ -45,14 +45,16 @@ struct PlanRaceCard: View {
 
     var body: some View {
         FloodlitCard(title: PlanBuilderText.raceQuestion) {
-            DatePicker(selection: raceDay, in: earliestDay..., displayedComponents: .date) {
+            DateRow {
+                DatePicker(
+                    PlanBuilderText.raceDay, selection: raceDay, in: earliestDay..., displayedComponents: .date
+                )
+                .environment(\.timeZone, .gmt)
+                .tint(FloodlitColors.action.color)
+                .accessibilityIdentifier(PlanID.raceDate)
+            } label: {
                 CheckInLine(PlanBuilderText.raceDay)
             }
-            .datePickerStyle(.compact)
-            .environment(\.timeZone, .gmt)
-            .tint(FloodlitColors.action.color)
-            .frame(minHeight: Spacing.step10)
-            .accessibilityIdentifier(PlanID.raceDate)
             PlanFormField(
                 label: PlanBuilderText.goalTime,
                 text: Binding(get: { model.form.goalTime }, set: { model.edit(\.goalTime, $0) }),

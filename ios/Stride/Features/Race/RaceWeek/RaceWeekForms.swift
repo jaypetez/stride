@@ -130,6 +130,7 @@ struct RaceSigns: View {
                 GroupItem {
                     Text(sign)
                         .font(StrideFont.body(TypeScale.large, weight: .semiBold))
+                        .wholeWords(of: sign)
                 }
             }
         }

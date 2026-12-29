@@ -248,11 +248,13 @@ struct RunDetailContent: View {
         if let load = page.load {
             RunLoadCard(load: load)
         }
-        NavigationLink(value: Route.coach(activityId: model.id)) {
-            LinkRowLabel(RunsText.askCoach, icon: .system("bubble.left.and.bubble.right"))
+        RowGroup {
+            NavigationLink(value: Route.coach(activityId: model.id)) {
+                LinkRowLabel(RunsText.askCoach, icon: .system("bubble.left.and.bubble.right"))
+            }
+            .buttonStyle(.floodlitPress)
+            .accessibilityIdentifier(RunDetailID.askCoach)
         }
-        .buttonStyle(.floodlitPress)
-        .accessibilityIdentifier(RunDetailID.askCoach)
         UnitText(RunsText.attribution(source: page.source))
             .font(StrideFont.body(TypeScale.xSmall))
             .foregroundStyle(FloodlitColors.textMuted.color)

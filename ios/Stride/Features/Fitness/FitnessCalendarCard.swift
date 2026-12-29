@@ -88,6 +88,8 @@ struct HeatmapGrid: View {
         Text(text)
             .font(StrideFont.body(TypeScale.xSmall))
             .foregroundStyle(FloodlitColors.textMuted.color)
+            // The grid does not grow with the text, so larger names would lie over each other.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .fixedSize()
     }
 }

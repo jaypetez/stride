@@ -37,12 +37,14 @@ struct YouNotifications: View {
     }
 
     private var timePicker: some View {
-        DatePicker(selection: time, displayedComponents: .hourAndMinute) {
+        DateRow {
+            DatePicker(YouText.morningReportTime, selection: time, displayedComponents: .hourAndMinute)
+                .tint(FloodlitColors.action.color)
+                .environment(\.locale, data.locale)
+                .accessibilityIdentifier(YouID.morningReportTime)
+        } label: {
             YouHeading(text: YouText.morningReportTime)
         }
-        .tint(FloodlitColors.action.color)
-        .environment(\.locale, data.locale)
-        .accessibilityIdentifier(YouID.morningReportTime)
     }
 
     private var time: Binding<Date> {

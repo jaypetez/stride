@@ -100,10 +100,10 @@ struct RaceSnapshotTests {
             traits.displayScale = 2
         }
         let config = ViewImageConfig(
-            safeArea: .zero, size: CGSize(width: width, height: height),
+            safeArea: .zero, size: CGSize(width: width, height: height + PageInStack.barHeight),
             traits: UITraitCollection(userInterfaceIdiom: isPad ? .pad : .phone))
         assertSnapshot(
-            of: UIHostingController(rootView: view),
+            of: UIHostingController(rootView: view.inNavigationStack()),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
             named: "\(isPad ? "iPad" : "iPhone").\(style == .dark ? "dark" : "light")", testName: testName)
     }

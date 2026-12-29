@@ -22,13 +22,13 @@ struct TimeTrialSheet: View {
                     field(
                         PlanPacesText.yourTime, text: binding(\.time), prompt: PlanPacesText.timePrompt,
                         keyboard: .numbersAndPunctuation, identifier: PlanPacesID.time)
-                    DatePicker(selection: date, in: ...latest, displayedComponents: .date) {
+                    DateRow {
+                        DatePicker(PlanPacesText.date, selection: date, in: ...latest, displayedComponents: .date)
+                            .environment(\.timeZone, .gmt)
+                            .accessibilityIdentifier(PlanPacesID.date)
+                    } label: {
                         CheckInLine(PlanPacesText.date)
                     }
-                    .datePickerStyle(.compact)
-                    .environment(\.timeZone, .gmt)
-                    .frame(minHeight: Spacing.step10)
-                    .accessibilityIdentifier(PlanPacesID.date)
                     temperature
                     if let error = form.error {
                         NoticeCard(

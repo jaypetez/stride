@@ -147,7 +147,7 @@ struct RaceDayCard: View {
     }
 
     private func row(_ item: RaceChecklistItem) -> some View {
-        HStack(spacing: FloodlitSpacing.small) {
+        SideBySide(alignment: .center, spacing: FloodlitSpacing.small) {
             ChecklistRow(
                 RaceWeekText.wording(item), supporting: item.overdue ? RaceWeekText.overdue : nil,
                 isChecked: item.done
