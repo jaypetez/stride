@@ -45,6 +45,7 @@ struct ReadinessSnapshotTests {
         }
 
         /// The cards of Today and the plan, for an answer the phone could not save.
+        @MainActor
         private func notSavedCards() throws -> CheckInCards {
             let isPain = self == .painNotSaved
             let page = try TodayFixture.page(isPain ? "severe pain" : "a cardiac sign")
