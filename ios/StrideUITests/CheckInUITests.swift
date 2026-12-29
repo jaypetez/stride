@@ -199,28 +199,6 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(element("checkin.pain.hold", in: app).waitForNonExistence(timeout: Self.timeout))
     }
 
-    /// Audits the sheet as it stands, and its text for clipping at full height. At the iPhone's half height iOS draws
-    /// the whole sheet a little smaller, and there the audit calls texts clipped that the screen shows whole.
-    @MainActor
-    private func auditSheet(_ app: XCUIApplication) throws {
-        try AuditRules.audit(app, for: XCUIAccessibilityAuditType.all.subtracting(.textClipped))
-        openFully(app)
-        try AuditRules.audit(app, for: .textClipped)
-    }
-
-    /// Pulls the half-height sheet up by its title. A sheet that is at full height already stays there.
-    @MainActor
-    private func openFully(_ app: XCUIApplication) {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
-        let window = app.windows.firstMatch.frame
-        let close = element("checkin.close", in: app)
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: window.midX, dy: close.frame.midY))
-            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: window.midX, dy: window.minY + 60)))
-        settle()
-        XCTAssertLessThan(close.frame.midY, window.midY, "the sheet did not open fully")
-    }
-
     /// Pulls the sheet down by its title, twice for the iPhone's half height, and on the iPad taps beside it.
     @MainActor
     private func leaveBySwipeAndTap(_ app: XCUIApplication) {
@@ -290,7 +268,33 @@ final class CheckInUITests: XCTestCase {
         settle()
         try AuditRules.audit(app)
     }
+}
 
+extension CheckInUITests {
+    /// Audits the sheet as it stands, and its text for clipping at full height. At the iPhone's half height iOS draws
+    /// the whole sheet a little smaller, and there the audit calls texts clipped that the screen shows whole.
+    @MainActor
+    fileprivate func auditSheet(_ app: XCUIApplication) throws {
+        try AuditRules.audit(app, for: XCUIAccessibilityAuditType.all.subtracting(.textClipped))
+        openFully(app)
+        try AuditRules.audit(app, for: .textClipped)
+    }
+
+    /// Pulls the half-height sheet up by its title. A sheet that is at full height already stays there.
+    @MainActor
+    fileprivate func openFully(_ app: XCUIApplication) {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let window = app.windows.firstMatch.frame
+        let close = element("checkin.close", in: app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: window.midX, dy: close.frame.midY))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: window.midX, dy: window.minY + 60)))
+        settle()
+        XCTAssertLessThan(close.frame.midY, window.midY, "the sheet did not open fully")
+    }
+}
+
+extension CheckInUITests {
     /// Helper branch only: the same page, first at half height and then at full height. The first is expected to fail.
     @MainActor
     func testProbeTheHalfSheet() throws {
