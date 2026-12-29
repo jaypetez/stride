@@ -860,29 +860,7 @@
         }
       }
     },
-    "Off. Turn it on from the coach on Today.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off. Turn it on from the coach on Today."
-          }
-        }
-      }
-    },
     "On": {},
-    "On. Uses your own Anthropic API key.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On. Uses your own Anthropic API key."
-          }
-        }
-      }
-    },
     "Only these computed numbers go to Anthropic.": {
       "extractionState": "manual",
       "localizations": {
@@ -993,7 +971,6 @@
         }
       }
     },
-    "Race %@": {},
     "Race day": {
       "extractionState": "manual",
       "localizations": {
@@ -1382,17 +1359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Value"
-          }
-        }
-      }
-    },
-    "Welcome to Stride": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome to Stride"
           }
         }
       }
