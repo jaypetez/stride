@@ -69,6 +69,9 @@ struct PlanAgendaList: View {
                             PlanAgendaRow(day: day, isSelected: selection == key)
                                 .tag(key as PlanDayKey?)
                                 .id(key)
+                                // VoiceOver opens the day by this and not by a tap on the row's middle, which is under
+                                // the sidebar.
+                                .accessibilityAction { selection = key }
                                 .accessibilityIdentifier(PlanID.agendaDay(key))
                                 .listRowBackground(FloodlitColors.background.color)
                         }
