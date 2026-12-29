@@ -30,16 +30,16 @@ import org.stride.core.shared.today.edited
 /** A marathon plan whose rebuild for a race three days later would start with far more than what was run (#1323). */
 internal object FirstDaysScene {
     private val vdot = GivenVdot(55.0, VdotSource.RACE)
-    private val start = "2026-03-02"
+    private const val START = "2026-03-02"
     const val TODAY = "2026-04-27"
-    val race = DateKeys.addDays(start, 14 * 7 - 1)
+    val race = DateKeys.addDays(START, 14 * 7 - 1)
 
     /** Six weeks of 65 km before the plan. */
     val history = (1..42).filter { it % 7 !in listOf(0, 3) }
-        .map { PlanHistoryRun(DateKeys.addDays(start, -it), (if (it % 7 == 1) 65 * 0.3 else 65 * 0.7 / 4) * 1000, "run") }
+        .map { PlanHistoryRun(DateKeys.addDays(START, -it), (if (it % 7 == 1) 65 * 0.3 else 65 * 0.7 / 4) * 1000, "run") }
 
     val plan = buildAthletePlan(
-        danielsPlanInputs(DanielsPlanInputsParams(AthleteProfile(), history, DateKeys.addDays(start, -1), currentVdot = vdot)),
+        danielsPlanInputs(DanielsPlanInputsParams(AthleteProfile(), history, DateKeys.addDays(START, -1), currentVdot = vdot)),
         AthletePlanParams(
             goal = RaceGoal(
                 RaceDistance.MARATHON,
@@ -47,9 +47,9 @@ internal object FirstDaysScene {
                 date = race,
                 preferences = PlanPreferences(runDaysPerWeek = 4, longRunDay = 3)
             ),
-            startDate = start,
+            startDate = START,
             weeks = 14,
-            asOf = start,
+            asOf = START,
             planId = "p"
         )
     ).result.plan
