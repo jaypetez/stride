@@ -81,7 +81,8 @@ final class RunsUITests: XCTestCase {
         let app = launch()
         _ = openRuns(in: app)
         _ = firstRun(in: app)
-        try AuditRules.audit(app)
+        // The audit has reported a date just above the tab bar's glass, which the screen shows at 7:1.
+        try AuditRules.audit(app, measuresContrast: true)
     }
 
     @MainActor
