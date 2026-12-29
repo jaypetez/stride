@@ -117,11 +117,20 @@ internal fun SyncStatus(sync: SyncProgress, onConnect: () -> Unit, modifier: Mod
     }
 }
 
-/** "Ready to go": last night's signals, each against the runner's own normal. The whole card opens the readiness page. */
+/**
+ * "Ready to go": last night's signals, each against the runner's own normal. The whole card opens the readiness page. It
+ * agrees with the hero: [rest] on a day a check-in leaves no running, [runBehind] once there is nothing left to train.
+ */
 @Composable
-internal fun ReadyCard(model: ReadinessScreenModel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ReadyCard(
+    model: ReadinessScreenModel,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    rest: Boolean = false,
+    runBehind: Boolean = false
+) {
     StrideCard(modifier = modifier.testTag(READINESS_TAG), onClick = onOpen) {
-        VerdictRow(model)
+        VerdictRow(model, rest = rest, runBehind = runBehind)
         model.cardSignals.forEach {
             SignalLane(it, modifier = Modifier.testTag("$READINESS_TAG.${it.id.name.lowercase()}"), showRange = it.isOut)
         }

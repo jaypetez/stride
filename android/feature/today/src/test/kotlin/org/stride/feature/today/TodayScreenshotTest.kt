@@ -263,7 +263,9 @@ class TodayScreenshotTest {
         today("suggested", s.copy(content = s.content?.copy(lastRunStatus = PlanSessionStatus.COMPLETED)))
     }
 
+    /** Tall enough for the tiles under the card: a sliver of them has no text to read out. */
     @Test
+    @Config(qualifiers = TALL)
     fun feelAnswered() = today(
         "feel_answered",
         state {

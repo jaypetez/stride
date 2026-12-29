@@ -156,6 +156,26 @@ class PlanViewModelTest {
         assertEquals(plan, fx.plans.current()?.plan, "the saved plan never changed")
     }
 
+    /** The snackbar says that nothing changed and to try again. */
+    @Test
+    fun answersThatCouldNotBeDeletedAreStillThere() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val vm = fx.viewModel()
+        vm.effects.test {
+            fx.checkInDisk.failures = 1
+            vm.deleteAnswers()
+            assertEquals(PlanEffect.HoldNotChanged, awaitItem())
+            assertNotNull(fx.adaptation.holdToday().given)
+            vm.deleteAnswers()
+            // The model deletes on its own time: wait until the answer is gone.
+            fx.adaptation.hold.first { it.given == null }
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** PLAN-064: "Re-plan now" saves a revision, the banner offers Undo, and Undo restores the plan. */
     @Test
     fun replanNowThenUndo() = runTest {

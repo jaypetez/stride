@@ -72,6 +72,13 @@ data class TodayContent(
 ) {
     val halted: Boolean get() = answer.kind == TodayAnswerKind.HALTED
     val selfReport: SelfReport? get() = readiness.selfReport
+
+    /** Today's session is done or skipped, or the runner ran and what is left is a question or the next run. */
+    val runBehind: Boolean get() = when (answer.kind) {
+        TodayAnswerKind.DONE, TodayAnswerKind.SKIPPED -> true
+        TodayAnswerKind.SUGGESTED -> ranToday
+        else -> askIfDone
+    }
 }
 
 /** Today's content; null when there is nothing to show yet. */

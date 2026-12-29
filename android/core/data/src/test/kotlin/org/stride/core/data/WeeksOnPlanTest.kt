@@ -199,6 +199,40 @@ class WeeksOnPlanTest {
         assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.KEPT), states())
     }
 
+    /** A day the app was not opened on is only in the answer: it is noted before the answer goes, or it would count as missed. */
+    @Test
+    fun deletingTheAnswersDoesNotMakeTheirDaysMissed() {
+        val stopped = PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, note = "severe pain at night")
+        val answers = mapOf<String, suspend TestEnv.() -> Unit>(
+            "none" to {},
+            "fever" to { adaptation.checkIn(CheckInSymptom.SYSTEMIC) },
+            "pain" to { adaptation.checkInPain(stopped) },
+            // The first of the two to be deleted settles the week for both.
+            "both" to {
+                adaptation.checkInPain(stopped)
+                adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+            }
+        )
+        for ((name, answer) in answers) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test {
+                val plan = firstPlan()
+                val held = "2026-11-10".."2026-11-12"
+                plan.asksEnough(held)
+                sync(plan, "2026-11-09")
+                answer()
+                sync(plan, "2026-11-17", without = held)
+                plans.noteDays { it.copy(excused = emptySet()) }
+                assertEquals(name != "none", adaptation.deleteAnswers(), name)
+                assertNull(adaptation.holdToday().given, name)
+                assertNull(adaptation.holdToday().pain?.given, name)
+                assertTrue(plans.dayLog.first().excused.none { it < "2026-11-16" }, name)
+                val second = if (name == "none") PlanWeekState.NOT_KEPT else PlanWeekState.KEPT
+                assertEquals(listOf(PlanWeekState.KEPT, second), states(), name)
+            }
+        }
+    }
+
     /** A week that waits for the next sync keeps its held days; a runner who never synced waits for none. */
     @Test
     fun deletingTheAnswersTakesTheDaysOfAWeekNoSyncWillSettle() {
@@ -496,6 +530,7 @@ class WeeksOnPlanTest {
         days.full = true
         assertFailsWith<IOException> { adaptation.deleteCheckIn() }
         assertFailsWith<IOException> { adaptation.deletePain() }
+        assertFailsWith<IOException> { adaptation.deleteAnswers() }
         assertNotNull(adaptation.holdToday().given, "still there to delete")
         assertNotNull(adaptation.holdToday().pain?.given, "still there to delete")
         days.full = false

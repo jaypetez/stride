@@ -2,6 +2,7 @@ package org.stride.feature.today
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -94,7 +95,9 @@ class TodayCheckInIllnessTest {
     @Test
     fun aFeverKeepsARestDay() {
         show(CheckInSymptom.SYSTEMIC, rule = "no running until", next = workout(WorkoutType.REST, 0))
-        compose.onAllNodesWithText("Rest today").assertCountEquals(1)
+        // Once on the hero, and once on the readiness card, which agrees with it.
+        compose.onAllNodes(hasText("Rest today") and !hasTestTag(READINESS_TAG)).assertCountEquals(1)
+        compose.onAllNodes(hasText("Rest today") and hasTestTag(READINESS_TAG)).assertCountEquals(1)
         compose.onAllNodesWithText("No run today").assertCountEquals(0)
     }
 }

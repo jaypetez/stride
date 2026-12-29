@@ -225,6 +225,14 @@ internal fun LazyListScope.painItem(state: PlanUiState, actions: PlanActions) {
     }
 }
 
+/** The cards of the kept answers that are asked for, the one that holds more first. */
+internal fun LazyListScope.holdItems(state: PlanUiState, actions: PlanActions, illness: Boolean, pain: Boolean) {
+    val painFirst = state.hold.painHoldsMore
+    if (pain && painFirst) painItem(state, actions)
+    if (illness) item(key = "hold") { HoldCard(state, actions) }
+    if (pain && !painFirst) painItem(state, actions)
+}
+
 /** A check-in has stopped training: what stopped it and what ends it, and no target, date or workout of the plan. */
 @Composable
 private fun PausedPage(state: PlanUiState, actions: PlanActions, modifier: Modifier = Modifier) {
@@ -233,8 +241,7 @@ private fun PausedPage(state: PlanUiState, actions: PlanActions, modifier: Modif
         contentPadding = listContentPadding(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        if (state.hold.hold != null || state.hold.unreadable) item(key = "hold") { HoldCard(state, actions) }
-        painItem(state, actions)
+        holdItems(state, actions, illness = state.hold.hold != null || state.hold.unreadable, pain = true)
         item(key = "waits") {
             StrideCard(title = stringResource(R.string.plan_paused_title)) {
                 Text(

@@ -69,7 +69,8 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     /** The question still open, in memory only: an app closed before the answer keeps the stop. */
     private var asked: Asked? = null
 
-    private suspend fun kept(demo: Boolean): IllnessAnswers = store.kept(demo).first().with(store.sickDays(demo).first())
+    /** Everything that is kept of the illness answers. */
+    suspend fun kept(demo: Boolean = holder.isDemo): IllnessAnswers = store.kept(demo).first().with(store.sickDays(demo).first())
 
     /** Again at each change, when the local date changes and between demo and real data. */
     val state: Flow<CheckInHoldState> = holder.current

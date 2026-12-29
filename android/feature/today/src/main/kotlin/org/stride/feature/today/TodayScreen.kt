@@ -289,8 +289,21 @@ private fun LazyListScope.syncItem(state: TodayUiState, actions: TodayActions) {
     item(key = "sync") { SyncStatus(state.sync, onConnect = actions.onConnect) }
 }
 
-/** The check-in that still counts: what is paused, why, since when, and how it ends. The unreadable one is the hero itself. */
+/**
+ * The check-ins that still count, the one that holds more first: what is paused, why, since when, and how it ends. The
+ * unreadable one is the hero itself.
+ */
 private fun LazyListScope.holdItem(state: TodayUiState, actions: TodayActions) {
+    if (state.hold.painHoldsMore) {
+        painItem(state, actions)
+        illnessItem(state, actions)
+    } else {
+        illnessItem(state, actions)
+        painItem(state, actions)
+    }
+}
+
+private fun LazyListScope.illnessItem(state: TodayUiState, actions: TodayActions) {
     // The stop hero already says when to call for help; without that hero the card must.
     val emergency = state.content?.halted != true
     if (state.hold.hold != null) item(key = "hold") { HoldCard(state.hold, actions, emergency) }
@@ -298,6 +311,10 @@ private fun LazyListScope.holdItem(state: TodayUiState, actions: TodayActions) {
     if (state.hold.hold?.phase == CheckInPhase.STOPPED && state.hold.deletable != null) {
         item(key = "saved") { DeleteSavedAnswers(state.savedAnswers(actions)) }
     }
+}
+
+private fun LazyListScope.painItem(state: TodayUiState, actions: TodayActions) {
+    val emergency = state.content?.halted != true
     val pain = state.hold.pain ?: return
     // A stop only a clinician ends stands alone; the unreadable answer is the hero, unless there is none.
     if (state.hold.illness == IllnessKind.CARDIAC || (pain.unreadable && !emergency)) return
@@ -373,7 +390,14 @@ private fun LazyListScope.todayItems(state: TodayUiState, content: TodayContent,
     }
     item(key = "hero") { Hero(content, state.hold, actions, onAdjust) }
     holdItem(state, actions)
-    item(key = "readiness") { ReadyCard(content.readiness, onOpen = actions.onOpenReadiness) }
+    item(key = "readiness") {
+        ReadyCard(
+            content.readiness,
+            onOpen = actions.onOpenReadiness,
+            rest = state.hold.restsToday,
+            runBehind = content.runBehind
+        )
+    }
     item(key = "feel") { FeelCard(content.selfReport, failed = state.selfReportFailed, onSave = actions.onSelfReport) }
     content.strength?.let { s -> item(key = "strength") { StrengthTile(s, onOpen = { actions.onOpenStrength(s.session.id) }) } }
     item(key = "help") {
