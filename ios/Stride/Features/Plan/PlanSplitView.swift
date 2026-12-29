@@ -51,6 +51,16 @@ struct PlanSelectedDay: View {
     }
 }
 
+/// A day as a row of the agenda. A list picks a row by the identity its loop gives it, so that is the selection's.
+private struct AgendaDay: Identifiable {
+    let id: PlanDayKey
+    let day: PlanDayView
+
+    static func all(of week: PlanWeekView) -> [AgendaDay] {
+        week.days.map { AgendaDay(id: PlanDayKey(week: week.weekNumber, day: $0.day), day: $0) }
+    }
+}
+
 /// The week agenda: each week's days as selectable rows under the week's header, opening at `opensAt`.
 struct PlanAgendaList: View {
     let view: PlanView
@@ -64,8 +74,9 @@ struct PlanAgendaList: View {
             List(selection: $selection) {
                 ForEach(view.weeks, id: \.weekNumber) { week in
                     Section {
-                        ForEach(week.days, id: \.day) { day in
-                            let key = PlanDayKey(week: week.weekNumber, day: day.day)
+                        ForEach(AgendaDay.all(of: week)) { item in
+                            let day = item.day
+                            let key = item.id
                             PlanAgendaRow(day: day, isSelected: selection == key)
                                 .tag(key)
                                 .id(key)
@@ -73,7 +84,14 @@ struct PlanAgendaList: View {
                                 // the sidebar.
                                 .accessibilityAction { selection = key }
                                 // The list does not select a row that is tapped, so the row does it itself.
-                                .simultaneousGesture(TapGesture().onEnded { selection = key })
+                                .simultaneousGesture(
+                                    TapGesture().onEnded {
+                                        // Helper branch only.
+                                        if !ProcessInfo.processInfo.arguments.contains("-AgendaNoGesture") {
+                                            selection = key
+                                        }
+                                    }
+                                )
                                 .accessibilityIdentifier(PlanID.agendaDay(key))
                                 .listRowBackground(FloodlitColors.background.color)
                         }

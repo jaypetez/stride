@@ -5,12 +5,13 @@ final class AgendaProbeUITests: XCTestCase {
     private static let timeout: TimeInterval = 60
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES", "-navigation", "<data></data>", "-StrideDemo", "-StrideNow",
             "2026-12-10T12:00:00Z", "-StrideNoMapTiles",
         ]
+        app.launchArguments += extra
         app.launch()
         return app
     }
@@ -27,8 +28,8 @@ final class AgendaProbeUITests: XCTestCase {
     }
 
     @MainActor
-    private func openPlan() -> XCUIApplication {
-        let app = launch()
+    private func openPlan(_ extra: [String] = []) -> XCUIApplication {
+        let app = launch(extra)
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         let any = app.descendants(matching: .any)
         let form = any["plan.kind"].firstMatch
@@ -85,5 +86,37 @@ final class AgendaProbeUITests: XCTestCase {
         settle()
         tapVisiblePart(row("runs.row.", 1, in: app))
         XCTAssertTrue(row("runs.row.", 1, in: app).isSelected, "the tapped run")
+    }
+
+    @MainActor
+    func testATappedDayIsSelectedWithoutTheGesture() {
+        let app = openPlan(["-AgendaNoGesture"])
+        tapVisiblePart(row("plan.agenda.", 2, in: app))
+        XCTAssertTrue(row("plan.agenda.", 2, in: app).isSelected, "the tapped day")
+    }
+
+    @MainActor
+    func testTheArrowKeyMovesTheDayWithoutTheGesture() {
+        let app = openPlan(["-AgendaNoGesture"])
+        tapVisiblePart(row("plan.agenda.", 1, in: app))
+        app.typeKey(.downArrow, modifierFlags: [])
+        settle()
+        XCTAssertTrue(row("plan.agenda.", 2, in: app).isSelected, "the day after the tapped one")
+    }
+
+    /// The control: the simulator's keyboard reaches a list.
+    @MainActor
+    func testTheArrowKeyMovesTheRun() {
+        let app = launch()
+        app.openDestination("Progress", id: "progress", timeout: Self.timeout)
+        let segment = app.buttons["progress.segment.runs"].firstMatch
+        XCTAssertTrue(segment.waitForExistence(timeout: Self.timeout))
+        segment.tap()
+        XCTAssertTrue(row("runs.row.", 1, in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+        tapVisiblePart(row("runs.row.", 1, in: app))
+        app.typeKey(.downArrow, modifierFlags: [])
+        settle()
+        XCTAssertTrue(row("runs.row.", 2, in: app).isSelected, "the run after the tapped one")
     }
 }
