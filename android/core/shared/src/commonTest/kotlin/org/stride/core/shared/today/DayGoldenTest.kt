@@ -12,9 +12,13 @@ import kotlinx.serialization.json.put
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.RaceGoal
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.golden.checkKotlinGolden
+import org.stride.core.shared.metrics.PlanProgressRow
+import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.WatchWorkouts
@@ -107,7 +111,7 @@ internal class DayGoldenTest : DayGoldenCases() {
                         assertEquals(WatchWorkouts.workout(assertNotNull(page.model).session.session), week[key], "$name $key")
                         assertTrue(page.model.canSend, "$name $key")
                         sent++
-                    } else if (date == c.today) {
+                    } else if (date == c.today && c.entries.none { it.sessionKey == key }) {
                         assertNull(page.model?.key, "$name: a session of the plan that is not sent")
                     }
                 }
@@ -119,6 +123,52 @@ internal class DayGoldenTest : DayGoldenCases() {
         val moved = read(cases.getValue("a hard day eased by the readings")).session(DateKeys.addDays(DAY, 1), 0)
         assertNotNull(moved.model)
         assertFalse(moved.onWatch)
+    }
+
+    /** A week that is sent again, as after an undo, has no session that is already done (it would be on the watch once more). */
+    @Test
+    fun aSessionThatIsDoneIsNotSentAgain() {
+        fun week(vararg entries: PlanProgressRow) = read(Case(DAY, entries = entries.toList())).watchWeek().map { it.key }
+        val whole = week()
+        assertTrue("$DAY.0" in whole)
+        val rest = whole - "$DAY.0"
+        assertEquals(rest, week(entry("completed")), "marked by the runner")
+        assertEquals(rest, week(entry("completed", overridden = false).copy(activityId = "7")), "a matched run")
+        assertEquals(rest, week(entry("partial", overridden = false).copy(activityId = "7")), "a run cut short is a run")
+        assertEquals(whole, week(entry("skipped")), "a skipped session can still be run")
+        assertFalse(read(Case(DAY, entries = listOf(entry("completed")))).session(DAY, 0).onWatch)
+    }
+
+    @Test
+    fun onlyTheSessionThatIsDoneStaysAway() {
+        val twice = plan.copy(
+            weeks = plan.weeks.map { w ->
+                w.copy(days = w.days.map { d -> if (planDayDate(plan, w, d) == DAY) d.copy(sessions = d.sessions + d.sessions) else d })
+            }
+        )
+        val none = KeptCheckIn.of(null, DAY)
+        fun today(done: Int?): List<String> {
+            val entries = listOfNotNull(done).map { entry("completed", index = it).toModel() }
+            return none.watchWeek(twice, PlanProgress(plan.id, NOW, entries)).filter { it.date == DAY }.map { it.key }
+        }
+        assertEquals(listOf("$DAY.0", "$DAY.1"), today(done = null))
+        assertEquals(listOf("$DAY.1"), today(done = 0))
+        assertEquals(listOf("$DAY.0"), today(done = 1))
+    }
+
+    /** A warm-up jog can match the race in part: the race is still to be run. */
+    @Test
+    fun aWarmUpDoesNotTakeTheRaceOffTheWatch() {
+        val race = assertNotNull(golden.sessions(plan).getValue(raceDay).single().targetDistanceM)
+        fun week(status: String, metres: Double): List<String> {
+            val run = entry(status, raceDay, overridden = false).copy(actualDistanceM = metres).toModel()
+            return KeptCheckIn.of(null, raceDay).watchWeek(plan, PlanProgress(plan.id, NOW, listOf(run))).map { it.date }
+        }
+        assertEquals(listOf(raceDay), week("partial", race * 0.2))
+        assertEquals(emptyList(), week("completed", race))
+        // Its run started on no known day, so the day's own reading does not take the race as run either.
+        val jog = entry("partial", raceDay, overridden = false).copy(activityId = "7", actualDistanceM = race * 0.2)
+        assertEquals(listOf(raceDay), read(Case(raceDay, entries = listOf(jog))).watchWeek().map { it.date })
     }
 
     /** After a break the view notes today's fitness on the race too. It keeps its pace, so nothing about it changed. */

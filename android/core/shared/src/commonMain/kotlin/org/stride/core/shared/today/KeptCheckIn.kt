@@ -71,12 +71,13 @@ class KeptCheckIn private constructor(
     /** The plan to export to a calendar; null while [stopped], when nothing leaves the app. */
     fun exported(saved: TrainingPlan, progress: PlanProgress?): TrainingPlan? = over(saved, progress).takeIf { !it.stopped }?.plan
 
-    /** The coming week for the watch: nothing while [stopped], and no workout for a race on a held day. */
+    /** The coming week for the watch: nothing while [stopped], no session already run, and no race on a held day. */
     fun watchWeek(saved: TrainingPlan, progress: PlanProgress?): List<WatchSession> {
         val held = over(saved, progress)
         if (held.stopped) return emptyList()
         val races = held.days.filterValues { it.race }.keys
-        return WatchWorkouts.week(held.plan, today, progress).filter { it.date !in races }
+        val ran = ranKeys(saved, progress?.racesFor(saved, today))
+        return WatchWorkouts.week(held.plan, today, progress, ran).filter { it.date !in races }
     }
 
     /** [view], worked out for [note] and [hold], with the hold applied last: no later rule can put a hard session back. */

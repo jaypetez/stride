@@ -158,11 +158,11 @@ data class DayPicture(
     /** The plan's session with [key] as the Plan tab draws it; null as [exported], and when the plan has none. */
     fun planSession(key: String): SessionModel? = exported?.let { PlanModels.session(it.plan, progress, key, data.today, imperial) }
 
-    /** The coming week for the watch: nothing while training is stopped, and no workout for a race on a held day. */
+    /** The coming week for the watch: nothing while training is stopped, no session already run, and no race on a held day. */
     val watchWeek: List<WatchSession> get() {
         val held = exported ?: return emptyList()
         val races = held.days.filterValues { it.race }.keys
-        return WatchWorkouts.week(held.plan, data.today, progress).filter { it.date !in races }
+        return WatchWorkouts.week(held.plan, data.today, progress, plan?.let { ranKeys(it, ran) }.orEmpty()).filter { it.date !in races }
     }
 }
 

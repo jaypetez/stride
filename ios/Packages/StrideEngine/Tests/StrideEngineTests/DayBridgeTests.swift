@@ -71,6 +71,7 @@ import Testing
             request.rows.recovery = (request.rows.recovery ?? []).filter { $0.date != row.date } + [row]
             #expect(reading is [String: Any])
         }
+        request.rows.entries += try c.decode([ProgressRow].self, "entries")
         request.rows.selfReports = try c.decode([SelfReport].self, "selfReports")
         request.rows.vdotInputs = VdotUserInputs(timeTrials: try c.decode([TimeTrial].self, "trials"))
         var state: [String: Any] = [:]

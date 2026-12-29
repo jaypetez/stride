@@ -52,6 +52,28 @@ import Testing
         #expect(checked == 6)
     }
 
+    /// Days cut to stay close to what was run say so (#1323). The case has a plan and rows of its own.
+    @Test func aHeldBackDaySaysWhy() throws {
+        let checked = try Golden.replay(
+            "plan-models.json",
+            [
+                "editOfItsOwnPlan": { c in
+                    let day = try #require(c.string("today"))
+                    let request = PlanAdaptRequest(
+                        stateJson: c.string("stateJson"), rows: try c.decode(PlanAdaptRows.self, "rows"), today: day,
+                        now: "\(day)T12:00:00Z", zone: "UTC")
+                    let draft = try #require(
+                        try engine.planEditPreview(
+                            try c.decode(PlanEditRequest.self, "request"), plan: TrainingPlan(json: try c.json("plan")),
+                            kept: none, request: request, units: .metric))
+                    let said = draft.preview.changes.filter { $0.saysWhy == true }
+                    #expect(!said.isEmpty && said.allSatisfy { !$0.reason.isEmpty })
+                    return try Golden.tree(draft.preview)
+                }
+            ], only: ["editOfItsOwnPlan"])
+        #expect(checked == 1)
+    }
+
     @Test func planEditGoldenMatches() throws {
         let fixture = fixtureOutput
         let checked = try Golden.replay(

@@ -25,6 +25,7 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.demo.DemoDataGenerator
+import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.metrics.SyncRecomputeGolden
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.plan.AdaptActivityLoad
@@ -63,7 +64,9 @@ internal open class DayGoldenCases {
         /** The runner's own time trials. */
         val trials: List<VdotTimeTrial> = emptyList(),
         /** The plan's race has no goal time: its pace is the one the runner's fitness predicts. */
-        val predictedRace: Boolean = false
+        val predictedRace: Boolean = false,
+        /** What is stored of the plan's progress beside the season's. */
+        val entries: List<PlanProgressRow> = emptyList()
     )
 
     val json = Json {
@@ -154,12 +157,17 @@ internal open class DayGoldenCases {
         return listOf(run, all, run.copy(afterM = metres - 1_000))
     }
 
+    /** Session [index] of [date] with [status], and no run of its own: the runner said so, unless [overridden] is false. */
+    fun entry(status: String, date: String = DAY, index: Int = 0, overridden: Boolean = true) =
+        PlanProgressRow(plan.id, "$date.$index", date, index, status, overridden = overridden)
+
     val cases: Map<String, Case> = mapOf(
         "a normal day" to Case(DAY),
         "a normal day in miles" to Case(DAY, imperial = true),
         "a hard day eased by the readings" to Case(DAY, reading = tired),
         "a hard day eased by the readings, and the runner feels great" to Case(DAY, reading = tired, selfReports = great),
         "a rest day of the plan" to Case(day(2)),
+        "a session the runner marked done" to Case(DAY, entries = listOf(entry("completed"))),
         "a fever" to Case(DAY, listOf(ill(IllnessKind.SYSTEMIC))),
         "a fever, and the runner feels great" to Case(DAY, listOf(ill(IllnessKind.SYSTEMIC)), selfReports = great),
         "easy days after a fever" to Case(day(2), listOf(ill(IllnessKind.SYSTEMIC))),
@@ -201,7 +209,7 @@ internal open class DayGoldenCases {
     }
 
     fun rowsOf(c: Case): AdaptRows {
-        val rows = rows.copy(vdotInputs = VdotUserInputs(c.trials))
+        val rows = rows.copy(vdotInputs = VdotUserInputs(c.trials), entries = rows.entries + c.entries)
         val reading = c.reading ?: return rows.copy(selfReports = c.selfReports)
         return rows.copy(
             recovery = rows.recovery.orEmpty().filter { it.date != reading.date } + reading,

@@ -270,6 +270,37 @@ extension WatchStopTests {
         #expect(harness.watch.plans.isEmpty && memory.sentKey == nil && harness.watch.requestCount == 0)
     }
 
+    @Test("A session that is done does not go back on the watch when its plan comes back or its week is sent again")
+    func aDoneSession() async throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let context = SessionFixture.context(fixture)
+        let key = "\(context.clock.today).0"
+        func week() throws -> [String] { try WatchWeekLoader.sessions(context: context).map(\.key) }
+        func mark(_ action: PlanMarkAction) throws {
+            try PlanAdaptLoader.mark(
+                key, action: action, store: fixture.store, preferences: fixture.preferences, clock: fixture.clock)
+        }
+        // Today's run was matched to it.
+        let rest = try week()
+        #expect(!rest.isEmpty && !rest.contains(key))
+        let plan = PlanModel(context: context)
+        await plan.load()
+        await plan.delete()
+        #expect(try week().isEmpty)
+        await plan.restore()
+        #expect(try week() == rest)
+
+        try mark(.unlink)
+        #expect(try week().contains(key))
+        // Also without a run, when the runner says so.
+        try mark(.done)
+        #expect(try !week().contains(key))
+        // A skipped session can still be run.
+        try mark(.skipped)
+        #expect(try week().contains(key))
+    }
+
     @Test("Whoever asks, one replacement ends before the next begins: no workout twice")
     func oneAtATime() async throws {
         let sent = try await Sent("watch-turns", pause: .milliseconds(5))

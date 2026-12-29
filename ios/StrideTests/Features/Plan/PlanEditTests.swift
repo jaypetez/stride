@@ -315,7 +315,6 @@ extension PlanEditTests {
     }
 }
 
-/// The dated sessions of a saved plan, for how long they take.
 /// The days before today, in the saved plan and as Plan draws them.
 @MainActor
 private struct PastDays {
@@ -369,6 +368,7 @@ private struct PastDays {
     }
 }
 
+/// The dated sessions of a saved plan, for how long they take.
 private struct SavedDays: Decodable { let weeks: [SavedWeek] }
 
 private struct SavedWeek: Decodable { let days: [SavedDay] }

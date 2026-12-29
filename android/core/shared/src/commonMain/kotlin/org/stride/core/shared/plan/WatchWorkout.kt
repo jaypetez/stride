@@ -141,15 +141,18 @@ object WatchWorkouts {
         else -> if (session.steps.isNullOrEmpty()) unstructured(session) else structured(session)
     }
 
-    /** The sessions with a watch workout from [today] through the next [WEEK_DAYS] − 1 days, in plan order. */
-    fun week(plan: TrainingPlan, today: String, progress: PlanProgress? = null): List<WatchSession> {
+    /**
+     * The sessions with a watch workout from [today] through the next [WEEK_DAYS] − 1 days, in plan order, without those in
+     * [ran] (session keys, `ranKeys`): a run that is done must not go back on the watch when the week is sent again.
+     */
+    fun week(plan: TrainingPlan, today: String, progress: PlanProgress? = null, ran: Set<String> = emptySet()): List<WatchSession> {
         val first = DateKeys.toDateKey(today)
         val last = DateKeys.addDays(first, WEEK_DAYS - 1)
         return plan.asShown(progress).weeks.flatMap { week ->
             week.days.flatMap { day ->
                 day.sessions.mapIndexedNotNull { index, session ->
                     val date = sessionDateKey(plan, week, day, session)
-                    if (date < first || date > last) return@mapIndexedNotNull null
+                    if (date < first || date > last || sessionKey(date, index) in ran) return@mapIndexedNotNull null
                     val workout = workout(session) ?: return@mapIndexedNotNull null
                     WatchSession(
                         key = sessionKey(date, index),

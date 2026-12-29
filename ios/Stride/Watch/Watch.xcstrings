@@ -199,13 +199,13 @@
         }
       }
     },
-    "There are no runs in your plan in the next seven days.": {
+    "There are no runs left in your plan for the next seven days.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There are no runs in your plan in the next seven days."
+            "value": "There are no runs left in your plan for the next seven days."
           }
         }
       }

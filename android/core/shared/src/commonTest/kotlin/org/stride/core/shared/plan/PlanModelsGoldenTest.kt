@@ -121,6 +121,25 @@ class PlanModelsGoldenTest {
         edit(request).preview
     )
 
+    /** An edit of a plan and rows of its own, which the case holds: days cut to stay close to what was run say so (#1323). */
+    private fun heldBackCase(): JsonElement {
+        val preview = FirstDaysScene.preview()
+        assertTrue(preview.changes.any { it.saysWhy }, "${preview.changes}")
+        return case(
+            "a moved race whose first days are held back",
+            "editOfItsOwnPlan",
+            buildJsonObject {
+                put("today", FirstDaysScene.TODAY)
+                put("request", json.encodeToJsonElement(PlanEditRequest.serializer(), FirstDaysScene.request))
+                put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), FirstDaysScene.plan))
+                put("stateJson", json.encodeToString(AdaptState.serializer(), FirstDaysScene.state))
+                put("rows", json.encodeToJsonElement(AdaptRows.serializer(), FirstDaysScene.rows))
+            },
+            PlanEditPreview.serializer(),
+            preview
+        )
+    }
+
     private fun painCase(severity: PainSeverity, stride: Boolean) = case(
         "knee pain, ${severity.name.lowercase()}${if (stride) ", changes the stride" else ""}",
         "pain",
@@ -155,6 +174,7 @@ class PlanModelsGoldenTest {
             editCase("four days off", PlanEditRequest.TimeOff(hardDay, DateKeys.addDays(hardDay, 3))),
             editCase("time off over race day", PlanEditRequest.TimeOff(DateKeys.addDays(raceDay, -2), raceDay)),
             editCase("a tune-up race", PlanEditRequest.AddTuneUp(DateKeys.addDays(raceDay, -28), 5_000.0)),
+            heldBackCase(),
             painCase(PainSeverity.NONE, false),
             painCase(PainSeverity.MILD, false),
             painCase(PainSeverity.MODERATE, false),
@@ -171,7 +191,7 @@ class PlanModelsGoldenTest {
                         put(
                             "description",
                             "PlanModels.week and session, PlanEditor.edit and pain: what every screen draws for a 10K plan built " +
-                                "from the demo season on ${PlanFixtures.TODAY}, as of $TODAY."
+                                "from the demo season on ${PlanFixtures.TODAY}, as of $TODAY. editOfItsOwnPlan has its own plan and rows."
                         )
                     }
                 )

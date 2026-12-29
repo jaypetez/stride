@@ -16,7 +16,7 @@ enum WatchText {
             time and pace alerts. Sending again, or a re-plan, replaces the workouts Stride sent before.
             """)
     }
-    static var empty: String { text("There are no runs in your plan in the next seven days.") }
+    static var empty: String { text("There are no runs left in your plan for the next seven days.") }
     static var demo: String { text("Not in demo mode: only your own plan goes to your Apple Watch.") }
     static var preview: String { text("Preview") }
     static func previewLabel(_ name: String) -> String { text("Preview \(name)") }
