@@ -184,6 +184,32 @@ struct WatchStopTests {
         #expect(sent.scheduler.removeCount == removals && sent.scheduler.requestCount == 0)
     }
 
+    @Test("A deleted plan leaves nothing on the watch, and its week comes back with it")
+    func aDeletedPlan() async throws {
+        let sent = try await Sent("watch-plan-deleted")
+        defer { sent.remove() }
+        let follower = sent.follower()
+        follower.start()
+        func days() -> [Int] { sent.scheduler.plans.compactMap(\.date.day).sorted() }
+        let first = days()
+        let plan = PlanModel(context: sent.context)
+        await plan.load()
+        await plan.delete()
+        try await follower.settle(runs: 1)
+        #expect(sent.scheduler.plans.isEmpty)
+
+        await plan.restore()
+        try await follower.settle(runs: 2)
+        #expect(days() == first)
+
+        // The runner never sent one.
+        sent.memory.sentKey = nil
+        let removals = sent.scheduler.removeCount
+        await plan.delete()
+        try await follower.settle(runs: 3)
+        #expect(sent.scheduler.removeCount == removals && sent.scheduler.requestCount == 0)
+    }
+
     @Test("The demo changes nothing on the runner's own watch")
     func demo() async throws {
         let sent = try await Sent("watch-demo")

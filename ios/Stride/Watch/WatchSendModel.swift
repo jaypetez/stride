@@ -145,8 +145,8 @@ final class WatchSendModel {
         }
     }
 
-    /// After an answer about illness or pain, which changes the week and not its `key`; nil when the plan cannot be read:
-    /// then the week sent before is removed with nothing in its place, and sent again once there is one.
+    /// After an answer about illness or pain, which changes the week and not its `key`; nil when the plan is gone or cannot
+    /// be read: then the week sent before is removed with nothing in its place, and sent again once there is one.
     func resendAfterAnswer(key: String?) async {
         await WatchTurns.app.take {
             // In the turn: a week that was being sent when the answer came would take this back.

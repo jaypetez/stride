@@ -64,6 +64,8 @@ final class CheckInFollower {
         var summary: CheckInSummary
         /// The week's key; nil without a plan, and when the plan or the day cannot be read.
         var week: String?
+        /// There is no plan any more, as after it was deleted: not one that cannot be read.
+        var isPlanGone = false
     }
 
     private func read() async -> Kept? {
@@ -75,12 +77,19 @@ final class CheckInFollower {
             guard let day = try? TodayLoader(store, context: context, engine: engine).day() else {
                 return Kept(summary: context.checkIns.summary(store.mode, clock: context.clock))
             }
-            var week: String?
-            if let record = try? store.savedPlan(), let plan = try? TrainingPlan(json: record.planJson) {
-                week = WatchSendMemory.key(
-                    planId: record.planId, revision: plan.revision ?? 1, today: context.clock.today)
+            var kept = Kept(summary: day.report.checkIn)
+            do {
+                if let record = try store.savedPlan() {
+                    let plan = try TrainingPlan(json: record.planJson)
+                    kept.week = WatchSendMemory.key(
+                        planId: record.planId, revision: plan.revision ?? 1, today: context.clock.today)
+                } else {
+                    kept.isPlanGone = true
+                }
+            } catch {
+                // It cannot be read: no week to send.
             }
-            return Kept(summary: day.report.checkIn, week: week)
+            return kept
         }.value
     }
 
@@ -92,8 +101,9 @@ final class CheckInFollower {
         if now.stopped || now.phase != nil || now.painPhase != nil {
             context.notifier.cancel()
         }
-        // A plan that cannot be read gives no week to send, but no workout may stay there during a stop.
-        if kept.week != nil || now.stopped {
+        // A plan that cannot be read gives no week to send, but no workout may stay there during a stop, or of a plan
+        // that was deleted. Its week is sent again when it is brought back.
+        if kept.week != nil || kept.isPlanGone || now.stopped {
             let watch = WatchSendModel(context: context, scheduler: scheduler, memory: memory)
             await watch.resendAfterAnswer(key: kept.week)
         } else {
