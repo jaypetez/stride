@@ -57,6 +57,12 @@ final class PlanPagesUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plan.session.'")).firstMatch
     }
 
+    /// Taps a day of the agenda where a finger can: the list runs on under the sidebar, and the middle of a row is there.
+    @MainActor
+    private func tapDay(_ day: XCUIElement) {
+        day.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+    }
+
     @MainActor
     func testASwipeAcrossASessionTurnsTheWeekAndOpensNothing() throws {
         let app = launch()
@@ -80,25 +86,26 @@ final class PlanPagesUITests: XCTestCase {
         let app = launch()
         showPlan(in: app)
         try XCTSkipUnless(element("plan.detail", in: app).exists, "Only a wide iPad has the agenda.")
-        // The list has its days, and has jumped to today.
-        let today = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'plan.agenda.' AND label CONTAINS 'Today'")).firstMatch
-        XCTAssertTrue(today.waitForExistence(timeout: Self.timeout), "today's row in the agenda")
-        XCTAssertTrue(today.isHittable)
+        // The list has its days, and shows the one the page is on. That is today, or the first day of a plan that has
+        // not started: the form counts whole weeks back from the race, so the demo's starts on 18 December.
+        let shown = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'plan.agenda.' AND selected == true")).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: Self.timeout), "the shown day's row in the agenda")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(CGPoint(x: shown.frame.maxX - 1, y: shown.frame.midY)))
         for view in ["season", "paces"] {
             element("plan.segment.\(view)", in: app).tap()
             XCTAssertTrue(element("plan.hero", in: app).waitForNonExistence(timeout: Self.timeout))
             let day = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier BEGINSWITH 'plan.agenda.'")).element(boundBy: 1)
             XCTAssertTrue(day.waitForExistence(timeout: Self.timeout))
-            day.tap()
+            tapDay(day)
             XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout), "from \(view)")
         }
         XCTAssertTrue(element("plan.week.totals", in: app).exists)
         // The first day of the week that is not a rest day.
         let days = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.agenda.'"))
         for place in 0..<7 where !session(in: app).exists {
-            days.element(boundBy: place).tap()
+            tapDay(days.element(boundBy: place))
             _ = session(in: app).waitForExistence(timeout: 3)
         }
         let row = session(in: app)

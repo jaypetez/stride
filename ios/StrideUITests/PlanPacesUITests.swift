@@ -85,7 +85,9 @@ final class PlanPacesUITests: XCTestCase {
             try AuditRules.audit(app, for: check)
         }
         time.tap()
-        time.typeText("22:15\n")
+        time.typeText("22:15")
+        XCTAssertEqual(time.value as? String, "22:15", "the form lost what was typed")
+        time.typeText("\n")
         let save = app.buttons["plan.trial.save"].firstMatch
         scroll(to: save, in: app)
         save.tap()

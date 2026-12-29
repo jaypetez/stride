@@ -112,10 +112,12 @@ final class CheckInUITests: XCTestCase {
         XCTAssertGreaterThan(title.frame.height, font.lineHeight * 0.8, "the text size was not applied")
         XCTAssertGreaterThanOrEqual(title.frame.minX, card.frame.minX)
         XCTAssertLessThanOrEqual(title.frame.maxX, card.frame.maxX)
+        // The title's room is the card without its padding, which is as wide after the title as before it.
+        let room = card.frame.width - 2 * (title.frame.minX - card.frame.minX)
         if UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertGreaterThan(wordsWidth, card.frame.width, "the title fits on one line, so this proves nothing")
+            XCTAssertGreaterThan(wordsWidth, room, "the title fits on one line, so this proves nothing")
         }
-        if wordsWidth > card.frame.width {
+        if wordsWidth > room {
             XCTAssertGreaterThan(title.frame.height, font.lineHeight * 1.5, "the stop title is cut to one line")
         }
         try AuditRules.audit(app, for: .textClipped)
