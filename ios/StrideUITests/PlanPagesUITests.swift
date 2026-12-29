@@ -7,12 +7,13 @@ final class PlanPagesUITests: XCTestCase {
     private static let timeout: TimeInterval = 60
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES", "-navigation", "<data></data>", "-StrideDemo", "-StrideNow",
             "2026-12-10T12:00:00Z",
         ]
+        app.launchArguments += extra
         app.launch()
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         return app
@@ -83,7 +84,16 @@ final class PlanPagesUITests: XCTestCase {
 
     @MainActor
     func testTheAgendaOpensADayFromAnyViewAndItsSession() throws {
-        let app = launch()
+        try openDays(launch())
+    }
+
+    @MainActor
+    func testTheAgendaWithAGestureToo() throws {
+        try openDays(launch(["-AgendaGesture"]))
+    }
+
+    @MainActor
+    private func openDays(_ app: XCUIApplication) throws {
         showPlan(in: app)
         try XCTSkipUnless(element("plan.detail", in: app).exists, "Only a wide iPad has the agenda.")
         // The list has its days, and shows the one the page is on. That is today, or the first day of a plan that has

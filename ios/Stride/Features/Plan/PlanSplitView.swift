@@ -74,6 +74,13 @@ struct PlanAgendaList: View {
                                 // VoiceOver opens the day by this and not by a tap on the row's middle, which is under
                                 // the sidebar.
                                 .accessibilityAction { selection = key }
+                                .simultaneousGesture(
+                                    TapGesture().onEnded {
+                                        // Helper branch only: tells a lost touch from a list that does not select.
+                                        if ProcessInfo.processInfo.arguments.contains("-AgendaGesture") {
+                                            selection = key
+                                        }
+                                    })
                                 .accessibilityIdentifier(PlanID.agendaDay(key))
                                 .listRowBackground(FloodlitColors.background.color)
                         }

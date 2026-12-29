@@ -145,7 +145,7 @@ jobs:
       fail-fast: false
       matrix:
         # The screenshots run takes both devices' pictures in one job, so the set is checked as a whole.
-        device: ${{ fromJSON(inputs.screenshots == true && '["iphone"]' || '["iphone", "ipad"]') }}
+        device: ${{ fromJSON(inputs.screenshots == true && '["iphone"]' || '["ipad"]') }}
     runs-on: macos-26
     # About an hour on a typical runner; the slowest runners take up to 1.5 times as long.
     timeout-minutes: 110
@@ -385,7 +385,7 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
-            -only-testing:StrideTests \
+            -only-testing:StrideTests/CoachModelTests \
             -resultBundlePath "$RUNNER_TEMP/$DEVICE-unit.xcresult"
       # Also after a failed unit test, so one run shows every failure. A simulator
       # still busy starting up can lose a touch (the coach's switch, run 49773449433),
@@ -414,10 +414,7 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
-            -only-testing:StrideUITests/CheckInUITests \
-            -only-testing:StrideUITests/PlanPacesUITests \
             -only-testing:StrideUITests/PlanPagesUITests \
-            -only-testing:StrideUITests/RunsUITests \
             -test-iterations 2 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 600 \
