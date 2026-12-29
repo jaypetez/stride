@@ -77,12 +77,15 @@ struct FloodlitCard<Content: View, Trailing: View>: View {
             if let title {
                 UnitText(title)
                     .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+                    // A title that takes a second line at a larger text size is never cut to one.
+                    .ownHeight()
                     .accessibilityAddTraits(.isHeader)
             }
             if let subtitle {
                 UnitText(subtitle)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(FloodlitColors.textMuted.color)
+                    .ownHeight()
             }
         }
     }

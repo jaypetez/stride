@@ -114,7 +114,11 @@ struct TimeTrialSheet: View {
     }
 
     private func binding(_ path: WritableKeyPath<TimeTrialDraft, String> & Sendable) -> Binding<String> {
-        Binding(get: { form.draft[keyPath: path] }, set: { value in model.editTrial { $0[keyPath: path] = value } })
+        // Read from the model and not from `form`, which is as old as the last time the sheet was drawn: a field that is
+        // set back to it while someone types fast loses what was typed since.
+        Binding(
+            get: { (model.pacing.form ?? form).draft[keyPath: path] },
+            set: { value in model.editTrial { $0[keyPath: path] = value } })
     }
 
     private var latest: Date { PlanDates.date(fromKey: today) ?? .distantFuture }
