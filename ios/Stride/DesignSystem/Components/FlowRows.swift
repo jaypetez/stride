@@ -16,8 +16,11 @@ struct FlowRows: Layout {
         for row in arrange(subviews, width: bounds.width) {
             var left = bounds.minX
             for index in row.indices {
-                let size = Self.size(of: subviews[index], width: bounds.width)
-                subviews[index].place(at: CGPoint(x: left, y: top), proposal: ProposedViewSize(size))
+                // Offered what it was measured with. Its measured size instead can leave the text in a chip a hair too
+                // little room after the padding and the check mark are taken off, and then a word is cut.
+                let offer = Self.offer(to: subviews[index], width: bounds.width)
+                subviews[index].place(at: CGPoint(x: left, y: top), proposal: offer)
+                let size = subviews[index].sizeThatFits(offer)
                 left += size.width + spacing
             }
             top += row.height + spacing
@@ -30,17 +33,17 @@ struct FlowRows: Layout {
         var height: CGFloat = 0
     }
 
-    /// A chip's size, never wider than the row: a long label wraps instead of running off the screen.
-    private static func size(of subview: LayoutSubview, width: CGFloat) -> CGSize {
-        let ideal = subview.sizeThatFits(.unspecified)
-        guard ideal.width > width, width.isFinite else { return ideal }
-        return subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    /// The room a chip is offered: as much as it likes, but never wider than the row, so that a long label wraps
+    /// instead of running off the screen.
+    private static func offer(to subview: LayoutSubview, width: CGFloat) -> ProposedViewSize {
+        guard width.isFinite, subview.sizeThatFits(.unspecified).width > width else { return .unspecified }
+        return ProposedViewSize(width: width, height: nil)
     }
 
     private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
         var rows: [Row] = [Row()]
         for index in subviews.indices {
-            let size = Self.size(of: subviews[index], width: width)
+            let size = subviews[index].sizeThatFits(Self.offer(to: subviews[index], width: width))
             let needed = rows[rows.count - 1].indices.isEmpty ? size.width : size.width + spacing
             if rows[rows.count - 1].width + needed > width && !rows[rows.count - 1].indices.isEmpty {
                 rows.append(Row())
