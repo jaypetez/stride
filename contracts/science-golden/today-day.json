@@ -14758,7 +14758,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -16525,7 +16526,8 @@
         "damagedState": false,
         "imperial": true,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -18258,7 +18260,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -19350,7 +19353,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -20438,7 +20442,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -21538,6 +21543,1635 @@
       }
     },
     {
+      "name": "a session the runner marked done",
+      "fn": "day",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [],
+        "plan": true,
+        "selfReports": [],
+        "damagedState": false,
+        "imperial": false,
+        "trials": [],
+        "predictedRace": false,
+        "entries": [
+          {
+            "planId": "coach-facts",
+            "sessionKey": "2026-12-10.0",
+            "date": "2026-12-10",
+            "sessionIndex": 0,
+            "status": "completed",
+            "overridden": true
+          }
+        ]
+      },
+      "output": {
+        "report": {
+          "answer": {
+            "kind": "DONE",
+            "date": "2026-12-10",
+            "session": {
+              "index": 0,
+              "title": "Interval run",
+              "number": "7.5",
+              "unit": "km",
+              "durationText": "39m",
+              "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+              "steps": [
+                {
+                  "zone": "E",
+                  "weight": 11.54,
+                  "intensity": 0.3333333333333333,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "E",
+                  "weight": 11.54,
+                  "intensity": 0.3333333333333333,
+                  "isWork": false
+                }
+              ],
+              "isHard": true,
+              "done": true,
+              "raceAhead": false,
+              "skipped": false
+            },
+            "others": [],
+            "messages": [],
+            "why": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4)."
+          },
+          "week": {
+            "weekNumber": 5,
+            "weekCount": 12,
+            "doneText": "10.1 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.20994791666666668,
+            "days": [
+              {
+                "date": "2026-12-07",
+                "mark": "REST",
+                "isToday": false,
+                "isHard": false
+              },
+              {
+                "date": "2026-12-08",
+                "mark": "PARTIAL",
+                "isToday": false,
+                "isHard": true
+              },
+              {
+                "date": "2026-12-09",
+                "mark": "MISSED",
+                "isToday": false,
+                "isHard": false
+              },
+              {
+                "date": "2026-12-10",
+                "mark": "DONE",
+                "isToday": true,
+                "isHard": true
+              },
+              {
+                "date": "2026-12-11",
+                "mark": "PLANNED",
+                "isToday": false,
+                "isHard": false
+              },
+              {
+                "date": "2026-12-12",
+                "mark": "REST",
+                "isToday": false,
+                "isHard": false
+              },
+              {
+                "date": "2026-12-13",
+                "mark": "PLANNED",
+                "isToday": false,
+                "isHard": true
+              }
+            ],
+            "lastWeekText": "45.1 km"
+          },
+          "readiness": {
+            "date": "2026-12-10",
+            "verdict": "ready",
+            "word": "Ready",
+            "headline": "Your signals look normal. Train as planned.",
+            "reasons": [
+              "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+              "Your 7-day HRV of 63 ms is within your normal range of 59-67 ms.",
+              "You slept 7 h 3 min last night, within your normal 6 h 35 min to 8 h 5 min.",
+              "Your training load over the last 7 days is 406, within your normal week of 281-421."
+            ],
+            "signals": [
+              {
+                "id": "resting_hr",
+                "label": "Resting heart rate",
+                "status": "normal",
+                "statusWord": "Normal",
+                "value": "47 bpm",
+                "normal": "45 to 52 bpm",
+                "position": 0.29,
+                "trackPosition": 0.429,
+                "enoughData": true,
+                "sentence": "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm)."
+              },
+              {
+                "id": "hrv",
+                "label": "Heart rate variability (HRV)",
+                "status": "normal",
+                "statusWord": "Normal",
+                "value": "63 ms",
+                "normal": "59 to 67 ms",
+                "position": 0.56,
+                "trackPosition": 0.516,
+                "enoughData": true,
+                "sentence": "Your 7-day HRV of 63 ms is within your normal range of 59-67 ms."
+              },
+              {
+                "id": "sleep",
+                "label": "Sleep",
+                "status": "normal",
+                "statusWord": "Normal",
+                "value": "7 h 3 min",
+                "normal": "6 h 35 min to 8 h 5 min",
+                "position": 0.31,
+                "trackPosition": 0.438,
+                "enoughData": true,
+                "sentence": "You slept 7 h 3 min last night, within your normal 6 h 35 min to 8 h 5 min."
+              },
+              {
+                "id": "load",
+                "label": "Recent training load",
+                "status": "normal",
+                "statusWord": "Normal",
+                "value": "406",
+                "normal": "281 to 421 a week",
+                "position": 0.89,
+                "trackPosition": 0.631,
+                "enoughData": true,
+                "sentence": "Your training load over the last 7 days is 406, within your normal week of 281-421."
+              },
+              {
+                "id": "self_report",
+                "label": "How you feel",
+                "status": "no_data",
+                "statusWord": "Not answered",
+                "enoughData": false,
+                "sentence": "You have not said how you feel today. It is optional and takes 10 seconds."
+              }
+            ],
+            "change": {
+              "kind": "kept",
+              "word": "Kept as planned",
+              "sentence": "Interval run stays as planned.",
+              "planned": "Interval run",
+              "today": "Interval run",
+              "byReadiness": false
+            },
+            "waitingForToday": false
+          },
+          "checkIn": {
+            "stopped": false,
+            "unreadable": false,
+            "needsClearance": false,
+            "painUnreadable": false,
+            "planUnreadable": false
+          },
+          "askIfDone": false,
+          "noRacing": false,
+          "raceHeld": false,
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            },
+            "raceHeldToday": false
+          }
+        },
+        "session": {
+          "kind": "session",
+          "model": {
+            "date": "2026-12-10",
+            "source": "PLAN",
+            "session": {
+              "index": 0,
+              "title": "Interval run",
+              "number": "7.5",
+              "unit": "km",
+              "durationText": "39m",
+              "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+              "steps": [
+                {
+                  "zone": "E",
+                  "weight": 11.54,
+                  "intensity": 0.3333333333333333,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "R",
+                  "weight": 0.38,
+                  "intensity": 1.0,
+                  "isWork": true
+                },
+                {
+                  "weight": 0.77,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "I",
+                  "weight": 2.31,
+                  "intensity": 0.8333333333333334,
+                  "isWork": true
+                },
+                {
+                  "weight": 1.15,
+                  "intensity": 0.16666666666666666,
+                  "isWork": false
+                },
+                {
+                  "zone": "E",
+                  "weight": 11.54,
+                  "intensity": 0.3333333333333333,
+                  "isWork": false
+                }
+              ],
+              "isHard": true,
+              "done": true,
+              "raceAhead": false,
+              "skipped": false
+            },
+            "detail": {
+              "key": "2026-12-10.0",
+              "date": "2026-12-10",
+              "dateText": "Thu 10 Dec",
+              "weekNumber": 5,
+              "type": "interval",
+              "title": "Interval run",
+              "purpose": "Raises how much work your heart and lungs can do. Hard, with easy jogs between.",
+              "totalsText": "39m · 7.5 km",
+              "state": "done",
+              "bars": [
+                {
+                  "zone": "E",
+                  "zoneIndex": 0,
+                  "start": 0.0,
+                  "width": 0.2564102564102564,
+                  "height": 0.3333333333333333
+                },
+                {
+                  "zone": "R",
+                  "zoneIndex": 4,
+                  "start": 0.2564102564102564,
+                  "width": 0.008547008547008548,
+                  "height": 1.0
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.26495726495726496,
+                  "width": 0.017094017094017096,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "R",
+                  "zoneIndex": 4,
+                  "start": 0.28205128205128205,
+                  "width": 0.008547008547008548,
+                  "height": 1.0
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.2905982905982906,
+                  "width": 0.017094017094017096,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "R",
+                  "zoneIndex": 4,
+                  "start": 0.3076923076923077,
+                  "width": 0.008547008547008548,
+                  "height": 1.0
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.3162393162393163,
+                  "width": 0.017094017094017096,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "R",
+                  "zoneIndex": 4,
+                  "start": 0.33333333333333337,
+                  "width": 0.008547008547008548,
+                  "height": 1.0
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.34188034188034194,
+                  "width": 0.017094017094017096,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "I",
+                  "zoneIndex": 3,
+                  "start": 0.35897435897435903,
+                  "width": 0.05128205128205128,
+                  "height": 0.8333333333333334
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.4102564102564103,
+                  "width": 0.02564102564102564,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "I",
+                  "zoneIndex": 3,
+                  "start": 0.43589743589743596,
+                  "width": 0.05128205128205128,
+                  "height": 0.8333333333333334
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.4871794871794872,
+                  "width": 0.02564102564102564,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "I",
+                  "zoneIndex": 3,
+                  "start": 0.5128205128205129,
+                  "width": 0.05128205128205128,
+                  "height": 0.8333333333333334
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.5641025641025642,
+                  "width": 0.02564102564102564,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "I",
+                  "zoneIndex": 3,
+                  "start": 0.5897435897435899,
+                  "width": 0.05128205128205128,
+                  "height": 0.8333333333333334
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.6410256410256412,
+                  "width": 0.02564102564102564,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "I",
+                  "zoneIndex": 3,
+                  "start": 0.6666666666666669,
+                  "width": 0.05128205128205128,
+                  "height": 0.8333333333333334
+                },
+                {
+                  "zone": "recovery",
+                  "start": 0.7179487179487182,
+                  "width": 0.02564102564102564,
+                  "height": 0.16666666666666666
+                },
+                {
+                  "zone": "E",
+                  "zoneIndex": 0,
+                  "start": 0.7435897435897438,
+                  "width": 0.2564102564102564,
+                  "height": 0.3333333333333333
+                }
+              ],
+              "steps": [
+                {
+                  "repeat": 1,
+                  "parts": [
+                    {
+                      "name": "Warm-up",
+                      "amountText": "10 min",
+                      "effort": "easy",
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "paceText": "6:03–5:23/km"
+                    }
+                  ]
+                },
+                {
+                  "repeat": 4,
+                  "parts": [
+                    {
+                      "name": "Run",
+                      "amountText": "20 s",
+                      "effort": "fast",
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "paceText": "3:55/km"
+                    },
+                    {
+                      "name": "Recovery",
+                      "amountText": "40 s",
+                      "effort": "slow jog",
+                      "zone": "recovery",
+                      "paceText": "6:03–5:23/km"
+                    }
+                  ]
+                },
+                {
+                  "repeat": 5,
+                  "parts": [
+                    {
+                      "name": "Run",
+                      "amountText": "2 min",
+                      "effort": "hard",
+                      "zone": "I",
+                      "zoneIndex": 3,
+                      "paceText": "4:16/km"
+                    },
+                    {
+                      "name": "Recovery",
+                      "amountText": "1 min",
+                      "effort": "slow jog",
+                      "zone": "recovery",
+                      "paceText": "6:03–5:23/km"
+                    }
+                  ]
+                },
+                {
+                  "repeat": 1,
+                  "parts": [
+                    {
+                      "name": "Cool-down",
+                      "amountText": "10 min",
+                      "effort": "easy",
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "paceText": "6:03–5:23/km"
+                    }
+                  ]
+                }
+              ],
+              "why": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+              "notation": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+              "actions": []
+            },
+            "key": "2026-12-10.0",
+            "status": "completed",
+            "isToday": true,
+            "isPast": false,
+            "moveDays": [],
+            "shorterMinutes": [],
+            "needsFuel": false,
+            "canSend": true
+          },
+          "messages": [],
+          "onWatch": false
+        },
+        "plan": [],
+        "planWeek": {
+          "weekNumber": 5,
+          "weekCount": 12,
+          "title": "Week 5 of 12",
+          "phase": "build",
+          "phaseName": "Getting faster",
+          "datesText": "Mon 7 Dec to Sun 13 Dec",
+          "startDate": "2026-12-07",
+          "endDate": "2026-12-13",
+          "isCurrent": true,
+          "isRaceWeek": false,
+          "totals": {
+            "plannedText": "48.0 km",
+            "doneText": "10.1 km",
+            "doneFraction": 0.20997145654936766,
+            "plannedTimeText": "4h 23m",
+            "plannedRuns": 5,
+            "doneRuns": 2,
+            "hardRuns": 3
+          },
+          "days": [
+            {
+              "date": "2026-12-07",
+              "dateText": "Mon 7 Dec",
+              "isToday": false,
+              "isPast": true,
+              "canEdit": false,
+              "sessions": [
+                {
+                  "key": "2026-12-07.0",
+                  "type": "rest",
+                  "title": "Rest day",
+                  "state": "rest",
+                  "bars": [],
+                  "lengthFraction": 0.0,
+                  "isHard": false
+                }
+              ]
+            },
+            {
+              "date": "2026-12-08",
+              "dateText": "Tue 8 Dec",
+              "isToday": false,
+              "isPast": true,
+              "canEdit": false,
+              "sessions": [
+                {
+                  "key": "2026-12-08.0",
+                  "type": "threshold",
+                  "title": "Threshold run",
+                  "totalsText": "44m · 8.6 km",
+                  "state": "partly_done",
+                  "bars": [
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.0,
+                      "width": 0.22727272727272727,
+                      "height": 0.3333333333333333
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.22727272727272727,
+                      "width": 0.007575757575757576,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.23484848484848483,
+                      "width": 0.015151515151515152,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.25,
+                      "width": 0.007575757575757576,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.25757575757575757,
+                      "width": 0.015151515151515152,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.2727272727272727,
+                      "width": 0.007575757575757576,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.2803030303030303,
+                      "width": 0.015151515151515152,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.2954545454545454,
+                      "width": 0.007575757575757576,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.303030303030303,
+                      "width": 0.015151515151515152,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "T",
+                      "zoneIndex": 2,
+                      "start": 0.3181818181818181,
+                      "width": 0.45454545454545453,
+                      "height": 0.6666666666666666
+                    },
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.7727272727272727,
+                      "width": 0.22727272727272727,
+                      "height": 0.3333333333333333
+                    }
+                  ],
+                  "lengthFraction": 0.5906040268456376,
+                  "isHard": true,
+                  "matchedRunId": "9000000115"
+                }
+              ]
+            },
+            {
+              "date": "2026-12-09",
+              "dateText": "Wed 9 Dec",
+              "isToday": false,
+              "isPast": true,
+              "canEdit": false,
+              "sessions": [
+                {
+                  "key": "2026-12-09.0",
+                  "type": "easy",
+                  "title": "Easy run",
+                  "totalsText": "53m · 8.7 km",
+                  "state": "missed",
+                  "bars": [
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.0,
+                      "width": 1.0,
+                      "height": 0.3333333333333333
+                    }
+                  ],
+                  "lengthFraction": 0.7093959731543624,
+                  "isHard": false
+                }
+              ]
+            },
+            {
+              "date": "2026-12-10",
+              "dateText": "Thu 10 Dec",
+              "isToday": true,
+              "isPast": false,
+              "canEdit": false,
+              "sessions": [
+                {
+                  "key": "2026-12-10.0",
+                  "type": "interval",
+                  "title": "Interval run",
+                  "totalsText": "39m · 7.5 km",
+                  "state": "done",
+                  "bars": [
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.0,
+                      "width": 0.2564102564102564,
+                      "height": 0.3333333333333333
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.2564102564102564,
+                      "width": 0.008547008547008548,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.26495726495726496,
+                      "width": 0.017094017094017096,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.28205128205128205,
+                      "width": 0.008547008547008548,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.2905982905982906,
+                      "width": 0.017094017094017096,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.3076923076923077,
+                      "width": 0.008547008547008548,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.3162393162393163,
+                      "width": 0.017094017094017096,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "R",
+                      "zoneIndex": 4,
+                      "start": 0.33333333333333337,
+                      "width": 0.008547008547008548,
+                      "height": 1.0
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.34188034188034194,
+                      "width": 0.017094017094017096,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "I",
+                      "zoneIndex": 3,
+                      "start": 0.35897435897435903,
+                      "width": 0.05128205128205128,
+                      "height": 0.8333333333333334
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.4102564102564103,
+                      "width": 0.02564102564102564,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "I",
+                      "zoneIndex": 3,
+                      "start": 0.43589743589743596,
+                      "width": 0.05128205128205128,
+                      "height": 0.8333333333333334
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.4871794871794872,
+                      "width": 0.02564102564102564,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "I",
+                      "zoneIndex": 3,
+                      "start": 0.5128205128205129,
+                      "width": 0.05128205128205128,
+                      "height": 0.8333333333333334
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.5641025641025642,
+                      "width": 0.02564102564102564,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "I",
+                      "zoneIndex": 3,
+                      "start": 0.5897435897435899,
+                      "width": 0.05128205128205128,
+                      "height": 0.8333333333333334
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.6410256410256412,
+                      "width": 0.02564102564102564,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "I",
+                      "zoneIndex": 3,
+                      "start": 0.6666666666666669,
+                      "width": 0.05128205128205128,
+                      "height": 0.8333333333333334
+                    },
+                    {
+                      "zone": "recovery",
+                      "start": 0.7179487179487182,
+                      "width": 0.02564102564102564,
+                      "height": 0.16666666666666666
+                    },
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.7435897435897438,
+                      "width": 0.2564102564102564,
+                      "height": 0.3333333333333333
+                    }
+                  ],
+                  "lengthFraction": 0.5234899328859061,
+                  "isHard": true
+                }
+              ]
+            },
+            {
+              "date": "2026-12-11",
+              "dateText": "Fri 11 Dec",
+              "isToday": false,
+              "isPast": false,
+              "canEdit": true,
+              "sessions": [
+                {
+                  "key": "2026-12-11.0",
+                  "type": "easy",
+                  "title": "Easy run",
+                  "totalsText": "53m · 8.7 km",
+                  "state": "planned",
+                  "bars": [
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.0,
+                      "width": 1.0,
+                      "height": 0.3333333333333333
+                    }
+                  ],
+                  "lengthFraction": 0.7093959731543624,
+                  "isHard": false
+                }
+              ]
+            },
+            {
+              "date": "2026-12-12",
+              "dateText": "Sat 12 Dec",
+              "isToday": false,
+              "isPast": false,
+              "canEdit": true,
+              "sessions": [
+                {
+                  "key": "2026-12-12.0",
+                  "type": "rest",
+                  "title": "Rest day",
+                  "state": "rest",
+                  "bars": [],
+                  "lengthFraction": 0.0,
+                  "isHard": false
+                }
+              ]
+            },
+            {
+              "date": "2026-12-13",
+              "dateText": "Sun 13 Dec",
+              "isToday": false,
+              "isPast": false,
+              "canEdit": true,
+              "sessions": [
+                {
+                  "key": "2026-12-13.0",
+                  "type": "tempo",
+                  "title": "Marathon-pace run",
+                  "totalsText": "1h 15m · 14.4 km",
+                  "state": "planned",
+                  "bars": [
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.0,
+                      "width": 0.19731543624161074,
+                      "height": 0.3333333333333333
+                    },
+                    {
+                      "zone": "M",
+                      "zoneIndex": 1,
+                      "start": 0.19731543624161074,
+                      "width": 0.6711409395973155,
+                      "height": 0.5
+                    },
+                    {
+                      "zone": "E",
+                      "zoneIndex": 0,
+                      "start": 0.8684563758389262,
+                      "width": 0.13154362416107382,
+                      "height": 0.3333333333333333
+                    }
+                  ],
+                  "lengthFraction": 1.0,
+                  "isHard": true
+                }
+              ]
+            }
+          ]
+        },
+        "planPage": {
+          "weekCount": 12,
+          "openWeek": 5,
+          "hero": {
+            "subject": "phase",
+            "calm": false,
+            "rests": false,
+            "daysToGo": 52,
+            "weekTitle": "Week 5 of 12",
+            "weeksLeft": 8,
+            "phase": "build",
+            "phaseName": "Getting faster"
+          },
+          "raceName": null,
+          "changes": {
+            "history": [],
+            "pending": [],
+            "mayUndo": true,
+            "movedDays": [],
+            "rebuilt": []
+          },
+          "weeks": [
+            {
+              "week": 5,
+              "held": {},
+              "showsHold": false,
+              "caps": {
+                "weekNumber": 5,
+                "rows": [
+                  {
+                    "letter": "E",
+                    "zoneIndex": 0,
+                    "easy": true,
+                    "fraction": 0.637,
+                    "kmText": "30.6 km",
+                    "shareText": "64"
+                  },
+                  {
+                    "letter": "M",
+                    "zoneIndex": 1,
+                    "easy": false,
+                    "fraction": 0.7014,
+                    "capFraction": 1.0,
+                    "kmText": "10.1 km",
+                    "capKmText": "14.4 km",
+                    "status": "under"
+                  },
+                  {
+                    "letter": "T",
+                    "zoneIndex": 2,
+                    "easy": false,
+                    "fraction": 0.2986,
+                    "capFraction": 0.3333,
+                    "kmText": "4.3 km",
+                    "capKmText": "4.8 km",
+                    "status": "under"
+                  },
+                  {
+                    "letter": "I",
+                    "zoneIndex": 3,
+                    "easy": false,
+                    "fraction": 0.2222,
+                    "capFraction": 0.2639,
+                    "kmText": "3.2 km",
+                    "capKmText": "3.8 km",
+                    "status": "under"
+                  },
+                  {
+                    "letter": "R",
+                    "zoneIndex": 4,
+                    "easy": false,
+                    "fraction": 0.0,
+                    "capFraction": 0.1667,
+                    "kmText": "0.0 km",
+                    "capKmText": "2.4 km",
+                    "status": "under"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "planSeason": {
+          "bars": [
+            {
+              "weekNumber": 1,
+              "plannedKm": 40.0,
+              "doneKm": 43.7,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 2,
+              "plannedKm": 40.0,
+              "doneKm": 35.1,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 3,
+              "plannedKm": 40.0,
+              "doneKm": 44.9,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 4,
+              "plannedKm": 48.0,
+              "doneKm": 45.1,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 5,
+              "plannedKm": 48.0,
+              "doneKm": 10.1,
+              "kind": "current"
+            },
+            {
+              "weekNumber": 6,
+              "plannedKm": 48.0,
+              "doneKm": 0.0,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 7,
+              "plannedKm": 52.0,
+              "doneKm": 0.0,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 8,
+              "plannedKm": 52.0,
+              "doneKm": 0.0,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 9,
+              "plannedKm": 52.0,
+              "doneKm": 0.0,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 10,
+              "plannedKm": 52.0,
+              "doneKm": 0.0,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 11,
+              "plannedKm": 31.2,
+              "doneKm": 0.0,
+              "kind": "normal"
+            },
+            {
+              "weekNumber": 12,
+              "plannedKm": 22.131,
+              "doneKm": 0.0,
+              "kind": "race"
+            }
+          ],
+          "summary": "Week 5 of 12, phase II, 10 of 48 km done, three quality sessions.",
+          "doneText": "179 km",
+          "plannedText": "546 km",
+          "biggest": {
+            "weekNumber": 9,
+            "distance": "52 km"
+          },
+          "race": {
+            "weekNumber": 12,
+            "raceText": "21.1 km",
+            "aroundText": "22 km"
+          },
+          "parts": [
+            {
+              "phase": "base",
+              "name": "Building your base",
+              "weekNumbers": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "phase": "build",
+              "name": "Getting faster",
+              "weekNumbers": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9
+              ]
+            },
+            {
+              "phase": "peak",
+              "name": "Hardest weeks",
+              "weekNumbers": [
+                10
+              ]
+            },
+            {
+              "phase": "taper",
+              "name": "Easing off before your race",
+              "weekNumbers": [
+                11,
+                12
+              ]
+            }
+          ],
+          "paceChanges": [],
+          "safety": [],
+          "nothingChanged": false
+        },
+        "planPaces": {
+          "vdot": 45.0,
+          "vdotText": "45.0",
+          "unit": "/km",
+          "rows": []
+        },
+        "fitnessSource": {
+          "vdotText": "39.4",
+          "source": "race",
+          "date": "2026-10-08",
+          "distanceText": "8.6 km",
+          "timeText": "43:00"
+        },
+        "widget": {
+          "date": "2026-12-10",
+          "kind": "session",
+          "sessions": [
+            {
+              "title": "7-8 × 2 min H w/1 min jg",
+              "detailsText": "39m · 7.5 km",
+              "stepsText": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+              "paceText": "E 6:03–5:23 · I 4:16 · R 3:55 /km",
+              "paces": [
+                {
+                  "letter": "E",
+                  "zoneIndex": 0,
+                  "label": "6:03–5:23"
+                },
+                {
+                  "letter": "I",
+                  "zoneIndex": 3,
+                  "label": "4:16"
+                },
+                {
+                  "letter": "R",
+                  "zoneIndex": 4,
+                  "label": "3:55"
+                }
+              ]
+            }
+          ],
+          "planned": [],
+          "week": {
+            "weekNumber": 5,
+            "doneText": "10.1 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.21041666666666667
+          },
+          "answer": "Today: 7-8 × 2 min H w/1 min jg (39m · 7.5 km): 10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E."
+        },
+        "morningReport": {
+          "date": "2026-12-10",
+          "sleepArrived": true,
+          "title": "Readiness · High",
+          "body": "7h 3m sleep. Today: 7-8 × 2 min H w/1 min jg.",
+          "planSession": true,
+          "halted": false
+        },
+        "exportedPlan": [],
+        "watchWeek": [
+          {
+            "key": "2026-12-11.0",
+            "date": "2026-12-11",
+            "year": 2026,
+            "month": 12,
+            "day": 11,
+            "workout": {
+              "displayName": "Easy run + strides (53 min)",
+              "blocks": [
+                {
+                  "iterations": 1,
+                  "steps": [
+                    {
+                      "purpose": "work",
+                      "step": {
+                        "goal": "time",
+                        "durationSec": 3171.0
+                      }
+                    }
+                  ]
+                }
+              ],
+              "fallbacks": [
+                {
+                  "reason": "noSteps"
+                }
+              ]
+            }
+          },
+          {
+            "key": "2026-12-13.0",
+            "date": "2026-12-13",
+            "year": 2026,
+            "month": 12,
+            "day": 13,
+            "workout": {
+              "displayName": "15 min E + 50 min M + 10 min E",
+              "warmup": {
+                "goal": "time",
+                "durationSec": 882.0,
+                "speedLowMps": 2.7548209366391183,
+                "speedHighMps": 3.0959752321981426
+              },
+              "blocks": [
+                {
+                  "iterations": 1,
+                  "steps": [
+                    {
+                      "purpose": "work",
+                      "step": {
+                        "goal": "time",
+                        "durationSec": 3000.0,
+                        "speedTargetMps": 3.367003367003367
+                      }
+                    }
+                  ]
+                }
+              ],
+              "cooldown": {
+                "goal": "time",
+                "durationSec": 588.0,
+                "speedLowMps": 2.7548209366391183,
+                "speedHighMps": 3.0959752321981426
+              },
+              "fallbacks": []
+            }
+          },
+          {
+            "key": "2026-12-15.0",
+            "date": "2026-12-15",
+            "year": 2026,
+            "month": 12,
+            "day": 15,
+            "workout": {
+              "displayName": "20 min steady T",
+              "warmup": {
+                "goal": "time",
+                "durationSec": 600.0,
+                "speedLowMps": 2.7548209366391183,
+                "speedHighMps": 3.0959752321981426
+              },
+              "blocks": [
+                {
+                  "iterations": 4,
+                  "steps": [
+                    {
+                      "purpose": "work",
+                      "step": {
+                        "goal": "time",
+                        "durationSec": 20.0,
+                        "speedTargetMps": 4.25531914893617
+                      }
+                    },
+                    {
+                      "purpose": "recovery",
+                      "step": {
+                        "goal": "time",
+                        "durationSec": 40.0,
+                        "speedLowMps": 2.7548209366391183,
+                        "speedHighMps": 3.0959752321981426
+                      }
+                    }
+                  ]
+                },
+                {
+                  "iterations": 1,
+                  "steps": [
+                    {
+                      "purpose": "work",
+                      "step": {
+                        "goal": "time",
+                        "durationSec": 1200.0,
+                        "speedTargetMps": 3.597122302158273
+                      }
+                    }
+                  ]
+                }
+              ],
+              "cooldown": {
+                "goal": "time",
+                "durationSec": 600.0,
+                "speedLowMps": 2.7548209366391183,
+                "speedHighMps": 3.0959752321981426
+              },
+              "fallbacks": []
+            }
+          },
+          {
+            "key": "2026-12-16.0",
+            "date": "2026-12-16",
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "workout": {
+              "displayName": "Easy run + strides (54 min)",
+              "blocks": [
+                {
+                  "iterations": 1,
+                  "steps": [
+                    {
+                      "purpose": "work",
+                      "step": {
+                        "goal": "time",
+                        "durationSec": 3246.0
+                      }
+                    }
+                  ]
+                }
+              ],
+              "fallbacks": [
+                {
+                  "reason": "noSteps"
+                }
+              ]
+            }
+          }
+        ],
+        "coachPlanFacts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 48.0,
+            "vdot": {
+              "current": 39.4,
+              "source": "race",
+              "age_days": 63,
+              "freshness": "stale",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "adaptations": [],
+            "today_reasons": [
+              "1 day without running (2026-12-09 to 2026-12-09): carry on with the plan. Missed volume is not made up."
+            ]
+          }
+        },
+        "coachReadiness": {
+          "status": "Ready",
+          "explanation": "Your signals look normal. Train as planned.",
+          "today_reasons": [
+            "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+            "Your 7-day HRV of 63 ms is within your normal range of 59-67 ms.",
+            "You slept 7 h 3 min last night, within your normal 6 h 35 min to 8 h 5 min.",
+            "Your training load over the last 7 days is 406, within your normal week of 281-421."
+          ],
+          "signals": [
+            {
+              "signal": "Resting heart rate",
+              "status": "Normal"
+            },
+            {
+              "signal": "Heart rate variability (HRV)",
+              "status": "Normal"
+            },
+            {
+              "signal": "Sleep",
+              "status": "Normal"
+            },
+            {
+              "signal": "Recent training load",
+              "status": "Normal"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "a fever",
       "fn": "day",
       "input": {
@@ -21554,7 +23188,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -22299,7 +23934,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -23047,7 +24683,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -24020,7 +25657,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -24958,7 +26596,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -25950,7 +27589,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -26751,7 +28391,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -27736,7 +29377,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -28571,7 +30213,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -28829,7 +30472,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -29091,7 +30735,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -29373,7 +31018,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -29622,7 +31268,8 @@
         "damagedState": true,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -29803,7 +31450,8 @@
         "damagedState": true,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -29984,7 +31632,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -30809,7 +32458,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": true
+        "predictedRace": true,
+        "entries": []
       },
       "output": {
         "report": {
@@ -31568,7 +33218,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -32246,7 +33897,8 @@
           ]
         },
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -33938,7 +35590,8 @@
           ]
         },
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -35624,7 +37277,8 @@
           }
         ],
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -37372,7 +39026,8 @@
         "imperial": false,
         "safety": [],
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -39105,7 +40760,8 @@
             "timeSec": 1140.0
           }
         ],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -40844,7 +42500,8 @@
             "timeSec": 1140.0
           }
         ],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -41096,7 +42753,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -41399,7 +43057,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -41615,7 +43274,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {
@@ -41936,7 +43596,8 @@
         "damagedState": false,
         "imperial": false,
         "trials": [],
-        "predictedRace": false
+        "predictedRace": false,
+        "entries": []
       },
       "output": {
         "report": {

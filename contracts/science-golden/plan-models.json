@@ -2,7 +2,7 @@
   "meta": {
     "generator": "android/core/shared PlanModelsGoldenTest (Kotlin; no TypeScript twin)",
     "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
-    "description": "PlanModels.week and session, PlanEditor.edit and pain: what every screen draws for a 10K plan built from the demo season on 2026-12-10, as of 2027-01-13."
+    "description": "PlanModels.week and session, PlanEditor.edit and pain: what every screen draws for a 10K plan built from the demo season on 2026-12-10, as of 2027-01-13. editOfItsOwnPlan has its own plan and rows."
   },
   "cases": [
     {
@@ -2158,6 +2158,4675 @@
         ],
         "notes": [
           "Your training paces follow the result."
+        ],
+        "canApply": true
+      }
+    },
+    {
+      "name": "a moved race whose first days are held back",
+      "fn": "editOfItsOwnPlan",
+      "input": {
+        "today": "2026-04-27",
+        "request": {
+          "kind": "goal",
+          "date": "2026-06-10"
+        },
+        "plan": {
+          "id": "p",
+          "createdAt": "2026-03-02",
+          "goal": {
+            "distance": "marathon",
+            "name": "race",
+            "date": "2026-06-07",
+            "preferences": {
+              "runDaysPerWeek": 4,
+              "longRunDay": 3,
+              "units": "km"
+            }
+          },
+          "startDate": "2026-03-02",
+          "endDate": "2026-06-07",
+          "summary": "A 14-week Daniels 2Q race plan (DRF4 ch. 16): 3 weeks of easy base, then the last 11 weeks of the 2Q programme (Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT 54 → 55, then a progressive taper to race day. After the race: 14 days of easy running.",
+          "weeks": [
+            {
+              "weekNumber": 1,
+              "phase": "base",
+              "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+              "targetTss": 271.0,
+              "targetDistanceKm": 65.0,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-03-02",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-03-02",
+                      "targetDistanceM": 16247.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-03-03",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-03-03",
+                      "targetDistanceM": 16247.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-03-04",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (86 min)",
+                      "description": "86 min steady long run to build aerobic durability.",
+                      "date": "2026-03-04",
+                      "targetDistanceM": 16238.0,
+                      "targetDurationSec": 5176.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 70.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-03-05",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-05",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-03-06",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-03-06",
+                      "targetDistanceM": 16247.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-03-07",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-07",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-03-08",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-08",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                }
+              ],
+              "danielsPhase": "I"
+            },
+            {
+              "weekNumber": 2,
+              "phase": "base",
+              "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+              "targetTss": 271.0,
+              "targetDistanceKm": 65.0,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-03-09",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-03-09",
+                      "targetDistanceM": 16247.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-03-10",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-03-10",
+                      "targetDistanceM": 16247.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-03-11",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (86 min)",
+                      "description": "86 min steady long run to build aerobic durability.",
+                      "date": "2026-03-11",
+                      "targetDistanceM": 16238.0,
+                      "targetDurationSec": 5176.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 70.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-03-12",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-12",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-03-13",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-03-13",
+                      "targetDistanceM": 16247.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 319.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-03-14",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-14",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-03-15",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-15",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 53.0,
+                      "thresholdSpeedMps": 4.107914324659732
+                    }
+                  ]
+                }
+              ],
+              "danielsPhase": "I"
+            },
+            {
+              "weekNumber": 3,
+              "phase": "base",
+              "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+              "targetTss": 267.0,
+              "targetDistanceKm": 65.0,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-03-16",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (85 min)",
+                      "description": "85 min at a conversational, aerobic pace.",
+                      "date": "2026-03-16",
+                      "targetDistanceM": 16244.0,
+                      "targetDurationSec": 5101.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 66.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-03-17",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (85 min)",
+                      "description": "85 min at a conversational, aerobic pace.",
+                      "date": "2026-03-17",
+                      "targetDistanceM": 16244.0,
+                      "targetDurationSec": 5101.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 66.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-03-18",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (85 min)",
+                      "description": "85 min steady long run to build aerobic durability.",
+                      "date": "2026-03-18",
+                      "targetDistanceM": 16237.0,
+                      "targetDurationSec": 5099.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 69.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-03-19",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-19",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-03-20",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (85 min)",
+                      "description": "85 min at a conversational, aerobic pace.",
+                      "date": "2026-03-20",
+                      "targetDistanceM": 16244.0,
+                      "targetDurationSec": 5101.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 66.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-03-21",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-21",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-03-22",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-22",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                }
+              ],
+              "danielsPhase": "I"
+            },
+            {
+              "weekNumber": 4,
+              "phase": "build",
+              "focus": "2Q marathon, 11 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 54.",
+              "targetTss": 275.0,
+              "targetDistanceKm": 67.6,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-03-23",
+                  "sessions": [
+                    {
+                      "type": "interval",
+                      "label": "I",
+                      "title": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E",
+                      "description": "9.5 km E + 2 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E",
+                      "date": "2026-03-23",
+                      "targetDistanceM": 17730.0,
+                      "targetDurationSec": 5020.0,
+                      "targetPaceSecPerKm": 221.0,
+                      "targetTss": 69.0,
+                      "rationale": "A combination session works two systems in one outing. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 9500.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "I",
+                              "durationSec": 180.0,
+                              "paceRange": {
+                                "fastSecPerKm": 221.0,
+                                "slowSecPerKm": 221.0
+                              },
+                              "note": "H"
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 205.0,
+                                "slowSecPerKm": 205.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 3000.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "COMBO-IR",
+                      "source": "DRF4 ch. 4 (combination workouts: I+R)"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-03-24",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (86 min)",
+                      "description": "86 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-03-24",
+                      "targetDistanceM": 16492.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-03-25",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "T",
+                      "title": "T-L-T: 2 mi E + 2 × 1 mile T + 30-60 min E + 2 × 1 mile T + 2 mi E",
+                      "description": "2.39 km E + 2 × 1.61 km T w/1 min jg + 23:56 min E + 2 × 1.61 km T w/1 min jg + 2.39 km E",
+                      "date": "2026-03-25",
+                      "targetDistanceM": 16885.0,
+                      "targetDurationSec": 4636.0,
+                      "targetPaceSecPerKm": 240.0,
+                      "targetTss": 72.0,
+                      "rationale": "A combination session works two systems in one outing. Shortened to stay within +10% of your longest recent run.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 2393.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "distanceM": 1609.344,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "steady",
+                          "intensity": "E",
+                          "durationSec": 1436.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "distanceM": 1609.344,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 2393.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "COMBO-TLT",
+                      "source": "DRF4 ch. 4 (combination workouts: T-L-T)"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-03-26",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-26",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-03-27",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-03-27",
+                      "targetDistanceM": 16492.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-03-28",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-28",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-03-29",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-03-29",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 5,
+              "phase": "build",
+              "focus": "2Q marathon, 10 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 54.",
+              "targetTss": 297.0,
+              "targetDistanceKm": 71.4,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-03-30",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "5-6 × 6 min T w/1 min",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 6 min T w/1 min jg + 31:26 min E",
+                      "date": "2026-03-30",
+                      "targetDistanceM": 17846.0,
+                      "targetDurationSec": 4826.0,
+                      "targetPaceSecPerKm": 240.0,
+                      "targetTss": 77.0,
+                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 205.0,
+                                "slowSecPerKm": 205.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "durationSec": 360.0,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 1886.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "T-B1",
+                      "source": "DRF4 Table 4.2 B1"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-03-31",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (93 min)",
+                      "description": "93 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-03-31",
+                      "targetDistanceM": 17846.0,
+                      "targetDurationSec": 5604.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 72.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-04-01",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (93 min)",
+                      "description": "93 min steady long run to build aerobic durability.",
+                      "date": "2026-04-01",
+                      "targetDistanceM": 17839.0,
+                      "targetDurationSec": 5602.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 76.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-04-02",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-02",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-04-03",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (93 min)",
+                      "description": "93 min at a conversational, aerobic pace.",
+                      "date": "2026-04-03",
+                      "targetDistanceM": 17846.0,
+                      "targetDurationSec": 5604.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 72.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-04-04",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-04",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-04-05",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-05",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 6,
+              "phase": "build",
+              "focus": "2Q marathon, 9 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 54.",
+              "targetTss": 300.0,
+              "targetDistanceKm": 71.3,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-04-06",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "2 × 12 min T w/2 min + 2 × 5 min T w/1 min",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 12 min T w/2 min jg + 1 × 5 min T w/1 min jg + 32:07 min E",
+                      "date": "2026-04-06",
+                      "targetDistanceM": 17732.0,
+                      "targetDurationSec": 4807.0,
+                      "targetPaceSecPerKm": 240.0,
+                      "targetTss": 76.0,
+                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 205.0,
+                                "slowSecPerKm": 205.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "durationSec": 720.0,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 1,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "durationSec": 300.0,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 1927.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "T-B2",
+                      "source": "DRF4 Table 4.2 B2"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-04-07",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (93 min)",
+                      "description": "93 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-04-07",
+                      "targetDistanceM": 17846.0,
+                      "targetDurationSec": 5604.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 72.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-04-08",
+                  "sessions": [
+                    {
+                      "type": "tempo",
+                      "label": "M",
+                      "title": "M with T surges: 3 mi E + 4 mi M + 1 mi T + 1 mi M + 2 mi E",
+                      "description": "5 km E + 6.5 km M + 1.5 km T + 1.5 km M + 3.35 km E",
+                      "date": "2026-04-08",
+                      "targetDistanceM": 17845.0,
+                      "targetDurationSec": 4862.0,
+                      "targetPaceSecPerKm": 254.0,
+                      "targetTss": 80.0,
+                      "rationale": "A combination session works two systems in one outing.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 5000.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "M",
+                          "distanceM": 6500.0,
+                          "paceRange": {
+                            "fastSecPerKm": 254.0,
+                            "slowSecPerKm": 254.0
+                          }
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "T",
+                          "distanceM": 1500.0,
+                          "paceRange": {
+                            "fastSecPerKm": 240.0,
+                            "slowSecPerKm": 240.0
+                          }
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "M",
+                          "distanceM": 1500.0,
+                          "paceRange": {
+                            "fastSecPerKm": 254.0,
+                            "slowSecPerKm": 254.0
+                          }
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 3345.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "COMBO-MT",
+                      "source": "DRF4 ch. 4 (combination workouts: M with T)"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-04-09",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-09",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-04-10",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (93 min)",
+                      "description": "93 min at a conversational, aerobic pace.",
+                      "date": "2026-04-10",
+                      "targetDistanceM": 17846.0,
+                      "targetDurationSec": 5604.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 72.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-04-11",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-11",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-04-12",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-12",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 7,
+              "phase": "build",
+              "focus": "2Q marathon, 8 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 54.",
+              "targetTss": 275.0,
+              "targetDistanceKm": 67.6,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-04-13",
+                  "sessions": [
+                    {
+                      "type": "interval",
+                      "label": "I",
+                      "title": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E",
+                      "description": "9.5 km E + 2 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E",
+                      "date": "2026-04-13",
+                      "targetDistanceM": 17730.0,
+                      "targetDurationSec": 5020.0,
+                      "targetPaceSecPerKm": 221.0,
+                      "targetTss": 69.0,
+                      "rationale": "A combination session works two systems in one outing. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 9500.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "I",
+                              "durationSec": 180.0,
+                              "paceRange": {
+                                "fastSecPerKm": 221.0,
+                                "slowSecPerKm": 221.0
+                              },
+                              "note": "H"
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 205.0,
+                                "slowSecPerKm": 205.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 3000.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "COMBO-IR",
+                      "source": "DRF4 ch. 4 (combination workouts: I+R)"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-04-14",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (86 min)",
+                      "description": "86 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-04-14",
+                      "targetDistanceM": 16492.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-04-15",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "T",
+                      "title": "T-L-T: 2 mi E + 2 × 1 mile T + 30-60 min E + 2 × 1 mile T + 2 mi E",
+                      "description": "2.39 km E + 2 × 1.61 km T w/1 min jg + 23:56 min E + 2 × 1.61 km T w/1 min jg + 2.39 km E",
+                      "date": "2026-04-15",
+                      "targetDistanceM": 16885.0,
+                      "targetDurationSec": 4636.0,
+                      "targetPaceSecPerKm": 240.0,
+                      "targetTss": 72.0,
+                      "rationale": "A combination session works two systems in one outing. Shortened to stay within +10% of your longest recent run.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 2393.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "distanceM": 1609.344,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "steady",
+                          "intensity": "E",
+                          "durationSec": 1436.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "distanceM": 1609.344,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 2393.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "COMBO-TLT",
+                      "source": "DRF4 ch. 4 (combination workouts: T-L-T)"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-04-16",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-16",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-04-17",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (86 min)",
+                      "description": "86 min at a conversational, aerobic pace.",
+                      "date": "2026-04-17",
+                      "targetDistanceM": 16492.0,
+                      "targetDurationSec": 5179.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 67.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-04-18",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-18",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-04-19",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-19",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 8,
+              "phase": "build",
+              "focus": "2Q marathon, 7 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 54.",
+              "targetTss": 320.0,
+              "targetDistanceKm": 77.8,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-04-20",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "3 × 12 min T w/2 min",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 12 min T w/2 min jg + 47:44 min E",
+                      "date": "2026-04-20",
+                      "targetDistanceM": 19445.0,
+                      "targetDurationSec": 5384.0,
+                      "targetPaceSecPerKm": 240.0,
+                      "targetTss": 81.0,
+                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 205.0,
+                                "slowSecPerKm": 205.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "durationSec": 720.0,
+                              "paceRange": {
+                                "fastSecPerKm": 240.0,
+                                "slowSecPerKm": 240.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 278.0,
+                                "slowSecPerKm": 314.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 2864.0,
+                          "paceRange": {
+                            "fastSecPerKm": 278.0,
+                            "slowSecPerKm": 314.0
+                          }
+                        }
+                      ],
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849,
+                      "libraryId": "T-B3",
+                      "source": "DRF4 Table 4.2 B3"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-04-21",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (102 min)",
+                      "description": "102 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-04-21",
+                      "targetDistanceM": 19444.0,
+                      "targetDurationSec": 6106.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 78.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-04-22",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (102 min)",
+                      "description": "102 min steady long run to build aerobic durability.",
+                      "date": "2026-04-22",
+                      "targetDistanceM": 19438.0,
+                      "targetDurationSec": 6104.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 83.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-04-23",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-23",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-04-24",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (102 min)",
+                      "description": "102 min at a conversational, aerobic pace.",
+                      "date": "2026-04-24",
+                      "targetDistanceM": 19444.0,
+                      "targetDurationSec": 6106.0,
+                      "targetPaceSecPerKm": 314.0,
+                      "targetHrZone": 2,
+                      "targetTss": 78.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-04-25",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-25",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-04-26",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-26",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 54.0,
+                      "thresholdSpeedMps": 4.170614889258849
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 9,
+              "phase": "peak",
+              "focus": "2Q marathon, 6 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 55.",
+              "targetTss": 326.0,
+              "targetDistanceKm": 77.7,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-04-27",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "2 × 15 min T w/3 min",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 15 min T w/3 min jg + 30:45 min E",
+                      "date": "2026-04-27",
+                      "targetDistanceM": 18197.0,
+                      "targetDurationSec": 4845.0,
+                      "targetPaceSecPerKm": 236.0,
+                      "targetTss": 77.0,
+                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 201.0,
+                                "slowSecPerKm": 201.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "durationSec": 900.0,
+                              "paceRange": {
+                                "fastSecPerKm": 236.0,
+                                "slowSecPerKm": 236.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 180.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 1845.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "libraryId": "T-B4",
+                      "source": "DRF4 Table 4.2 B4"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-04-28",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (100 min)",
+                      "description": "100 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-04-28",
+                      "targetDistanceM": 19445.0,
+                      "targetDurationSec": 6017.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 77.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-04-29",
+                  "sessions": [
+                    {
+                      "type": "tempo",
+                      "label": "M",
+                      "title": "15 min E + 60 min M + 15 min E",
+                      "description": "15 min E + 60 min M + 15 min E",
+                      "date": "2026-04-29",
+                      "targetDistanceM": 20574.0,
+                      "targetDurationSec": 5400.0,
+                      "targetPaceSecPerKm": 250.0,
+                      "targetTss": 95.0,
+                      "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 900.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "M",
+                          "durationSec": 3600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 250.0,
+                            "slowSecPerKm": 250.0
+                          }
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 900.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "libraryId": "M-B1",
+                      "source": "DRF4 Table 4.1 B1"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-04-30",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-04-30",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-05-01",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (100 min)",
+                      "description": "100 min at a conversational, aerobic pace.",
+                      "date": "2026-05-01",
+                      "targetDistanceM": 19445.0,
+                      "targetDurationSec": 6017.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 77.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-05-02",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-02",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-05-03",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-03",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 10,
+              "phase": "peak",
+              "focus": "2Q marathon, 5 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 55.",
+              "targetTss": 269.0,
+              "targetDistanceKm": 67.6,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-05-04",
+                  "sessions": [
+                    {
+                      "type": "interval",
+                      "label": "I",
+                      "title": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E",
+                      "description": "9.5 km E + 2 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E",
+                      "date": "2026-05-04",
+                      "targetDistanceM": 17826.0,
+                      "targetDurationSec": 4964.0,
+                      "targetPaceSecPerKm": 217.0,
+                      "targetTss": 68.0,
+                      "rationale": "A combination session works two systems in one outing. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 9500.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "I",
+                              "durationSec": 180.0,
+                              "paceRange": {
+                                "fastSecPerKm": 217.0,
+                                "slowSecPerKm": 217.0
+                              },
+                              "note": "H"
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 201.0,
+                                "slowSecPerKm": 201.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 3000.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "libraryId": "COMBO-IR",
+                      "source": "DRF4 ch. 4 (combination workouts: I+R)"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-05-05",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (85 min)",
+                      "description": "85 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-05-05",
+                      "targetDistanceM": 16443.0,
+                      "targetDurationSec": 5088.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 65.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-05-06",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "T",
+                      "title": "T-L-T: 2 mi E + 2 × 1 mile T + 30-60 min E + 2 × 1 mile T + 2 mi E",
+                      "description": "2.37 km E + 2 × 1.61 km T w/1 min jg + 23:43 min E + 2 × 1.61 km T w/1 min jg + 2.37 km E",
+                      "date": "2026-05-06",
+                      "targetDistanceM": 16886.0,
+                      "targetDurationSec": 4565.0,
+                      "targetPaceSecPerKm": 236.0,
+                      "targetTss": 71.0,
+                      "rationale": "A combination session works two systems in one outing. Shortened to stay within +10% of your longest recent run.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 2372.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "distanceM": 1609.344,
+                              "paceRange": {
+                                "fastSecPerKm": 236.0,
+                                "slowSecPerKm": 236.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "steady",
+                          "intensity": "E",
+                          "durationSec": 1423.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "distanceM": 1609.344,
+                              "paceRange": {
+                                "fastSecPerKm": 236.0,
+                                "slowSecPerKm": 236.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 2372.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "libraryId": "COMBO-TLT",
+                      "source": "DRF4 ch. 4 (combination workouts: T-L-T)"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-05-07",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-07",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-05-08",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (85 min)",
+                      "description": "85 min at a conversational, aerobic pace.",
+                      "date": "2026-05-08",
+                      "targetDistanceM": 16443.0,
+                      "targetDurationSec": 5088.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 65.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-05-09",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-09",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-05-10",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-10",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 11,
+              "phase": "peak",
+              "focus": "2Q marathon, 4 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 55.",
+              "targetTss": 345.0,
+              "targetDistanceKm": 84.2,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-05-11",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "15 min T + 3 min jg + 10 min T + 2 min jg + 5 min T",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 15 min T w/3 min jg + 10 min T w/2 min jg + 5 min T + 45:35 min E",
+                      "date": "2026-05-11",
+                      "targetDistanceM": 21045.0,
+                      "targetDurationSec": 5675.0,
+                      "targetPaceSecPerKm": 236.0,
+                      "targetTss": 88.0,
+                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 201.0,
+                                "slowSecPerKm": 201.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "T",
+                          "durationSec": 900.0,
+                          "paceRange": {
+                            "fastSecPerKm": 236.0,
+                            "slowSecPerKm": 236.0
+                          }
+                        },
+                        {
+                          "kind": "recovery",
+                          "intensity": "jog",
+                          "durationSec": 180.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "T",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 236.0,
+                            "slowSecPerKm": 236.0
+                          }
+                        },
+                        {
+                          "kind": "recovery",
+                          "intensity": "jog",
+                          "durationSec": 120.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "T",
+                          "durationSec": 300.0,
+                          "paceRange": {
+                            "fastSecPerKm": 236.0,
+                            "slowSecPerKm": 236.0
+                          }
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 2735.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "libraryId": "T-B5",
+                      "source": "DRF4 Table 4.2 B5"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-05-12",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (109 min)",
+                      "description": "109 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2026-05-12",
+                      "targetDistanceM": 21045.0,
+                      "targetDurationSec": 6512.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 84.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-05-13",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (109 min)",
+                      "description": "109 min steady long run to build aerobic durability.",
+                      "date": "2026-05-13",
+                      "targetDistanceM": 21038.0,
+                      "targetDurationSec": 6510.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 89.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-05-14",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-14",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-05-15",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (109 min)",
+                      "description": "109 min at a conversational, aerobic pace.",
+                      "date": "2026-05-15",
+                      "targetDistanceM": 21045.0,
+                      "targetDurationSec": 6512.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 84.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-05-16",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-16",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-05-17",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-17",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 12,
+              "phase": "taper",
+              "focus": "Taper week 1 of 3: volume 25% below normal, same paces, quality work cut 40%.",
+              "targetTss": 236.0,
+              "targetDistanceKm": 56.9,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-05-18",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "20 min T + 4 min jg + 10 min T (taper: 40% less work)",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 12 min T w/4 min jg + 6 min T + 46:35 min E",
+                      "date": "2026-05-18",
+                      "targetDistanceM": 17993.0,
+                      "targetDurationSec": 4955.0,
+                      "targetPaceSecPerKm": 236.0,
+                      "targetTss": 77.0,
+                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 201.0,
+                                "slowSecPerKm": 201.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "T",
+                          "durationSec": 720.0,
+                          "paceRange": {
+                            "fastSecPerKm": 236.0,
+                            "slowSecPerKm": 236.0
+                          }
+                        },
+                        {
+                          "kind": "recovery",
+                          "intensity": "jog",
+                          "durationSec": 240.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "kind": "work",
+                          "intensity": "T",
+                          "durationSec": 360.0,
+                          "paceRange": {
+                            "fastSecPerKm": 236.0,
+                            "slowSecPerKm": 236.0
+                          }
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 2795.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "libraryId": "T-B6",
+                      "source": "DRF4 Table 4.2 B6"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-05-19",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (67 min)",
+                      "description": "67 min at a conversational, aerobic pace.",
+                      "date": "2026-05-19",
+                      "targetDistanceM": 12975.0,
+                      "targetDurationSec": 4015.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 52.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-05-20",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (67 min)",
+                      "description": "67 min steady long run to build aerobic durability.",
+                      "date": "2026-05-20",
+                      "targetDistanceM": 12972.0,
+                      "targetDurationSec": 4014.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 55.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-05-21",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-21",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-05-22",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (67 min)",
+                      "description": "67 min at a conversational, aerobic pace.",
+                      "date": "2026-05-22",
+                      "targetDistanceM": 12975.0,
+                      "targetDurationSec": 4015.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 52.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-05-23",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-23",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-05-24",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-24",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 13,
+              "phase": "taper",
+              "focus": "Taper week 2 of 3: volume 45% below normal, same paces, quality work cut 45%.",
+              "targetTss": 174.0,
+              "targetDistanceKm": 41.7,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-05-25",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "5-6 × 6 min T w/1 min (taper: 45% less work)",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 6 min T w/1 min jg + 25:26 min E",
+                      "date": "2026-05-25",
+                      "targetDistanceM": 13434.0,
+                      "targetDurationSec": 3626.0,
+                      "targetPaceSecPerKm": 236.0,
+                      "targetTss": 58.0,
+                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 201.0,
+                                "slowSecPerKm": 201.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 3,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "durationSec": 360.0,
+                              "paceRange": {
+                                "fastSecPerKm": 236.0,
+                                "slowSecPerKm": 236.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 60.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 1526.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "libraryId": "T-B1",
+                      "source": "DRF4 Table 4.2 B1"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-05-26",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (49 min)",
+                      "description": "49 min at a conversational, aerobic pace.",
+                      "date": "2026-05-26",
+                      "targetDistanceM": 9436.0,
+                      "targetDurationSec": 2920.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 38.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-05-27",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (49 min)",
+                      "description": "49 min steady long run to build aerobic durability.",
+                      "date": "2026-05-27",
+                      "targetDistanceM": 9433.0,
+                      "targetDurationSec": 2919.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 40.0,
+                      "rationale": "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16).",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-05-28",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-28",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-05-29",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (49 min)",
+                      "description": "49 min at a conversational, aerobic pace.",
+                      "date": "2026-05-29",
+                      "targetDistanceM": 9436.0,
+                      "targetDurationSec": 2920.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 38.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-05-30",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-30",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-05-31",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-05-31",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "weekNumber": 14,
+              "phase": "taper",
+              "focus": "Race week: last quality 5 days out, then 4 easy days; volume 60% below normal (race excluded).",
+              "targetTss": 435.0,
+              "targetDistanceKm": 72.6,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2026-06-01",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (42 min)",
+                      "description": "42 min at a conversational, aerobic pace.",
+                      "date": "2026-06-01",
+                      "targetDistanceM": 8065.0,
+                      "targetDurationSec": 2492.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 32.0,
+                      "rationale": "Race week (DRF4 ch. 16): easy running keeps you loose while the taper does its work.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2026-06-02",
+                  "sessions": [
+                    {
+                      "type": "threshold",
+                      "label": "T",
+                      "title": "Race-week Q2: 2 mi E + 5 × 800 m T w/2 min + 1 mi E",
+                      "description": "3.22 km E + 5 × 800 m T w/2 min jg + 1.61 km E",
+                      "date": "2026-06-02",
+                      "targetDistanceM": 10888.0,
+                      "targetDurationSec": 2952.0,
+                      "targetPaceSecPerKm": 236.0,
+                      "targetHrZone": 4,
+                      "targetTss": 64.0,
+                      "rationale": "Last quality session before the race: a short dose of threshold keeps you sharp without adding fatigue.",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "distanceM": 3219.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "T",
+                              "distanceM": 800.0,
+                              "paceRange": {
+                                "fastSecPerKm": 236.0,
+                                "slowSecPerKm": 236.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 274.0,
+                                "slowSecPerKm": 309.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "distanceM": 1609.0,
+                          "paceRange": {
+                            "fastSecPerKm": 274.0,
+                            "slowSecPerKm": 309.0
+                          }
+                        }
+                      ],
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251,
+                      "source": "DRF4 ch. 16"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2026-06-03",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (35 min)",
+                      "description": "35 min at a conversational, aerobic pace.",
+                      "date": "2026-06-03",
+                      "targetDistanceM": 6722.0,
+                      "targetDurationSec": 2077.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 27.0,
+                      "rationale": "Race week (DRF4 ch. 16): easy running keeps you loose while the taper does its work.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2026-06-04",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (24 min)",
+                      "description": "24 min at a conversational, aerobic pace.",
+                      "date": "2026-06-04",
+                      "targetDistanceM": 4706.0,
+                      "targetDurationSec": 1454.0,
+                      "targetPaceSecPerKm": 309.0,
+                      "targetHrZone": 2,
+                      "targetTss": 19.0,
+                      "rationale": "Race week (DRF4 ch. 16 (30–40 min, midpoint)): easy running keeps you loose while the taper does its work.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "date": "2026-06-05",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-06-05",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Race week: a day off so you arrive fresh.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2026-06-06",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2026-06-06",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Race week: a day off so you arrive fresh.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2026-06-07",
+                  "sessions": [
+                    {
+                      "type": "race",
+                      "label": "M",
+                      "title": "Race (176 min)",
+                      "description": "Race day: race. Warm up well, start controlled and run your predicted pace.",
+                      "date": "2026-06-07",
+                      "targetDistanceM": 42195.0,
+                      "targetDurationSec": 10555.0,
+                      "targetPaceSecPerKm": 250.0,
+                      "targetHrZone": 5,
+                      "targetTss": 293.0,
+                      "rationale": "Race day: the taper has you fresh; the pace is the one your current VDOT predicts.",
+                      "vdot": 55.0,
+                      "thresholdSpeedMps": 4.233106752079251
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "methodology": "daniels"
+        },
+        "stateJson": "{\"context\":{}}",
+        "rows": {
+          "activities": [
+            {
+              "id": 1,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1768892400,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 2,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1768978800,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 3,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769065200,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 4,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769238000,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 5,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769324400,
+              "timeZone": "UTC",
+              "durationSec": 6500.0,
+              "distanceM": 19500.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 6,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769497200,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 7,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769583600,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 8,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769670000,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 9,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769842800,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 10,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1769929200,
+              "timeZone": "UTC",
+              "durationSec": 6500.0,
+              "distanceM": 19500.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 11,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770102000,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 12,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770188400,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 13,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770274800,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 14,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770447600,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 15,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770534000,
+              "timeZone": "UTC",
+              "durationSec": 6500.0,
+              "distanceM": 19500.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 16,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770706800,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 17,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770793200,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 18,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1770879600,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 19,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771052400,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 20,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771138800,
+              "timeZone": "UTC",
+              "durationSec": 6500.0,
+              "distanceM": 19500.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 21,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771311600,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 22,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771398000,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 23,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771484400,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 24,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771657200,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 25,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771743600,
+              "timeZone": "UTC",
+              "durationSec": 6500.0,
+              "distanceM": 19500.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 26,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1771916400,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 27,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772002800,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 28,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772089200,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 29,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772262000,
+              "timeZone": "UTC",
+              "durationSec": 3791.6666666666665,
+              "distanceM": 11375.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 30,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772348400,
+              "timeZone": "UTC",
+              "durationSec": 6500.0,
+              "distanceM": 19500.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 31,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772434800,
+              "timeZone": "UTC",
+              "durationSec": 5415.666666666667,
+              "distanceM": 16247.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 32,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772521200,
+              "timeZone": "UTC",
+              "durationSec": 5415.666666666667,
+              "distanceM": 16247.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 33,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772607600,
+              "timeZone": "UTC",
+              "durationSec": 5412.666666666667,
+              "distanceM": 16238.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 34,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1772780400,
+              "timeZone": "UTC",
+              "durationSec": 5415.666666666667,
+              "distanceM": 16247.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 35,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773039600,
+              "timeZone": "UTC",
+              "durationSec": 5415.666666666667,
+              "distanceM": 16247.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 36,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773126000,
+              "timeZone": "UTC",
+              "durationSec": 5415.666666666667,
+              "distanceM": 16247.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 37,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773212400,
+              "timeZone": "UTC",
+              "durationSec": 5412.666666666667,
+              "distanceM": 16238.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 38,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773385200,
+              "timeZone": "UTC",
+              "durationSec": 5415.666666666667,
+              "distanceM": 16247.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 39,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773644400,
+              "timeZone": "UTC",
+              "durationSec": 5414.666666666667,
+              "distanceM": 16244.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 40,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773730800,
+              "timeZone": "UTC",
+              "durationSec": 5414.666666666667,
+              "distanceM": 16244.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 41,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773817200,
+              "timeZone": "UTC",
+              "durationSec": 5412.333333333333,
+              "distanceM": 16237.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 42,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1773990000,
+              "timeZone": "UTC",
+              "durationSec": 5414.666666666667,
+              "distanceM": 16244.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 43,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1774249200,
+              "timeZone": "UTC",
+              "durationSec": 5910.0,
+              "distanceM": 17730.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 44,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1774335600,
+              "timeZone": "UTC",
+              "durationSec": 5497.333333333333,
+              "distanceM": 16492.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 45,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1774422000,
+              "timeZone": "UTC",
+              "durationSec": 5628.333333333333,
+              "distanceM": 16885.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 46,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1774594800,
+              "timeZone": "UTC",
+              "durationSec": 5497.333333333333,
+              "distanceM": 16492.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 47,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1774854000,
+              "timeZone": "UTC",
+              "durationSec": 5948.666666666667,
+              "distanceM": 17846.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 48,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1774940400,
+              "timeZone": "UTC",
+              "durationSec": 5948.666666666667,
+              "distanceM": 17846.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 49,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1775026800,
+              "timeZone": "UTC",
+              "durationSec": 5946.333333333333,
+              "distanceM": 17839.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 50,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1775199600,
+              "timeZone": "UTC",
+              "durationSec": 5948.666666666667,
+              "distanceM": 17846.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 51,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1775458800,
+              "timeZone": "UTC",
+              "durationSec": 5910.666666666667,
+              "distanceM": 17732.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 52,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1775545200,
+              "timeZone": "UTC",
+              "durationSec": 5948.666666666667,
+              "distanceM": 17846.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 53,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1775631600,
+              "timeZone": "UTC",
+              "durationSec": 5948.333333333333,
+              "distanceM": 17845.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 54,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1775804400,
+              "timeZone": "UTC",
+              "durationSec": 5948.666666666667,
+              "distanceM": 17846.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 55,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1776063600,
+              "timeZone": "UTC",
+              "durationSec": 5910.0,
+              "distanceM": 17730.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 56,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1776150000,
+              "timeZone": "UTC",
+              "durationSec": 5497.333333333333,
+              "distanceM": 16492.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 57,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1776236400,
+              "timeZone": "UTC",
+              "durationSec": 5628.333333333333,
+              "distanceM": 16885.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 58,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1776409200,
+              "timeZone": "UTC",
+              "durationSec": 5497.333333333333,
+              "distanceM": 16492.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 59,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1776668400,
+              "timeZone": "UTC",
+              "durationSec": 6481.666666666667,
+              "distanceM": 19445.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 60,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1776754800,
+              "timeZone": "UTC",
+              "durationSec": 6481.333333333333,
+              "distanceM": 19444.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 61,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1776841200,
+              "timeZone": "UTC",
+              "durationSec": 6479.333333333333,
+              "distanceM": 19438.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            },
+            {
+              "id": 62,
+              "name": "Run",
+              "sport": "RUN",
+              "startEpochSec": 1777014000,
+              "timeZone": "UTC",
+              "durationSec": 6481.333333333333,
+              "distanceM": 19444.0,
+              "avgSpeedMps": 3.0,
+              "source": "DEMO",
+              "hasStreams": false,
+              "isRaceFlagged": false
+            }
+          ],
+          "profile": {
+            "name": "",
+            "sex": "UNSPECIFIED",
+            "unitSystem": "METRIC"
+          },
+          "entries": [
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-02.0",
+              "date": "2026-03-02",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "31",
+              "actualDistanceM": 16247.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-03.0",
+              "date": "2026-03-03",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "32",
+              "actualDistanceM": 16247.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-04.0",
+              "date": "2026-03-04",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "33",
+              "actualDistanceM": 16238.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-06.0",
+              "date": "2026-03-06",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "34",
+              "actualDistanceM": 16247.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-09.0",
+              "date": "2026-03-09",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "35",
+              "actualDistanceM": 16247.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-10.0",
+              "date": "2026-03-10",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "36",
+              "actualDistanceM": 16247.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-11.0",
+              "date": "2026-03-11",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "37",
+              "actualDistanceM": 16238.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-13.0",
+              "date": "2026-03-13",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "38",
+              "actualDistanceM": 16247.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-16.0",
+              "date": "2026-03-16",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "39",
+              "actualDistanceM": 16244.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-17.0",
+              "date": "2026-03-17",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "40",
+              "actualDistanceM": 16244.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-18.0",
+              "date": "2026-03-18",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "41",
+              "actualDistanceM": 16237.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-20.0",
+              "date": "2026-03-20",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "42",
+              "actualDistanceM": 16244.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-23.0",
+              "date": "2026-03-23",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "43",
+              "actualDistanceM": 17730.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-24.0",
+              "date": "2026-03-24",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "44",
+              "actualDistanceM": 16492.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-25.0",
+              "date": "2026-03-25",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "45",
+              "actualDistanceM": 16885.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-27.0",
+              "date": "2026-03-27",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "46",
+              "actualDistanceM": 16492.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-30.0",
+              "date": "2026-03-30",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "47",
+              "actualDistanceM": 17846.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-03-31.0",
+              "date": "2026-03-31",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "48",
+              "actualDistanceM": 17846.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-01.0",
+              "date": "2026-04-01",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "49",
+              "actualDistanceM": 17839.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-03.0",
+              "date": "2026-04-03",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "50",
+              "actualDistanceM": 17846.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-06.0",
+              "date": "2026-04-06",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "51",
+              "actualDistanceM": 17732.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-07.0",
+              "date": "2026-04-07",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "52",
+              "actualDistanceM": 17846.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-08.0",
+              "date": "2026-04-08",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "53",
+              "actualDistanceM": 17845.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-10.0",
+              "date": "2026-04-10",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "54",
+              "actualDistanceM": 17846.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-13.0",
+              "date": "2026-04-13",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "55",
+              "actualDistanceM": 17730.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-14.0",
+              "date": "2026-04-14",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "56",
+              "actualDistanceM": 16492.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-15.0",
+              "date": "2026-04-15",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "57",
+              "actualDistanceM": 16885.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-17.0",
+              "date": "2026-04-17",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "58",
+              "actualDistanceM": 16492.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-20.0",
+              "date": "2026-04-20",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "59",
+              "actualDistanceM": 19445.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-21.0",
+              "date": "2026-04-21",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "60",
+              "actualDistanceM": 19444.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-22.0",
+              "date": "2026-04-22",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "61",
+              "actualDistanceM": 19438.0,
+              "overridden": false
+            },
+            {
+              "planId": "p",
+              "sessionKey": "2026-04-24.0",
+              "date": "2026-04-24",
+              "sessionIndex": 0,
+              "status": "completed",
+              "activityId": "62",
+              "actualDistanceM": 19444.0,
+              "overridden": false
+            }
+          ],
+          "overrides": [],
+          "races": [],
+          "raceOverrides": [],
+          "wellness": [],
+          "dailyLoads": [],
+          "vdotInputs": {
+            "timeTrials": [
+              {
+                "id": "tt",
+                "date": "2026-04-13",
+                "distanceM": 5000.0,
+                "timeSec": 1102.0
+              }
+            ],
+            "raceConditions": {}
+          }
+        }
+      },
+      "output": {
+        "status": "ready",
+        "title": "Change your goal: race on Wed 10 Jun",
+        "message": "This fits your plan.",
+        "limits": [],
+        "changes": [
+          {
+            "date": "2026-04-28",
+            "dateText": "Tue 28 Apr",
+            "before": "Easy run, 1h 40m · 19.4 km",
+            "after": "Easy run, 1h 17m · 14.9 km",
+            "reason": "Held close to what you have been running.",
+            "saysWhy": true
+          },
+          {
+            "date": "2026-05-01",
+            "dateText": "Fri 1 May",
+            "before": "Easy run, 1h 40m · 19.4 km",
+            "after": "Easy run, 1h 8m · 13.2 km",
+            "reason": "Held close to what you have been running.",
+            "saysWhy": true
+          },
+          {
+            "date": "2026-05-02",
+            "dateText": "Sat 2 May",
+            "before": "Rest day",
+            "after": "Easy run, 1h 8m · 13.2 km",
+            "reason": "Held close to what you have been running.",
+            "saysWhy": true
+          },
+          {
+            "date": "2026-05-03",
+            "dateText": "Sun 3 May",
+            "before": "Rest day",
+            "after": "Easy run, 1h 8m · 13.2 km",
+            "reason": "Held close to what you have been running.",
+            "saysWhy": true
+          },
+          {
+            "date": "2026-05-04",
+            "dateText": "Mon 4 May",
+            "before": "Interval run, 1h 23m · 17.8 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-05",
+            "dateText": "Tue 5 May",
+            "before": "Easy run, 1h 25m · 16.4 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-06",
+            "dateText": "Wed 6 May",
+            "before": "Long run, 1h 16m · 16.9 km",
+            "after": "Long run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-08",
+            "dateText": "Fri 8 May",
+            "before": "Easy run, 1h 25m · 16.4 km",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-09",
+            "dateText": "Sat 9 May",
+            "before": "Rest day",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-10",
+            "dateText": "Sun 10 May",
+            "before": "Rest day",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-11",
+            "dateText": "Mon 11 May",
+            "before": "Threshold run, 1h 35m · 21.0 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-12",
+            "dateText": "Tue 12 May",
+            "before": "Easy run, 1h 49m · 21.0 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-13",
+            "dateText": "Wed 13 May",
+            "before": "Easy run, 1h 49m · 21.0 km",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-15",
+            "dateText": "Fri 15 May",
+            "before": "Easy run, 1h 49m · 21.0 km",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-16",
+            "dateText": "Sat 16 May",
+            "before": "Rest day",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-17",
+            "dateText": "Sun 17 May",
+            "before": "Rest day",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-18",
+            "dateText": "Mon 18 May",
+            "before": "Threshold run, 1h 23m · 18.0 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-19",
+            "dateText": "Tue 19 May",
+            "before": "Easy run, 1h 7m · 13.0 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-20",
+            "dateText": "Wed 20 May",
+            "before": "Easy run, 1h 7m · 13.0 km",
+            "after": "Easy run, 1h 27m · 16.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-22",
+            "dateText": "Fri 22 May",
+            "before": "Easy run, 1h 7m · 13.0 km",
+            "after": "Easy run, 1h 35m · 18.5 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-23",
+            "dateText": "Sat 23 May",
+            "before": "Rest day",
+            "after": "Easy run, 1h 35m · 18.5 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-24",
+            "dateText": "Sun 24 May",
+            "before": "Rest day",
+            "after": "Threshold run, 1h 22m · 18.4 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-25",
+            "dateText": "Mon 25 May",
+            "before": "Threshold run, 1h 0m · 13.4 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-26",
+            "dateText": "Tue 26 May",
+            "before": "Easy run, 49m · 9.4 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-27",
+            "dateText": "Wed 27 May",
+            "before": "Easy run, 49m · 9.4 km",
+            "after": "Marathon-pace run, 1h 23m · 18.5 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-29",
+            "dateText": "Fri 29 May",
+            "before": "Easy run, 49m · 9.4 km",
+            "after": "Easy run, 50m · 9.6 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-30",
+            "dateText": "Sat 30 May",
+            "before": "Rest day",
+            "after": "Easy run, 50m · 9.6 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-05-31",
+            "dateText": "Sun 31 May",
+            "before": "Rest day",
+            "after": "Threshold run, 1h 2m · 13.6 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-01",
+            "dateText": "Mon 1 Jun",
+            "before": "Easy run, 42m · 8.1 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-02",
+            "dateText": "Tue 2 Jun",
+            "before": "Threshold run, 49m · 10.9 km",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-03",
+            "dateText": "Wed 3 Jun",
+            "before": "Easy run, 35m · 6.7 km",
+            "after": "Easy run, 49m · 9.6 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-04",
+            "dateText": "Thu 4 Jun",
+            "before": "Easy run, 24m · 4.7 km",
+            "after": "Easy run, 37m · 7.2 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-05",
+            "dateText": "Fri 5 Jun",
+            "before": "Rest day",
+            "after": "Threshold run, 49m · 10.9 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-06",
+            "dateText": "Sat 6 Jun",
+            "before": "Rest day",
+            "after": "Easy run, 31m · 6.0 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-07",
+            "dateText": "Sun 7 Jun",
+            "before": "Race, 2h 56m · 42.2 km",
+            "after": "Easy run, 22m · 4.2 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-08",
+            "dateText": "Mon 8 Jun",
+            "before": "Nothing",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-09",
+            "dateText": "Tue 9 Jun",
+            "before": "Nothing",
+            "after": "Rest day",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          },
+          {
+            "date": "2026-06-10",
+            "dateText": "Wed 10 Jun",
+            "before": "Nothing",
+            "after": "Race, 2h 56m · 42.2 km",
+            "reason": "Rebuilt for your change.",
+            "saysWhy": false
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 1,
+            "title": "Week 1",
+            "beforeText": "65.0 km",
+            "afterText": "48.7 km"
+          },
+          {
+            "weekNumber": 4,
+            "title": "Week 4",
+            "beforeText": "67.6 km",
+            "afterText": "67.4 km"
+          },
+          {
+            "weekNumber": 5,
+            "title": "Week 5",
+            "beforeText": "71.4 km",
+            "afterText": "70.0 km"
+          },
+          {
+            "weekNumber": 7,
+            "title": "Week 7",
+            "beforeText": "67.6 km",
+            "afterText": "69.0 km"
+          },
+          {
+            "weekNumber": 8,
+            "title": "Week 8",
+            "beforeText": "77.8 km",
+            "afterText": "74.8 km"
+          },
+          {
+            "weekNumber": 9,
+            "title": "Week 9",
+            "beforeText": "77.7 km",
+            "afterText": "73.1 km"
+          },
+          {
+            "weekNumber": 10,
+            "title": "Week 10",
+            "beforeText": "67.6 km",
+            "afterText": "56.4 km"
+          },
+          {
+            "weekNumber": 11,
+            "title": "Week 11",
+            "beforeText": "84.2 km",
+            "afterText": "67.5 km"
+          },
+          {
+            "weekNumber": 12,
+            "title": "Week 12",
+            "beforeText": "56.9 km",
+            "afterText": "67.5 km"
+          },
+          {
+            "weekNumber": 13,
+            "title": "Week 13",
+            "beforeText": "41.7 km",
+            "afterText": "73.8 km"
+          },
+          {
+            "weekNumber": 14,
+            "title": "Week 14",
+            "beforeText": "72.6 km",
+            "afterText": "42.4 km"
+          },
+          {
+            "weekNumber": 15,
+            "title": "Week 15",
+            "afterText": "70.5 km"
+          }
+        ],
+        "notes": [
+          "Your first days are held close to what you have been running."
         ],
         "canApply": true
       }
