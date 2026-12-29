@@ -80,7 +80,8 @@ struct PlanAgendaList: View {
                                         if ProcessInfo.processInfo.arguments.contains("-AgendaGesture") {
                                             selection = key
                                         }
-                                    })
+                                    }
+                                )
                                 .accessibilityIdentifier(PlanID.agendaDay(key))
                                 .listRowBackground(FloodlitColors.background.color)
                         }
