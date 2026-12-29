@@ -23,6 +23,7 @@ import org.stride.core.science.plan.PlanEditOptions
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditResult
 import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.science.plan.TRIMMED_DAY
 import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.checkpointVdot
 import org.stride.core.science.plan.editPlan
@@ -42,7 +43,9 @@ data class PreviewDay(
     val dateText: String,
     val before: String,
     val after: String,
-    val reason: String
+    val reason: String,
+    /** The [reason] is news of its own, so the screens show it also when nothing was eased to fit: the day was cut (#1323). */
+    val saysWhy: Boolean = false
 )
 
 /** One week whose distance an edit changes; a null side means the week is new or gone. */
@@ -303,7 +306,8 @@ object PlanEditor {
         val old = dayWords(before, imperial)
         val new = dayWords(after, imperial)
         return changes.map {
-            PreviewDay(it.date, plainDate(it.date), old[it.date] ?: "Nothing", new[it.date] ?: "Nothing", it.reason)
+            val was = old[it.date] ?: "Nothing"
+            PreviewDay(it.date, plainDate(it.date), was, new[it.date] ?: "Nothing", it.reason, saysWhy = it.reason == TRIMMED_DAY)
         }
     }
 

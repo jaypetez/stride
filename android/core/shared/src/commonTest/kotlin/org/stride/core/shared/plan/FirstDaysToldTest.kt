@@ -19,6 +19,7 @@ import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
+import org.stride.core.science.plan.TRIMMED_DAY
 import org.stride.core.science.plan.TRIMMED_NOTE
 import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.danielsPlanInputs
@@ -91,6 +92,10 @@ class FirstDaysToldTest {
         val edit = PlanEditor.edit(stored, inputs, PlanEditRequest.Goal(date = DateKeys.addDays(race, 3)), today, imperial = false)
         val next = assertNotNull(edit.next)
         assertTrue(TRIMMED_NOTE in edit.preview.notes, "${edit.preview.notes}")
+        // The preview says it at the days themselves, also when nothing was eased to make the change fit.
+        val said = edit.preview.changes.filter { it.saysWhy }
+        assertTrue(said.isNotEmpty() && said.all { it.reason == TRIMMED_DAY }, "${edit.preview.changes}")
+        assertTrue(edit.preview.changes.none { it.reason == TRIMMED_DAY && !it.saysWhy })
         val told = assertNotNull(next.safety)
         assertTrue(told.isNotEmpty())
         for (c in told) {
@@ -116,7 +121,7 @@ class FirstDaysToldTest {
     fun anotherEditCutsNothingForThat() {
         val run = planSessions(plan).first { it.date > today && (it.session.targetDistanceM ?: 0.0) > 0 }
         val edit = PlanEditor.edit(stored, inputs, PlanEditRequest.Skip(run.date), today, imperial = false)
-        assertTrue(TRIMMED_NOTE !in edit.preview.notes)
+        assertTrue(TRIMMED_NOTE !in edit.preview.notes && edit.preview.changes.none { it.saysWhy })
         val next = assertNotNull(edit.next)
         assertNull(next.safety)
         assertEquals(emptyList(), next.stateOver(stored.copy(safety = emptyList())).safety, "the saved list stays")

@@ -82,10 +82,10 @@
     <string name="plan_created_see">See what</string>
     <string name="plan_safety_title">Changed to keep you safe</string>
     <plurals name="plan_safety_count">
-        <item quantity="one">%1$d change when your plan was built</item>
-        <item quantity="other">%1$d changes when your plan was built</item>
+        <item quantity="one">%1$d change in your plan</item>
+        <item quantity="other">%1$d changes in your plan</item>
     </plurals>
-    <string name="plan_safety_text">Stride checks every new plan. These parts were too much at first, so they were changed before you got it.</string>
+    <string name="plan_safety_text">Stride checks your plan each time it is built or rebuilt. These parts were too much, so they were changed to keep you safe.</string>
     <string name="plan_safety_day">%1$s · week %2$d</string>
     <string name="plan_safety_week">All of week %1$d</string>
     <string name="plan_safety_build_up">That week was too much more than you are used to.</string>

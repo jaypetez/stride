@@ -73,12 +73,13 @@ enum PlanSeasonText {
 
     static var safetyTitle: String { text("Changed to keep you safe") }
     static func safetyCount(_ count: Int) -> String {
-        count == 1 ? text("1 change when your plan was built") : text("\(count) changes when your plan was built")
+        count == 1 ? text("1 change in your plan") : text("\(count) changes in your plan")
     }
     static var safetyText: String {
         text(
             """
-            Stride checks every new plan. These parts were too much at first, so they were changed before you got it.
+            Stride checks your plan each time it is built or rebuilt. These parts were too much, so they were \
+            changed to keep you safe.
             """)
     }
     static var unchangedTitle: String { text("Checked to keep you safe") }

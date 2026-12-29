@@ -1,6 +1,7 @@
 package org.stride.core.shared.plan
 
 import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.science.plan.TRIMMED_DAY
 import org.stride.core.science.plan.editedWeeks
 import org.stride.core.science.plan.plainDate
 
@@ -20,7 +21,10 @@ fun PlanEditPreview.asShown(before: HeldPlan, after: HeldPlan, today: String, im
     val reasons = changes.associate { it.date to it.reason }
     val dates = (reasons.keys + before.days.keys + after.days.keys).filter { it >= today && it in new }.sorted()
     val days = dates
-        .map { PreviewDay(it, plainDate(it), old[it] ?: NOTHING, new[it] ?: NOTHING, reasons[it] ?: BY_CHECK_IN) }
+        .map {
+            val reason = reasons[it] ?: BY_CHECK_IN
+            PreviewDay(it, plainDate(it), old[it] ?: NOTHING, new[it] ?: NOTHING, reason, saysWhy = reason == TRIMMED_DAY)
+        }
         .filter { it.before != it.after }
     return copy(
         changes = days,

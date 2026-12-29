@@ -27,6 +27,7 @@ import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PreviewAlternative
+import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.plan.PreviewWeek
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.ScreenshotDefaults
@@ -146,6 +147,28 @@ class PlanEditScreenTest {
         compose.onNodeWithTag("plan.preview.weeks.all").performScrollTo().performClick()
         compose.onNodeWithText("Week 6").assertExists()
         compose.onNodeWithTag("plan.preview.weeks.all").assertDoesNotExist()
+    }
+
+    /** #1323: a day held close to what was run lately says why, although nothing had to be eased to fit. */
+    @Test
+    fun aDayThatWasCutSaysWhyInAReadyPreview() {
+        val ready = PlanEditPreview(
+            status = PlanEditStatus.READY,
+            title = "Move the race",
+            message = "This fits your plan.",
+            limits = emptyList(),
+            changes = listOf(
+                PreviewDay(from.date, "Mon", "Easy run, 9 km", "Easy run, 6 km", "Held close.", saysWhy = true),
+                PreviewDay(to.date, "Tue", "Easy run, 8 km", "Rest day", "Rebuilt.")
+            ),
+            weeks = emptyList(),
+            notes = emptyList(),
+            alternative = null,
+            canApply = true
+        )
+        show(state.copy(preview = ready), PlanEditActions())
+        compose.onNodeWithText("Held close.", substring = true).assertExists()
+        compose.onNodeWithText("Rebuilt.", substring = true).assertDoesNotExist()
     }
 
     private companion object {

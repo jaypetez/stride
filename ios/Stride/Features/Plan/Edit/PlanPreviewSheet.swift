@@ -126,7 +126,8 @@ struct PlanPreviewContent: View {
                     CheckInLine(PlanPageText.before(day.before), isQuiet: true)
                     CheckInLine(PlanPageText.now(day.after))
                     // With some easing, each day says why it changes: the move itself, or eased to make room for it.
-                    if preview.status == .adjusted, !day.reason.isEmpty {
+                    // A day held close to what was run lately says so in any case (#1323).
+                    if preview.status == .adjusted || day.saysWhy == true, !day.reason.isEmpty {
                         CheckInLine(day.reason, isQuiet: true)
                     }
                 }

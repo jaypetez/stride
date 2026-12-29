@@ -278,7 +278,7 @@ class PlanScreenTest {
         season(SafetySamples.state(), onSafety = { opened += it })
         compose.onNodeWithTag("plan.season").performScrollToNode(hasTestTag("plan.safety.open"))
         compose.onNodeWithTag("plan.safety.open").assertHeightIsAtLeast(48.dp).assertHasClickAction()
-        compose.onNodeWithText("3 changes when your plan was built").assertExists()
+        compose.onNodeWithText("3 changes in your plan").assertExists()
         compose.onNodeWithTag("plan.safety.open").performClick()
         assertEquals(listOf(true), opened)
     }

@@ -12,24 +12,24 @@
         }
       }
     },
-    "%lld changes when your plan was built": {
+    "%lld changes in your plan": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld changes when your plan was built"
+            "value": "%lld changes in your plan"
           }
         }
       }
     },
-    "1 change when your plan was built": {
+    "1 change in your plan": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 change when your plan was built"
+            "value": "1 change in your plan"
           }
         }
       }
@@ -221,13 +221,13 @@
         }
       }
     },
-    "Stride checks every new plan. These parts were too much at first, so they were changed before you got it.": {
+    "Stride checks your plan each time it is built or rebuilt. These parts were too much, so they were changed to keep you safe.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stride checks every new plan. These parts were too much at first, so they were changed before you got it."
+            "value": "Stride checks your plan each time it is built or rebuilt. These parts were too much, so they were changed to keep you safe."
           }
         }
       }

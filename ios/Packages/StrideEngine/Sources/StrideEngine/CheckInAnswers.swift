@@ -108,6 +108,8 @@ public struct PlanPreviewDay: Codable, Sendable, Equatable {
     public let before: String
     public let after: String
     public let reason: String
+    /// The reason is news of its own, so it is shown also when nothing was eased to fit. Nil is the same as false.
+    public let saysWhy: Bool?
 }
 
 /// One week whose distance a change to the plan touches.

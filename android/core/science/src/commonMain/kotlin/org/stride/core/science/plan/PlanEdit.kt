@@ -960,7 +960,7 @@ private class PlanEditor(
 private const val REBUILT = "Rebuilt for your change."
 
 /** Why a day has less running than the rebuild gave it, which may still be more than was planned (#1323). */
-private const val TRIMMED_DAY = "Held close to what you have been running."
+const val TRIMMED_DAY = "Held close to what you have been running."
 private const val NO_SAFE_PLAN = "There is no safe plan for that with the time left."
 private const val EASED = "Eased, so the week keeps its training limits."
 private const val MIN_RUN_DAYS = 3

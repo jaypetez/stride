@@ -169,8 +169,11 @@ private fun PreviewDays(preview: PlanEditPreview) {
         FieldLabel(stringResource(R.string.plan_preview_days))
         val shown = if (all) preview.changes else preview.changes.take(SHOWN_DAYS)
         // With some easing, each day says why it changes: the move itself, or eased to make room for it.
+        // A day held close to what was run lately says so in any case (#1323).
         val eased = preview.status == PlanEditStatus.ADJUSTED
-        shown.forEach { ChangedDay(Format.day(it.date), it.before, it.after, reason = it.reason.takeIf { eased }) }
+        shown.forEach { day ->
+            ChangedDay(Format.day(day.date), day.before, day.after, reason = day.reason.takeIf { eased || day.saysWhy })
+        }
         if (!all && preview.changes.size > SHOWN_DAYS) {
             StrideTextButton(
                 text = pluralStringResource(R.plurals.plan_preview_all_days, preview.changes.size, preview.changes.size),
