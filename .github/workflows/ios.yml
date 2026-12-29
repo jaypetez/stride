@@ -145,7 +145,7 @@ jobs:
       fail-fast: false
       matrix:
         # The screenshots run takes both devices' pictures in one job, so the set is checked as a whole.
-        device: ${{ fromJSON(inputs.screenshots == true && '["iphone"]' || '["ipad"]') }}
+        device: ${{ fromJSON(inputs.screenshots == true && '["iphone"]' || '["iphone"]') }}
     runs-on: macos-26
     # About an hour on a typical runner; the slowest runners take up to 1.5 times as long.
     timeout-minutes: 110
@@ -414,8 +414,10 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
-            -only-testing:StrideUITests/PlanPagesUITests \
-            -only-testing:StrideUITests/AgendaProbeUITests \
+            -only-testing:StrideUITests/CheckInUITests/testPainRestsTodayUntilDeleted \
+            -only-testing:StrideUITests/CheckInUITests/testAWarningSignInTheNoteIsAskedAbout \
+            -only-testing:StrideUITests/CheckInUITests/testProbeTheHalfSheet \
+            -only-testing:StrideUITests/CheckInUITests/testProbeLargeTextInTheHalfSheet \
             -test-iterations 2 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 600 \

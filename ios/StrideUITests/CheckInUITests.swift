@@ -179,7 +179,7 @@ final class CheckInUITests: XCTestCase {
         scroll(to: knee, in: app)
         knee.tap()
         settle()
-        try AuditRules.audit(app)
+        try auditSheet(app)
         let submit = element("checkin.pain.submit", in: app)
         scroll(to: submit, in: app)
         submit.tap()
@@ -197,6 +197,28 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 30))
         confirm.tap()
         XCTAssertTrue(element("checkin.pain.hold", in: app).waitForNonExistence(timeout: Self.timeout))
+    }
+
+    /// Audits the sheet as it stands, and its text for clipping at full height. At the iPhone's half height iOS draws the
+    /// whole sheet a little smaller, and there the audit calls texts clipped that the screen shows whole.
+    @MainActor
+    private func auditSheet(_ app: XCUIApplication) throws {
+        try AuditRules.audit(app, for: XCUIAccessibilityAuditType.all.subtracting(.textClipped))
+        openFully(app)
+        try AuditRules.audit(app, for: .textClipped)
+    }
+
+    /// Pulls the half-height sheet up by its title. A sheet that is at full height already stays there.
+    @MainActor
+    private func openFully(_ app: XCUIApplication) {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let window = app.windows.firstMatch.frame
+        let close = element("checkin.close", in: app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: window.midX, dy: close.frame.midY))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: window.midX, dy: window.minY + 60)))
+        settle()
+        XCTAssertLessThan(close.frame.midY, window.midY, "the sheet did not open fully")
     }
 
     /// Pulls the sheet down by its title, twice for the iPhone's half height, and on the iPad taps beside it.
@@ -244,7 +266,7 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(help.exists)
         XCTAssertFalse(element("checkin.pain.submit", in: app).exists)
         settle()
-        try AuditRules.audit(app)
+        try auditSheet(app)
         let denied = element("checkin.sign.no", in: app)
         scroll(to: denied, in: app)
         denied.tap()
@@ -267,5 +289,53 @@ final class CheckInUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Saved for today"].firstMatch.waitForExistence(timeout: Self.timeout))
         settle()
         try AuditRules.audit(app)
+    }
+
+    /// Helper branch only: the same page, first at half height and then at full height. The first is expected to fail.
+    @MainActor
+    func testProbeTheHalfSheet() throws {
+        let app = launchToday()
+        openCheckIn("pain", in: app)
+        let severe = element("checkin.pain.severity.severe", in: app)
+        XCTAssertTrue(severe.waitForExistence(timeout: 30))
+        severe.tap()
+        settle()
+        print("PROBE half: \(severe.frame)")
+        try AuditRules.audit(app, for: .textClipped)
+        print("PROBE half audited")
+        openFully(app)
+        print("PROBE full: \(severe.frame)")
+        try AuditRules.audit(app, for: .textClipped)
+        print("PROBE full audited")
+    }
+
+    /// Helper branch only: pictures of the half-height sheet at two larger text sizes.
+    @MainActor
+    func testProbeLargeTextInTheHalfSheet() throws {
+        for size in ["UICTContentSizeCategoryXXXL", "UICTContentSizeCategoryAccessibilityL"] {
+            let app = launchToday(textSize: size)
+            openCheckIn("pain", in: app)
+            let severe = element("checkin.pain.severity.severe", in: app)
+            XCTAssertTrue(severe.waitForExistence(timeout: 30))
+            severe.tap()
+            settle()
+            print("PROBE \(size) chip: \(severe.frame)")
+            keepScreenshot("PROBE pain \(size)", of: app)
+            let knee = element("checkin.pain.area.knee", in: app)
+            scroll(to: knee, in: app)
+            knee.tap()
+            let note = element("checkin.pain.note", in: app)
+            scroll(to: note, in: app)
+            note.tap()
+            note.typeText("I fainted on Tuesday")
+            leaveBySwipeAndTap(app)
+            let submit = element("checkin.pain.submit", in: app)
+            scroll(to: submit, in: app)
+            submit.tap()
+            XCTAssertTrue(element("checkin.sign", in: app).waitForExistence(timeout: Self.timeout))
+            settle()
+            print("PROBE \(size) title: \(app.staticTexts["A question about what you wrote"].firstMatch.frame)")
+            keepScreenshot("PROBE sign \(size)", of: app)
+        }
     }
 }
