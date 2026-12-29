@@ -279,6 +279,9 @@ class PlanViewModel @Inject constructor(
     /** Deletes every saved answer that can be, in force or not. */
     fun deleteAnswers() = changeHold { adaptation.deleteAnswers().also { if (it) setCheckInOpen(false) } }
 
+    /** "Try again" on an answer that could not be saved. */
+    fun saveAnswers() = changeHold { adaptation.saveAnswers() }
+
     private fun changeHold(change: suspend () -> Boolean) {
         viewModelScope.launch { if (runCatching { change() }.getOrNull() != true) effectChannel.send(PlanEffect.HoldNotChanged) }
     }

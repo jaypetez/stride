@@ -256,6 +256,12 @@ class ActivitiesScreenshotTest {
     @Test
     fun noteStopped() = snap("note_stopped") { NoteSheet(FeelState(notice = RunNoteNotice.STOPPED)) }
 
+    /** #1322: the stop is not on file. */
+    @Test
+    fun noteStoppedUnsavedFont200() = snap("note_stopped_unsaved", ScreenshotVariant.FONT_200) {
+        NoteSheet(FeelState(notice = RunNoteNotice.STOPPED, stopUnsaved = true))
+    }
+
     @Test
     fun noteOlderFont200() = snap("note_older", ScreenshotVariant.FONT_200) { NoteSheet(FeelState(notice = RunNoteNotice.OLDER)) }
 

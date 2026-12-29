@@ -107,6 +107,10 @@ data class FeelState(
     /** The "no" could not be saved: training is still stopped and the question still open. */
     val answerFailed: Boolean = false,
     val notice: RunNoteNotice? = null,
+    /** The stop could not be saved: it ends when Stride is closed, unless "Try again" ([ActivityDetailViewModel.saveStop]) works. */
+    val stopUnsaved: Boolean = false,
+    /** "Try again" is on its way. */
+    val savingStop: Boolean = false,
     /** What could not be saved, to try again with; in memory only. */
     val unsaved: FeelDraft? = null
 )
@@ -220,24 +224,52 @@ class ActivityDetailViewModel @AssistedInject constructor(
      * what was said already, where they are.
      */
     fun saveFeel(effort: Int?, note: String?) {
+        viewModelScope.launch { keepFeel(FeelDraft(effort, note)) }
+    }
+
+    /** [saveFeel]; true when neither the note nor its stop was saved. */
+    private suspend fun keepFeel(draft: FeelDraft): Boolean {
+        val result = feels.save(activityId, draft.effort, draft.note)
+        val words = result.question?.let { signQuestion(draft.note.orEmpty(), SignSource.NOTE) }
+        val unsaved = if (result.saved) null else draft
+        val lost = !result.saved && result.stopUnsaved
+        if (words != null) {
+            openQuestion = result.question
+            feel.value = FeelState(asking = words, stopUnsaved = result.stopUnsaved, unsaved = unsaved)
+            return lost
+        }
+        val notice = when (result.screen) {
+            RunNoteScreen.STOPS -> RunNoteNotice.STOPPED
+
+            // "Your training does not change" is said only when nothing stops it, an earlier try of this note among them.
+            RunNoteScreen.OLDER -> if (attempt { feels.stopped() } != false) RunNoteNotice.STOPPED else RunNoteNotice.OLDER
+
+            RunNoteScreen.CLEAR -> null
+        }
+        feel.update {
+            it.copy(
+                notice = if (it.asking != null) null else notice ?: it.notice,
+                stopUnsaved = result.stopUnsaved,
+                savingStop = false,
+                unsaved = unsaved
+            )
+        }
+        return lost
+    }
+
+    /**
+     * "Try again" for a stop that could not be saved. With a note that was not kept either, the note is saved again and screened
+     * again, which asks its question then. Without one, after a "yes", the stop alone is saved, and so it is when the note still
+     * cannot be kept: a sync may have deleted the run meanwhile.
+     */
+    fun saveStop() {
+        val now = feel.value
+        if (now.savingStop || !now.stopUnsaved) return
+        feel.update { it.copy(savingStop = true) }
         viewModelScope.launch {
-            val result = feels.save(activityId, effort, note)
-            val words = result.question?.let { signQuestion(note.orEmpty(), SignSource.NOTE) }
-            val unsaved = if (result.saved) null else FeelDraft(effort, note)
-            if (words != null) {
-                openQuestion = result.question
-                feel.value = FeelState(asking = words, unsaved = unsaved)
-                return@launch
-            }
-            val notice = when (result.screen) {
-                RunNoteScreen.STOPS -> RunNoteNotice.STOPPED
-
-                // "Your training does not change" is said only when nothing stops it, an earlier try of this note among them.
-                RunNoteScreen.OLDER -> if (attempt { feels.stopped() } != false) RunNoteNotice.STOPPED else RunNoteNotice.OLDER
-
-                RunNoteScreen.CLEAR -> null
-            }
-            feel.update { it.copy(notice = if (it.asking != null) null else notice ?: it.notice, unsaved = unsaved) }
+            if (now.unsaved != null && !keepFeel(now.unsaved)) return@launch
+            val saved = feels.saveStop()
+            feel.update { it.copy(savingStop = false, stopUnsaved = it.stopUnsaved && !saved) }
         }
     }
 
@@ -250,22 +282,29 @@ class ActivityDetailViewModel @AssistedInject constructor(
             if (had) {
                 // A stop that cannot be saved holds all the same until the app closes.
                 attempt { feels.confirmSign(open) }
+                val unsaved = feels.stopUnsaved()
                 if (openQuestion !== open) return@launch
                 openQuestion = null
-                feel.update { it.copy(asking = null, answering = false, notice = RunNoteNotice.STOPPED) }
+                feel.update { it.copy(asking = null, answering = false, notice = RunNoteNotice.STOPPED, stopUnsaved = unsaved) }
                 return@launch
             }
             val ended = attempt { feels.denySign(open) } != null
             // Something else may stop training still, "severe pain" in the same note among them.
             val stopped = ended && attempt { feels.stopped() } != false
+            val unsaved = feels.stopUnsaved()
             // Closed, or another note's by now.
             if (openQuestion !== open) return@launch
             if (ended) openQuestion = null
             feel.update {
                 if (ended) {
-                    it.copy(asking = null, answering = false, notice = RunNoteNotice.STOPPED.takeIf { stopped })
+                    it.copy(
+                        asking = null,
+                        answering = false,
+                        notice = RunNoteNotice.STOPPED.takeIf { stopped },
+                        stopUnsaved = unsaved
+                    )
                 } else {
-                    it.copy(answering = false, answerFailed = true)
+                    it.copy(answering = false, answerFailed = true, stopUnsaved = unsaved)
                 }
             }
         }

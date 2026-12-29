@@ -48,7 +48,11 @@ data class CheckInHoldState(
     /** The days that hurt before the last "no pain", for that block too: they hold nothing. */
     val hurt: List<PainDays> = emptyList(),
     /** A recovery block after the saved plan's race can be longer because of what is kept ([inRecovery]). */
-    val countsInRecovery: Boolean = false
+    val countsInRecovery: Boolean = false,
+    /** The illness answer could not be saved: it is gone once the app was closed. Set by the platform, which knows the file. */
+    val unsaved: Boolean = false,
+    /** The same for the pain answer. */
+    val painUnsaved: Boolean = false
 ) {
     /** [IllnessAnswers.deleted] has something to delete: also only the days before an answer that cannot be read. */
     val deletesIllness: Boolean get() = canDelete || (unreadable && sick.isNotEmpty())

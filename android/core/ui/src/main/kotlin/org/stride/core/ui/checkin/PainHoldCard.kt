@@ -31,16 +31,24 @@ class PainHoldActions(
     /** Confirmed in the card's own dialog: delete the saved answer. */
     val onDelete: () -> Unit = {},
     /** Opens the pain check-in; null on a screen without one. */
-    val onCheckIn: (() -> Unit)? = null
+    val onCheckIn: (() -> Unit)? = null,
+    /** Saves an answer that could not be saved before. */
+    val onSave: () -> Unit = {}
 )
 
 /**
  * The kept pain answer: what it holds back, since when, when to answer again, and the ways to end it. Shown until the
  * engine's stages are over, also once the eased plan is saved. [hold] null with [unreadable] asks again; with neither,
- * nothing is drawn. For the app's own screens only: no notification or widget may say it.
+ * nothing is drawn. [unsaved] as for [CheckInHoldCard]. For the app's own screens only: no notification or widget may say it.
  */
 @Composable
-fun PainHoldCard(hold: PainHold?, unreadable: Boolean, actions: PainHoldActions, modifier: Modifier = Modifier) {
+fun PainHoldCard(
+    hold: PainHold?,
+    unreadable: Boolean,
+    actions: PainHoldActions,
+    modifier: Modifier = Modifier,
+    unsaved: Boolean = false
+) {
     if (unreadable) {
         StrideCard(modifier = modifier.testTag(TestTags.PAIN_HOLD), title = stringResource(R.string.checkin_hold_unreadable_title)) {
             // The answer that is lost may have been a warning sign.
@@ -80,6 +88,7 @@ fun PainHoldCard(hold: PainHold?, unreadable: Boolean, actions: PainHoldActions,
             if (hold.seeSomeone) Line(stringResource(R.string.checkin_pain_see_someone))
             if (hold.inPlan) Line(stringResource(R.string.checkin_pain_applied))
         }
+        if (unsaved) NotSavedYet(actions.onSave)
         if (hold.canApply) {
             StrideButton(
                 text = stringResource(R.string.checkin_pain_apply),
@@ -93,11 +102,13 @@ fun PainHoldCard(hold: PainHold?, unreadable: Boolean, actions: PainHoldActions,
             onClick = { asking = true },
             modifier = Modifier.testTag(TestTags.PAIN_DELETE)
         )
-        Text(
-            text = stringResource(R.string.checkin_saved),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (!unsaved) {
+            Text(
+                text = stringResource(R.string.checkin_saved),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
     if (asking) {
         Confirm(R.string.checkin_delete_title, R.string.checkin_pain_delete_text, R.string.checkin_delete_confirm, { asking = false }) {

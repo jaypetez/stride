@@ -67,6 +67,8 @@ data class RunDetailActions(
     /** The answer to the question about a warning sign in the note: whether they had it. */
     val onSign: (had: Boolean) -> Unit = {},
     val onCloseFeel: () -> Unit = {},
+    /** Saves the stop for a note once more. */
+    val onSaveStop: () -> Unit = {},
     val onOpenToday: () -> Unit = {},
     val onOpenCheckIn: () -> Unit = {},
     val onLogFuel: (StomachComfort, Double) -> Unit = { _, _ -> },
@@ -94,6 +96,7 @@ fun ActivityDetailFlow(activityId: Long, modifier: Modifier = Modifier) {
             onSaveFeel = viewModel::saveFeel,
             onSign = viewModel::answerSign,
             onCloseFeel = viewModel::closeFeel,
+            onSaveStop = viewModel::saveStop,
             onOpenToday = { navigator.navigate(TodayRoute) },
             onOpenCheckIn = LocalOpenCheckIn.current,
             onLogFuel = viewModel::logFuel,

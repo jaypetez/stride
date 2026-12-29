@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
@@ -58,6 +59,12 @@ sealed interface KeptPain {
     /** Something was saved and cannot be read: it may have been a stop, so it never counts as "no pain". */
     data object Unreadable : KeptPain
 }
+
+/** What the file itself holds: what is left once the app was closed. */
+data class SavedAnswers(val checkIn: KeptCheckIn, val pain: KeptPain)
+
+/** The answers that could not be saved and hold only until the app closes. */
+data class UnsavedAnswers(val checkIn: Boolean = false, val pain: Boolean = false)
 
 /**
  * Keeps the last check-in (#1134, #1135). It belongs to the runner: nothing here knows a plan. Demo mode has its own
@@ -97,6 +104,12 @@ interface CheckInStore {
 
     /** Keeps [kept] and the [days] before it, in place of all that was kept of pain, as [write]. */
     suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays> = emptyList(), onlyIfSaved: Boolean = false)
+
+    /** The answers without what could not be saved and holds only until the app closes. What cannot be read is unreadable. */
+    suspend fun saved(demo: Boolean): SavedAnswers
+
+    /** Which answers a write failed to save, until one succeeds. Not while a first write is still under way. */
+    fun unsavedAnswers(demo: Boolean): Flow<UnsavedAnswers>
 
     /** Forgets the days of earlier answers that no recovery block can count on [today] any more, real and demo. */
     suspend fun forgetOldDays(today: String)
@@ -141,6 +154,11 @@ class InMemoryCheckInStore : CheckInStore {
         painDays.update { it + (demo to days) }
         pains.update { it + (demo to kept) }
     }
+
+    override suspend fun saved(demo: Boolean) =
+        SavedAnswers(answers.value[demo] ?: KeptCheckIn.None, pains.value[demo] ?: KeptPain.None)
+
+    override fun unsavedAnswers(demo: Boolean): Flow<UnsavedAnswers> = flowOf(UnsavedAnswers())
 
     override suspend fun forgetOldDays(today: String) {
         sick.update { it.mapValues { (_, days) -> days.inReach(today) } }
@@ -196,7 +214,7 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
             unsavedPainDays.update { it + (demo to days) }
             unsavedPain.update { it + (demo to kept) }
         }
-        file.edit { p ->
+        edit(demo, painFailed, onlyIfSaved) { p ->
             when (kept) {
                 KeptPain.None -> p.remove(painKey(demo))
                 KeptPain.Unreadable -> p[painKey(demo)] = UNREADABLE
@@ -206,6 +224,45 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         }
         unsavedPain.update { it - demo }
         unsavedPainDays.update { it - demo }
+    }
+
+    override suspend fun saved(demo: Boolean): SavedAnswers = onFile(demo).first()
+
+    private fun onFile(demo: Boolean): Flow<SavedAnswers> = read(SavedAnswers(KeptCheckIn.Unreadable, KeptPain.Unreadable)) {
+        SavedAnswers(decode(it[key(demo)]), decodePain(it[painKey(demo)]))
+    }
+
+    /** Demo or real, where the last write of an answer that holds at once failed. */
+    private val checkInFailed = MutableStateFlow<Set<Boolean>>(emptySet())
+    private val painFailed = MutableStateFlow<Set<Boolean>>(emptySet())
+
+    /** An answer the file has already is not lost, also when writing it once more failed. */
+    override fun unsavedAnswers(demo: Boolean): Flow<UnsavedAnswers> =
+        combine(onFile(demo), unsaved, unsavedPain, checkInFailed, painFailed) { saved, checkIns, pains, checkInFailed, painFailed ->
+            UnsavedAnswers(
+                checkIn = demo in checkInFailed && checkIns[demo].let { it != null && it != saved.checkIn },
+                pain = demo in painFailed && pains[demo].let { it != null && it != saved.pain }
+            )
+        }.distinctUntilChanged()
+
+    /** Writes [change] and notes in [failed] when it did not reach the file. With [onlyIfSaved] nothing changed then. */
+    private suspend fun edit(
+        demo: Boolean,
+        failed: MutableStateFlow<Set<Boolean>>,
+        onlyIfSaved: Boolean,
+        change: (MutablePreferences) -> Unit
+    ) {
+        var done = false
+        try {
+            file.edit { change(it) }
+            done = true
+        } finally {
+            if (done) {
+                failed.update { it - demo }
+            } else if (!onlyIfSaved) {
+                failed.update { it + demo }
+            }
+        }
     }
 
     /** The file through [decode], [unreadable] while it cannot be read at all. */
@@ -222,7 +279,7 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
             unsavedSick.update { it + (demo to sick) }
             unsaved.update { it + (demo to kept) }
         }
-        file.edit { p ->
+        edit(demo, checkInFailed, onlyIfSaved) { p ->
             when (kept) {
                 KeptCheckIn.None -> p.remove(key(demo))
                 KeptCheckIn.Unreadable -> p[key(demo)] = UNREADABLE
@@ -264,6 +321,8 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
     }
 
     override suspend fun clear() {
+        checkInFailed.value = emptySet()
+        painFailed.value = emptySet()
         unsaved.value = emptyMap()
         unsavedSick.value = emptyMap()
         unsavedPain.value = emptyMap()
