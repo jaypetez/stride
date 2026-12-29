@@ -76,7 +76,7 @@ import Testing
                     return try Golden.tree(page)
                 }
             ])
-        #expect(checked > 15)
+        #expect(checked == 25)
     }
 
     /// A stop is a stop here too: on race day, after a restart, with another plan and after the race.

@@ -133,7 +133,7 @@ import Testing
                 "durabilityPage": { c in try Golden.tree(try session(try page(c), season).durability()) },
                 "plainReason": { c in engine.plainReason(try #require(c.input["reason"] as? String)) },
             ])
-        #expect(checked > 14)
+        #expect(checked == 16)
     }
 
     @Test func durabilityGoldenMatches() throws {

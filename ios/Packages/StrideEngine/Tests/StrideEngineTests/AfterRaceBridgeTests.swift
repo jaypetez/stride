@@ -16,7 +16,7 @@ import Testing
                     return try Golden.tree(try #require(page))
                 }
             ])
-        #expect(checked > 15)
+        #expect(checked == 22)
     }
 
     /// Before the race, without a plan, and on a day that cannot be worked out there is no page after the race.

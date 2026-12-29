@@ -8,7 +8,7 @@ import Testing
     private let engine = StrideEngine.shared
 
     @Test func everyAnswerIsStoredAndWordedAsOnAndroid() throws {
-        try Golden.replay(
+        let checked = try Golden.replay(
             "run-feel.json",
             [
                 "runFeel": { c in
@@ -26,6 +26,7 @@ import Testing
                     }
                 }
             ])
+        #expect(checked == 17)
     }
 
     @Test func theScaleIsTheEngines() throws {

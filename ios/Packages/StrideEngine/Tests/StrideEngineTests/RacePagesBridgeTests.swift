@@ -74,7 +74,7 @@ import Testing
                     try Golden.tree(try engine.fuelLogEntry(try c.decode(FuelLogEntry.self, "entry")))
                 },
             ])
-        #expect(checked > 50)
+        #expect(checked == 87)
     }
 
     /// The rules under the pages, as the TypeScript engine has them.
