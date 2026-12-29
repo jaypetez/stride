@@ -166,7 +166,7 @@ struct PacingSplitsCard: View {
 
     private var table: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Each row says its own unit where the columns go under each other, and to VoiceOver.
+            // Each row says its own unit where the columns go under each other.
             if !dynamicTypeSize.isAccessibilitySize {
                 HStack(spacing: FloodlitSpacing.small) {
                     heading(unit, .leading)
@@ -174,7 +174,7 @@ struct PacingSplitsCard: View {
                     heading(PacingText.clock, .trailing)
                 }
                 .padding(.vertical, FloodlitSpacing.small)
-                .accessibilityHidden(true)
+                .accessibilityElement(children: .combine)
             }
             ForEach(shown) { split in
                 Divider()
