@@ -4,7 +4,7 @@
 #   ios/maestro/run.sh "<simulator name>" <path/to/Stride.app> [maestro test arguments...]
 #
 # Finds the named simulator on the newest runtime that has it, boots it (if it is
-# not booted yet), waits for it to settle, installs the simulator build of the app and runs
+# not booted yet), stops its push daemon, waits for it to settle, installs the simulator build of the app and runs
 # `maestro test` on that device with the remaining arguments. With
 # APPEARANCE=dark|light it sets the simulator's appearance first (the dark flow)
 # and puts it back to light afterwards. Needs Xcode, Node and Maestro on PATH;
@@ -24,7 +24,12 @@ if [ ! -d "$app" ]; then
   exit 1
 fi
 
-udid=$("$(dirname "$0")/../settle-simulator.sh" "$name")
+settle="$(dirname "$0")/../settle-simulator.sh"
+udid=$("$settle" --boot-only "$name")
+# The simulator's push daemon keeps a CI Mac so busy that taps and swipes stall (#1170). Stride has
+# no push notifications, so stop it, before waiting for the simulator to settle.
+xcrun simctl spawn "$udid" launchctl remove com.apple.apsd || true
+"$settle" "$name" > /dev/null
 
 xcrun simctl install "$udid" "$app"
 

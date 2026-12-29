@@ -43,6 +43,9 @@ import org.stride.core.model.SportType
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.StepStatus
+import org.stride.core.shared.today.RunNoteNotice
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
 
@@ -158,6 +161,64 @@ class RunPageTest {
         compose.onNodeWithTag(RUN_FEEL_SAVE_TAG).assertIsEnabled().performClick()
         assertEquals(listOf<Pair<Int?, String?>>(7 to "Windy"), saved)
         compose.onNodeWithTag(RUN_FEEL_REMOVE_TAG).assertDoesNotExist()
+    }
+
+    /** #1313: with the emergency line, and one way on. */
+    @Test
+    fun `an older run's note leads to the check-in and a stop to Today`() {
+        val opened = mutableListOf<String>()
+        val actions = RunDetailActions(
+            onCloseFeel = { opened += "close" },
+            onOpenToday = { opened += "today" },
+            onOpenCheckIn = { opened += "check-in" }
+        )
+        var state by mutableStateOf(FeelState(notice = RunNoteNotice.OLDER))
+        compose.setContent { StrideTheme { RunNoteContent(state, actions) } }
+        compose.onNodeWithText("call your local emergency number", substring = true).assertExists()
+        compose.onNodeWithText("your training does not change", substring = true).assertExists()
+        compose.onNodeWithTag(RUN_NOTE_ACTION_TAG).assertHeightIsAtLeast(48.dp).assertTextContains("Open the check-in").performClick()
+        state = FeelState(notice = RunNoteNotice.STOPPED)
+        compose.onNodeWithText("call your local emergency number", substring = true).assertExists()
+        compose.onNodeWithTag(RUN_NOTE_ACTION_TAG).assertTextContains("Open Today").performClick()
+        assertEquals(listOf("close", "check-in", "close", "today"), opened)
+    }
+
+    /** #1322: under the question and with the notice; an older run's note stopped nothing. */
+    @Test
+    fun `a stop that is not saved says so`() {
+        val asking = signQuestion("I fainted", SignSource.NOTE)
+        var tries = 0
+        var state by mutableStateOf(FeelState(asking = asking, stopUnsaved = true))
+        compose.setContent { StrideTheme { RunNoteContent(state, RunDetailActions(onSaveStop = { tries++ })) } }
+        val unsaved = compose.onNodeWithTag(TestTags.CHECK_IN_UNSAVED, useUnmergedTree = true)
+        unsaved.assertTextContains("not saved yet", substring = true)
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performScrollTo().performClick()
+        state = FeelState(notice = RunNoteNotice.STOPPED, stopUnsaved = true)
+        unsaved.assertTextContains("If you close Stride now, it is lost", substring = true)
+        compose.onAllNodesWithText("check in again", substring = true, ignoreCase = true).assertCountEquals(0)
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performScrollTo().performClick()
+        assertEquals(2, tries)
+        for (other in listOf(
+            FeelState(asking = asking),
+            FeelState(notice = RunNoteNotice.STOPPED),
+            FeelState(notice = RunNoteNotice.OLDER, stopUnsaved = true)
+        )) {
+            state = other
+            unsaved.assertDoesNotExist()
+            compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `a note that could not be saved is there to try again`() {
+        val saved = mutableListOf<Pair<Int?, String?>>()
+        val state = FeelState(unsaved = FeelDraft(7, "Windy"))
+        compose.setContent { StrideTheme { FeelCard(null, { effort, note -> saved += effort to note }, state = state) } }
+        compose.onNodeWithTag(RUN_FEEL_FAILED_TAG, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(RUN_FEEL_TAG).performClick()
+        compose.onNodeWithText("Windy").assertExists()
+        compose.onNodeWithTag(RUN_FEEL_SAVE_TAG).performClick()
+        assertEquals(listOf<Pair<Int?, String?>>(7 to "Windy"), saved)
     }
 
     @Test

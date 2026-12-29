@@ -66,7 +66,7 @@ final class AppStoreScreenshots: XCTestCase {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
         app.openDestination("Today", id: "today", timeout: Self.timeout)
-        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("today.ready", in: app).waitForExistence(timeout: Self.timeout))
         try shoot("01-today")
 
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
@@ -74,25 +74,25 @@ final class AppStoreScreenshots: XCTestCase {
         let create = element("plan.create", in: app)
         scroll(to: create, in: app)
         create.tap()
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
         // The demo keeps the plan: a fresh launch shows it from the top, with no pull to refresh on the way.
         app.terminate()
         app = launch()
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
-        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
         try shoot("02-plan-season")
 
         let checkIn = element("plan.checkIn", in: app)
         scroll(to: checkIn, in: app)
         settle()
         checkIn.tap()
-        let headCold = element("plan.checkIn.ABOVE_NECK", in: app)
+        let headCold = element("checkin.option.above_neck", in: app)
         XCTAssertTrue(headCold.waitForExistence(timeout: Self.timeout))
         headCold.tap()
-        element("plan.checkIn.submit", in: app).tap()
+        element("checkin.submit", in: app).tap()
         XCTAssertTrue(app.staticTexts["What changed and why"].firstMatch.waitForExistence(timeout: Self.timeout))
         try shoot("03-adapted-week")
-        let close = element("plan.checkIn.close", in: app)
+        let close = element("checkin.close", in: app)
         scroll(to: close, in: app)
         close.tap()
 
@@ -170,12 +170,13 @@ final class AppStoreScreenshots: XCTestCase {
     @MainActor
     private func showForm(in app: XCUIApplication) {
         let form = element("plan.kind", in: app)
-        let content = element("plan.summary", in: app)
+        let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
             _ = form.waitForExistence(timeout: 1)
         }
         if content.exists {
+            app.buttons["plan.export"].firstMatch.tap()
             let delete = app.buttons["plan.delete"].firstMatch
             XCTAssertTrue(delete.waitForExistence(timeout: Self.timeout))
             delete.tap()

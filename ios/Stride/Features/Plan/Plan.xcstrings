@@ -1,61 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ %@ · %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ %@ · %@ %@"
-          }
-        }
-      }
-    },
-    "%@ TSS": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ TSS"
-          }
-        }
-      }
-    },
-    "%@ easy, %@%% of the week": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ easy, %@%% of the week"
-          }
-        }
-      }
-    },
-    "%@ of %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ of %@"
-          }
-        }
-      }
-    },
-    "%@ – %@ · checked against the safety guardrails": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ – %@ · checked against the safety guardrails"
-          }
-        }
-      }
-    },
     "%lld run days a week": {
       "extractionState": "manual",
       "localizations": {
@@ -102,17 +47,6 @@
         }
       }
     },
-    "%lld-week fitness build": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld-week fitness build"
-          }
-        }
-      }
-    },
     "10K": {
       "extractionState": "manual",
       "localizations": {
@@ -153,28 +87,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actions for %@ on %@"
-          }
-        }
-      }
-    },
-    "Adapted after a break · revision %lld, %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adapted after a break · revision %lld, %@"
-          }
-        }
-      }
-    },
-    "Adjusted to stay safe: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjusted to stay safe: %@"
           }
         }
       }
@@ -267,17 +179,6 @@
         }
       }
     },
-    "Completed %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Completed %@"
-          }
-        }
-      }
-    },
     "Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train again. Stride will then go back to your plan.": {
       "extractionState": "manual",
       "localizations": {
@@ -351,28 +252,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete my answer"
-          }
-        }
-      }
-    },
-    "Delete plan": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete plan"
-          }
-        }
-      }
-    },
-    "Delete plan?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete plan?"
           }
         }
       }
@@ -487,17 +366,6 @@
         }
       }
     },
-    "Goal %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Goal %@"
-          }
-        }
-      }
-    },
     "Goal time (optional)": {
       "extractionState": "manual",
       "localizations": {
@@ -608,28 +476,6 @@
         }
       }
     },
-    "Intensity against the per-session caps, week %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intensity against the per-session caps, week %lld"
-          }
-        }
-      }
-    },
-    "Intensity vs caps · week %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intensity vs caps · week %lld"
-          }
-        }
-      }
-    },
     "It broke the safety guardrails even after repair": {
       "extractionState": "manual",
       "localizations": {
@@ -641,17 +487,6 @@
         }
       }
     },
-    "Long": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Long"
-          }
-        }
-      }
-    },
     "Long-run day": {
       "extractionState": "manual",
       "localizations": {
@@ -659,39 +494,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Long-run day"
-          }
-        }
-      }
-    },
-    "Longest session per zone vs its cap": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Longest session per zone vs its cap"
-          }
-        }
-      }
-    },
-    "M T I R: quality sessions": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "M T I R: quality sessions"
-          }
-        }
-      }
-    },
-    "Made easier for now · revision %lld, %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Made easier for now · revision %lld, %@"
           }
         }
       }
@@ -762,39 +564,6 @@
         }
       }
     },
-    "No changes. Re-plan after a break or an illness, or check in when you feel unwell.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No changes. Re-plan after a break or an illness, or check in when you feel unwell."
-          }
-        }
-      }
-    },
-    "No goal time": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No goal time"
-          }
-        }
-      }
-    },
-    "No race · base and build": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No race · base and build"
-          }
-        }
-      }
-    },
     "No race? Stride builds your fitness from where you are — base then build, with a recovery week every 4th week and no taper — and checks it against the same safety guardrails.": {
       "extractionState": "manual",
       "localizations": {
@@ -835,17 +604,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing was undone. %@"
-          }
-        }
-      }
-    },
-    "Pace ladder at VDOT %@, slow to fast": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pace ladder at VDOT %@, slow to fast"
           }
         }
       }
@@ -894,17 +652,6 @@
         }
       }
     },
-    "Plan changes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan changes"
-          }
-        }
-      }
-    },
     "Plan length": {
       "extractionState": "manual",
       "localizations": {
@@ -927,24 +674,24 @@
         }
       }
     },
-    "Plan re-planned": {
+    "Plan rebuilt": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan re-planned"
+            "value": "Plan rebuilt"
           }
         }
       }
     },
-    "Plan re-planned from %@": {
+    "Plan rebuilt from %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan re-planned from %@"
+            "value": "Plan rebuilt from %@"
           }
         }
       }
@@ -971,17 +718,6 @@
         }
       }
     },
-    "Planned %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planned %@"
-          }
-        }
-      }
-    },
     "Plans end on race day and run up to 24 weeks. Earliest race: %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -1000,17 +736,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Please check in again"
-          }
-        }
-      }
-    },
-    "Previous plan restored": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous plan restored"
           }
         }
       }
@@ -1044,28 +769,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Race distance"
-          }
-        }
-      }
-    },
-    "Race week": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Race week"
-          }
-        }
-      }
-    },
-    "Re-plan now": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Re-plan now"
           }
         }
       }
@@ -1110,28 +813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run days per week"
-          }
-        }
-      }
-    },
-    "Season": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Season"
-          }
-        }
-      }
-    },
-    "Season strip, planned and completed distance per week. %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Season strip, planned and completed distance per week. %@"
           }
         }
       }
@@ -1400,17 +1081,6 @@
         }
       }
     },
-    "Training paces": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Training paces"
-          }
-        }
-      }
-    },
     "Training plan": {
       "extractionState": "manual",
       "localizations": {
@@ -1444,17 +1114,6 @@
         }
       }
     },
-    "Undo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Undo"
-          }
-        }
-      }
-    },
     "Unlink the run": {
       "extractionState": "manual",
       "localizations": {
@@ -1462,50 +1121,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unlink the run"
-          }
-        }
-      }
-    },
-    "VDOT %@ · E M T I R, slow to fast": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VDOT %@ · E M T I R, slow to fast"
-          }
-        }
-      }
-    },
-    "VDOT checkpoint in week %lld: %@ to %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VDOT checkpoint in week %lld: %@ to %@."
-          }
-        }
-      }
-    },
-    "VDOT raised · revision %lld, %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VDOT raised · revision %lld, %@"
-          }
-        }
-      }
-    },
-    "Waiting": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting"
           }
         }
       }
@@ -1565,17 +1180,6 @@
         }
       }
     },
-    "You re-planned · revision %lld, %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You re-planned · revision %lld, %@"
-          }
-        }
-      }
-    },
     "You reported %@. This counts from %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -1609,46 +1213,35 @@
         }
       }
     },
-    "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.": {
+    "Your answer is saved on this device only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change."
+            "value": "Your answer is saved on this device only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change."
           }
         }
       }
     },
-    "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app.": {
+    "Your answer is saved on this device only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
+            "value": "Your answer is saved on this device only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
           }
         }
       }
     },
-    "Your race goal stays on your profile; you can create a new plan any time.": {
+    "Your plan is back as it was": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your race goal stays on your profile; you can create a new plan any time."
-          }
-        }
-      }
-    },
-    "Zone %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zone %@"
+            "value": "Your plan is back as it was"
           }
         }
       }
@@ -1697,28 +1290,6 @@
         }
       }
     },
-    "near cap": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "near cap"
-          }
-        }
-      }
-    },
-    "over cap": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "over cap"
-          }
-        }
-      }
-    },
     "rest": {
       "extractionState": "manual",
       "localizations": {
@@ -1726,28 +1297,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "rest"
-          }
-        }
-      }
-    },
-    "within cap": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "within cap"
-          }
-        }
-      }
-    },
-    "• %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• %@"
           }
         }
       }

@@ -172,6 +172,27 @@ import Testing
         #expect(try engine.painDeleted(kept, plans: []).kept == none)
     }
 
+    /// Without the file only the part of an answer that adds a hold counts.
+    @Test func anUnsavedAnswerEasesNothing() throws {
+        let today = "2027-01-13"
+        func hurts(_ kept: KeptCheckIns, _ severity: PainReport.Severity, note: String? = nil) throws -> KeptCheckIns {
+            let report = PainReport(area: .knee, severity: severity, changesStride: false, note: note)
+            return try engine.painAnswered(kept, report: report, today: today, plans: []).kept
+        }
+        let none = KeptCheckIns(stored: nil)
+        let severe = try hurts(none, .severe)
+        #expect(try engine.checkInsWithUnsaved(none, next: severe, today: today) == severe)
+        for milder in [PainReport.Severity.none, .mild] {
+            #expect(try engine.checkInsWithUnsaved(severe, next: try hurts(severe, milder), today: today) == severe)
+        }
+        let sign = try engine.checkInsWithUnsaved(
+            severe, next: try hurts(severe, .mild, note: "I fainted on Tuesday"), today: today)
+        #expect(engine.checkInSummary(sign, today: today).needsClearance)
+        #expect(engine.signQuestion(sign, note: "I fainted on Tuesday") != nil)
+        let fine = try engine.illnessAnswered(.unreadable, symptom: .none, today: today, at: 0)
+        #expect(try engine.checkInsWithUnsaved(.unreadable, next: fine, today: today).stored != fine.stored)
+    }
+
     /// A failure never shows the saved plan, and never says what the runner answered.
     @Test func whatCannotBeWorkedOutIsAStop() throws {
         let fixture = try Fixture()

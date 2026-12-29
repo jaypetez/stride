@@ -75,11 +75,6 @@ extension StrideStore {
         try read { db in try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) }
     }
 
-    /// What ``deletePlan(keeping:)`` kept of the plan deleted last, until another one is saved.
-    func deletedPlan() throws -> SavedPlanRecord? {
-        try read { db in try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.deleted) }
-    }
-
     /// Saves a plan as the current revision, with the adaptation `state` the
     /// engine gave for it. With `keepingPrevious` the plan it replaces becomes
     /// the previous revision (a re-plan); otherwise any previous revision is
@@ -87,16 +82,23 @@ extension StrideStore {
     /// as Android's `clearExcept` does.
     func savePlan(id planId: String, json: String, state: String? = nil, keepingPrevious: Bool) throws {
         try write { db in
-            let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
-            try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
-            try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.deleted)
-            if keepingPrevious, var replaced {
-                replaced.slot = .previous
-                try replaced.insert(db)
-            }
-            try SavedPlanRecord(slot: .current, planId: planId, planJson: json, stateJson: state).save(db)
-            try Self.clearProgress(db, except: planId)
+            try Self.replacePlan(
+                db, with: SavedPlanRecord(slot: .current, planId: planId, planJson: json, stateJson: state),
+                keepingPrevious: keepingPrevious)
         }
+    }
+
+    /// ``savePlan(id:json:state:keepingPrevious:)`` inside a transaction.
+    static func replacePlan(_ db: Database, with next: SavedPlanRecord, keepingPrevious: Bool) throws {
+        let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
+        try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
+        try forgetDeletedPlan(db)
+        if keepingPrevious, var replaced {
+            replaced.slot = .previous
+            try replaced.insert(db)
+        }
+        try next.save(db)
+        try clearProgress(db, except: next.planId)
     }
 
     /// Stores a new adaptation state with the current revision (the plan
@@ -129,15 +131,10 @@ extension StrideStore {
         }
     }
 
-    /// Deletes the saved plan, its previous revision, and all plan progress. `json` is what the engine leaves of it for
-    /// the next new plan (its longer long runs, #1219).
-    func deletePlan(keeping json: String? = nil) throws {
+    /// Deletes the saved plan, its previous revision, a deleted plan's copies and all plan progress, for good.
+    func deletePlan() throws {
         try write { db in
-            let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             _ = try SavedPlanRecord.deleteAll(db)
-            if let json, let current {
-                try SavedPlanRecord(slot: .deleted, planId: current.planId, planJson: json, stateJson: nil).insert(db)
-            }
             _ = try PlanProgressRecord.deleteAll(db)
             _ = try PlanProgressOverrideRecord.deleteAll(db)
         }

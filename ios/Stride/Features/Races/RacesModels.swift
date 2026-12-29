@@ -21,86 +21,76 @@ extension EnvironmentValues {
     @Entry var racesContext: RacesContext = .live
 }
 
-/// The screen (Android `RacesUiState`): personal records first, then the scored runs.
+/// The Records page (Android `RacesUiState`, IOS-131): the runs that may have been races, the record set last and the
+/// others, then every race and the runs the user said were none. Every value is engine text.
 struct RacesModel: Sendable, Equatable {
-    var records: [RacesRecordRowModel]
+    /// Nobody has decided on these yet, newest first: the page asks about one at a time.
+    var toConfirm: [RacesRunModel] = []
+    /// The page's hero.
+    var latest: RacesRecordModel?
+    /// The other records, shortest distance first.
+    var records: [RacesRecordModel] = []
     /// "Still to run: 400 m, Marathon", or nil when every distance has a record.
     var missing: String?
-    /// Every scored run, newest first: races, runs the user decided on, and the scorer's near-misses.
-    var races: [RacesRaceModel]
+    /// Every race, after the user's verdicts, newest first.
+    var history: [RacesRunModel] = []
+    /// Runs the user said were no race, kept so that the answer can be undone.
+    var rejected: [RacesRunModel] = []
     /// The data's source line.
     var attribution: String
 
     /// Nothing scored and no record yet: the screen shows its empty state.
-    var isEmpty: Bool { records.isEmpty && races.isEmpty }
-
-    /// How many near-misses are hidden until the user asks for them.
-    var possibleCount: Int { races.filter(\.isPossible).count }
+    var isEmpty: Bool { toConfirm.isEmpty && latest == nil && history.isEmpty && rejected.isEmpty }
 }
 
-/// One personal record: the distance, the time, where it came from and the progression. Every value is engine text.
-struct RacesRecordRowModel: Sendable, Equatable, Identifiable {
+/// The best time over one distance.
+struct RacesRecordModel: Sendable, Equatable, Identifiable {
     /// The engine's distance key ("5k").
     let id: String
     /// "5 km".
     let distance: String
     /// "20:35".
     let time: String
+    /// "1 Nov", or "1 Nov 2025" when it was another year.
+    let date: String
+    /// "race time" or "fastest stretch".
+    let how: String
     /// "Parkrun · 1 Nov · race time".
     let source: String
     /// "0:12 faster than your previous best", when the record beat an earlier one.
     let improvement: String?
-    /// Set within the last week: the trophy and the "New PR" pill.
+    /// Set within the last week: the "New PR" tag.
     let isNew: Bool
     /// The run that holds the record.
     let activityId: Int64
-    /// The earlier records at this distance, newest first ("21:10 · 4 Oct"); empty for a first effort.
-    let history: [String]
+
+    /// What VoiceOver reads for it: the hero's words, which say more than a tile shows.
+    var spoken: String {
+        [isNew ? RacesText.newRecord : nil, distance, time, source, improvement].compactMap { $0 }
+            .joined(separator: ", ")
+    }
 }
 
-/// One scored run: a race or a near-miss, with the user's choice.
-struct RacesRaceModel: Sendable, Equatable, Identifiable {
-    /// What the card's button does.
-    enum Action: Sendable, Equatable {
-        /// "It was a race".
-        case confirm
-        /// "Not a race".
-        case reject
-        /// "Undo my choice": the scorer decides again.
-        case undo
-
-        /// The verdict the action stores; nil forgets the user's choice.
-        var verdict: RacesVerdict? {
-            switch self {
-            case .confirm: .confirmed
-            case .reject: .rejected
-            case .undo: nil
-            }
-        }
-    }
-
-    /// How the verdict line is drawn.
-    enum Tone: Sendable, Equatable {
-        case user
-        case detected
-        case possible
-    }
-
+/// One scored run: a race, a run that may have been one, or one the user said was none.
+struct RacesRunModel: Sendable, Equatable, Identifiable {
     let id: Int64
     let name: String
-    /// "Sun 1 Nov".
+    /// "Sun, 1 Nov 2026".
     let day: String
     /// Distance, race time and (when pace is trusted) VDOT.
-    let metrics: [String]
-    let isRace: Bool
-    /// "Detected as a race · 82% confidence", "You marked this as a race"...
-    let verdict: String
-    let tone: Tone
+    let stats: [StatItem]
     /// At most three of the scorer's reasons.
     let reasons: [String]
-    let action: Action
-    /// A near-miss the scorer was unsure of and the user has not decided on: shown only on request.
-    let isPossible: Bool
+    /// "Detected as a race · 82% confidence", "You marked this as a race"...
+    let verdict: String
+    /// The user has judged it, so the button takes that back.
+    let isDecided: Bool
+
+    /// What VoiceOver reads for its summary.
+    var spoken: String {
+        let figures = stats.map { [$0.label, $0.value, $0.unit].compactMap { $0 }.joined(separator: " ") }
+        return ([name, day] + figures).joined(separator: ", ")
+    }
 }
 
 /// A user's verdict on a scored run, as stored in `race_override`.

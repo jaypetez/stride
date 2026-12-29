@@ -86,7 +86,7 @@ struct PlanAdaptTests {
         await model.load()
         func fileKey() throws -> String {
             let saved = try #require(model.snapshot?.saved)
-            return PlanExportMenu.fileKey(planId: saved.planId, revision: saved.revision)
+            return PlanExportKey.file(planId: saved.planId, revision: saved.revision)
         }
         let before = try fileKey()
         let current = try #require(try store.savedPlan())
@@ -146,7 +146,8 @@ struct PlanAdaptTests {
         await model.runCheckIn(.systemic)
         #expect(model.checkIn.result?.halted == true)
         #expect(model.snapshot?.saved?.checkIn?.stopped == true)
-        await model.changeCheckIn { try $0.clinicianCleared($1, clock: $2) }
+        await model.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) }
+        model.setCheckInOpen(true)
         await model.runCheckIn(.systemic)
         let systemic = try #require(model.checkIn.result)
         #expect(!systemic.halted)

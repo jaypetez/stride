@@ -30,6 +30,10 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.science.run.DurabilityWord
 import org.stride.core.shared.runs.RunFadeView
 import org.stride.core.shared.runs.RunFeelView
+import org.stride.core.shared.runs.runsFilters
+import org.stride.core.shared.today.RunNoteNotice
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -77,6 +81,7 @@ class ActivitiesScreenshotTest {
                 isLoading = false,
                 races = fx.races.observeRaces().first(),
                 records = fx.races.observePersonalRecords().first(),
+                today = fx.clock.today().toString(),
                 demo = true
             )
         }
@@ -244,6 +249,27 @@ class ActivitiesScreenshotTest {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) { FeelForm(null, { _, _ -> }) }
     }
 
+    /** #1313: the question about a warning sign in the note, and what it says without one. */
+    @Test
+    fun noteQuestion() = snap("note_question") { NoteSheet(FeelState(asking = signQuestion("I fainted", SignSource.NOTE))) }
+
+    @Test
+    fun noteStopped() = snap("note_stopped") { NoteSheet(FeelState(notice = RunNoteNotice.STOPPED)) }
+
+    /** #1322: the stop is not on file. */
+    @Test
+    fun noteStoppedUnsavedFont200() = snap("note_stopped_unsaved", ScreenshotVariant.FONT_200) {
+        NoteSheet(FeelState(notice = RunNoteNotice.STOPPED, stopUnsaved = true))
+    }
+
+    @Test
+    fun noteOlderFont200() = snap("note_older", ScreenshotVariant.FONT_200) { NoteSheet(FeelState(notice = RunNoteNotice.OLDER)) }
+
+    @Composable
+    private fun NoteSheet(state: FeelState) = Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        RunNoteContent(state, RunDetailActions())
+    }
+
     /** RVP-082: the row on the page over what its sheet holds. */
     @Composable
     private fun Shoes() = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -292,7 +318,7 @@ class ActivitiesScreenshotTest {
             raceIds = races,
             thumbnails = listOf(0, 3, 4, 6).associate { ids[it] to thumb },
             sessions = mapOf(ids[0] to DEMO_SESSION.copy(statusText = "Done"), ids[2] to DEMO_SESSION),
-            filters = runsFilters(items, races)
+            filters = runsFilters(items.map { it.activity }, races)
         )
     }
 

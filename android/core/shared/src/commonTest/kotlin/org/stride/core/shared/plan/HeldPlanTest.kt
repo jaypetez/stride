@@ -135,6 +135,30 @@ class HeldPlanTest {
         assertEquals(eased, heldPlan(eased, null, null, stopped = false, today = hard, view = saved).plan, "never harder")
     }
 
+    /** Without a check-in only the same race at a slower pace is taken from today's view; a faster one never, though it is shorter. */
+    @Test
+    fun onlyASlowerRaceIsAnEasierOne() {
+        val raceDay = assertNotNull(plan.goal.date)
+        val race = plan.byDate().getValue(raceDay).single()
+        assertEquals(WorkoutType.RACE, race.type)
+        fun paced(by: Double) = race.copy(
+            targetPaceSecPerKm = assertNotNull(race.targetPaceSecPerKm) * by,
+            targetDurationSec = assertNotNull(race.targetDurationSec) * by
+        )
+        fun shown(view: WorkoutSuggestion) =
+            heldPlan(plan, null, hold = null, stopped = false, today = raceDay, view = plan.with(raceDay, view))
+        val slower = shown(paced(by = 1.05))
+        assertEquals(paced(by = 1.05), slower.plan.byDate().getValue(raceDay).single())
+        assertEquals(false, slower.days[raceDay]?.race, "still to be run")
+        val refused = mapOf(
+            "faster" to paced(by = 0.95),
+            "a shorter time alone" to paced(by = 0.95).copy(targetPaceSecPerKm = race.targetPaceSecPerKm),
+            "a shorter race" to paced(by = 1.05).copy(targetDistanceM = 10_000.0),
+            "no pace" to race.copy(targetPaceSecPerKm = null)
+        )
+        for ((what, view) in refused) assertEquals(plan, shown(view).plan, what)
+    }
+
     /** What is saved over a plan never has a longer run today than the plan showed; an illness's own limit is not written in. */
     @Test
     fun theSavedRunIsNoLongerThanTheOneShown() {
@@ -173,7 +197,13 @@ class HeldPlanTest {
         val s = h.plan.byDate().getValue(race).first { it.type == WorkoutType.RACE }
         assertTrue(s.steps == null && s.targetPaceSecPerKm == null && s.targetDurationSec == null)
         assertTrue(h.days.getValue(race).race)
-        assertFalse(assertIs<SessionScreenState.Session>(page(race, race, h)).model.canSend)
+        val held = assertIs<SessionScreenState.Session>(page(race, race, h)).model
+        assertFalse(held.canSend)
+        // As Today: a day without the race, with nothing of it to run or to mark.
+        assertTrue(held.isHeldRace && held.key == null && held.detail.actions.isEmpty())
+        assertEquals(listOf(null, null, null, null), held.session.run { listOf(number, unit, durationText, paceText) })
+        assertNull(held.detail.totalsText)
+        assertEquals("No racing today", held.change?.word)
     }
 
     @Test

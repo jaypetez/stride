@@ -36,7 +36,7 @@ class ProgressMetrics internal constructor(
 
     /** The same numbers under [hold], the check-ins of today. */
     internal fun under(hold: CheckInHoldState): ProgressMetrics {
-        val today = ProgressHold(stopped = hold.stopped, resting = hold.rests)
+        val today = ProgressHold.of(hold)
         return ProgressMetrics(session, tiles.under(today), hasDailyLoads, streamsLoaded, today)
     }
 

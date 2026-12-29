@@ -53,6 +53,7 @@ struct CoachScreen: View {
         .task(id: Topic(activityId: activityId, metric: metric)) {
             await model.load(activityId: activityId, metric: metric)
         }
+        .reloadsOnDataChange { [model] in await model.load(activityId: activityId, metric: metric) }
         .onChange(of: storedConsent) { _, version in
             if version < CoachPreferences.consentVersion { model.withdrawConsent() }
         }

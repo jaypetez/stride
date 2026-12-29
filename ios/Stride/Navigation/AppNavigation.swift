@@ -143,6 +143,8 @@ final class AppNavigation {
     var selected: TopLevelDestination
     /// The Progress tab's view (Overview, Runs or Records), kept while the other tabs are shown.
     var progressSection: ProgressSection
+    /// The runs list's filter (IOS-131), kept while another view or tab is shown; a new window starts with all runs.
+    var runsFilter = RunsFilterModel.everything
     private var paths: [TopLevelDestination: [Route]]
 
     init(state: NavigationState = NavigationState()) {
@@ -164,6 +166,11 @@ final class AppNavigation {
     /// Routes without a screen are left out (``Route/hasScreen``), here and wherever else a path comes in.
     func setPath(_ path: [Route], for destination: TopLevelDestination) {
         paths[destination] = path.withScreens
+    }
+
+    /// Opens `route` on top of a destination's path, from what is not a link.
+    func push(_ route: Route, on destination: TopLevelDestination) {
+        setPath(path(for: destination) + [route], for: destination)
     }
 
     /// A destination's path, for `NavigationStack(path:)` through a key path binding.

@@ -141,7 +141,7 @@ object PlanEditor {
         val next = PlanAdapt.editedRevision(stored, edited, inputs, today, before = stored.plan.takeUnless { rebuilds })
             ?: return PreparedEdit(refusal(result.summary, CANNOT_KEEP).copy(alternative = alternative), null)
         val saved = logged(stored, next, result.summary, today, moved(stored, request, today), rebuilds)
-        val safety = PlanSafety.trimmed(edited, result.untrimmed)
+        val safety = stored.safetyWith(PlanSafety.trimmed(edited, result.untrimmed))
         return PreparedEdit(preview(stored.plan, result, alternative, imperial), saved.copy(safety = safety))
     }
 

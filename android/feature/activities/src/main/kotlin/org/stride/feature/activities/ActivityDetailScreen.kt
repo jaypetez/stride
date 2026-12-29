@@ -42,7 +42,9 @@ import org.stride.core.navigation.ActivityRouteMapRoute
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.FuelRoute
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.navigation.LocalOpenCheckIn
 import org.stride.core.navigation.SessionRoute
+import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.route.LatLng
 import org.stride.core.shared.runs.PlannedSessionLink
@@ -62,6 +64,13 @@ data class RunDetailActions(
     val onOpenRouteMap: () -> Unit = {},
     val onOpenSession: (PlannedSessionLink) -> Unit = {},
     val onSaveFeel: (Int?, String?) -> Unit = { _, _ -> },
+    /** The answer to the question about a warning sign in the note: whether they had it. */
+    val onSign: (had: Boolean) -> Unit = {},
+    val onCloseFeel: () -> Unit = {},
+    /** Saves the stop for a note once more. */
+    val onSaveStop: () -> Unit = {},
+    val onOpenToday: () -> Unit = {},
+    val onOpenCheckIn: () -> Unit = {},
     val onLogFuel: (StomachComfort, Double) -> Unit = { _, _ -> },
     val onOpenFuel: () -> Unit = {},
     val onChooseShoe: (ShoeChoice) -> Unit = {}
@@ -85,6 +94,11 @@ fun ActivityDetailFlow(activityId: Long, modifier: Modifier = Modifier) {
             onOpenRouteMap = { navigator.navigate(ActivityRouteMapRoute(activityId)) },
             onOpenSession = { session -> session.route()?.let { navigator.navigate(it) } },
             onSaveFeel = viewModel::saveFeel,
+            onSign = viewModel::answerSign,
+            onCloseFeel = viewModel::closeFeel,
+            onSaveStop = viewModel::saveStop,
+            onOpenToday = { navigator.navigate(TodayRoute) },
+            onOpenCheckIn = LocalOpenCheckIn.current,
             onLogFuel = viewModel::logFuel,
             onOpenFuel = { navigator.navigate(FuelRoute) },
             onChooseShoe = viewModel::chooseShoe
@@ -157,6 +171,7 @@ private fun RunPage(state: ActivityDetailUiState, detail: ActivityDetail, action
             }
             RunTopBar(detail.activity.name, { scroll.value }, actions)
         }
+        RunNoteSheet(state.feel, actions)
     }
 }
 
@@ -174,7 +189,7 @@ private fun ColumnScope.RunBody(
     state.missing?.let { MissingDetailsCard(it, onRetry = actions.onRetryDetails) }
     model?.execution?.let { ExecutionCard(it) }
     model?.session?.let { session -> SessionLinkCard(session, onOpen = { actions.onOpenSession(session) }) }
-    if (detail.activity.sport.isRun) FeelCard(model?.feel, actions.onSaveFeel)
+    if (detail.activity.sport.isRun) FeelCard(model?.feel, actions.onSaveFeel, state = state.feel)
     state.shoe?.let { RunShoeCard(it, detail.activity.sport.isRun, actions.onChooseShoe) }
     state.fuel?.let { RunFuelCard(it, actions.onLogFuel, actions.onOpenFuel) }
     state.charts?.let { charts ->

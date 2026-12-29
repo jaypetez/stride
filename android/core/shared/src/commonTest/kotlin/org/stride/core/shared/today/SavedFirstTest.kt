@@ -5,9 +5,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.util.DateKeys
 
 /** Which answers count at once and which only once they are saved. */
 class SavedFirstTest {
@@ -38,6 +40,45 @@ class SavedFirstTest {
             assertFalse(PainAnswers().easedBy(a, today), "$i")
         }
         assertTrue(PainAnswers(unreadable = true).easedBy(pains.last(), today))
+    }
+
+    @Test
+    fun aLargerShareOfAnEasyRunIsLessOfAHold() {
+        val inOrder = listOf(
+            freedom(CheckInPhase.STOPPED),
+            freedom(CheckInPhase.REST),
+            freedom(CheckInPhase.EASY, 0.5),
+            freedom(CheckInPhase.EASY, 0.75),
+            freedom(CheckInPhase.EASY),
+            freedom(null)
+        )
+        assertEquals(inOrder.sorted().distinct(), inOrder)
+    }
+
+    /** What the engine's stages leave of [day], read from them alone. */
+    private fun PainAnswers.left(day: String): Double {
+        val given = answer ?: return 2.0
+        if (given.halted) return -1.0
+        val stage = given.stages.filter { day in it.from..it.to }
+        return if (stage.any { it.kind == PlanHoldKind.REST }) 0.0 else stage.minOfOrNull { it.share ?: 1.0 } ?: 2.0
+    }
+
+    /** Every pain answer after every other one, on each day until its stages are over. */
+    @Test
+    fun noPainAnswerThatLeavesMoreOfAnyDayCountsUnsaved() {
+        val days = (0..30).map { DateKeys.addDays(today, it) }
+        val answers = PainSeverity.entries.flatMap { listOf(it to null, it to "Numb since yesterday") }
+        for ((worse, note) in answers) {
+            val before = CheckInAnswers().hurts(worse, note).pain
+            for (day in days.take(25)) {
+                for ((severity, next) in answers) {
+                    val report = PainReport(PainArea.KNEE, severity, changesStride = false, note = next)
+                    val after = before.answered(report, day) ?: continue
+                    val more = days.any { it >= day && after.left(it) > before.left(it) }
+                    assertEquals(more, before.easedBy(after, day), "$worse $note, on $day $severity $next")
+                }
+            }
+        }
     }
 
     @Test

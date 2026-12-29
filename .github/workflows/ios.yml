@@ -81,6 +81,9 @@ concurrency:
 # values and ios/README.md together.
 env:
   XCODE_APP: /Applications/Xcode_26.6.app
+  # Seconds xcodebuild looks for the simulator before it gives up (its own default is 30). On a busy Mac it saw none
+  # although simctl had listed and booted it minutes before (#1270, run 52088261508). No test has started then.
+  DESTINATION_TIMEOUT: 300
   IPHONE_SIMULATOR: iPhone 17 Pro
   IPAD_SIMULATOR: iPad Pro 13-inch (M5)
   # The App Store screenshot sizes (IOS-083): 1320×2868 and 2064×2752.
@@ -180,6 +183,8 @@ jobs:
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
           swift --version
+          # Here, not an hour later: a Mac without this simulator fails before it builds anything (#1270).
+          ./settle-simulator.sh --listed-only "$simulator"
           xcrun simctl list devices available
           {
             echo "SIMULATOR=$simulator"
@@ -279,14 +284,18 @@ jobs:
           retention-days: 14
       # The Swift bridge tests (IOS-014): the facade replays the science goldens
       # on the simulator (doubles, nils, enums and dates through the bridge).
+      # A failure here does not skip the build and the app's tests, so one run shows
+      # every failure; "The engine's bridge tests passed" below then ends the job red.
       - name: StrideEngine bridge tests (iPhone simulator)
+        id: bridge
+        continue-on-error: true
         if: steps.engine.outputs.present == 'true' && matrix.device == 'iphone'
         working-directory: ios/Packages/StrideEngine
         run: |
           start=$(date +%s)
           status=0
           xcodebuild test -scheme StrideEngine \
-            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -resultBundlePath "$RUNNER_TEMP/engine.xcresult" > "$RUNNER_TEMP/engine-test.log" 2>&1 || status=$?
           grep -E "\[bridge\]|Test |error:|failed|passed|TEST |issue" "$RUNNER_TEMP/engine-test.log" | head -400 || true
           if [ "$status" -ne 0 ]; then tail -80 "$RUNNER_TEMP/engine-test.log"; exit "$status"; fi
@@ -324,7 +333,7 @@ jobs:
         run: |
           xcodebuild build-for-testing \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
@@ -353,6 +362,7 @@ jobs:
       # In record mode the snapshot assertions record and then fail by design, so this
       # step may fail; the next normal run verifies the baselines.
       - name: Unit and snapshot tests
+        id: unit
         if: ${{ inputs.screenshots != true }}
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
@@ -371,7 +381,7 @@ jobs:
           touch "$RUNNER_TEMP/tests-started"
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
@@ -380,8 +390,11 @@ jobs:
       # Also after a failed unit test, so one run shows every failure. A simulator
       # still busy starting up can lose a touch (the coach's switch, run 49773449433),
       # so wait for it first. No UI test records a snapshot: record mode skips them.
+      # A test that hangs fails by name after ten minutes (the slowest takes about three) and the others still run.
       - name: UI tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        # They take 31 to 39 minutes. A step that runs out of time keeps its log; a job that does (110 minutes) loses it.
+        timeout-minutes: 65
         run: |
           ./settle-simulator.sh "$SIMULATOR"
           # What the Mac is busy with, twice a minute, printed when the tests end: a query that
@@ -397,23 +410,29 @@ jobs:
           trap 'kill "$sampler" || true; echo "::group::What the Mac was busy with"; cat "$load_log"; echo "::endgroup::"' EXIT
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" -destination-timeout "$DESTINATION_TIMEOUT" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
             -only-testing:StrideUITests \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 600 \
+            -maximum-test-execution-time-allowance 600 \
             -resultBundlePath "$RUNNER_TEMP/$DEVICE-ui.xcresult"
+      # Its own step, so that a failed download reads as one and is tried again, never the journey.
+      - name: Install Maestro
+        id: maestro
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        working-directory: .
+        run: bash ios/maestro/install.sh
       # The Maestro demo-smoke journey (IOS-070), offline and in demo mode, on the
       # simulator that is already up (IOS-106): as its own job it waited for a third
       # macOS runner and for another simulator to start. Its flow reinstalls the app
       # (`clearState`), so nothing the tests left behind reaches it.
       - name: Maestro demo smoke on the iPhone simulator
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && steps.maestro.outcome == 'success' }}
         working-directory: .
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" -o "$RUNNER_TEMP/install-maestro.sh"
-          bash "$RUNNER_TEMP/install-maestro.sh"
-          export PATH="$HOME/.maestro/bin:$PATH"
           bash ios/maestro/run.sh "$SIMULATOR" "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app" \
             ios/maestro/demo-smoke.yaml \
             --format junit --output maestro-report.xml --test-output-dir maestro-output
@@ -447,7 +466,7 @@ jobs:
             slug=$(echo "$sim" | tr -c 'A-Za-z0-9\n' '-')
             xcodebuild test-without-building \
               -project Stride.xcodeproj -scheme Stride \
-              -destination "platform=iOS Simulator,name=$sim" \
+              -destination "platform=iOS Simulator,name=$sim" -destination-timeout "$DESTINATION_TIMEOUT" \
               -derivedDataPath "$DERIVED_DATA" \
               -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
               -only-testing:StrideUITests/AppStoreScreenshots \
@@ -463,9 +482,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       # This device's line coverage (IOS-071): merge the unit and UI results and have
-      # xccov report them as JSON; the `ios` job checks both devices' reports.
+      # xccov report them as JSON; the `ios` job checks both devices' reports. Also after
+      # a failed test: xcodebuild leaves its result bundle, and one run shows everything.
       - name: Coverage report
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
           mkdir -p "$RUNNER_TEMP/coverage"
           report() { xcrun xccov view --report --json "$RUNNER_TEMP/$1.xcresult" > "$RUNNER_TEMP/coverage/$1.json"; }
@@ -478,13 +498,20 @@ jobs:
             report "$DEVICE-ui"
           fi
       - name: Upload the coverage report
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-coverage-${{ matrix.device }}
           path: ${{ runner.temp }}/coverage/
           if-no-files-found: error
           retention-days: 14
+      # Before the uploads, which a red job needs. Also when recording: nothing is committed then
+      # (`commit-snapshots` needs a green run), and the recorded pictures are in the artifact.
+      - name: The engine's bridge tests passed
+        if: ${{ !cancelled() && steps.bridge.outcome == 'failure' }}
+        run: |
+          echo "::error::The StrideEngine bridge tests failed: see that step's log."
+          exit 1
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -508,7 +535,7 @@ jobs:
       # other device records the rest.
       - name: Collect recorded snapshots
         id: collect
-        if: ${{ inputs.record-snapshots == true }}
+        if: ${{ !cancelled() && inputs.record-snapshots == true && contains(fromJSON('["success", "failure"]'), steps.unit.outcome) }}
         working-directory: .
         run: |
           find ios -type f -path '*/__Snapshots__/*' -newer "$RUNNER_TEMP/tests-started" | sort > "$RUNNER_TEMP/snapshots.txt"
@@ -520,7 +547,7 @@ jobs:
           # COPYFILE_DISABLE: no AppleDouble ._ entries for extended attributes.
           COPYFILE_DISABLE=1 tar -cf "$RUNNER_TEMP/ios-snapshots.tar" -T "$RUNNER_TEMP/snapshots.txt"
       - name: Upload recorded snapshots
-        if: ${{ inputs.record-snapshots == true }}
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-snapshots-recorded-${{ matrix.device }}
@@ -543,19 +570,21 @@ jobs:
           test "$LINT" = success || { echo "::error::The iOS lint did not pass ($LINT), so no test ran: see the ios-lint job."; exit 1; }
           echo "ios-tests: $RESULT"
           test "$RESULT" = success || { echo "::error::The iOS tests did not pass on both devices ($RESULT): see the ios-tests jobs."; exit 1; }
+      # From here on also after failed tests: the job stays red, and the summary has the coverage.
       - name: Checkout
+        if: ${{ !cancelled() }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Download the coverage reports
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ios-coverage-*
           path: ${{ runner.temp }}/coverage
       # Skipped when recording snapshots (those test runs fail by design).
       - name: Coverage floors
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ !cancelled() && inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
           for device in iphone ipad; do
             ls "$RUNNER_TEMP/coverage/ios-coverage-$device/"*.json || { echo "::error::No coverage report from the $device job."; exit 1; }

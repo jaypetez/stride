@@ -1,10 +1,13 @@
 package org.stride.engine
 
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainReport
+import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PreparedPain
+import org.stride.core.shared.today.AskedSign
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.CheckInChange
 import org.stride.core.shared.today.CheckInHoldState
@@ -12,13 +15,17 @@ import org.stride.core.shared.today.CheckInSummary
 import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.KeptTexts
 import org.stride.core.shared.today.PlanCopy
+import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.shown
+import org.stride.core.shared.today.withPain
+import org.stride.core.shared.today.withUnsaved
 
 /**
  * What is kept of the check-ins ([CheckInAnswers]): [stored] is the one text the app stores and never reads (null: nothing
- * to keep), [given] the illness answer that can still be taken back, which is never stored.
+ * to keep), [given] the illness answer that can still be taken back and [asked] the stop for a warning sign in a note while its
+ * question is open ([PainCheckInBridge]); neither is ever stored.
  */
-class EngineKeptCheckIns(val stored: String?, val given: GivenAnswer?)
+class EngineKeptCheckIns(val stored: String?, val given: GivenAnswer?, val asked: AskedSign?)
 
 /** What to store after a change: first the [plans], in the order they were given, then [kept]. */
 class EngineCheckInChange(val kept: EngineKeptCheckIns, val plans: List<PlanCopy>)
@@ -74,9 +81,22 @@ object CheckInAnswersBridge {
     fun painDeleted(kept: EngineKeptCheckIns, plans: List<PlanCopy>): EngineCheckInChange =
         quietly { write(read(kept).withoutPain(plans)) }
 
+    /** What counts from [today] on when [next] could not be saved in place of [kept]: never less than [kept] holds. */
+    @Throws(Throwable::class)
+    fun withUnsaved(kept: EngineKeptCheckIns, next: EngineKeptCheckIns, today: String): EngineKeptCheckIns =
+        quietly { write(read(kept).withUnsaved(read(next), today)) }
+
     /** What is kept without the days no recovery block can count on [today] any more. */
     @Throws(Throwable::class)
     fun oldDaysForgotten(kept: EngineKeptCheckIns, today: String): EngineKeptCheckIns = quietly { write(read(kept).inReach(today)) }
+
+    /** What the answers lead to without a plan to change, the pain's stop and advice too. */
+    @Throws(Throwable::class)
+    fun withoutPlan(kept: EngineKeptCheckIns, today: String): EngineCheckIn = quietly {
+        val state = read(kept).state(today)
+        val o = checkInWithoutPlan(CheckInSymptom.valueOf(state.illness.name), state.hold?.phase).withPain(state)
+        EngineCheckIn(o.halted, o.reasons, emptyList(), o.today)
+    }
 
     /** What the answers mean on [today] without a plan, as a [CheckInSummary]. It never fails: what cannot be worked out is a stop. */
     fun summaryJson(kept: EngineKeptCheckIns, today: String): String =
@@ -107,7 +127,7 @@ object CheckInAnswersBridge {
         imperial: Boolean
     ): EnginePainPlan = quietly {
         val (r, stored, inputs) = PlanAdaptBridge.read(plan, requestJson)
-        painPlan(read(kept).easedToSave(report(reportJson), r.today, r.today, stored, inputs, imperial, r.now))
+        painPlan(read(kept).easedToSave(report(reportJson), r.today, r.today, stored, inputs, imperial, r.now), stored)
     }
 
     /** The same for the kept answer, also days after it was given; null without one that can be read. */
@@ -116,22 +136,23 @@ object CheckInAnswersBridge {
         val answers = read(kept)
         val (r, stored, inputs) = PlanAdaptBridge.read(plan, requestJson)
         answers.pain.on(r.today, stored.plan)?.takeIf { it.waits }?.given
-            ?.let { painPlan(answers.easedToSave(it.report, it.date, r.today, stored, inputs, imperial, r.now)) }
+            ?.let { painPlan(answers.easedToSave(it.report, it.date, r.today, stored, inputs, imperial, r.now), stored) }
     }
 
-    private fun painPlan(p: PreparedPain) = EnginePainPlan(
+    private fun painPlan(p: PreparedPain, saved: AdaptPlan) = EnginePainPlan(
         wireJson.encodeToString(PainCheckIn.serializer(), p.checkIn),
         p.next?.plan,
-        p.next?.let { PlanAdaptBridge.encodeState(it.context, it.log) }
+        p.next?.let { PlanAdaptBridge.encodeState(it, saved) }
     )
 
-    private fun report(json: String): PainReport = wireJson.decodeFromString(PainReport.serializer(), json)
+    internal fun report(json: String): PainReport = wireJson.decodeFromString(PainReport.serializer(), json)
 
-    private fun read(kept: EngineKeptCheckIns): CheckInAnswers = CheckInAnswers.read(kept.stored).copy(given = kept.given)
+    internal fun read(kept: EngineKeptCheckIns): CheckInAnswers =
+        CheckInAnswers.read(kept.stored).copy(given = kept.given, asked = kept.asked)
 
-    private fun write(answers: CheckInAnswers) = EngineKeptCheckIns(answers.stored, answers.given)
+    private fun write(answers: CheckInAnswers) = EngineKeptCheckIns(answers.stored, answers.given, answers.asked)
 
-    private fun write(change: CheckInChange) = EngineCheckInChange(write(change.answers), change.plans)
+    internal fun write(change: CheckInChange) = EngineCheckInChange(write(change.answers), change.plans)
 
     private fun summary(of: CheckInSummary): String = wireJson.encodeToString(CheckInSummary.serializer(), of)
 

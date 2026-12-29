@@ -60,6 +60,8 @@ object TestTags {
     const val CHECK_IN_DELETE = "checkin.hold.delete"
     const val CHECK_IN_CONFIRM = "checkin.hold.confirm"
     const val CHECK_IN_AGAIN = "checkin.hold.again"
+    const val CHECK_IN_UNSAVED = "checkin.unsaved"
+    const val CHECK_IN_SAVE = "checkin.unsaved.save"
 
     /** Deletes every saved answer that can be deleted, in force or not. */
     const val CHECK_IN_DELETE_ALL = "checkin.delete.all"

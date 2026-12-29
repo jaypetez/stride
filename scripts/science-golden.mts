@@ -532,6 +532,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-builder.json',
   'plan-calendar.json',
   'plan-models.json',
+  'plan-paces.json',
   'profile-rules.json',
   'progress-screen.json',
   'race-cockpit.json',
@@ -542,6 +543,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'today-day.json',
   'today-screen.json',
   'today-widget.json',
+  'runs-list.json',
   'warning-sign-question.json',
   'watch-workouts.json',
 ]);

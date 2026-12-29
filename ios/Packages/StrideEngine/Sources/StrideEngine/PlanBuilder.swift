@@ -91,6 +91,8 @@ public struct PlanBuildContext: Codable, Sendable, Equatable {
     public var profile = AthleteProfile()
     public var guardrail = PlanGuardrailSeed()
     public var activities: [PlanActivityRow] = []
+    /// The score a time trial gives (``StrideEngine/planVdot(_:today:zone:)``); nil builds from recent training.
+    public var currentVdot: GivenVdot?
 
     public init(today: String, createdAt: String, planId: String, activities: [PlanActivityRow] = []) {
         self.today = today
@@ -107,6 +109,7 @@ public struct PlanBuildContext: Codable, Sendable, Equatable {
         profile = try c.decodeIfPresent(AthleteProfile.self, forKey: .profile) ?? AthleteProfile()
         guardrail = try c.decodeIfPresent(PlanGuardrailSeed.self, forKey: .guardrail) ?? PlanGuardrailSeed()
         activities = try c.decodeIfPresent([PlanActivityRow].self, forKey: .activities) ?? []
+        currentVdot = try c.decodeIfPresent(GivenVdot.self, forKey: .currentVdot)
     }
 }
 

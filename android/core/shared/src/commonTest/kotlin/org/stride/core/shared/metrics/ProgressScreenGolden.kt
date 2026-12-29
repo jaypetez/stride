@@ -7,7 +7,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.shared.golden.kotlinGoldenJson
+import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.KeptCheckIn
+import org.stride.core.shared.today.KeptTexts
 
 /**
  * The redesigned Progress hub and metric pages (#1244) for the session [MetricTilesScreenGolden] builds: the lines, bands,
@@ -19,7 +21,7 @@ object ProgressScreenGolden {
 
     /** What a check-in of [symptom] given [today] leaves of that day. */
     fun hold(symptom: CheckInSymptom, today: String): ProgressHold =
-        ProgressHold.of(KeptCheckIn.of(KeptCheckIn.of(null, today).answered(symptom), today).phase)
+        ProgressHold.of(CheckInAnswers.of(KeptTexts(checkIn = KeptCheckIn.of(null, today).answered(symptom))).state(today))
 
     /** A page without what metric-tiles-screen.json already pins. */
     private fun page(session: MetricTilesSession, id: MetricId, hold: ProgressHold, imperial: Boolean): JsonElement {

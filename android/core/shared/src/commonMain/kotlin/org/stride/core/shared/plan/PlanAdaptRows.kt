@@ -10,10 +10,13 @@ import org.stride.core.model.LoadMethod
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.pmc.SportLoad
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.util.DateKeys
+import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.wellness.SelfReport
+import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.load.sportLoad
 import org.stride.core.shared.metrics.PlanOverrideRow
@@ -24,6 +27,8 @@ import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
+import org.stride.core.shared.race.VdotUserInputs
+import org.stride.core.shared.race.planVdotFrom
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.readiness.RecoverySources
 import org.stride.core.shared.today.racesRun
@@ -60,7 +65,9 @@ data class AdaptRows(
     /** The stored load of every activity: the limits on running are seeded from the runs alone. Null uses [dailyLoads]. */
     val loads: List<AdaptActivityLoad>? = null,
     /** The runner's answers about energy, soreness and stress. They stay on the phone (ADR 0011). */
-    val selfReports: List<SelfReport>? = null
+    val selfReports: List<SelfReport>? = null,
+    /** The time trials and race conditions the runner typed in, for their fitness score. */
+    val vdotInputs: VdotUserInputs = VdotUserInputs()
 )
 
 /** One activity's stored load (`activity_metrics`). [method]: how it was worked out, a [LoadMethod] name in any case. */
@@ -118,6 +125,25 @@ fun AdaptRows.sources(plan: TrainingPlan, today: String, zone: TimeZone): AdaptS
         dailyLoads = dailyLoads,
         readiness = recovery?.let { RecoveryReadiness.byDate(recoverySources(today), today) },
         runningLoads = loads?.let { runningLoadRows(sportLoads(zone), today) },
-        ran = progress.racesRun(plan, today, zone, activities.associate { it.id.toString() to it.localDate(zone) })
+        ran = progress.racesRun(plan, today, zone, activities.associate { it.id.toString() to it.localDate(zone) }),
+        vdotInputs = vdotInputs
     )
+}
+
+/**
+ * The VDOT a new plan is built at when a time trial sets the runner's fitness score as of [today]; null otherwise, so a plan
+ * without one is built from recent training as before. Android's `PlanRepository.create` works it out the same way.
+ */
+fun AdaptRows.planVdot(today: String, zone: TimeZone): GivenVdot? {
+    if (vdotInputs.timeTrials.isEmpty()) return null
+    val sources = vdotSources(
+        activities = activities.map { it.toScience(null, zone) },
+        profile = resolveAthleteProfile(profile, activities, LocalDate.parse(today), zone),
+        races = resolveRaceResults(races.map { it.toScience() }, raceOverrides.mapNotNull { it.toScience() }),
+        plan = null,
+        profileGoal = null,
+        asOf = today,
+        user = vdotInputs
+    )
+    return planVdotFrom(resolveCurrentVdot(sources.inputs))
 }

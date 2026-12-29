@@ -3,6 +3,7 @@ package org.stride.core.shared.plan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanPreferences
@@ -90,12 +91,25 @@ class FirstDaysToldTest {
         val edit = PlanEditor.edit(stored, inputs, PlanEditRequest.Goal(date = DateKeys.addDays(race, 3)), today, imperial = false)
         val next = assertNotNull(edit.next)
         assertTrue(TRIMMED_NOTE in edit.preview.notes, "${edit.preview.notes}")
-        assertTrue(next.safety.isNotEmpty())
-        for (c in next.safety) {
+        val told = assertNotNull(next.safety)
+        assertTrue(told.isNotEmpty())
+        for (c in told) {
             assertEquals(listOf(SafetyReason.BUILD_UP), c.reasons)
             assertTrue(assertNotNull(c.date) >= today && c.afterM < c.beforeM, "$c")
         }
-        assertEquals(next.safety.size, PlanSafety.lines(next.safety, next.plan, imperial = false).size, "the plan holds each")
+        assertEquals(told.size, PlanSafety.lines(told, next.plan, imperial = false).size, "the plan holds each")
+    }
+
+    /** What both apps store: the days cut now come after what the guardrails changed before, and nothing is told twice. */
+    @Test
+    fun theDaysCutJoinTheListThePlanHas() {
+        val before = SafetyChange(12, null, listOf(SafetyReason.BUILD_UP), beforeM = 40_000.0, afterM = 35_000.0)
+        val saved = stored.copy(safety = listOf(before))
+        val request = PlanEditRequest.Goal(date = DateKeys.addDays(race, 3))
+        val next = assertNotNull(PlanEditor.edit(saved, inputs, request, today, imperial = false).next)
+        val cut = assertNotNull(assertNotNull(PlanEditor.edit(stored, inputs, request, today, imperial = false).next).safety)
+        assertEquals(listOf(before) + cut, next.stateOver(saved).safety)
+        assertEquals(next.safety, next.safetyWith(cut), "once")
     }
 
     @Test
@@ -103,6 +117,8 @@ class FirstDaysToldTest {
         val run = planSessions(plan).first { it.date > today && (it.session.targetDistanceM ?: 0.0) > 0 }
         val edit = PlanEditor.edit(stored, inputs, PlanEditRequest.Skip(run.date), today, imperial = false)
         assertTrue(TRIMMED_NOTE !in edit.preview.notes)
-        assertEquals(emptyList(), assertNotNull(edit.next).safety)
+        val next = assertNotNull(edit.next)
+        assertNull(next.safety)
+        assertEquals(emptyList(), next.stateOver(stored.copy(safety = emptyList())).safety, "the saved list stays")
     }
 }

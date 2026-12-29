@@ -40,7 +40,6 @@ import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.SessionStepModel
 import org.stride.core.shared.plan.SessionStepPart
 import org.stride.core.shared.race.ExpectedConditions
@@ -49,7 +48,6 @@ import org.stride.core.shared.race.HeatStatus
 import org.stride.core.shared.race.HeatViews
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.session.SessionScreenModel
-import org.stride.core.shared.session.SessionSource
 
 /** The steps in order; a repeated group sits in its own panel under "3 times". */
 @Composable
@@ -111,13 +109,8 @@ private fun StepRow(part: SessionStepPart, modifier: Modifier = Modifier) {
 internal fun WhyCard(model: SessionScreenModel, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag("session.why"), title = stringResource(R.string.session_why)) {
         Text(text = model.detail.purpose, style = MaterialTheme.typography.bodyLarge)
-        val longer = PlanModels.isLongerLongRun(model.session.session)
-        val why = model.detail.why.takeIf {
-            it.isNotBlank() && (longer || model.source == SessionSource.SUGGESTION || model.change != null)
-        }
-        // The hero has said it already.
-        if (why != null && why != model.change?.sentence) {
-            Text(text = why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        model.reason?.let {
+            Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

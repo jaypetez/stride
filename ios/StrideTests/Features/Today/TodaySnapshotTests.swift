@@ -6,187 +6,183 @@ import UIKit
 
 @testable import Stride
 
-/// Snapshots of Today (IOS-041) for the demo season: the screen on iPhone and iPad, light and dark and at the largest
-/// accessibility Dynamic Type size, every card at full height, and the deferred-plan, empty and error states
-/// (Android's `TodayScreenshotTest`).
+/// Today in every state it has (IOS-120; Android's `TodayScreenshotTest` has the same ones): light, dark and at the
+/// largest accessibility text size, as wide as an iPhone and as a full-screen iPad, where the hero and the week sit
+/// beside the rest.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
-/// `record-snapshots` input), never by hand.
+/// `record-snapshots` input), never by hand. Each device compares its own.
 @MainActor
 @Suite("Today snapshots", .serialized)
 struct TodaySnapshotTests {
+    /// One state of the page.
+    enum Sample: String, CaseIterable, Sendable {
+        case session, ranToday, changed, pain, rest, easy, race, raceHeld, ruledOut, done, skipped, waiting
+        case suggested, nextRun, missingReadings
+        /// The answers about energy are given; a head cold and pain hold the same day.
+        case answered, painAndCold
+        case halted, haltedByPain, checkInUnreadable, planUnreadable, notWorkedOut
+        case syncing, syncFailed, problem, loading, error, empty, emptyHalted
+
+        @MainActor
+        func view(isWide: Bool) throws -> TodayContent {
+            var actions = TodayActions()
+            actions.onSyncNow = {}
+            return TodayContent(
+                state: try state(), sync: progress, problem: self == .problem ? PlanAdaptText.markFailed : nil,
+                actions: actions, isWide: isWide)
+        }
+
+        private var progress: SyncProgress {
+            switch self {
+            case .syncing: .running(.importing, done: 12, total: 40)
+            case .syncFailed: .failed(.offline)
+            default: .idle
+            }
+        }
+
+        private func state() throws -> TodayState {
+            switch self {
+            case .loading: .loading
+            case .error: .failed
+            default: .loaded(try page())
+            }
+        }
+
+        /// The days of today-day.json as they are, with the check-in each has.
+        private var golden: String? {
+            switch self {
+            case .changed: "a hard day eased by the readings"
+            case .pain: "mild pain"
+            case .painAndCold: "a head cold and pain"
+            case .rest: "a rest day of the plan"
+            case .easy: "a head cold"
+            case .race: "race day"
+            case .raceHeld: "race day with a head cold"
+            case .ruledOut: "a fever"
+            default: nil
+            }
+        }
+
+        private var stop: String? {
+            switch self {
+            case .halted: "a cardiac sign"
+            case .haltedByPain: "a warning sign in a pain note"
+            case .checkInUnreadable: "an answer that cannot be read"
+            case .notWorkedOut: "a plan state that cannot be read"
+            case .emptyHalted: "no plan, with a cardiac sign"
+            default: nil
+            }
+        }
+
+        private func page() throws -> TodayPage {
+            if let golden = golden ?? stop {
+                return try TodayFixture.page(golden)
+            }
+            return try self == .answered ? answered() : madeUp()
+        }
+
+        private func answered() throws -> TodayPage {
+            var page = try TodayFixture.page("a normal day")
+            page.feel = SelfReport(date: TodayFixture.day, energy: 4, soreness: 2, stress: 3)
+            return page
+        }
+
+        private func madeUp() throws -> TodayPage {
+            switch self {
+            case .ranToday: try TodayFixture.ranToday()
+            case .done: try TodayFixture.done(run: 9_000_000_116)
+            case .skipped: try TodayFixture.session("SKIPPED", ["skipped": true])
+            case .waiting: try TodayFixture.session("WAITING", [:])
+            case .planUnreadable: try TodayFixture.unreadablePlan()
+            case .empty: TodayFixture.firstStart()
+            case .suggested: try TodayFixture.page("no plan")
+            case .nextRun:
+                try TodayFixture.page("no plan") { try TodayFixture.edit(&$0, "beside") { $0["ranToday"] = true } }
+            case .missingReadings:
+                try TodayFixture.page("a normal day") { try TodayFixture.edit(&$0, "beside") { $0["body"] = nil } }
+            default: try TodayFixture.page("a normal day")
+            }
+        }
+    }
+
+    private struct Look {
+        let name: String
+        let style: UIUserInterfaceStyle
+        var text: DynamicTypeSize = .large
+    }
+
     /// Every snapshot renders at 2x, whatever the simulator's own screen scale.
     private static let displayScale: CGFloat = 2
-    private static let phoneWidth: CGFloat = 390
-    private static let padWidth: CGFloat = 820
 
-    /// The demo season's report, computed once.
-    private static let demo = Result { try TodayFixture.demoReport() }
-
-    /// The sync card as a fresh install shows it (no relative time, so the image is stable).
-    private static let sync = TodaySyncCard(progress: .idle, lastSync: nil)
-
-    private static func traits(_ style: UIUserInterfaceStyle, _ size: DynamicTypeSize) -> UITraitCollection {
-        UITraitCollection { traits in
+    private static func assertPage(
+        _ sample: Sample, style: UIUserInterfaceStyle, text: DynamicTypeSize = .large, testName: String
+    ) throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let width: CGFloat = isPad ? 1_024 : 390
+        let view = try sample.view(isWide: isPad && !text.isAccessibilitySize)
+            .padding(FloodlitSpacing.screen)
+            .frame(width: width)
+            .background(FloodlitColors.background.color)
+            .ignoresSafeArea()
+            .environment(\.dynamicTypeSize, text)
+            .environment(\.reduceMotionOverride, true)
+            .environment(\.colorScheme, style == .dark ? .dark : .light)
+        let height = UIHostingController(rootView: view)
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height.rounded(.up)
+        let traits = UITraitCollection { traits in
+            traits.userInterfaceIdiom = isPad ? .pad : .phone
             traits.userInterfaceStyle = style
-            traits.preferredContentSizeCategory = UIContentSizeCategory(size)
+            traits.preferredContentSizeCategory = UIContentSizeCategory(text)
             traits.displayScale = displayScale
         }
-    }
-
-    /// The screen in its navigation bar on a device, compared on that device's simulator only.
-    private static func assertScreen(
-        on config: ViewImageConfig, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large,
-        testName: String = #function
-    ) throws {
-        if config.traits.userInterfaceIdiom != UIDevice.current.userInterfaceIdiom {
-            return
-        }
-        let report = try demo.get()
-        let view = NavigationStack { TodayScreen(state: .loaded(report), sync: sync) }
-            .environment(\.colorScheme, style == .dark ? .dark : .light)
-            .environment(\.dynamicTypeSize, size)
+        let config = ViewImageConfig(
+            safeArea: .zero, size: CGSize(width: width, height: height),
+            traits: UITraitCollection(userInterfaceIdiom: isPad ? .pad : .phone))
         assertSnapshot(
             of: UIHostingController(rootView: view),
-            as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits(style, size)),
-            testName: testName
-        )
+            as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
+            named: "\(isPad ? "iPad" : "iPhone").\(style == .dark ? "dark" : "light")", testName: testName)
     }
 
-    /// The whole content at a device's width and its full height, compared on that idiom's simulator only.
-    private static func assertContent(
-        _ state: TodayState, idiom: UIUserInterfaceIdiom, style: UIUserInterfaceStyle,
-        size: DynamicTypeSize = .large, testName: String = #function
-    ) {
-        if idiom != UIDevice.current.userInterfaceIdiom {
-            return
+    @Test("Each state on this device, light and dark", arguments: Sample.allCases)
+    func state(sample: Sample) throws {
+        try Self.assertPage(sample, style: .light, testName: sample.rawValue)
+        try Self.assertPage(sample, style: .dark, testName: sample.rawValue)
+    }
+
+    @Test("Each state at the largest accessibility text size", arguments: Sample.allCases)
+    func largestText(sample: Sample) throws {
+        try Self.assertPage(sample, style: .light, text: .accessibility5, testName: "\(sample.rawValue)-largestText")
+    }
+
+    @Test("The Adjust sheet, light, dark and at the largest text")
+    func adjust() {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let looks = [
+            Look(name: "light", style: .light), Look(name: "dark", style: .dark),
+            Look(name: "largestText", style: .light, text: .accessibility5),
+        ]
+        for look in looks {
+            let view = TodayAdjustSheet(
+                session: BuiltPage.session(date: TodayFixture.day, index: 0), onChoose: { _ in }, onClose: {}
+            )
+            .environment(\.dynamicTypeSize, look.text)
+            .environment(\.reduceMotionOverride, true)
+            .environment(\.colorScheme, look.style == .dark ? .dark : .light)
+            let traits = UITraitCollection { traits in
+                traits.userInterfaceIdiom = isPad ? .pad : .phone
+                traits.userInterfaceStyle = look.style
+                traits.preferredContentSizeCategory = UIContentSizeCategory(look.text)
+                traits.displayScale = Self.displayScale
+            }
+            let config = ViewImageConfig(
+                safeArea: .zero, size: CGSize(width: isPad ? 580 : 390, height: 560),
+                traits: UITraitCollection(userInterfaceIdiom: isPad ? .pad : .phone))
+            assertSnapshot(
+                of: UIHostingController(rootView: view),
+                as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
+                named: "\(isPad ? "iPad" : "iPhone").\(look.name)", testName: "adjust")
         }
-        let view = TodayContentSnapshot(state: state, sync: sync)
-            .frame(width: idiom == .pad ? padWidth : phoneWidth)
-            .environment(\.colorScheme, style == .dark ? .dark : .light)
-            .environment(\.dynamicTypeSize, size)
-        assertSnapshot(
-            of: view,
-            as: .image(precision: 0.99, perceptualPrecision: 0.98, layout: .sizeThatFits, traits: traits(style, size)),
-            testName: testName
-        )
-    }
-
-    @Test("iPhone, light")
-    func iPhoneLight() throws {
-        try Self.assertScreen(on: .iPhone13Pro, style: .light)
-    }
-
-    @Test("iPhone, dark")
-    func iPhoneDark() throws {
-        try Self.assertScreen(on: .iPhone13Pro, style: .dark)
-    }
-
-    @Test("iPhone, largest accessibility text size")
-    func iPhoneAccessibility5() throws {
-        try Self.assertScreen(on: .iPhone13Pro, style: .light, size: .accessibility5)
-    }
-
-    @Test("iPad, light")
-    func iPadLight() throws {
-        try Self.assertScreen(on: .iPadPro12_9(.portrait), style: .light)
-    }
-
-    @Test("iPad, dark")
-    func iPadDark() throws {
-        try Self.assertScreen(on: .iPadPro12_9(.portrait), style: .dark)
-    }
-
-    @Test("iPad, largest accessibility text size")
-    func iPadAccessibility5() throws {
-        try Self.assertScreen(on: .iPadPro12_9(.portrait), style: .dark, size: .accessibility5)
-    }
-
-    @Test("Every card, iPhone, light")
-    func fullIPhoneLight() throws {
-        Self.assertContent(.loaded(try Self.demo.get()), idiom: .phone, style: .light)
-    }
-
-    @Test("Every card, iPhone, dark")
-    func fullIPhoneDark() throws {
-        Self.assertContent(.loaded(try Self.demo.get()), idiom: .phone, style: .dark)
-    }
-
-    @Test("Every card, iPhone, largest accessibility text size")
-    func fullIPhoneAccessibility5() throws {
-        Self.assertContent(.loaded(try Self.demo.get()), idiom: .phone, style: .light, size: .accessibility5)
-    }
-
-    @Test("Every card, iPad, light")
-    func fullIPadLight() throws {
-        Self.assertContent(.loaded(try Self.demo.get()), idiom: .pad, style: .light)
-    }
-
-    /// The demo report after `symptom` was answered that day.
-    private static func held(_ symptom: CheckInSymptom) throws -> TodayState {
-        let fixture = try TodayFixture.demoAfterSync()
-        defer { fixture.cleanUp() }
-        let checkIns = CheckInStore()
-        try checkIns.answer(symptom, fixture.store.mode, clock: fixture.clock)
-        return .loaded(
-            try TodayLoader(
-                store: fixture.store, preferences: fixture.preferences, clock: fixture.clock, checkIns: checkIns
-            ).load())
-    }
-
-    @Test("Training paused by a check-in, iPhone, light")
-    func stoppedIPhoneLight() throws {
-        Self.assertContent(try Self.held(.cardiac), idiom: .phone, style: .light)
-    }
-
-    @Test("Training paused by a check-in, iPhone, dark, largest accessibility text size")
-    func stoppedIPhoneAccessibility5() throws {
-        Self.assertContent(try Self.held(.cardiac), idiom: .phone, style: .dark, size: .accessibility5)
-    }
-
-    @Test("A fever's rest days, iPad, light")
-    func feverIPadLight() throws {
-        Self.assertContent(try Self.held(.systemic), idiom: .pad, style: .light)
-    }
-
-    @Test("Race day with a fever, iPhone, light")
-    func heldRaceIPhoneLight() throws {
-        Self.assertContent(.loaded(try TodayFixture.heldRaceReport()), idiom: .phone, style: .light)
-    }
-
-    @Test("A session moved by low readiness, iPhone, light")
-    func deferredIPhoneLight() throws {
-        Self.assertContent(.loaded(try TodayFixture.deferredReport()), idiom: .phone, style: .light)
-    }
-
-    @Test("A session moved by low readiness, iPad, dark")
-    func deferredIPadDark() throws {
-        Self.assertContent(.loaded(try TodayFixture.deferredReport()), idiom: .pad, style: .dark)
-    }
-
-    @Test("No runs yet, iPhone, light")
-    func emptyIPhoneLight() throws {
-        let clock = StrideClock.pinned(at: SyncHarnessClock.now, zone: .gmt)
-        Self.assertContent(.loaded(try TodayLoader.empty(clock: clock)), idiom: .phone, style: .light)
-    }
-
-    @Test("The data could not be read, iPad, dark")
-    func failedIPadDark() {
-        Self.assertContent(.failed, idiom: .pad, style: .dark)
-    }
-}
-
-/// Today's content without the scroll view, so a snapshot holds every card at full height.
-private struct TodayContentSnapshot: View {
-    let state: TodayState
-    let sync: TodaySyncCard
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.step5) {
-            SyncStatusBanner(progress: sync.progress, lastSync: sync.lastSync)
-            TodayStateContent(state: state, onSyncNow: {})
-        }
-        .padding(Spacing.step5)
-        .background(BrandColors.background.color)
     }
 }

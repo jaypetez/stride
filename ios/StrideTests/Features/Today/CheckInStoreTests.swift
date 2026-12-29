@@ -4,8 +4,8 @@ import Testing
 
 @testable import Stride
 
-/// The kept check-in answer (#1134, #1135): on this phone only, in a protected file that no backup, export, watch
-/// workout, calendar file or coach request carries, with the runner able to delete it.
+/// The kept check-in answers (#1134, #1135, IOS-121): on this phone only, in a protected file that no backup, export,
+/// watch workout, calendar file or coach request carries, with the runner able to delete it.
 @Suite("Kept check-in")
 struct CheckInStoreTests {
     /// A clock on day `day` after the plan fixture's 10 December 2026, `minutes` after noon.
@@ -29,55 +29,39 @@ struct CheckInStoreTests {
 
         let later = Self.clock(day: 200)
         let store = CheckInStore(directory: folder.url)
-        #expect(store.state(.real, clock: later).stopped)
+        #expect(store.summary(.real, clock: later).stopped)
         try store.answer(.none, .real, clock: later)
-        try store.delete(.real, clock: later)
-        #expect(store.state(.real, clock: later).stopped)
+        try store.deleteIllness(in: .inMemory(.real), clock: later)
+        #expect(store.summary(.real, clock: later).stopped)
 
         try store.clinicianCleared(.real, clock: later)
-        #expect(store.state(.real, clock: later).phase == nil)
+        #expect(store.summary(.real, clock: later).phase == nil)
+        // The days it held stay, as dates alone, for the way back to training: no answer, and nothing that stops.
+        let after = CheckInStore(directory: folder.url)
+        #expect(after.summary(.real, clock: later).symptom == nil && !after.summary(.real, clock: later).stopped)
+        #expect(after.kept(.real).stored?.contains("cardiac") == false)
+        try after.deleteIllness(in: .inMemory(.real), clock: later)
         #expect(!FileManager.default.fileExists(atPath: folder.file.path(percentEncoded: false)))
-        #expect(CheckInStore(directory: folder.url).text(.real) == nil)
-    }
-
-    @Test("Every write is announced, for the screens that were built under the answer before")
-    @MainActor
-    func everyWriteIsAnnounced() async throws {
-        let store = CheckInStore()
-        let writes: [(CheckInStore) throws -> Void] = [
-            { try $0.answer(.cardiac, .real, clock: Self.clock()) },
-            { try $0.takeBack(.real, clock: Self.clock(minutes: 1)) },
-            { try $0.answer(.cardiac, .real, clock: Self.clock()) },
-            { try $0.clinicianCleared(.real, clock: Self.clock()) },
-            { try $0.answer(.aboveNeck, .real, clock: Self.clock()) },
-            { try $0.delete(.real, clock: Self.clock()) },
-            { $0.endDemo() },
-            { try $0.removeAll() },
-        ]
-        for (index, write) in writes.enumerated() {
-            try write(store)
-            for _ in 0..<1_000 where store.changes.revision <= index { await Task.yield() }
-            #expect(store.changes.revision == index + 1)
-        }
+        #expect(CheckInStore(directory: folder.url).kept(.real).stored == nil)
     }
 
     @Test("A fever keeps its recovery days, a head cold counts for its day, and both can be deleted")
     func feverAndHeadCold() throws {
         let store = CheckInStore()
         try store.answer(.systemic, .real, clock: Self.clock())
-        let rest = store.state(.real, clock: Self.clock(day: 1))
-        #expect(rest.phase == .rest && rest.canDelete && !rest.needsClearance)
-        #expect(store.state(.real, clock: Self.clock(day: 2)).phase == .easy)
-        #expect(store.state(.real, clock: Self.clock(day: 30)).phase == nil)
+        let rest = store.summary(.real, clock: Self.clock(day: 1))
+        #expect(rest.phase == .rest && rest.deleting != nil && !rest.needsClearance)
+        #expect(store.summary(.real, clock: Self.clock(day: 2)).phase == .easy)
+        #expect(store.summary(.real, clock: Self.clock(day: 30)).phase == nil)
         // Clearing is for a cardiac answer; deleting is the runner's.
         try store.clinicianCleared(.real, clock: Self.clock(day: 1))
-        #expect(store.text(.real) != nil)
-        try store.delete(.real, clock: Self.clock(day: 1))
-        #expect(store.text(.real) == nil)
+        #expect(store.kept(.real).stored != nil)
+        try store.deleteIllness(in: .inMemory(.real), clock: Self.clock(day: 1))
+        #expect(store.kept(.real).stored == nil)
 
         try store.answer(.aboveNeck, .real, clock: Self.clock())
-        #expect(store.state(.real, clock: Self.clock()).phase == .easy)
-        #expect(store.state(.real, clock: Self.clock(day: 1)).phase == nil)
+        #expect(store.summary(.real, clock: Self.clock()).phase == .easy)
+        #expect(store.summary(.real, clock: Self.clock(day: 1)).phase == nil)
     }
 
     @Test("The file is protected and kept out of iCloud and device backups")
@@ -108,10 +92,10 @@ struct CheckInStoreTests {
         for data in [Data(), Data("not json".utf8), Data([0xFF, 0xFE, 0xFD])] {
             try data.write(to: folder.file)
             let store = CheckInStore(directory: folder.url)
-            let state = store.state(.real, clock: Self.clock())
+            let state = store.summary(.real, clock: Self.clock())
             #expect(state.stopped && state.unreadable)
             try store.answer(.none, .real, clock: Self.clock())
-            #expect(store.state(.real, clock: Self.clock()).phase == nil)
+            #expect(store.summary(.real, clock: Self.clock()).phase == nil)
         }
     }
 
@@ -123,25 +107,25 @@ struct CheckInStoreTests {
         try Data().write(to: folder.url)
         let store = CheckInStore(directory: folder.url)
         #expect(throws: (any Error).self) { try store.answer(.cardiac, .real, clock: Self.clock()) }
-        #expect(store.state(.real, clock: Self.clock()).stopped)
+        #expect(store.summary(.real, clock: Self.clock()).stopped)
         // The same answer again tries again.
-        #expect(throws: (any Error).self) { try store.answer(.cardiac, .real, clock: Self.clock()) }
+        #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.cardiac, .real, clock: Self.clock()) }
     }
 
     @Test("A tap by mistake is taken back for ten minutes and puts back what was there")
     func takeBack() throws {
         let store = CheckInStore()
         try store.answer(.systemic, .real, clock: Self.clock())
-        let fever = store.text(.real)
+        let fever = store.kept(.real).stored
         try store.answer(.cardiac, .real, clock: Self.clock(minutes: 60))
-        #expect(store.state(.real, clock: Self.clock(minutes: 69)).canTakeBack)
+        #expect(store.canTakeBack(.real, clock: Self.clock(minutes: 69)))
         try store.takeBack(.real, clock: Self.clock(minutes: 69))
-        #expect(store.text(.real) == fever)
+        #expect(store.kept(.real).stored == fever)
 
         try store.answer(.cardiac, .real, clock: Self.clock(minutes: 80))
-        #expect(!store.state(.real, clock: Self.clock(minutes: 90)).canTakeBack)
+        #expect(!store.canTakeBack(.real, clock: Self.clock(minutes: 90)))
         try store.takeBack(.real, clock: Self.clock(minutes: 90))
-        #expect(store.state(.real, clock: Self.clock(minutes: 90)).stopped)
+        #expect(store.summary(.real, clock: Self.clock(minutes: 90)).stopped)
     }
 
     @Test("The demo's answer is its own, never in a file, and goes with the demo")
@@ -150,32 +134,146 @@ struct CheckInStoreTests {
         defer { folder.remove() }
         let store = CheckInStore(directory: folder.url)
         try store.answer(.cardiac, .demo, clock: Self.clock())
-        #expect(store.state(.demo, clock: Self.clock()).stopped)
-        #expect(store.text(.real) == nil)
+        #expect(store.summary(.demo, clock: Self.clock()).stopped)
+        #expect(store.kept(.real).stored == nil)
         #expect(!FileManager.default.fileExists(atPath: folder.file.path(percentEncoded: false)))
         store.endDemo()
-        #expect(store.text(.demo) == nil)
+        #expect(store.kept(.demo).stored == nil)
     }
 
     @Test("Deleting all data deletes the answer, a cardiac one too")
-    func removeAll() throws {
+    func removeAll() async throws {
         let folder = Folder()
         defer { folder.remove() }
         let store = CheckInStore(directory: folder.url)
         try store.answer(.cardiac, .real, clock: Self.clock())
         try store.removeAll()
-        #expect(store.text(.real) == nil)
+        #expect(store.kept(.real).stored == nil)
         #expect(!FileManager.default.fileExists(atPath: folder.file.path(percentEncoded: false)))
 
         let harness = try YouHarness()
         defer { harness.remove() }
         try CheckInStore.app.answer(.cardiac, .real, clock: Self.clock())
-        try YouDataEraser.wipeEverything(services: harness.services)
-        #expect(CheckInStore.app.text(.real) == nil)
+        try await YouDataEraser.wipeEverything(services: harness.services)
+        #expect(CheckInStore.app.kept(.real).stored == nil)
     }
 
-    // MARK: - What leaves the app
+    @Test("The answer the app kept before the pain check-in still holds, and moves to the new file")
+    func oldFile() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        try StoreFiles.prepareDirectory(folder.url)
+        let old = folder.url.appending(component: CheckInStore.oldFileName)
+        let text = try #require(
+            try StrideEngine.shared.checkInAnswered(nil, symptom: .cardiac, today: Self.clock().today))
+        try Data(text.utf8).write(to: old)
 
+        let store = CheckInStore(directory: folder.url)
+        #expect(store.summary(.real, clock: Self.clock()).needsClearance)
+        try store.answer(.systemic, .real, clock: Self.clock())
+        #expect(!FileManager.default.fileExists(atPath: old.path(percentEncoded: false)))
+        #expect(CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).needsClearance)
+
+        try Data([0xFF, 0xFE]).write(to: old)
+        try FileManager.default.removeItem(at: folder.file)
+        #expect(CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).unreadable)
+    }
+
+    @MainActor
+    @Test("Every write is announced, a failed one too")
+    func everyWriteIsAnnounced() async throws {
+        let store = CheckInStore()
+        let plans = try StrideStore.inMemory(.real)
+        let clock = Self.clock()
+        let writes: [() throws -> Void] = [
+            { try store.answer(.systemic, .real, clock: clock) }, { try store.takeBack(.real, clock: clock) },
+            { try store.answer(Self.knee(.mild), in: plans, clock: clock) }, { try store.deletePain(in: plans) },
+            { try store.deleteIllness(in: plans, clock: clock) }, { try store.deleteAnswers(in: plans, clock: clock) },
+            { try store.clinicianCleared(.real, clock: clock) }, { store.endDemo() }, { try store.removeAll() },
+        ]
+        for (index, write) in writes.enumerated() {
+            try write()
+            #expect(store.writes == index + 1)
+            while store.changes.revision <= index { await Task.yield() }
+        }
+    }
+
+    // MARK: - Pain
+
+    private static func knee(
+        _ severity: PainReport.Severity, note: String? = nil, changesStride: Bool = false
+    ) -> PainReport {
+        PainReport(area: .knee, severity: severity, changesStride: changesStride, since: clock().today, note: note)
+    }
+
+    @Test("A pain answer outlives a restart, its note does not, and nothing hurting ends it")
+    func painIsKept() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let plans = try StrideStore.inMemory(.real)
+        let note = "worse on the stairs at Miller Street"
+        try CheckInStore(directory: folder.url).answer(Self.knee(.mild, note: note), in: plans, clock: Self.clock())
+        let file = try String(contentsOf: folder.file, encoding: .utf8)
+        #expect(!file.contains("Miller") && !file.contains("stairs"))
+
+        let store = CheckInStore(directory: folder.url)
+        let kept = store.summary(.real, clock: Self.clock())
+        #expect(kept.painPhase != nil && kept.phase == nil && kept.pain != nil && !kept.stopped)
+        try store.answer(Self.knee(.none), in: plans, clock: Self.clock())
+        #expect(store.summary(.real, clock: Self.clock()).painPhase == nil)
+    }
+
+    @Test("Deleting the pain answer takes its words out of the saved plan and out of the one an undo brings back")
+    @MainActor func painLeavesThePlans() async throws {
+        let (store, context) = try PlanFixture.adaptStore("pain-words")
+        let model = PlanModel(context: context)
+        model.setCheckInOpen(true)
+        model.checkIn.form = PainForm(severity: .severe, area: .knee)
+        await model.runPain()
+        #expect(model.checkIn.pain.advice?.canApply == true)
+        await model.applyPain()
+        #expect(model.checkIn.pain.applied)
+        let saved = try #require(try store.savedPlan())
+        try context.checkIns.deletePain(in: store)
+        let reworded = try #require(try store.savedPlan())
+        #expect(reworded.planId == saved.planId && reworded != saved)
+        for record in [reworded, try #require(try store.previousPlan())] {
+            // The holds keep their cause, since the engine needs it, and each is marked so that no text says it.
+            let cause = #""cause":"pain""#
+            let holds = record.planJson.components(separatedBy: cause).count
+            #expect(record.planJson.components(separatedBy: #""unnamed":true"#).count == holds)
+            for text in [record.planJson.replacingOccurrences(of: cause, with: ""), record.stateJson ?? ""] {
+                #expect(text.range(of: #"\b(pain|hurts?|knee)\b"#, options: .regularExpression) == nil)
+            }
+        }
+        #expect(context.checkIns.summary(store.mode, clock: context.clock).pain == nil)
+    }
+
+    @Test("Old days are forgotten when the app opens; a file that cannot be read is left alone")
+    func oldDays() throws {
+        let folder = Folder()
+        defer { folder.remove() }
+        let sick = CheckInStore(directory: folder.url)
+        try sick.answer(.aboveNeck, .real, clock: Self.clock())
+        // The last answer stays until another one or a delete; the days before it are what grows old.
+        try sick.answer(.none, .real, clock: Self.clock(day: 1))
+        #expect(sick.summary(.real, clock: Self.clock(day: 1)).deleting != nil)
+        let store = CheckInStore(directory: folder.url)
+        try store.forgetOldDays(clock: Self.clock(day: 400))
+        #expect(store.summary(.real, clock: Self.clock(day: 400)).deleting == nil)
+
+        try StoreFiles.prepareDirectory(folder.url)
+        let lost = Data([0xFF, 0xFE])
+        try lost.write(to: folder.file)
+        try store.forgetOldDays(clock: Self.clock(day: 400))
+        #expect(try Data(contentsOf: folder.file) == lost)
+        #expect(store.summary(.real, clock: Self.clock(day: 400)).stopped)
+    }
+}
+
+// MARK: - What leaves the app
+
+extension CheckInStoreTests {
     /// The adaptive plan's fixture with `symptom` answered on its day.
     private static func plan(_ name: String, _ symptom: CheckInSymptom) throws -> (StrideStore, PlanContext) {
         let (store, context) = try PlanFixture.adaptStore(name)
@@ -226,6 +324,29 @@ struct CheckInStoreTests {
         #expect(try store.savedPlan() == saved)
     }
 
+    @Test("A stop in a pain note stops the calendar, the watch and the plan, and no surface names it")
+    func painStopSendsNothing() throws {
+        let (store, context) = try PlanFixture.adaptStore("pain-stop")
+        let report = Self.knee(.mild, note: "chest pain on the stairs")
+        try context.checkIns.answer(report, in: store, clock: context.clock)
+        #expect(try PlanExportLoader.file(context: context) == nil)
+        #expect(try PlanExportLoader.events(context: context).isEmpty)
+        #expect(try WatchWeekLoader.sessions(context: context).isEmpty)
+    }
+
+    @Test("Severe pain rests the days ahead on the watch and in the calendar, without a word of pain")
+    func painDaysAreHeld() throws {
+        let (store, context) = try PlanFixture.adaptStore("pain-days")
+        let before = try PlanExportLoader.events(context: context)
+        try context.checkIns.answer(Self.knee(.severe), in: store, clock: context.clock)
+        let events = try PlanExportLoader.events(context: context)
+        #expect(events != before)
+        let sent = String(describing: events) + (try PlanExportLoader.file(context: context)?.ics ?? "")
+        for word in ["pain", "hurt", "knee", "injur"] {
+            #expect(!sent.localizedCaseInsensitiveContains(word), "\(word)")
+        }
+    }
+
     @Test("The export never holds the answer")
     func exportHasNoAnswer() throws {
         let (store, context) = try PlanFixture.adaptStore("export-answer")
@@ -233,6 +354,7 @@ struct CheckInStoreTests {
         let before = try YouDataExporter.json(store, profile: profile, at: context.clock.nowISO)
         for symptom in [CheckInSymptom.systemic, .cardiac] {
             try context.checkIns.answer(symptom, store.mode, clock: context.clock)
+            try context.checkIns.answer(Self.knee(.mild, note: "sore"), in: store, clock: context.clock)
             #expect(try YouDataExporter.json(store, profile: profile, at: context.clock.nowISO) == before)
         }
     }

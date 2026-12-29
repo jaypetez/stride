@@ -7,10 +7,12 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.coach.ReadinessFacts
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanPage
+import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
-import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.today.DayReader
 import org.stride.core.shared.today.DayReport
 import org.stride.core.shared.today.DayRequest
@@ -27,7 +29,7 @@ import org.stride.core.shared.widget.TodayWidget
 object DayBridge {
     /** Today over the [DayRequest] in [requestJson], the saved [plan] (null: none) and what is [kept] of the check-ins. */
     fun day(kept: EngineKeptCheckIns, plan: TrainingPlan?, requestJson: String, today: String, imperial: Boolean): DayReader {
-        val answers = CheckInAnswers.read(kept.stored).copy(given = kept.given)
+        val answers = CheckInAnswersBridge.read(kept)
         return DayReader(today, plan, answers, imperial) {
             val request = wireJson.decodeFromString(DayRequest.serializer(), requestJson)
             DaySession(request, PlanAdaptBridge.decodeState(request.stateJson), plan, answers, imperial)
@@ -40,12 +42,21 @@ object DayBridge {
     /** The [DayReport]. For the app's own screens only: it says what was answered. */
     fun reportJson(day: DayReader): String = json(DayReport.serializer(), day.report())
 
+    /** Where the normal part of a readiness lane starts and ends, 0 to 1. */
+    fun readinessBand(): List<Double> = listOf(ReadinessScreenModel.BAND_START, ReadinessScreenModel.BAND_END)
+
     /** The [SessionPage] of session [index] on [date]. */
     fun sessionJson(day: DayReader, date: String, index: Int): String = json(SessionPage.serializer(), day.session(date, index))
 
     /** The [PlanWeekModel] of week [number], 0 for the week of today; null without one. */
     fun planWeekJson(day: DayReader, number: Int): String? =
         day.planWeek(number.takeIf { it > 0 })?.let { json(PlanWeekModel.serializer(), it) }
+
+    /** The [PlanPage]: the Plan tab's This week view; null without a plan and while training is stopped. */
+    fun planPageJson(day: DayReader): String? = day.planPage()?.let { json(PlanPage.serializer(), it) }
+
+    /** The [PlanSeason]: the Plan tab's Season view; null without a plan and while training is stopped. */
+    fun planSeasonJson(day: DayReader): String? = day.planSeason()?.let { json(PlanSeason.serializer(), it) }
 
     /** The plan's [SessionModel] with [key]; null without one. */
     fun planSessionJson(day: DayReader, key: String): String? = day.planSession(key)?.let { json(SessionModel.serializer(), it) }

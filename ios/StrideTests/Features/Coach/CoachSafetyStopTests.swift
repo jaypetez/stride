@@ -70,6 +70,17 @@ struct CoachSafetyStopTests {
         #expect(bed.messages.isEmpty)
     }
 
+    /// What `reloadsOnDataChange` does for a check-in answered in another window.
+    @Test("Loading the same page again after a stop leaves no fact or advice")
+    func stopThenReload() async throws {
+        let bed = try Self.bed()
+        await bed.model.load(activityId: 42, metric: Self.metric)
+        #expect(bed.model.facts != nil)
+        bed.stop.set(StopSwitch.warning)
+        await bed.model.load(activityId: 42, metric: Self.metric)
+        Self.expectOnlyTheMessage(bed, "loaded again")
+    }
+
     @Test("A stop answered while a request is in flight drops its answer")
     func stopInFlight() async throws {
         let llm = HeldLLM()
@@ -101,6 +112,18 @@ struct CoachSafetyStopTests {
         #expect(!stop.unreadable)
         #expect(stop.messages.contains { $0.contains("clinician") })
         try checkIns.clinicianCleared(.real, clock: clock)
+        #expect(source.safetyStop() == nil)
+
+        // Pain holds training without stopping the coach; a warning sign in its note does stop it.
+        var report = PainReport(area: .knee, severity: .severe, changesStride: false, since: clock.today)
+        try checkIns.answer(report, in: holder.current, clock: clock)
+        #expect(source.safetyStop() == nil)
+        report.note = "chest pain on the stairs"
+        try checkIns.answer(report, in: holder.current, clock: clock)
+        #expect(source.safetyStop()?.unreadable == false)
+        #expect(source.safetyStop()?.messages.contains { $0.contains("stairs") } == false)
+        try checkIns.clinicianCleared(.real, clock: clock)
+        try checkIns.deletePain(in: holder.current)
         #expect(source.safetyStop() == nil)
 
         let lost = directory.appending(component: "lost", directoryHint: .isDirectory)

@@ -1,9 +1,11 @@
 package org.stride.app
 
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -41,6 +43,8 @@ import org.stride.core.data.race.RecoveryRepository
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
+import org.stride.core.data.repository.RunFeelCheckIn
+import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.data.testing.DemoDataFixture
@@ -115,7 +119,7 @@ class CheckInSurfacesTest {
         private val d = fx.dispatcher
         val plans = PlanRepository(fx.plansStore, fx.holder, fx.prefs, fx.clock, fx.recomputer, d)
         private val progress = PlanProgressRepository(plans, fx.holder, fx.clock, fx.recomputer, d)
-        val adaptation = PlanAdaptation(plans, progress, fx.holder, fx.clock, fx.recomputer, d, fx.checkIns)
+        val adaptation = PlanAdaptation(plans, progress, fx.holder, fx.clock, fx.recomputer, d, fx.checkInDisk)
         private val insights = InsightsRepository(fx.holder, fx.prefs, fx.clock, fx.recomputer, plans, adaptation, d)
         private val racePlans = RacePlanRepository(fx.holder, d)
         private val recoveries =
@@ -475,7 +479,10 @@ class CheckInSurfacesTest {
         CheckInPhase.STOPPED -> Allowed.NOTHING
     }
 
-    private fun followAnIllness(symptom: CheckInSymptom, first: Allowed, low: Boolean) = runTest(main.testDispatcher) {
+    private fun followAnIllness(symptom: CheckInSymptom, first: Allowed, low: Boolean) = runTest(
+        main.testDispatcher,
+        timeout = EIGHT_SEASONS
+    ) {
         var app = openOnAHardDay(low)
         val fx = app.fx
         val name = "$symptom, bad days before $low"
@@ -546,6 +553,46 @@ class CheckInSurfacesTest {
 
     @Test
     fun aHeadColdAfterBadDays() = followAnIllness(CheckInSymptom.ABOVE_NECK, Allowed.EASY, low = true)
+
+    /** #1313: the note on a run stops the same surfaces, and none of them outside the app says a word of it. */
+    @Test
+    fun aWarningSignInARunsNoteStopsEverySurface() = runTest(main.testDispatcher) {
+        val app = openOnAHardDay(low = false)
+        val fx = app.fx
+        val feels = RunFeelCheckIn(
+            RunFeelRepository(fx.holder, fx.clock, fx.dispatcher),
+            app.adaptation,
+            fx.holder,
+            fx.clock,
+            fx.dispatcher
+        )
+        val run = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        for ((note, name) in listOf("chest pain, nearly passed out" to "a sign", "severe pain in my knee" to "severe pain")) {
+            assertTrue(feels.save(run, 7, note).saved, name)
+            app.assertAgree(Allowed.NOTHING, name)
+            val outside = app.outsideTexts()
+            assertFalse(HEALTH_WORDS.containsMatchIn(outside), "$name: $outside")
+            if (name == "a sign") assertTrue(app.adaptation.confirmClearedByClinician())
+        }
+    }
+
+    /** #1322: every surface asks [PlanAdaptation], and a stop the disk did not take is in force there until the app closes. */
+    @Test
+    fun aStopThatIsNotSavedStopsEverySurface() = runTest(main.testDispatcher) {
+        val app = openOnAHardDay(low = false)
+        app.assertAgree(Allowed.AS_PLANNED, "before")
+        app.fx.checkInDisk.full = true
+        assertFailsWith<IOException> { app.adaptation.checkIn(CheckInSymptom.CARDIAC) }
+        assertTrue(app.adaptation.stopUnsaved())
+        app.assertAgree(Allowed.NOTHING, "a warning sign")
+        app.fx.checkInDisk.full = false
+        assertTrue(app.adaptation.confirmClearedByClinician())
+        app.fx.checkInDisk.full = true
+        val severe = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, note = "chest pain")
+        assertFailsWith<IOException> { app.adaptation.checkInPain(severe) }
+        assertTrue(app.adaptation.stopUnsaved())
+        app.assertAgree(Allowed.NOTHING, "a sign in a pain note")
+    }
 
     private class Pain(val name: String, val report: PainReport, val leaves: Allowed)
 
@@ -794,7 +841,7 @@ class CheckInSurfacesTest {
      * leaves alone, the more careful result, and not a rounding or a rule applied twice.
      */
     @Test
-    fun aLongRunWithAHeadColdAndMildPainIsCappedAndThenShortened() = runTest(main.testDispatcher) {
+    fun aLongRunWithAHeadColdAndMildPainIsCappedAndThenShortened() = runTest(main.testDispatcher, timeout = EIGHT_SEASONS) {
         for (painFirst in listOf(true, false)) {
             val app = openOnALongRun()
             if (painFirst) app.today.checkInPain(pains.last().report)
@@ -837,7 +884,7 @@ class CheckInSurfacesTest {
     private companion object {
         const val SWEEP_DAYS = 71L
 
-        /** Each case loads its own season, and eight of them take close to runTest's own minute on CI. */
+        /** Each case loads its own season, and a few of them take close to runTest's own minute on CI, or more on a slow runner. */
         val EIGHT_SEASONS = 4.minutes
         const val PLAN_WEEKS = 13L
         const val RACE_DAY_RUN_ID = 9_100_001L

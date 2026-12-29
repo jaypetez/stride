@@ -9,12 +9,8 @@ enum WatchWeekLoader {
     /// The sessions with a watch workout over the seven days from today, with the days a check-in holds rested or
     /// eased; empty without a saved plan and while a check-in stops training.
     static func sessions(context: PlanContext, engine: StrideEngine = .shared) throws -> [WatchSession] {
-        guard let store = context.store(), let record = try store.savedPlan() else { return [] }
-        let progress = try engine.planProgress(
-            planId: record.planId, rows: try store.planProgress(planId: record.planId))
-        return try engine.heldWatchWeek(
-            try TrainingPlan(json: record.planJson), progress: progress, checkIn: context.checkIns.text(store.mode),
-            today: context.clock.today)
+        guard let store = context.store() else { return [] }
+        return try TodayLoader(store, context: context, engine: engine).day().watchWeek()
     }
 }
 
@@ -120,6 +116,15 @@ final class WatchSendModel {
         memory.sentKey = key
     }
 
+    /// Removes the week sent before, with nothing in its place. It is sent again once there is one. Never asks for
+    /// permission.
+    func clear() async {
+        guard memory.sentKey != nil, scheduler.isSupported, await scheduler.authorization() == .authorized else {
+            return
+        }
+        _ = await replace(with: [])
+    }
+
     /// Closes the message.
     func dismiss() {
         step = .idle
@@ -127,9 +132,7 @@ final class WatchSendModel {
 
     /// Removes every workout Stride scheduled that is not done yet, then schedules `sessions` on their days.
     private func replace(with sessions: [WatchSession]) async -> Int {
-        for old in await scheduler.scheduledWorkouts() where !old.complete {
-            await scheduler.remove(old.plan, at: old.date)
-        }
+        await scheduler.removeScheduled()
         for session in sessions {
             await scheduler.schedule(
                 WatchWorkoutBuilder.workoutPlan(session.workout), at: WatchWorkoutBuilder.dateComponents(session))

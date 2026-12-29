@@ -95,7 +95,6 @@ extension Route {
         switch self {
         case .coach(_, _, _, let sessionDate, let plan): sessionDate == nil && plan != true
         case .metric(let id): !Self.extraMetricPages.contains(id)
-        case .session: false
         case .week: false
         case .race: false
         case .raceDay: false
@@ -105,13 +104,6 @@ extension Route {
         case .strength: false
         case .readiness: false
         case .shoes: false
-        case .goal: false
-        case .appearance: false
-        case .notifications: false
-        case .connections: false
-        case .connectHealth: false
-        case .dataPrivacy: false
-        case .about: false
         // Never pushed: onboarding is a flow of its own (`AppRoot`), and a session took the plan day's place.
         case .onboarding: false
         case .planDay: false
@@ -161,7 +153,7 @@ extension Route {
         case .connections: "Connections"
         case .connectHealth: "Apple Health"
         case .dataPrivacy: "Data and privacy"
-        case .about: "About"
+        case .about: "About and licences"
         }
     }
 

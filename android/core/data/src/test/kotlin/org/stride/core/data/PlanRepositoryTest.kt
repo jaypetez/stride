@@ -296,11 +296,10 @@ class PlanRepositoryTest {
         assertEquals(list, back.safety, "an undo")
         assertTrue(env.plans.update(back, StoredPlan(new.plan.copy(revision = 2), new.context), revision = true))
         assertEquals(list, env.plans.current()?.safety, "an update")
-        // #1323: what a rebuild cut comes after what the plan has, once.
+        // #1323: a rebuild that cut a run comes with the longer list.
         val cut = list + SafetyChange(1, "2026-10-01", listOf(SafetyReason.BUILD_UP), beforeM = 9_000.0, afterM = 7_000.0)
-        assertEquals(cut, back.safetyWith(cut))
-        assertEquals(list, back.safetyWith(emptyList()))
-        assertNull(new.safetyWith(emptyList()))
+        assertTrue(env.plans.update(assertNotNull(env.plans.current()), back.copy(safety = cut), revision = true))
+        assertEquals(cut, env.plans.current()?.safety, "a rebuild that cut a run")
         env.clock.instant = env.clock.instant.plusSeconds(60)
         env.plans.create(PlanRequest.build(6))
         assertNull(env.plans.current()?.safety, "another plan")

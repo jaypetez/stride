@@ -65,7 +65,7 @@ class EngineFormPlanBuild(
     val validation: PlanValidation?,
     val repairs: List<GuardrailViolation>,
     val message: String?,
-    /** The [AdaptState] to store with a built plan: the guardrail context it passed (IOS-047). */
+    /** The [AdaptState] to store with a built plan: the guardrail context it passed (IOS-047) and what was changed to pass. */
     val stateJson: String? = null
 )
 
@@ -157,7 +157,7 @@ object PlanBridge {
                 o.validation,
                 o.repairs,
                 null,
-                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context))
+                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context, safety = o.safety))
             )
 
             is PlanBuildOutcome.Invalid -> EngineFormPlanBuild("invalid", null, null, emptyList(), o.message)

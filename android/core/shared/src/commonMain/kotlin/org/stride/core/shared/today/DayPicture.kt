@@ -8,9 +8,15 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.shownIn
+import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.plan.PlanPaces
+import org.stride.core.shared.plan.PlanPacing
+import org.stride.core.shared.plan.PlanPage
+import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SafetyChange
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
@@ -19,6 +25,7 @@ import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.readiness.readinessScreen
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.session.SessionScreens
+import org.stride.core.shared.widget.RaceCountdowns
 
 /*
  * Today put together (RVP-020, IOS-116): the training data, the plan's view, what is done and the kept check-ins make one
@@ -133,6 +140,20 @@ data class DayPicture(
     /** One week of the plan as the Plan tab draws it, the week of today without a [number]; null as [exported], and without such a week. */
     fun planWeek(number: Int? = null): PlanWeekModel? =
         exported?.let { held -> PlanModels.week(held.plan, progress, data.today, imperial, number)?.under(held) }
+
+    /** The Plan tab's This week view, with what [log] says changed the plan; null as [exported]. */
+    fun planPage(log: AdaptationLog?): PlanPage? = exported?.let { held ->
+        val countdown = RaceCountdowns.build(data.today, held.plan, profileGoal = null, imperial, halted = false, held = ::raceHeld)
+        PlanPage.build(held, hold, progress, data.today, imperial, countdown, raceRun, log)
+    }
+
+    /** The Plan tab's Season view, with the [safety] list stored as the plan was built; null as [exported]. */
+    fun planSeason(safety: List<SafetyChange>?): PlanSeason? =
+        exported?.let { PlanSeason.build(it, hold, progress, data.today, imperial, safety) }
+
+    /** The Plan tab's Paces view at the saved plan's fitness score; null as [exported], and for a plan that goes by effort. */
+    fun planPaces(): PlanPaces? = plan?.takeIf { exported != null }?.let { PlanPacing.trainingVdot(it, data.today) }
+        ?.let { PlanPacing.build(it, imperial) }
 
     /** The plan's session with [key] as the Plan tab draws it; null as [exported], and when the plan has none. */
     fun planSession(key: String): SessionModel? = exported?.let { PlanModels.session(it.plan, progress, key, data.today, imperial) }

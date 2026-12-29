@@ -184,7 +184,6 @@
         }
       }
     },
-    "A sync is running. Try again when it finishes.": {},
     "AI coach": {
       "extractionState": "manual",
       "localizations": {
@@ -196,7 +195,6 @@
         }
       }
     },
-    "About": {},
     "About %@": {
       "comment": "The coach's metric subject chip: the metric's name (Android coach_subject_metric, NAV-033).",
       "extractionState": "manual",
@@ -220,7 +218,6 @@
         }
       }
     },
-    "Activity and health data provided by Garmin Connect. Garmin and Garmin Connect are trademarks of Garmin Ltd. or its subsidiaries.": {},
     "Acute:chronic ratio": {
       "extractionState": "manual",
       "localizations": {
@@ -343,11 +340,6 @@
       }
     },
     "Apple Health": {},
-    "Apple Health could not ask for access. Please try again.": {},
-    "Apple Health is not available on this device.": {},
-    "Apple Health is off. Runs already read stay.": {},
-    "Apple Health is on. Reading your runs…": {},
-    "Ask the coach": {},
     "Average HR": {
       "extractionState": "manual",
       "localizations": {
@@ -473,7 +465,6 @@
         }
       }
     },
-    "Couldn't save your profile. Please try again.": {},
     "Create a training plan on the Plan tab and ask again.": {
       "extractionState": "manual",
       "localizations": {
@@ -508,12 +499,7 @@
       }
     },
     "Delete all data": {},
-    "Delete all data?": {},
     "Delete everything": {},
-    "Demo data loaded.": {},
-    "Demo data removed.": {},
-    "Demo mode": {},
-    "Display": {},
     "Distance": {
       "extractionState": "manual",
       "localizations": {
@@ -605,7 +591,6 @@
         }
       }
     },
-    "Exit demo": {},
     "Explain my fitness trend": {
       "extractionState": "manual",
       "localizations": {
@@ -662,9 +647,6 @@
         }
       }
     },
-    "Explore Stride with synthetic runs. Your own data is kept separately.": {},
-    "Export all data": {},
-    "Export saved.": {},
     "Fatigue (ATL)": {
       "extractionState": "manual",
       "localizations": {
@@ -721,15 +703,13 @@
       }
     },
     "Garmin Connect": {},
-    "Garmin and sync": {},
-    "Garmin rejected your key. Tap to reconnect.": {},
     "Garmin's developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, race predictions, your resting heart rate, HRV and sleep, and your training plan's paces and sessions) to Anthropic, using your own API key. Your answers to \"How do you feel?\" stay on this phone. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's terms.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garmin's developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, race predictions, your resting heart rate, HRV and sleep, and your training plan's paces and sessions) to Anthropic, using your own API key. Your answers to \"How do you feel?\" stay on this phone. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's terms."
+            "value": "Garmin's developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, race predictions, your resting heart rate, HRV and sleep, and your training plan's paces and sessions) to Anthropic, using your own API key. Your answers to \"How do you feel?\" stay on this device. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's terms."
           }
         }
       }
@@ -800,17 +780,6 @@
         }
       }
     },
-    "How Stride works out your paces, plan and metrics": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How Stride works out your paces, plan and metrics"
-          }
-        }
-      }
-    },
     "I have read and accept this": {
       "extractionState": "manual",
       "localizations": {
@@ -866,18 +835,6 @@
         }
       }
     },
-    "Leave blank and Stride estimates max and threshold HR from your workouts. For resting HR it uses 60.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave blank and Stride estimates max and threshold HR from your workouts. For resting HR it uses 60."
-          }
-        }
-      }
-    },
-    "Leaves this much off each end of every route map, so home stays private. Stored runs and distances do not change.": {},
     "Male": {
       "extractionState": "manual",
       "localizations": {
@@ -1013,8 +970,6 @@
         }
       }
     },
-    "Not connected": {},
-    "Not in demo mode: Apple Health is read only into your own data.": {},
     "Not now": {
       "extractionState": "manual",
       "localizations": {
@@ -1037,19 +992,6 @@
         }
       }
     },
-    "Notifications are off for Stride. Turn them on in Settings to get your morning report.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifications are off for Stride. Turn them on in Settings to get your morning report."
-          }
-        }
-      }
-    },
-    "Off": {},
-    "Off. Optional: explains your runs and fitness with your own Anthropic key.": {},
     "Off. Turn it on from the coach on Today.": {
       "extractionState": "manual",
       "localizations": {
@@ -1061,9 +1003,7 @@
         }
       }
     },
-    "Off. Turn on to read runs, heart rate, resting heart rate and VO2max from Apple Health.": {},
     "On": {},
-    "On. Reads runs with their route and heart rate, and resting heart rate. Stride never writes to it.": {},
     "On. Uses your own Anthropic API key.": {
       "extractionState": "manual",
       "localizations": {
@@ -1075,7 +1015,6 @@
         }
       }
     },
-    "On. Uses your own Anthropic key and sends only computed facts.": {},
     "Only these computed numbers go to Anthropic.": {
       "extractionState": "manual",
       "localizations": {
@@ -1098,7 +1037,6 @@
         }
       }
     },
-    "Open-source licences": {},
     "Optional. Off by default. Uses your own Anthropic API key.": {
       "extractionState": "manual",
       "localizations": {
@@ -1255,7 +1193,6 @@
         }
       }
     },
-    "Remove everything Stride stores on this device": {},
     "Resting HR (bpm)": {
       "extractionState": "manual",
       "localizations": {
@@ -1279,8 +1216,6 @@
       }
     },
     "Save": {},
-    "Save your runs, health data and metrics as JSON": {},
-    "Saving recalculates your zones, training load and fitness from all your runs.": {},
     "See a professional first": {
       "extractionState": "manual",
       "localizations": {
@@ -1347,7 +1282,6 @@
         }
       }
     },
-    "Something went wrong. Please try again.": {},
     "Sport": {
       "extractionState": "manual",
       "localizations": {
@@ -1417,17 +1351,6 @@
         }
       }
     },
-    "Stride sends nothing to Anthropic. The coach asks before it sends anything.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stride sends nothing to Anthropic. The coach asks before it sends anything."
-          }
-        }
-      }
-    },
     "Stride uses this to set your heart-rate zones and training load. It stays on this device.": {
       "extractionState": "manual",
       "localizations": {
@@ -1450,18 +1373,6 @@
         }
       }
     },
-    "Sync from": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sync from"
-          }
-        }
-      }
-    },
-    "Sync history": {},
     "Sync some runs (or try the demo) and ask again.": {
       "extractionState": "manual",
       "localizations": {
@@ -1469,17 +1380,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync some runs (or try the demo) and ask again."
-          }
-        }
-      }
-    },
-    "Syncs last night's sleep from this time and tells you when your morning report is ready, with your readiness and today's session. iOS decides exactly when, so it may come a little later.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syncs last night's sleep from this time and tells you when your morning report is ready, with your readiness and today's session. iOS decides exactly when, so it may come a little later."
           }
         }
       }
@@ -1572,7 +1472,6 @@
         }
       }
     },
-    "This deletes your runs, health data, metrics, profile, settings, Garmin key and Anthropic key from this device. It can't be undone. Your data in Garmin Connect is not affected.": {},
     "This metric": {
       "comment": "The coach's metric subject chip when the metric's name is unknown (NAV-033).",
       "extractionState": "manual",
@@ -1673,7 +1572,6 @@
         }
       }
     },
-    "Turn off coach": {},
     "Turn off coach and delete key": {
       "extractionState": "manual",
       "localizations": {
@@ -1854,17 +1752,6 @@
         }
       }
     },
-    "You allowed Stride to send your computed training facts to Anthropic.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You allowed Stride to send your computed training facts to Anthropic."
-          }
-        }
-      }
-    },
     "You flagged: %@.": {
       "comment": "PAR-Q: the health flags the answers raised, joined with commas.",
       "extractionState": "manual",
@@ -1900,7 +1787,6 @@
         }
       }
     },
-    "You're looking at synthetic runs. Exiting deletes them; your own data is untouched.": {},
     "Your VDOT, race predictions and training paces": {
       "extractionState": "manual",
       "localizations": {
@@ -1912,7 +1798,6 @@
         }
       }
     },
-    "Your data": {},
     "Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach.": {},
     "Your fitness, fatigue, form and load ratio": {
       "extractionState": "manual",
@@ -1936,7 +1821,6 @@
         }
       }
     },
-    "Your profile": {},
     "Your resting heart rate, heart-rate variability (HRV) and sleep": {
       "extractionState": "manual",
       "localizations": {

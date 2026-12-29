@@ -12,7 +12,7 @@ import Testing
 struct YouTests {
     // MARK: - Settings
 
-    @Test("Units, the route trim and the sync window persist and read back without a relaunch")
+    @Test("Units, the theme, the route trim and the sync window persist and read back without a relaunch")
     func settingsPersist() async throws {
         let harness = try YouHarness()
         defer { harness.remove() }
@@ -23,31 +23,43 @@ struct YouTests {
 
         let trim = try #require(RouteTrimSetting.choices.last).metres
         model.setUnits(.imperial)
+        model.setTheme(.dark)
         model.setRouteTrim(trim)
         model.setSyncWindow(YouSyncWindow.oneYear, sync: nil)
 
         // What every other screen reads: the same preferences, with no relaunch.
         #expect(UnitsSetting(defaults: harness.defaults).units == .imperial)
+        #expect(ThemeSetting(defaults: harness.defaults).theme == .dark)
         #expect(RouteTrimSetting(defaults: harness.defaults).metres == trim)
         #expect(SyncPreferences(defaults: harness.defaults).windowDays == YouSyncWindow.oneYear)
         #expect(SyncPreferences(defaults: harness.defaults).profile.unitSystem == "IMPERIAL")
         let reread = harness.services.state()
         #expect(reread == model.state)
-        #expect(reread.units == .imperial && reread.routeTrimMetres == trim)
+        #expect(reread.units == .imperial && reread.routeTrimMetres == trim && reread.theme == .dark)
     }
 
-    @Test("Turning the coach off removes the Anthropic key")
+    @Test("Turning the coach off withdraws the permission and removes the Anthropic key, but not in the demo")
     func coachOff() async throws {
         let secrets = InMemorySecretStore([.anthropicAPIKey: try #require(Secret("sk-test"))])
         let harness = try YouHarness(secrets: secrets)
         defer { harness.remove() }
-        CoachSetting(defaults: harness.defaults).isOn = true
+        let coach = CoachPreferences(defaults: harness.defaults)
+        coach.isEnabled = true
+        coach.hasAIConsent = true
         let model = YouModel(services: harness.services)
         await model.load()
         #expect(model.state?.coachOn == true)
 
+        // In the demo the key is still the runner's own.
+        harness.services.demoPreferences.isOn = true
+        await model.turnOffCoach()
+        #expect(model.message == YouText.demoLocked)
+        #expect(secrets.secret(for: .anthropicAPIKey) != nil && coach.isEnabled && coach.hasAIConsent)
+        harness.services.demoPreferences.isOn = false
+
         await model.turnOffCoach()
         #expect(secrets.secret(for: .anthropicAPIKey) == nil)
+        #expect(!coach.hasAIConsent, "an open coach screen hears of it and cancels its request")
         #expect(!CoachSetting(defaults: harness.defaults).isOn)
         #expect(model.state?.coachOn == false)
     }
@@ -138,6 +150,15 @@ struct YouTests {
 
         let model = YouModel(services: harness.services)
         await model.load()
+        // The runner's own runs and key are behind the demo: nothing goes.
+        await model.deleteEverything()
+        #expect(model.message == YouText.demoLocked)
+        #expect(secrets.secret(for: .garminAPIKey) != nil && harness.scheduler.cancelCount == 0)
+        #expect(harness.defaults.bool(forKey: PreferenceKey.onboardingComplete))
+        await model.exitDemo()
+        #expect((try harness.rowCounts()["activity"] ?? 0) > 0, "their runs are still there")
+
+        model.clearMessage()
         model.confirmDelete = true
         await model.deleteEverything()
 
@@ -165,7 +186,9 @@ struct YouTests {
         #expect(harness.services.lock.tryAcquire())
         defer { harness.services.lock.release() }
 
-        #expect(throws: YouError.syncRunning) { try YouDataEraser.wipeEverything(services: harness.services) }
+        await #expect(throws: YouError.syncRunning) {
+            try await YouDataEraser.wipeEverything(services: harness.services)
+        }
         #expect((try harness.rowCounts()["activity"] ?? 0) > 0)
         // Nothing was deleted, so background sync stays scheduled (#924).
         #expect(harness.scheduler.cancelCount == 0)
@@ -207,20 +230,53 @@ struct YouTests {
         #expect(UnitsSetting(defaults: harness.defaults).units == .imperial)
     }
 
-    @Test("The profile card's summary, as Android words it")
-    func profileSummary() {
+    @Test("The first page's words, as Android's")
+    func hubWords() {
         var profile = RunnerProfile()
         #expect(YouText.profileTitle(profile) == "Your profile")
+        #expect(YouText.profileSummary(profile) == "Edit profile")
         profile.name = "Ada"
         profile.birthYear = 1990
+        #expect(YouText.profileSummary(profile) == "Edit profile · Born 1990")
         profile.maxHr = 190
-        profile.raceGoal = ProfileRaceGoal(distanceM: 10_000, date: "2027-03-14")
-        let summary = YouText.profileSummary(profile, units: .imperial, locale: Locale(identifier: "en_GB"))
         #expect(YouText.profileTitle(profile) == "Ada")
-        #expect(summary.hasPrefix("Born 1990 · Miles · Max HR 190 · Race "))
-        #expect(summary.hasSuffix("2027"))
+        #expect(YouText.profileSummary(profile) == "Edit profile · Max HR 190")
         #expect(YouText.syncWindow(YouSyncWindow.oneYear) == "1 year")
         #expect(YouText.syncWindow(90) == "90 days")
+        let locale = Locale(identifier: "en_GB")
+        #expect(YouText.morningOn(390, locale: locale) == "Morning report at 06:30")
+        let sync = YouText.lastSync(Date(timeIntervalSince1970: 1_796_904_000), locale: locale, zone: .gmt)
+        #expect(sync.hasPrefix("Last sync: 10 Dec") && sync.hasSuffix("12:00"))
+    }
+
+    @Test("The Garmin key that needs the runner most, as Android's You")
+    func attention() {
+        func attention(_ connection: GarminConnection) -> YouAttention? {
+            YouAttention(connection: connection, today: YouHarness.today)
+        }
+        var connection = GarminConnection(hasKey: true, keyExpiry: "2026-12-25", keyRejected: false, keyLost: false)
+        #expect(attention(connection) == nil)
+        #expect(attention(.disconnected) == nil)
+        connection.keyExpiry = "2026-12-24"
+        #expect(attention(connection) == .keyExpiring)
+        connection.keyExpiry = YouHarness.today
+        #expect(attention(connection) == .keyExpiring)
+        connection.keyExpiry = "2026-12-09"
+        #expect(attention(connection) == .keyExpired)
+        connection.keyRejected = true
+        #expect(attention(connection) == .keyRejected)
+        let lost = GarminConnection(hasKey: false, keyExpiry: nil, keyRejected: false, keyLost: true)
+        #expect(attention(lost) == .keyLost)
+    }
+
+    @Test("The data page says that pain and illness answers stay here and are not in the export")
+    func dataPageSaysWhatStaysHere() {
+        #expect(YouText.storedHealthText.contains("pain or illness stays on this device only"))
+        #expect(YouText.storedHealthText.contains("not in the export"))
+        // The coach's card names what its consent page names (#1175).
+        for text in [YouText.coachAllowed, YouText.coachNotAllowed] {
+            #expect(text.contains("resting heart rate, HRV and sleep"))
+        }
     }
 
     @Test("The licences list what the iOS app ships")
@@ -236,7 +292,7 @@ struct YouTests {
 extension KeychainSecretStoreTests {
     /// In the Keychain suite, which runs one test at a time: deleting everything empties the real Keychain.
     @Test("Deleting all data in You leaves no Keychain items")
-    func youDeletesEveryKeychainItem() throws {
+    func youDeletesEveryKeychainItem() async throws {
         let keychain = KeychainSecretStore()
         let harness = try YouHarness(secrets: keychain)
         defer { harness.remove() }
@@ -244,7 +300,7 @@ extension KeychainSecretStoreTests {
             try keychain.setSecret(try #require(Secret("v")), for: key)
         }
 
-        try YouDataEraser.wipeEverything(services: harness.services)
+        try await YouDataEraser.wipeEverything(services: harness.services)
 
         for key in SecretKey.allCases {
             #expect(try keychain.secret(for: key) == nil)

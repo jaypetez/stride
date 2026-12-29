@@ -9,35 +9,42 @@ enum PlanExportID {
     static let add = "plan.export.add"
 }
 
+/// What the exported file is written for.
+enum PlanExportKey {
+    /// A re-plan keeps the plan's id, so the revision is part of it (#926).
+    static func file(planId: String, revision: Int) -> String { "\(planId)#\(revision)" }
+}
+
 /// The plan's export menu: "Add to calendar" (IOS-049, Android's calendar action on the plan screen) shares the
 /// engine's `.ics` with `ShareLink` or adds the sessions straight to a calendar the user picks (EventKit, which asks
 /// for access only here); "Send to Apple Watch" (IOS-091) schedules the coming week in the Workout app.
-struct PlanExportMenu: View {
+/// `extra` comes after them, for the plan screen's own actions.
+struct PlanExportMenu<Extra: View>: View {
     /// The saved plan's id and revision: a new plan, a re-plan or an undo writes the file again.
     let planId: String
     let revision: Int
     let today: String
-    /// What a check-in leaves of the plan: the file is written again when it changes.
-    let checkIn: CheckInState?
+    /// What the check-ins leave of the plan: the file is written again when it changes.
+    let checkIn: CheckInSummary?
     let context: PlanContext
+    private let extra: Extra
     @State private var model: PlanExportModel
     @State private var watchOpen = false
     @Environment(\.openURL) private var openURL
 
     init(
-        planId: String, revision: Int, today: String, checkIn: CheckInState? = nil, context: PlanContext,
-        access: any PlanCalendarAccess = EventKitPlanCalendarAccess()
+        planId: String, revision: Int, today: String, checkIn: CheckInSummary? = nil, context: PlanContext,
+        access: any PlanCalendarAccess = EventKitPlanCalendarAccess(),
+        @ViewBuilder extra: () -> Extra = { EmptyView() }
     ) {
         self.planId = planId
         self.revision = revision
         self.today = today
         self.checkIn = checkIn
         self.context = context
+        self.extra = extra()
         _model = State(wrappedValue: PlanExportModel(context: context, access: access))
     }
-
-    /// What the file is written for: a re-plan keeps the plan's id, so the revision is part of it (#926).
-    static func fileKey(planId: String, revision: Int) -> String { "\(planId)#\(revision)" }
 
     var body: some View {
         Menu {
@@ -52,11 +59,12 @@ struct PlanExportMenu: View {
             }
             .accessibilityIdentifier(PlanExportID.add)
             WatchSendMenuItem(open: $watchOpen)
+            extra
         } label: {
-            Label(PlanExportText.menu, systemImage: "calendar")
+            Label(PlanExportText.menu, systemImage: "ellipsis.circle")
         }
         .accessibilityIdentifier(PlanExportID.menu)
-        .task(id: Self.fileKey(planId: planId, revision: revision)) { await model.prepare() }
+        .task(id: PlanExportKey.file(planId: planId, revision: revision)) { await model.prepare() }
         .onChange(of: checkIn) { Task { await model.prepare() } }
         .watchSend(planId: planId, revision: revision, today: today, open: $watchOpen, context: context)
         .confirmationDialog(

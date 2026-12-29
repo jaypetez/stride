@@ -382,7 +382,7 @@ object PlanAdapt {
                     lastChange = change,
                     easedUntil = easedUntil(stored, held)
                 ).withMoved(if (eased) log.movedFrom(today) else emptyList()),
-                safety = PlanSafety.trimmed(result.plan, result.untrimmed)
+                safety = stored.safetyWith(PlanSafety.trimmed(result.plan, result.untrimmed))
             ),
             change
         )
@@ -401,6 +401,17 @@ object PlanAdapt {
         val shortened = stored.log?.lastChange?.key?.startsWith(LONG_RUNS_KEY) == true
         if (shortened || accepted == null || back.plan.weeks == stored.plan.weeks) return UndoDecision(null, back.reasons)
         return UndoDecision(AdaptPlan(back.plan, previous.context.copy(accepted = accepted.ifEmpty { null }), log), back.reasons)
+    }
+
+    /**
+     * A deleted plan brought back: [stored], without a longer long run (#1219) that is too soon after [held] days, after the last
+     * held day its log knows of, or after a break. Its [inputs] have the progress deleted with it. Both apps ask here.
+     */
+    fun broughtBack(stored: AdaptPlan, inputs: AdaptInputs, today: String, held: List<HeldDays> = emptyList()): AdaptPlan {
+        // Nothing is undone here, so the last change is no reason to leave the plan as it is.
+        val known = stored.copy(log = stored.log?.copy(lastChange = null))
+        val back = undo(known, AdaptPlan(stored.plan, stored.context), inputs, today, held).next ?: return stored
+        return stored.copy(plan = back.plan, context = back.context)
     }
 
     /**
@@ -603,7 +614,7 @@ object PlanAdapt {
         val next = revision(stored, applied.result.plan, inputs, today, plan.takeIf { eased })
             ?: return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
         return Step.Saved(
-            next.copy(safety = PlanSafety.trimmed(applied.result.plan, applied.result.untrimmed)),
+            next.copy(safety = stored.safetyWith(PlanSafety.trimmed(applied.result.plan, applied.result.untrimmed))),
             AppliedAdaptation(
                 if (eased) easedKey(cp) else key,
                 if (eased) AdaptationKind.EASED else AdaptationKind.CHECKPOINT_RAISE,
@@ -643,7 +654,7 @@ object PlanAdapt {
         val next = revision(stored, adapted, inputs, today, before = stored.plan)
             ?: return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
         return Step.Saved(
-            next.copy(safety = PlanSafety.trimmed(adapted, g.untrimmed)),
+            next.copy(safety = stored.safetyWith(PlanSafety.trimmed(adapted, g.untrimmed))),
             AppliedAdaptation(key, AdaptationKind.GAP, today, next.plan.revision ?: 1, g.result.reasons, g.result.changes)
         )
     }

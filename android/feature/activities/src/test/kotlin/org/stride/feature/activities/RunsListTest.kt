@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -23,16 +24,18 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.toEntity
-import org.stride.core.model.Activity
-import org.stride.core.model.ActivityWithMetrics
-import org.stride.core.model.DataSource
+import org.stride.core.model.PersonalRecordEntry
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.RaceVerdict
-import org.stride.core.model.SportType
+import org.stride.core.model.RecordDistance
+import org.stride.core.model.RecordEffort
 import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.shared.runs.RunsFilter
+import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.ui.Format
 
-/** RVP-041/042: filters, month totals, the post-run feel and the order of the Records page. */
+/** RVP-041/042: the races filter, the post-run feel and the order of the Records page. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class RunsListTest {
@@ -46,35 +49,6 @@ class RunsListTest {
         var item = awaitItem()
         while (!predicate(item)) item = awaitItem()
         return item
-    }
-
-    private fun item(id: Long, sport: SportType, distanceM: Double = 10_000.0, moving: Double? = 3_000.0) = ActivityWithMetrics(
-        Activity(
-            id = id, name = sport.label, sport = sport, startEpochSec = 1_793_430_000 + id, timeZone = "UTC", durationSec = 3_600.0,
-            movingTimeSec = moving, distanceM = distanceM, elevationGainM = null, avgHr = null, maxHr = null, avgSpeedMps = null,
-            maxSpeedMps = null, avgCadenceSpm = null, calories = null, source = DataSource.DEMO
-        ),
-        null
-    )
-
-    @Test
-    fun `month totals count runs only, unless there are none`() {
-        val mixed = listOf(item(1, SportType.RUN), item(2, SportType.TRAIL_RUN, 5_000.0, moving = null), item(3, SportType.CYCLE, 40_000.0))
-        assertEquals(MonthTotals(count = 2, distanceM = 15_000.0, timeSec = 6_600.0, ofRuns = true), monthTotals(mixed))
-        assertEquals(MonthTotals(1, 40_000.0, 3_000.0, ofRuns = false), monthTotals(mixed.drop(2)))
-    }
-
-    @Test
-    fun `only filters that change the list are offered`() {
-        val run = item(1, SportType.RUN)
-        val swim = item(2, SportType.SWIM)
-        assertEquals(listOf<RunsFilter>(RunsFilter.All), runsFilters(listOf(run), emptySet()))
-        assertEquals(listOf(RunsFilter.All, RunsFilter.Races), runsFilters(listOf(run), setOf(1L)))
-        assertEquals(
-            listOf(RunsFilter.All, RunsFilter.Runs, RunsFilter.Sport(SportType.SWIM)),
-            runsFilters(listOf(run, swim), emptySet())
-        )
-        assertEquals(listOf<RunsFilter>(RunsFilter.All), runsFilters(listOf(swim), emptySet()))
     }
 
     @Test
@@ -109,6 +83,181 @@ class RunsListTest {
             assertEquals("Windy", felt.note)
             vm.saveFeel(null, null)
             awaitWhere { it.model != null && it.model.feel == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: training stops first, then the page asks; "yes" keeps the stop and only "no" ends it. */
+    @Test
+    fun `a warning sign in the note is asked about with training stopped`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            vm.saveFeel(7, "chest pain, nearly passed out")
+            val asking = assertNotNull(awaitWhere { it.feel.asking != null }.feel.asking)
+            assertTrue("chest pain" in asking.question)
+            assertTrue(fx.adaptation.holdToday().stopped)
+            vm.answerSign(had = true)
+            assertNull(awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }.feel.asking)
+            assertTrue(fx.adaptation.holdToday().stopped)
+            vm.closeFeel()
+            assertTrue(fx.adaptation.confirmClearedByClinician())
+
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.asking != null }
+            fx.checkInDisk.failures = 1
+            vm.answerSign(had = false)
+            assertNotNull(awaitWhere { it.feel.answerFailed }.feel.asking, "still open")
+            assertTrue(fx.adaptation.holdToday().stopped)
+            vm.answerSign(had = false)
+            awaitWhere { it.feel == FeelState() }
+            assertFalse(fx.adaptation.holdToday().stopped)
+
+            vm.saveFeel(7, "I fainted, windy")
+            awaitWhere { it.feel.asking != null }
+            vm.closeFeel()
+            awaitWhere { it.feel == FeelState() }
+            vm.answerSign(had = false)
+            assertTrue(fx.adaptation.holdToday().stopped, "closed without an answer")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: two quick saves are kept in their order, and the second one leaves the question about the first open. */
+    @Test
+    fun `a second save waits for the first and leaves its question`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            for (second in listOf("I fainted", "Windy")) {
+                val disk = CompletableDeferred<Unit>()
+                fx.checkInDisk.gate = disk
+                vm.saveFeel(7, "I fainted")
+                vm.saveFeel(8, second)
+                fx.checkInDisk.gate = null
+                disk.complete(Unit)
+                val shown = awaitWhere { it.model?.feel?.effort == 8 && it.feel.asking != null }
+                assertEquals(second, shown.model?.feel?.note)
+                vm.answerSign(had = false)
+                awaitWhere { it.feel == FeelState() }
+                assertFalse(fx.adaptation.holdToday().stopped, second)
+                vm.saveFeel(null, null)
+                awaitWhere { it.model != null && it.model.feel == null }
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: "Training is stopped" is said only when it is, whatever happened while the question was open. */
+    @Test
+    fun `a yes stops training again when the stop was cleared meanwhile`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.asking != null }
+            assertTrue(fx.adaptation.confirmClearedByClinician())
+            vm.answerSign(had = true)
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }
+            assertTrue(fx.adaptation.holdToday().stopped)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1322: a stop that is in memory only ends when the app closes, and the page says so until one is saved. */
+    @Test
+    fun `a stop that could not be saved says that it ends when Stride is closed`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            fx.checkInDisk.full = true
+            repeat(2) {
+                vm.saveFeel(7, "I fainted")
+                awaitWhere { it.feel.notice == RunNoteNotice.STOPPED && it.feel.stopUnsaved && it.feel.unsaved != null }
+                assertTrue(fx.adaptation.holdToday().stopped)
+                vm.closeFeel()
+                awaitWhere { it.feel.notice == null && !it.feel.stopUnsaved }
+            }
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED && it.feel.stopUnsaved && it.feel.unsaved != null }
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            val asking = awaitWhere { it.feel.asking != null }.feel
+            assertFalse(asking.stopUnsaved || asking.savingStop, "saved now")
+            assertNull(asking.unsaved, "the note too")
+
+            // The stop was ended while the question was open, and the "yes" cannot be saved.
+            assertTrue(fx.adaptation.confirmClearedByClinician())
+            fx.checkInDisk.full = true
+            vm.answerSign(had = true)
+            val yes = awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }.feel
+            assertTrue(yes.stopUnsaved)
+            assertNull(yes.unsaved, "the note was kept before")
+            assertTrue(fx.adaptation.holdToday().stopped)
+
+            // "Try again" saves the stop alone.
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            val saved = awaitWhere { !it.feel.stopUnsaved && !it.feel.savingStop }.feel
+            assertEquals(RunNoteNotice.STOPPED, saved.notice, "what to do now stays on the page")
+            assertFalse(fx.adaptation.stopUnsaved())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1322: a sync that deletes the run takes the note's place away, never the way to save its stop. */
+    @Test
+    fun `a stop is saved also when its run is gone`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
+        val vm = main.closing(fx.detailViewModel(id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            fx.checkInDisk.full = true
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.stopUnsaved && it.feel.unsaved != null }
+            fx.holder.db.activityDao().delete(id)
+            fx.checkInDisk.full = false
+            vm.saveStop()
+            awaitWhere { !it.feel.stopUnsaved && !it.feel.savingStop }
+            assertFalse(fx.adaptation.stopUnsaved())
+            assertTrue(fx.adaptation.holdToday().stopped)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1313: a warning sign in an old run's note stops nothing, and the page says so only while nothing else does. */
+    @Test
+    fun `an old run's note does not say that training goes on while it is stopped`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val oldest = fx.activities.observeActivities().first().filter { it.activity.sport.isRun }.minBy { it.activity.startEpochSec }
+        val vm = main.closing(fx.detailViewModel(oldest.activity.id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.notice == RunNoteNotice.OLDER }
+            assertFalse(fx.adaptation.holdToday().stopped)
+            vm.closeFeel()
+            awaitWhere { it.feel == FeelState() }
+
+            fx.adaptation.stopForRunNote("chest pain")
+            vm.saveFeel(7, "I fainted, windy")
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }
+            assertTrue(fx.adaptation.holdToday().stopped)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -243,5 +392,14 @@ class RunsListTest {
         assertEquals(listOf(2L), state.toConfirm.map { it.activityId })
         assertEquals(listOf(1L, 3L), state.history.map { it.activityId })
         assertEquals(listOf(4L), state.rejected.map { it.activityId })
+    }
+
+    @Test
+    fun `a record of another year shows its year`() {
+        val best = RecordEffort(activityId = 1, activityName = "Run", date = "2025-11-01", timeSec = 1_200.0, isRace = false)
+        val record = PersonalRecordEntry(RecordDistance.K5, best, listOf(best), isNew = false)
+        assertEquals(Format.dateWithYear("2025-11-01"), RacesUiState(today = "2026-01-02").day(record))
+        assertTrue("2025" in RacesUiState(today = "2026-01-02").day(record))
+        assertEquals(Format.shortDate("2025-11-01"), RacesUiState(today = "2025-12-31").day(record))
     }
 }

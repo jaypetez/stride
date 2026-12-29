@@ -134,19 +134,41 @@ internal fun AdaptationLog.withMoved(days: List<String>): AdaptationLog {
 
 /**
  * The saved plan as the adaptation loop reads and writes it (IOS-047): the plan, the guardrail context it passed and
- * the loop's log. Android keeps the same three in `StoredPlan`; iOS stores [AdaptState] next to the plan's JSON.
+ * the loop's log, and what was changed to keep it [safety]: in a new revision the whole list, or null to keep the saved one.
+ * Android keeps the same in `StoredPlan`; iOS stores [AdaptState] next to the plan's JSON.
  */
 data class AdaptPlan(
     val plan: TrainingPlan,
     val context: PlanGuardrailContext,
     val log: AdaptationLog? = null,
-    /** What this change made lighter to keep the runner safe (#1323), to add to the plan's list. */
-    val safety: List<SafetyChange> = emptyList()
+    val safety: List<SafetyChange>? = null
 )
 
-/** What the iOS store keeps next to a plan revision's JSON: its guardrail context and the loop's log. */
+/**
+ * The safety list of this saved plan once a rebuild [added] to it (#1323); null when there is nothing to add, so the saved
+ * one stays. What the plan no longer holds stays in the list: an undo brings it back.
+ */
+internal fun AdaptPlan.safetyWith(added: List<SafetyChange>): List<SafetyChange>? =
+    if (added.isEmpty()) null else (safety.orEmpty() + added).distinct()
+
+/**
+ * What the iOS store keeps next to a plan revision's JSON: its guardrail context, the loop's log, and what the guardrails
+ * changed as the plan was built or rebuilt: empty when they changed nothing, null for a plan built before that was kept.
+ */
 @Serializable
-data class AdaptState(val context: PlanGuardrailContext? = null, val adaptation: AdaptationLog? = null)
+data class AdaptState(
+    val context: PlanGuardrailContext? = null,
+    val adaptation: AdaptationLog? = null,
+    val safety: List<SafetyChange>? = null
+)
+
+/**
+ * What to store with this revision when it takes the place of [saved]: the change it replaces goes into the history
+ * ([keeping], as Android's `PlanRepository` does for every plan it writes), and a revision of the same plan inherits its
+ * safety list.
+ */
+fun AdaptPlan.stateOver(saved: AdaptPlan): AdaptState =
+    AdaptState(context, log?.keeping(saved.log), safety ?: saved.safety.takeIf { saved.plan.id == plan.id })
 
 /**
  * The log after an undo (Android `PlanRepository.undo`): it stays with the restored plan, the undone automatic change

@@ -6,6 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyLoadPoint
+import org.stride.core.model.RaceGoal
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
@@ -35,12 +36,20 @@ import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
+import org.stride.core.shared.plan.AdaptationLog
+import org.stride.core.shared.plan.FitnessSource
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanCalendar
+import org.stride.core.shared.plan.PlanPaces
+import org.stride.core.shared.plan.PlanPage
+import org.stride.core.shared.plan.PlanSeason
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SafetyChange
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
+import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.datedIn
+import org.stride.core.shared.plan.fitnessSource
 import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.plan.sportLoads
@@ -51,6 +60,7 @@ import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.shared.widget.TodayWidget
 import org.stride.core.shared.widget.TodayWidgets
 
@@ -74,6 +84,70 @@ data class DayRequest(
     val stillToDoFor: Long? = null
 )
 
+/** The race Today counts down to. */
+@Serializable
+data class TodayRace(
+    /** YYYY-MM-DD. */
+    val date: String,
+    /** Whole days left; 0 on race day. */
+    val daysToGo: Int
+)
+
+/**
+ * What Today shows around the answer. For the app's own screen only, and empty ([NOTHING]) while training is stopped or today
+ * could not be worked out.
+ */
+@Serializable
+data class TodayBeside(
+    /** Nothing is stored yet, no run and no plan: the first start. */
+    val isEmpty: Boolean,
+    val hasPlan: Boolean,
+    /** There is a run today already: a suggestion is for the next one. */
+    val ranToday: Boolean,
+    val lastRun: TodayRunCard?,
+    /** The newest day with readings; what was not measured has no tile, never a zero. */
+    val body: TodayWellnessSection?,
+    /** [body] is today's: last night is in. */
+    val bodyIsToday: Boolean,
+    /** Null without a race ahead, and when a check-in holds it. */
+    val race: TodayRace?,
+    /** The race, of the plan or the profile, is today and a check-in holds it: the page says so in place of a countdown. */
+    val raceHeldToday: Boolean
+) {
+    companion object {
+        val NOTHING = TodayBeside(
+            isEmpty = false,
+            hasPlan = false,
+            ranToday = false,
+            lastRun = null,
+            body = null,
+            bodyIsToday = false,
+            race = null,
+            raceHeldToday = false
+        )
+    }
+}
+
+/** What Today shows around [DayPicture.answer]. [profileGoal] is the race of the profile, for a plan without one ahead. */
+internal fun DayPicture.beside(profileGoal: RaceGoal?): TodayBeside {
+    if (hold.stopped || answer.kind == TodayAnswerKind.HALTED) return TodayBeside.NOTHING
+    val screen = todayScreen(data, imperial)
+    // A race date that does not read is no reason to stop training: there is nothing to count down to.
+    val race = runCatching {
+        RaceCountdowns.build(data.today, plan, profileGoal, imperial, halted = false, held = ::raceHeld)
+    }.getOrNull()
+    return TodayBeside(
+        isEmpty = data.isEmpty && plan == null,
+        hasPlan = plan != null,
+        ranToday = data.ranToday,
+        lastRun = screen.lastRun,
+        body = screen.wellness,
+        bodyIsToday = screen.wellness?.date == data.today,
+        race = race?.takeIf { !it.held }?.let { TodayRace(it.raceDate, it.daysToGo) },
+        raceHeldToday = race?.let { it.held && it.daysToGo == 0 } == true
+    )
+}
+
 /** Today for the app's own screens. It says what was answered, which leaves the phone nowhere (ADR 0011). */
 @Serializable
 data class DayReport(
@@ -89,7 +163,8 @@ data class DayReport(
     /** A check-in holds the plan's race, still to be run, or training is stopped: no countdown, target or splits for it. */
     val raceHeld: Boolean,
     /** The plan's race was run. */
-    val raceRun: Boolean
+    val raceRun: Boolean,
+    val beside: TodayBeside
 )
 
 /** [SessionScreenState] as one flat model. */
@@ -101,7 +176,9 @@ data class SessionPage(
     /** Why training is stopped; only for [Kind.HALTED]. */
     val messages: List<String> = emptyList(),
     /** Set when a check-in rules the session out. */
-    val reason: String? = null
+    val reason: String? = null,
+    /** [DayPicture.watchWeek] has the workout of these very steps: only then may the page offer to send it. */
+    val onWatch: Boolean = false
 ) {
     @Serializable
     enum class Kind {
@@ -119,12 +196,15 @@ data class SessionPage(
     }
 
     companion object {
-        fun of(state: SessionScreenState): SessionPage = when (state) {
-            is SessionScreenState.Session -> SessionPage(Kind.SESSION, state.model)
+        fun of(state: SessionScreenState, week: List<WatchSession>): SessionPage = when (state) {
+            is SessionScreenState.Session -> SessionPage(Kind.SESSION, state.model, onWatch = week.any { it.sends(state.model) })
             is SessionScreenState.Halted -> SessionPage(Kind.HALTED, messages = state.messages)
             is SessionScreenState.None -> SessionPage(Kind.NONE, reason = state.reason)
             is SessionScreenState.Waiting -> SessionPage(Kind.WAITING)
         }
+
+        private fun WatchSession.sends(page: SessionScreenModel): Boolean =
+            key == page.key && workout == WatchWorkouts.workout(page.session.session)
     }
 }
 
@@ -157,13 +237,22 @@ class DaySession(
         activities = request.rows.activities.sortedWith(compareBy({ it.startEpochSec }, { it.id }))
     )
     private val streams = mutableMapOf<Long, ActivityStreams>()
-    private val stored = plan?.datedIn(zone)?.let { AdaptPlan(it, state.context ?: PlanGuardrailContext(), state.adaptation) }
+    private val stored = plan?.datedIn(zone)?.let { AdaptPlan(it, state.context ?: PlanGuardrailContext(), state.adaptation, state.safety) }
     private val inputs = stored?.let {
         PlanAdapt.inputs(it.plan, rows.sources(it.plan, request.today, zone), request.today, request.now)
     }
 
     /** Activities whose streams the week's intensity split reads: started in the last 7 days, with streams. */
     val streamIds: List<Long> = rows.activities.filter { it.startEpochSec >= nowEpochSec - TODAY_WEEK_SEC && it.hasStreams }.map { it.id }
+
+    /** The race in the runner's profile. An app leaves it out of its demo: it is not the demo's. */
+    internal val profileGoal: RaceGoal? get() = rows.profile.raceGoal
+
+    /** What the adaptation loop has done to the plan. */
+    internal val log: AdaptationLog? get() = stored?.log
+
+    /** What was changed to keep the plan safe as it was built; null when that is not known. */
+    internal val safety: List<SafetyChange>? get() = stored?.safety
 
     /** The plan's resolved VDOT, for the coach's facts. */
     internal val vdot: VdotResolution? get() = inputs?.resolved
@@ -222,7 +311,7 @@ class DaySession(
             .filter { it.isRace && it.date == raceDate }
             .map { RaceRun(if (it.elapsedTime > 0) it.elapsedTime else it.movingTime, it.distance) }
         val answers = request.racePlan?.takeIf { it.raceDate == raceDate } ?: RacePlanInputs(raceDate)
-        if (!answers.wantsBlock(raceFinish(plan, races, inputs?.progress, imperial))) return null
+        if (!answers.wantsBlock(raceFinish(plan, races, inputs?.ran, imperial))) return null
         val low = recoveryDaysToRead(raceDate, request.today)
             .filter { RecoveryReadiness.day(rows.recoverySources(it), it).level == ReadinessLevel.LOW }
         return recoveryAfterRace(plan, raceDate, request.today, rows.activities, zone, hold, low)?.dayOn(request.today)
@@ -281,17 +370,30 @@ class DayReader(
         askIfDone = day.askIfDone,
         noRacing = day.answer.noRacing,
         raceHeld = day.plan?.raceDate()?.let { (day.hold.stopped && !day.raceRun) || day.raceHeld(it) } == true,
-        raceRun = day.raceRun
+        raceRun = day.raceRun,
+        beside = if (unread) TodayBeside.NOTHING else day.beside(session?.profileGoal)
     )
 
     /** The page of session [index] on [date]. */
-    fun session(date: String, index: Int): SessionPage = of { SessionPage.of(it.session(date, index)) }
+    fun session(date: String, index: Int): SessionPage = of { SessionPage.of(it.session(date, index), it.watchWeek) }
 
     /** The saved plan as every screen draws it. Never save it: the days a check-in holds are eased in it. Null without a plan. */
     val plan: TrainingPlan? get() = of { it.weekPlan }
 
     /** One week of [plan] with what was done, the week of today without a [number]; null without a plan or such a week and while training is stopped. */
     fun planWeek(number: Int?): PlanWeekModel? = of { it.planWeek(number) }
+
+    /** The Plan tab's This week view of [plan]; null without one and while training is stopped. */
+    fun planPage(): PlanPage? = of { it.planPage(session?.log) }
+
+    /** The Plan tab's Season view of [plan]; null without one and while training is stopped. */
+    fun planSeason(): PlanSeason? = of { it.planSeason(session?.safety) }
+
+    /** The Plan tab's Paces view of [plan]; null without one that has paces and while training is stopped. */
+    fun planPaces(): PlanPaces? = of { it.planPaces() }
+
+    /** The runner's fitness score today and what it was measured by; null when nothing is known and while training is stopped. */
+    fun fitnessSource(): FitnessSource? = of { day -> session?.vdot?.takeIf { day.exported != null }?.fitnessSource(imperial) }
 
     /** The session with [key] (`<date>.<index>`) of [plan]; null when it has none and while training is stopped. */
     fun planSession(key: String): SessionModel? = of { it.planSession(key) }

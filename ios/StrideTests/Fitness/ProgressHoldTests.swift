@@ -16,8 +16,8 @@ struct ProgressHoldTests {
 
     @Test("A stop takes the training paces and the race times, and leaves what was measured")
     func aStopHidesPacesAndRaceTimes() throws {
-        let plain = try ProgressScreenTests.model(nil)
-        for kept in [try ProgressScreenTests.answer(.cardiac), "not an answer", ""] {
+        let plain = try ProgressScreenTests.model()
+        for kept in [try ProgressScreenTests.answer(.cardiac), KeptCheckIns(checkIn: "not an answer"), .unreadable] {
             let model = try ProgressScreenTests.model(kept)
             #expect(model.isStopped && model.isResting && model.season == plain.season)
             for id in [MetricId.trainingPaces, .racePrediction] {
@@ -47,9 +47,9 @@ struct ProgressHoldTests {
         for offset in [0, 1, 2, 3, 7, 14] {
             let instant = Date(timeIntervalSince1970: 1_796_904_000 + Double(offset) * 86_400)
             let clock = StrideClock.pinned(at: instant, zone: .gmt)
-            let state = engine.checkInState(kept, today: clock.today)
+            let state = engine.checkInSummary(kept, today: clock.today)
             // A model of its own each day, as after a restart.
-            let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIn: { _ in kept }, clock: clock))
+            let model = ProgressModel(source: try FitnessFixture.syncedSource(kept: { _ in kept }, clock: clock))
             model.loadNow()
             #expect(model.phase == .ready)
             #expect(model.isStopped == state.stopped, "\(clock.today)")
@@ -62,7 +62,7 @@ struct ProgressHoldTests {
     func onlyTheRunnersWordEndsAStop() async throws {
         let store = CheckInStore()
         let clock = FitnessFixture.clock
-        let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIn: { store.text($0) }))
+        let model = ProgressModel(source: try FitnessFixture.syncedSource(kept: { store.kept($0) }))
         await model.load()
         #expect(!model.isStopped && model.tile(.trainingPaces)?.value != nil)
 
@@ -71,7 +71,7 @@ struct ProgressHoldTests {
         await model.loadIfOld()
         #expect(model.isStopped && model.tile(.trainingPaces)?.value == nil)
 
-        try store.delete(.real, clock: clock)
+        try store.deleteIllness(in: .inMemory(.real), clock: clock)
         await model.loadIfOld()
         #expect(model.isStopped)
 
@@ -81,10 +81,33 @@ struct ProgressHoldTests {
         #expect(!engine.checkInState("not an answer", today: clock.today).canDelete)
     }
 
+    @Test("Pain holds Progress as illness does, and so does a saved plan that cannot be read")
+    func painAndAnUnreadablePlanHoldToo() throws {
+        func model(_ severity: PainReport.Severity, note: String? = nil) throws -> ProgressModel {
+            let report = PainReport(
+                area: .knee, severity: severity, changesStride: false, since: FitnessFixture.today, note: note)
+            let kept = try engine.painAnswered(
+                KeptCheckIns(stored: nil), report: report, today: FitnessFixture.today, plans: []
+            ).kept
+            return try ProgressScreenTests.model(kept)
+        }
+        let stopped = try model(.mild, note: "I fainted on Tuesday")
+        #expect(stopped.isStopped && stopped.isResting)
+        #expect(stopped.tile(.trainingPaces)?.value == nil && stopped.tile(.racePrediction)?.value == nil)
+        let resting = try model(.severe)
+        #expect(resting.isResting && !resting.isStopped && resting.page(.form)?.page.explanation == nil)
+
+        let store = try StrideStore.inMemory(.real)
+        try store.savePlan(id: "broken", json: "{", keepingPrevious: false)
+        let broken = ProgressModel(source: FitnessFixture.source(store))
+        broken.loadNow()
+        #expect(broken.isStopped)
+    }
+
     @Test("What was loaded before a new answer leaves the screen while the new state loads")
     func aNewAnswerHidesWhatWasLoaded() async throws {
         let store = CheckInStore()
-        let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIn: { store.text($0) }))
+        let model = ProgressModel(source: try FitnessFixture.syncedSource(kept: { store.kept($0) }))
         await model.load()
         try store.answer(.cardiac, .real, clock: FitnessFixture.clock)
         let loading = Task { await model.load() }
@@ -98,8 +121,8 @@ struct ProgressHoldTests {
     func anAnswerDuringALoad() async throws {
         let store = CheckInStore()
         let isAnswered = Mutex(false)
-        let source = try FitnessFixture.syncedSource(checkIn: { mode in
-            let before = store.text(mode)
+        let source = try FitnessFixture.syncedSource(kept: { mode in
+            let before = store.kept(mode)
             // The runner answers right after the load, off the main thread, has read the answer.
             let isFirst = isAnswered.withLock { answered in
                 defer { answered = !Thread.isMainThread || answered }
@@ -119,7 +142,7 @@ struct ProgressHoldTests {
     @Test("The hub and a pushed page ask for a load at the same answer, and one load runs")
     func oneAnswerGivesOneLoad() async throws {
         let store = CheckInStore()
-        let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIn: { store.text($0) }))
+        let model = ProgressModel(source: try FitnessFixture.syncedSource(kept: { store.kept($0) }))
         await model.load()
         #expect(model.reads == 1)
 
@@ -143,8 +166,8 @@ struct ProgressHoldTests {
         let release = DispatchSemaphore(value: 0)
         let source = FitnessFixture.source(
             rows,
-            checkIn: { mode in
-                let kept = answers.text(mode)
+            kept: { mode in
+                let kept = answers.kept(mode)
                 guard !Thread.isMainThread else { return kept }
                 let isFirst = isReading.withLock { reading in
                     defer { reading = true }
@@ -178,7 +201,7 @@ struct ProgressHoldTests {
     @Test("An answer in one window reaches the page on screen in another")
     func anAnswerInAnotherWindow() async throws {
         let store = CheckInStore()
-        let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIn: { store.text($0) }))
+        let model = ProgressModel(source: try FitnessFixture.syncedSource(kept: { store.kept($0) }))
         await model.load()
         #expect(!model.isStopped)
         let page = Text(verbatim: "Progress")

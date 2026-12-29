@@ -7,6 +7,8 @@ import Testing
 @Suite struct DayBridgeTests {
     struct Fixture {
         let plan: TrainingPlan
+        /// The same plan for a race without a goal time.
+        let predictedPlan: TrainingPlan
         let stateJson: String
         let rows: PlanAdaptRows
 
@@ -15,9 +17,14 @@ import Testing
             let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
             let fixture = try #require(root["fixture"] as? [String: Any])
             plan = try TrainingPlan(json: try Golden.text(try #require(fixture["plan"])))
+            predictedPlan = try TrainingPlan(json: try Golden.text(try #require(fixture["predictedPlan"])))
             stateJson = try #require(fixture["stateJson"] as? String)
             rows = try JSONDecoder().decode(
                 PlanAdaptRows.self, from: Data(try Golden.text(try #require(fixture["rows"])).utf8))
+        }
+
+        func plan(of c: GoldenCase) -> TrainingPlan {
+            c.input["predictedRace"] as? Bool == true ? predictedPlan : plan
         }
 
         func request(_ today: String) -> DayRequest {
@@ -65,12 +72,16 @@ import Testing
             #expect(reading is [String: Any])
         }
         request.rows.selfReports = try c.decode([SelfReport].self, "selfReports")
+        request.rows.vdotInputs = VdotUserInputs(timeTrials: try c.decode([TimeTrial].self, "trials"))
+        var state: [String: Any] = [:]
+        state["adaptation"] = c.input["log"]
+        state["safety"] = c.input["safety"]
+        if !state.isEmpty { request.stateJson = try Golden.text(state) }
         if c.input["damagedState"] as? Bool == true { request.stateJson = "{" }
-        let stored = try kept(try c.decode([Step].self, "steps")).stored
         let imperial = c.input["imperial"] as? Bool == true
-        return engine.day(
-            request, plan: c.input["plan"] as? Bool == true ? fixture.plan : nil, kept: KeptCheckIns(stored: stored),
-            units: imperial ? .imperial : .metric)
+        let kept = KeptCheckIns(stored: try self.kept(try c.decode([Step].self, "steps")).stored)
+        let plan = c.input["plan"] as? Bool == true ? fixture.plan(of: c) : nil
+        return engine.day(request, plan: plan, kept: kept, units: imperial ? .imperial : .metric)
     }
 
     /// The days `shown` has otherwise than the saved plan.
@@ -83,6 +94,44 @@ import Testing
 
     private func tree<T: Encodable>(_ value: T?) throws -> Any {
         try value.map { try Golden.tree($0) } ?? NSNull()
+    }
+
+    /// The page with the weeks the file keeps: the open one and those a check-in reaches, each by its number.
+    private func planPage(_ page: PlanPage?) throws -> Any {
+        guard let page else { return NSNull() }
+        let weeks = try page.weeks
+            .filter { $0.week.weekNumber == page.openWeek || $0.showsHold || !$0.held.isEmpty }
+            .map { week -> [String: Any] in
+                var out = try #require(try Golden.tree(week) as? [String: Any])
+                out["week"] = week.week.weekNumber
+                return out
+            }
+        return [
+            "weekCount": page.weeks.count, "openWeek": page.openWeek, "hero": try Golden.tree(page.hero),
+            "raceName": page.raceName ?? NSNull(), "changes": try Golden.tree(page.changes), "weeks": weeks,
+        ] as [String: Any]
+    }
+
+    /// The Season view, with its bars and parts only where the file keeps them.
+    private func season(_ season: PlanSeason?, _ c: GoldenCase) throws -> Any {
+        guard let season else { return NSNull() }
+        var out = try #require(try Golden.tree(season) as? [String: Any])
+        let isWhole = c.string("today") == demoDay && (c.input["steps"] as? [Any])?.isEmpty == true
+        if !isWhole || c.input["log"] != nil {
+            out["bars"] = nil
+            out["parts"] = nil
+        }
+        return out
+    }
+
+    /// The Paces view, with its rows only where the file keeps them.
+    private func paces(_ paces: PlanPaces?, _ c: GoldenCase) throws -> Any {
+        guard let paces else { return NSNull() }
+        var out = try #require(try Golden.tree(paces) as? [String: Any])
+        #expect(paces.rows.count == 5)
+        let kept = ((c.output as? [String: Any])?["planPaces"] as? [String: Any])?["rows"] as? [Any]
+        if kept?.isEmpty == true { out["rows"] = [Any]() }
+        return out
     }
 
     @Test func todayDayGoldenMatches() throws {
@@ -98,11 +147,15 @@ import Testing
                     return [
                         "report": try Golden.tree(day.report),
                         "session": try Golden.tree(day.session(date: today, index: 0)),
-                        "plan": changed(fixture.plan, day.plan),
+                        "plan": changed(fixture.plan(of: c), day.plan),
                         "planWeek": try tree(day.planWeek()),
+                        "planPage": try planPage(day.planPage()),
+                        "planSeason": try season(day.planSeason(), c),
+                        "planPaces": try paces(day.planPaces(), c),
+                        "fitnessSource": try tree(day.fitnessScore()),
                         "widget": try Golden.tree(try day.widget()),
                         "morningReport": try Golden.tree(try day.morningReport()),
-                        "exportedPlan": changed(fixture.plan, day.exportedPlan),
+                        "exportedPlan": changed(fixture.plan(of: c), day.exportedPlan),
                         "watchWeek": try Golden.tree(try day.watchWeek()),
                         "coachPlanFacts": try day.coachPlanFacts.map { try Golden.parse($0) } ?? NSNull(),
                         "coachReadiness": try day.coachReadiness.map { try Golden.parse($0) } ?? NSNull(),
@@ -154,7 +207,7 @@ import Testing
                     return ["metric": try output(.metric), "imperial": try output(.imperial)]
                 }
             ])
-        #expect(checked == 14)
+        #expect(checked == 15)
     }
 
     /// The whole demo season with its last run, as sync-recompute.json stores it.
@@ -243,6 +296,20 @@ import Testing
                 }
             }
         }
+    }
+
+    /// What stands beside the answer: nothing to train by or count down to while training is stopped.
+    @Test func aStopHasNothingBesideIt() throws {
+        let fixture = try Fixture()
+        let request = fixture.request(demoDay)
+        let shown = engine.day(request, plan: fixture.plan, kept: none, units: .metric).report.beside
+        #expect(shown.hasPlan && !shown.isEmpty && shown.lastRun != nil && shown.race?.daysToGo == 52)
+        let heart = try engine.illnessAnswered(none, symptom: .cardiac, today: demoDay, at: 0)
+        let stopped = engine.day(request, plan: fixture.plan, kept: heart, units: .metric).report.beside
+        #expect(!stopped.hasPlan && stopped.lastRun == nil && stopped.body == nil && stopped.race == nil)
+        // Part of the lane is the normal band, with room on both sides.
+        let band = ReadinessScreenModel.normalBand
+        #expect(band.lowerBound > 0 && band.upperBound < 1)
     }
 
     /// The plan's own rules know a pain answer too, and a request without one is as before.

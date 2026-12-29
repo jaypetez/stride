@@ -308,6 +308,18 @@ class TodayScreenshotTest {
     @Test
     fun checkInPain() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD))
 
+    @Test
+    @Config(qualifiers = TALL)
+    fun checkInPainUnsaved() = checkIn(
+        "pain_unsaved",
+        BodyCheckIn(
+            pain = PainState(failed = true),
+            start = CheckInTopic.PAIN,
+            startPain = PainSeverity.MILD,
+            painUnsaved = true
+        )
+    )
+
     /** An answer is kept, in force or not: the way to delete it. */
     @Test
     fun checkInSaved() = snap("today_checkin_saved") {

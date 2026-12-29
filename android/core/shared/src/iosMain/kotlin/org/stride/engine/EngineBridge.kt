@@ -122,7 +122,7 @@ class EngineProfileCheck(val errors: List<ProfileError>, val profileJson: String
  * The stored profile's JSON, as Android's `UserPreferences` writes it (`Json { ignoreUnknownKeys = true }`): an iOS
  * profile and an Android one are the same text.
  */
-private val storedProfileJson = Json { ignoreUnknownKeys = true }
+internal val storedProfileJson = Json { ignoreUnknownKeys = true }
 
 /**
  * The Kotlin half of the iOS engine facade (ADR 0012 §4, IOS-014). The `StrideEngine` Swift package
@@ -161,11 +161,13 @@ object EngineBridge {
     @Throws(Throwable::class)
     fun goalDistanceM(goalJson: String): Double = org.stride.core.science.vdot.goalDistanceM(decode(RaceGoal.serializer(), goalJson))
 
-    /** Race-time estimates; [requestJson] is `{ profile, raceResults, asOfDate, dailyLoads? }`. */
+    /** Race-time estimates; [requestJson] is `{ profile, raceResults, asOfDate, dailyLoads?, timeTrials? }`. */
     @Throws(Throwable::class)
     fun predictRaces(requestJson: String): RacePredictions {
         val r = decode(PredictionRequest.serializer(), requestJson)
-        return org.stride.core.science.vdot.predictRaces(PredictionContext(r.profile, r.raceResults, r.asOfDate, r.dailyLoads))
+        return org.stride.core.science.vdot.predictRaces(
+            PredictionContext(r.profile, r.raceResults, r.asOfDate, r.dailyLoads, r.timeTrials)
+        )
     }
 
     /** Rates a goal against [predictions]; [goalJson] is a RaceGoal or null. */

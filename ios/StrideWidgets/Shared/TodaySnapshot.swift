@@ -33,6 +33,8 @@ struct TodaySnapshot: Codable, Equatable, Sendable {
     /// What today holds.
     enum Kind: String, Codable, Sendable {
         case session, done, rest, halted, suggested, empty
+        /// The app could not read its database, and no check-in stops training: nothing is known about today.
+        case unread
     }
 
     /// The local day it is for (YYYY-MM-DD).
@@ -58,12 +60,20 @@ struct TodaySnapshot: Codable, Equatable, Sendable {
 struct TodaySnapshotFile: Sendable {
     /// The app group both targets' entitlements name.
     static let appGroup = "group.org.stride.app"
-    static let fileName = "today-widget.json"
+    static let fileName = "today-widget-2.json"
+    /// The first version's file. Its day was worked out by the older rules, which can name another session than the
+    /// app does, so it is never read, only removed.
+    static let oldFileName = "today-widget.json"
 
     let url: URL
 
     init(directory: URL) {
         url = directory.appendingPathComponent(Self.fileName)
+    }
+
+    private func removeOld() {
+        try? FileManager.default.removeItem(
+            at: url.deletingLastPathComponent().appendingPathComponent(Self.oldFileName))
     }
 
     /// The file in the app group, or nil when the container is not available (an unsigned build).
@@ -86,11 +96,13 @@ struct TodaySnapshotFile: Sendable {
     /// Replaces the file in one step, so the widget never reads half of it.
     func write(_ data: Data) throws {
         try data.write(to: url, options: .atomic)
+        removeOld()
     }
 
     /// Removes the file (nothing to show, e.g. after "Delete all data").
     func remove() {
         try? FileManager.default.removeItem(at: url)
+        removeOld()
     }
 }
 

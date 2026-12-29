@@ -205,7 +205,7 @@ data class PlanCopy(val plan: TrainingPlan, val stateJson: String?) {
 class CheckInChange(val answers: CheckInAnswers, val plans: List<PlanCopy>)
 
 /** Today's adapted plan for [plan] under this hold; null without [nowIso], and when it cannot be worked out. */
-private fun CheckInHoldState.viewOf(plan: AdaptPlan, inputs: AdaptInputs, today: String, nowIso: String?): TrainingPlan? = nowIso?.let {
+internal fun CheckInHoldState.viewOf(plan: AdaptPlan, inputs: AdaptInputs, today: String, nowIso: String?): TrainingPlan? = nowIso?.let {
     runCatching { adaptedToday(plan, inputs, spell(), inputs.ran, today, it) { painPhase }.plan }.getOrNull()
 }
 
@@ -264,6 +264,22 @@ data class CheckInAnswers(
 
     /** The stop for a warning sign in a [message] to the coach, which only a "no" to its question ends ([denied]) or clearance. */
     fun stopped(message: String, today: String): CheckInAnswers = stoppedBy(message, SignSource.MESSAGE, today)
+
+    /**
+     * The stop for a warning sign in the [note] on how a run felt ([RunNoteScreen.STOPS]). As in the pain check-in, a sign of the
+     * heart, breathing or fainting is asked about ([signQuestion], open while [asked] is there), and "severe pain" stops by itself.
+     */
+    fun stoppedByRun(note: String, today: String): CheckInAnswers {
+        val flagged = if (redFlagIn(note) == PainRedFlag.CARDIAC) stoppedBy(note, SignSource.NOTE, today) else this
+        val severe = severePainOnRun(note) ?: return flagged
+        return flagged.copy(pain = pain.answered(severe, today) ?: pain)
+    }
+
+    /**
+     * "No, I have not had it", said to the question about the note on a run: the stop it caused ends, and "severe pain" beside it
+     * still stops. Itself, stop and all, when no question is open any more. As [denied], only once it is saved.
+     */
+    fun deniedOnRun(): CheckInAnswers = asked?.denied(illness)?.let { copy(illness = it, asked = null) } ?: this
 
     /** The pain check-in with every copy of a plan the phone keeps: "no pain" ends the last answer, and then none names it. */
     fun sore(report: PainReport, today: String, plans: List<PlanCopy>): CheckInChange {

@@ -58,10 +58,12 @@ extension StrideStore {
 struct ProgressSnapshot: Sendable {
     let metrics: MetricTilesSession
     let fitness: FitnessSession
-    /// Every tile as of today, in catalogue (hub) order, with its line, and the hero's days; under ``checkIn``.
+    /// Every tile as of today, in catalogue (hub) order, with its line, and the hero's days; under ``hold``.
     let hub: ProgressHub
-    /// The kept answer the hub and the pages are under, as the engine wrote it; nil without one.
-    let checkIn: String?
+    /// What was kept of the check-ins when this was read, to tell whether a newer answer came since.
+    let kept: KeptCheckIns
+    /// What that and the saved plan leave of the day; the hub and the pages are under it.
+    let hold: ProgressHold
     /// The day all of it is as of.
     let today: String
     /// The catalogue: each metric's decimals and unit for the value text.
@@ -79,8 +81,9 @@ struct FitnessSource: Sendable {
     let store: @Sendable () throws -> StrideStore?
     /// The runner's profile: its overrides feed the zones, its race goal the race estimate.
     let profile: @Sendable () -> RunnerProfile
-    /// The kept "How do you feel?" answer. The one place Progress gets it from: a stop leaves no pace and no race time.
-    let checkIn: @Sendable (StoreMode) -> String?
+    /// The kept check-ins, illness and pain. The one place Progress gets them from: a stop leaves no pace and no race
+    /// time.
+    let kept: @Sendable (StoreMode) -> KeptCheckIns
     let clock: StrideClock
     var engine: StrideEngine = .shared
 
@@ -88,12 +91,12 @@ struct FitnessSource: Sendable {
     static var live: FitnessSource {
         FitnessSource(
             store: { AppServices.holder?.current }, profile: { SyncPreferences().profile },
-            checkIn: { CheckInStore.app.text($0) }, clock: AppServices.clock)
+            kept: { CheckInStore.app.kept($0) }, clock: AppServices.clock)
     }
 
-    /// The answer to keep to now.
-    func keptCheckIn() throws -> String? {
-        checkIn(try store()?.mode ?? .real)
+    /// The answers to keep to now.
+    func keptNow() throws -> KeptCheckIns {
+        kept(try store()?.mode ?? .real)
     }
 
     /// What a load that starts now reads under.
@@ -101,27 +104,34 @@ struct FitnessSource: Sendable {
         let store = try? store()
         return LoadRevision(
             store: store, writes: store?.writes ?? 0, day: clock.today, zone: clock.zone.identifier, profile: profile(),
-            checkIn: checkIn(store?.mode ?? .real))
+            kept: kept(store?.mode ?? .real))
     }
 
     /// Reads the rows and builds the engine's sessions. Blocking: call it off the main thread.
     func snapshot() throws -> ProgressSnapshot {
         let profile = profile()
-        let checkIn = try keptCheckIn()
+        let kept = try keptNow()
         let rows = try store().map { try StoredRows($0) } ?? StoredRows()
+        // Pain can also hold a day in the saved plan alone.
+        let hold =
+            rows.planUnreadable
+            ? .stop
+            : engine.progressHold(
+                kept, plan: rows.plan, stateJson: rows.planState, today: clock.today, zone: clock.zone.identifier)
         let units: Units = profile.unitSystem == "IMPERIAL" ? .imperial : .metric
         let metrics = try engine.metricTilesSession(
             MetricTilesRequest(
                 activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads, wellness: rows.wellness,
                 today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
-                raceOverrides: rows.raceOverrides, intensity: rows.intensity, runsOnlyVolume: true),
+                raceOverrides: rows.raceOverrides, intensity: rows.intensity, runsOnlyVolume: true,
+                vdotInputs: rows.vdotInputs),
             plan: rows.plan)
         let fitness = try engine.fitnessSession(
             FitnessRequest(
                 activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads,
                 wellness: rows.wellness.map { RestingHrReading(date: $0.date, restingHr: $0.restingHr) },
                 today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
-                raceOverrides: rows.raceOverrides),
+                raceOverrides: rows.raceOverrides, vdotInputs: rows.vdotInputs),
             plan: rows.plan)
         // One run's streams at a time, as the recompute reads them; a run both sessions read is read once.
         let fitnessIds = Set(fitness.zoneRunIds)
@@ -140,8 +150,8 @@ struct FitnessSource: Sendable {
         let catalogue = Dictionary(
             try engine.metricCatalogue().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ProgressSnapshot(
-            metrics: metrics, fitness: fitness, hub: try metrics.hub(checkIn: checkIn), checkIn: checkIn,
-            today: clock.today, catalogue: catalogue,
+            metrics: metrics, fitness: fitness, hub: try metrics.hub(hold: hold), kept: kept,
+            hold: hold, today: clock.today, catalogue: catalogue,
             calculating: !rows.activities.isEmpty && rows.dailyLoads.isEmpty,
             importingHistory: rows.importingHistory, units: units)
     }
@@ -155,8 +165,12 @@ private struct StoredRows {
     var wellness: [DailyWellness] = []
     var raceResults: [StoredRaceResult] = []
     var raceOverrides: [RaceVerdict] = []
+    var vdotInputs = VdotUserInputs()
     var intensity: [ActivityIntensity] = []
     var plan: TrainingPlan?
+    var planState: String?
+    /// A plan is saved and cannot be read.
+    var planUnreadable = false
     var importingHistory = false
 
     init() {}
@@ -169,10 +183,14 @@ private struct StoredRows {
         let races = try store.raceRows()
         raceResults = races.results
         raceOverrides = races.overrides
+        vdotInputs = try store.vdotInputs()
         intensity = try store.intensitySplits()
         // The saved plan's goal and checkpoints feed the VDOT history and the race estimate, as Android's
-        // InsightsRepository reads them; a plan the engine cannot read only leaves them without a goal.
-        plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
+        // InsightsRepository reads them; a plan the engine cannot read leaves them without a goal.
+        let saved = try store.savedPlan()
+        plan = saved.flatMap { try? TrainingPlan(json: $0.planJson) }
+        planState = saved?.stateJson
+        planUnreadable = saved != nil && plan == nil
         importingHistory = try store.syncState().map { !$0.backfillComplete } ?? false
     }
 }

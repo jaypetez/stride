@@ -74,6 +74,8 @@ internal object TodayAnswerScenarios {
         entries = listOf(entry("2026-12-22", 0, PlanSessionStatus.COMPLETED)) + today.map { (i, status) -> entry(DAY, i, status) }
     )
 
+    private fun PlanProgress.withoutPaces() = copy(entries = entries.map { it.copy(actualPaceSecPerKm = null) })
+
     private fun entry(date: String, index: Int, status: PlanSessionStatus): PlanProgressEntry {
         val ran = status == PlanSessionStatus.COMPLETED
         return PlanProgressEntry(
@@ -129,6 +131,7 @@ internal object TodayAnswerScenarios {
             planDay("readiness made it easier", TodayAnswerKind.SESSION, easy, change = eased),
             planDay("two sessions, the first done", TodayAnswerKind.SESSION, easy, threshold, progress = progress(0 to done)),
             planDay("the session is done", TodayAnswerKind.DONE, easy, progress = progress(0 to done)),
+            planDay("the session is done, without a pace", TodayAnswerKind.DONE, easy, progress = progress(0 to done).withoutPaces()),
             planDay("the session is skipped", TodayAnswerKind.SKIPPED, threshold, progress = progress(0 to skipped)),
             planDay("a recovery run", TodayAnswerKind.RECOVERY, workout(WorkoutType.RECOVERY, "Recovery", null, 1_800.0)),
             planDay("race day", TodayAnswerKind.RACE, race),

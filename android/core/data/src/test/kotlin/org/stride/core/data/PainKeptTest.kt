@@ -359,6 +359,31 @@ class PainKeptTest : PainAppCase() {
         assertFalse(app.hold().stopped)
     }
 
+    /** The card under an illness answer says what Today says: "no symptoms" ends nothing a kept pain answer rests or stops. */
+    @Test
+    fun noSymptomsNamesNoRunWhilePainHolds() = test { app ->
+        app.plan()
+        app.at(DAY.plusDays(1))
+        while (app.saved().on(app.env.clock.today()).none { it.type != WorkoutType.REST }) app.at(app.env.clock.today().plusDays(1))
+        val today = app.env.clock.today().toString()
+        assertTrue(assertNotNull(app.adaptation.checkIn(CheckInSymptom.NONE)).today.isNotEmpty(), "a run without the pain")
+
+        app.adaptation.checkInPain(pain(PainSeverity.SEVERE).copy(since = today))
+        val rested = assertNotNull(app.adaptation.checkIn(CheckInSymptom.NONE))
+        assertEquals(emptyList(), rested.today)
+        assertTrue(!rested.halted && rested.reasons.isNotEmpty() && rested.changes.any { it.date == today }, "$rested")
+        assertNull(app.today().answer.session)
+
+        app.adaptation.checkInPain(pain(PainSeverity.MILD, note = "severe pain at night").copy(since = today))
+        val stopped = assertNotNull(app.adaptation.checkIn(CheckInSymptom.NONE))
+        assertTrue(stopped.halted && stopped.reasons.isNotEmpty(), "$stopped")
+        assertTrue(stopped.today.isEmpty() && stopped.changes.isEmpty(), "$stopped")
+        assertEquals(TodayAnswerKind.HALTED, app.today().answer.kind)
+
+        app.env.plans.delete()
+        assertTrue(app.env.today(app.adaptation).checkIn(CheckInSymptom.NONE).halted, "without a plan too")
+    }
+
     @Test
     fun theOrderOfPainAndIllnessDoesNotMatter() = test { app ->
         app.plan()

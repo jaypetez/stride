@@ -23,6 +23,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.change
 import org.stride.core.testing.ScreenshotDefaults
 
 /** #1271: the Plan tab's top card around a race that a check-in holds, and after the plan. The race is on 24 January. */
@@ -86,6 +87,22 @@ class HeldRaceDayTest {
         } else {
             assertEquals(hero(BEFORE), text, "$why does not reach the race")
         }
+    }
+
+    /** As on the session page: a race ahead or held is not marked done; any other session, and a race of today or past, can be. */
+    @Test
+    fun onlyARaceThatMayBeRunIsMarkedDone() {
+        fun marked(today: String, hold: CheckInHoldState = CheckInHoldState()): Boolean {
+            val state = screenState(AdaptSamples.plan, today, hold = hold)
+            val day = state.weeks.flatMap { it.days }.first { it.date == RACE }
+            val index = day.sessions.indexOfFirst { it.type == "race" }
+            return day.canBeDone(day.sessions[index], state.held?.days?.get(RACE)?.change(index))
+        }
+        assertEquals(listOf(false, true, true), listOf(BEFORE, RACE, "2027-01-25").map { marked(it) })
+        for ((why, hold) in holds(RACE)) assertEquals(false, marked(RACE, hold), why)
+        val state = screenState(AdaptSamples.plan, BEFORE, hold = holds(BEFORE).getValue("fever"))
+        val others = state.weeks.flatMap { w -> w.days.flatMap { d -> d.sessions.map { d to it } } }.filter { it.second.type != "race" }
+        assertTrue(others.isNotEmpty() && others.all { (d, s) -> d.canBeDone(s, null) })
     }
 
     /** The line under the page's title gives a held race no time to chase. */

@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import kotlin.test.assertEquals
@@ -78,7 +81,7 @@ class CheckInSheetTest {
         compose.onNodeWithText("Today: rest").assertIsDisplayed()
         compose.onNodeWithText("Was Threshold 3 × 8 min, now Rest").assertIsDisplayed()
         compose.onNodeWithText("Fever: no running", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Your answer is saved on this phone only", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Your answers are kept on this phone only", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -218,6 +221,29 @@ class CheckInSheetTest {
         compose.onNodeWithTag("checkin.pain.stride").performClick()
         compose.onNodeWithTag("checkin.pain.submit").performClick()
         assertEquals(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = true) to PainDuration.WEEK, asked)
+    }
+
+    /** #1322: a pain answer the phone did not save says so where it was given, and is saved from there. */
+    @Test
+    fun aPainAnswerThatIsNotSavedSaysSo() {
+        var saves = 0
+        var body by mutableStateOf(
+            BodyCheckIn(
+                pain = PainState(failed = true),
+                start = CheckInTopic.PAIN,
+                startPain = PainSeverity.MILD,
+                painUnsaved = true,
+                onSaveAnswers = { saves++ }
+            )
+        )
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        compose.onNodeWithTag(TestTags.CHECK_IN_UNSAVED).assertTextContains("If you close Stride now, it is lost", substring = true)
+        compose.onNodeWithText("The check-in could not be worked out. Try again.").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.CHECK_IN_SAVE).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, saves)
+        body = BodyCheckIn(pain = PainState(failed = true), start = CheckInTopic.PAIN, startPain = PainSeverity.MILD)
+        compose.onNodeWithTag(TestTags.CHECK_IN_UNSAVED).assertDoesNotExist()
+        compose.onNodeWithText("The check-in could not be worked out. Try again.").assertExists()
     }
 
     @Test

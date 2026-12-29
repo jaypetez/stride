@@ -15,7 +15,7 @@ struct ProgressReloadTests {
         let season = try FitnessFixture.synced.get()
         let profile = Mutex(season.profile)
         let source = FitnessSource(
-            store: { season.store }, profile: { profile.withLock { $0 } }, checkIn: { _ in nil },
+            store: { season.store }, profile: { profile.withLock { $0 } }, kept: { _ in KeptCheckIns(stored: nil) },
             clock: FitnessFixture.clock)
         let model = ProgressModel(source: source)
         await model.loadIfOld()
@@ -37,7 +37,7 @@ struct ProgressReloadTests {
         let isDemo = Mutex(false)
         let source = FitnessSource(
             store: { isDemo.withLock { $0 } ? demo : season.store }, profile: { season.profile },
-            checkIn: { _ in nil }, clock: FitnessFixture.clock)
+            kept: { _ in KeptCheckIns(stored: nil) }, clock: FitnessFixture.clock)
         let model = ProgressModel(source: source)
         await model.loadIfOld()
         #expect(model.tile(.fitness)?.value != nil)

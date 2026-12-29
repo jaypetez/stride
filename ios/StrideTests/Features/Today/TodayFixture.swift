@@ -5,22 +5,79 @@ import Testing
 @testable import Stride
 
 /// The Today tests' data: the demo season after a sync with sync-recompute.json's plan saved (as `SyncParityTests`
-/// builds it), today-screen.json, and fixed reports for the snapshot states.
+/// builds it), and the days of today-day.json for the states of the screen.
 enum TodayFixture {
-    static let goldenURL = URL(fileURLWithPath: #filePath)
+    private static let goldenURL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()  // Today
         .deletingLastPathComponent()  // Features
         .deletingLastPathComponent()  // StrideTests
         .deletingLastPathComponent()  // ios
         .deletingLastPathComponent()  // repo root
-        .appendingPathComponent("contracts/science-golden/today-screen.json")
+        .appendingPathComponent("contracts/science-golden/today-day.json")
 
-    /// today-screen.json's output: `metric` and `imperial`.
-    static func goldenOutput() throws -> [String: Any] {
+    /// The day the made-up days of today-day.json are about.
+    static let day = "2026-12-10"
+
+    private static func goldenCase(_ name: String) throws -> [String: Any] {
         let root = try #require(
             try JSONSerialization.jsonObject(with: Data(contentsOf: goldenURL)) as? [String: Any])
         let cases = try #require(root["cases"] as? [[String: Any]])
-        return try #require(cases.first?["output"] as? [String: Any])
+        return try #require(cases.first { $0["name"] as? String == name }, "no case \(name)")
+    }
+
+    /// Today as core:shared puts case `name` of today-day.json together, which Android's Today shows too; `change`
+    /// edits it into a day the file does not have.
+    static func page(_ name: String, change: (inout [String: Any]) throws -> Void = { _ in }) throws -> TodayPage {
+        let golden = try goldenCase(name)
+        let output = try #require(golden["output"] as? [String: Any])
+        var report = try #require(output["report"] as? [String: Any])
+        try change(&report)
+        return TodayPage(
+            report: try JSONDecoder().decode(DayReport.self, from: JSONSerialization.data(withJSONObject: report)))
+    }
+
+    /// Edits the object at `key`.
+    static func edit(_ report: inout [String: Any], _ key: String, _ change: (inout [String: Any]) throws -> Void)
+        throws
+    {
+        var value = try #require(report[key] as? [String: Any])
+        try change(&value)
+        report[key] = value
+    }
+
+    /// The session of today as something else: `kind` is the answer's, `values` go into its session.
+    static func session(_ kind: String, _ values: [String: Any]) throws -> TodayPage {
+        try page("a normal day") { report in
+            try edit(&report, "answer") { answer in
+                answer["kind"] = kind
+                try edit(&answer, "session") { $0.merge(values) { $1 } }
+            }
+        }
+    }
+
+    /// The session done as a run whose own pace is not known: the engine never gives the target in its place.
+    static func done(run: Int64) throws -> TodayPage {
+        try session("DONE", ["done": true, "runId": run, "paceText": NSNull(), "workText": NSNull()])
+    }
+
+    /// The runner ran today, and the plan cannot tell whether that was its session.
+    static func ranToday() throws -> TodayPage {
+        try page("a normal day") { report in
+            report["askIfDone"] = true
+            try edit(&report, "beside") { $0["ranToday"] = true }
+        }
+    }
+
+    /// The day of a saved plan that cannot be read.
+    static func unreadablePlan() throws -> TodayPage {
+        var page = try page("a plan state that cannot be read")
+        page.planUnreadable = true
+        return page
+    }
+
+    /// The database of a first start.
+    static func firstStart() -> TodayPage {
+        TodayLoader.empty(clock: .pinned(at: SyncHarnessClock.now, zone: .gmt))
     }
 
     /// A store filled as a sync leaves it, with the preferences and clock that filled it.
@@ -53,117 +110,32 @@ enum TodayFixture {
         return Synced(store: store, preferences: preferences, clock: clock, suite: suite)
     }
 
-    /// The demo-season report (metric), as the screen shows it.
-    static func demoReport() throws -> TodayReport {
-        let fixture = try demoAfterSync()
-        defer { fixture.cleanUp() }
-        return try TodayLoader(store: fixture.store, preferences: fixture.preferences, clock: fixture.clock).load()
+    /// Reads `fixture` with the check-ins of `checkIns`, `days` after the demo day.
+    static func loader(_ fixture: Synced, _ checkIns: CheckInStore? = nil, days: Int = 0) -> TodayLoader {
+        let clock = StrideClock.pinned(at: fixture.clock.now.addingTimeInterval(Double(days) * 86_400), zone: .gmt)
+        return TodayLoader(store: fixture.store, preferences: fixture.preferences, clock: clock, checkIns: checkIns)
     }
 
-    /// Reads `fixture` on the demo plan's race day (2027-01-31, 52 days after the demo day).
-    static func raceDayLoader(_ fixture: Synced, checkIns: CheckInStore) -> TodayLoader {
-        let clock = StrideClock.pinned(at: fixture.clock.now.addingTimeInterval(52 * 86_400), zone: .gmt)
-        return TodayLoader(
-            store: fixture.store, preferences: fixture.preferences, clock: clock, checkIns: checkIns)
+    /// The demo plan's race day (2027-01-31).
+    static let daysToRace = 52
+
+    /// Takes today's run off its session, which then is still to do. The matcher gives the run to a day beside it.
+    static func unlinkToday(_ fixture: Synced) throws {
+        try unlink(fixture.clock.today, fixture)
     }
 
-    /// Race day with a fever answered that morning: the race is held.
-    static func heldRaceReport() throws -> TodayReport {
-        let fixture = try demoAfterSync()
-        defer { fixture.cleanUp() }
-        let checkIns = CheckInStore()
-        let loader = raceDayLoader(fixture, checkIns: checkIns)
-        try checkIns.answer(.systemic, fixture.store.mode, clock: loader.clock)
-        return try loader.load()
-    }
-
-    /// The demo report with a quality session moved by low readiness, and low readiness (Android's
-    /// `today_plan_deferred` and `today_readiness_low` screenshots).
-    static func deferredReport() throws -> TodayReport {
-        let report = try demoReport()
-        let readiness = TodayReadinessSummary(
-            score: 32, level: "LOW",
-            reasons: [
-                "Resting HR 55 bpm is 7 bpm above your 30-day baseline of 48 bpm.",
-                "Form (TSB -18.40) is low: you are carrying fatigue.",
-            ])
-        let plan = TodayPlanSummary(
-            sessions: ["Easy run (40 min)"], planned: ["Threshold: 4 × 6 min T"],
-            deferredTitle: "Threshold: 4 × 6 min T", deferredTo: "2026-12-12", deferredWhy: readiness.reasons.first,
-            reasons: ["Readiness is low today, so the threshold session moves to Saturday."], halted: false)
-        return TodayReport(
-            today: report.today, isEmpty: false, form: report.form, readiness: readiness,
-            nextWorkout: report.nextWorkout, hasPlan: true, plan: plan, lastRun: report.lastRun, week: report.week,
-            wellness: report.wellness)
-    }
-
-    /// A missing value as JSON null.
-    private static func value(_ optional: Any?) -> Any { optional ?? NSNull() }
-
-    /// A report as today-screen.json spells it.
-    static func json(_ report: TodayReport) -> [String: Any] {
-        let form = report.form
-        return [
-            "today": report.today,
-            "isEmpty": report.isEmpty,
-            "form": [
-                "date": value(form.date), "tsb": value(form.tsb), "band": value(form.band), "ctl": value(form.ctl),
-                "atl": value(form.atl),
-            ] as [String: Any],
-            "readiness": value(
-                report.readiness.map { readiness -> [String: Any] in
-                    ["score": readiness.score, "level": readiness.level, "reasons": readiness.reasons]
-                }),
-            "nextWorkout": value(report.nextWorkout.map(json)),
-            "hasPlan": report.hasPlan,
-            "plan": value(report.plan.map(json)),
-            "lastRun": value(report.lastRun.map(json)),
-            "week": json(report.week),
-            "wellness": value(report.wellness.map(json)),
-        ]
-    }
-
-    private static func json(_ workout: TodayWorkoutSummary) -> [String: Any] {
-        [
-            "typeName": workout.typeName, "title": workout.title, "description": workout.details,
-            "targets": workout.targets.map { ["kind": $0.kind, "value": $0.value] },
-            "rationale": workout.rationale,
-        ]
-    }
-
-    private static func json(_ plan: TodayPlanSummary) -> [String: Any] {
-        [
-            "sessions": plan.sessions, "planned": plan.planned, "deferredTitle": value(plan.deferredTitle),
-            "deferredTo": value(plan.deferredTo), "deferredWhy": value(plan.deferredWhy),
-            "reasons": plan.reasons, "halted": plan.halted, "alreadyRun": plan.alreadyRun,
-            "noRace": value(plan.noRace),
-        ]
-    }
-
-    private static func json(_ run: TodayLastRunSummary) -> [String: Any] {
-        [
-            "activityId": run.activityId, "name": run.name, "startEpochSec": run.startEpochSec,
-            "timeZone": value(run.timeZone), "distance": run.distance, "time": run.time,
-            "pace": run.pace, "load": value(run.load),
-        ]
-    }
-
-    private static func json(_ week: TodayWeekSummary) -> [String: Any] {
-        let line = { (line: TodayWeekLine) -> [String: String] in
-            ["current": line.current, "previous": line.previous, "change": line.change]
+    /// Takes today's run off every session it could be, so it belongs to none.
+    static func freeTodaysRun(_ fixture: Synced) throws {
+        for days in -1...1 {
+            let date = StrideClock.pinned(
+                at: fixture.clock.now.addingTimeInterval(Double(days) * 86_400), zone: .gmt)
+            try unlink(date.today, fixture)
         }
-        return [
-            "distanceUnit": week.distanceUnit, "distance": line(week.distance), "time": line(week.time),
-            "load": line(week.load), "runs": line(week.runs),
-        ]
     }
 
-    private static func json(_ wellness: TodayWellnessSummary) -> [String: Any] {
-        [
-            "date": wellness.date,
-            "tiles": wellness.items.map { item -> [String: Any] in
-                ["kind": item.kind, "value": item.value, "caption": value(item.caption)]
-            },
-        ]
+    private static func unlink(_ date: String, _ fixture: Synced) throws {
+        try PlanAdaptLoader.mark(
+            "\(date).0", action: .unlink, store: fixture.store, preferences: fixture.preferences,
+            clock: fixture.clock)
     }
 }

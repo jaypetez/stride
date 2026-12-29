@@ -19,6 +19,8 @@ struct DestinationScreen: View {
             RunDetailScreen(activityId: activityId)
         case .plan:
             PlanScreen()
+        case .session(let date, let index):
+            SessionRoute(date: date, index: index)
         case .coach(let activityId, let metric, let range, _, _):
             CoachScreen(activityId: activityId, metric: CoachMetric(id: metric, range: range))
         case .races:
@@ -41,8 +43,12 @@ struct DestinationScreen: View {
             YouProfileEditScreen()
         case .licences:
             YouLicencesScreen()
-        case .onboarding, .planDay, .session, .week, .race, .raceDay, .racePacing, .planEdit, .fuel, .strength,
-            .readiness, .shoes, .goal, .appearance, .notifications, .connections, .connectHealth, .dataPrivacy, .about:
+        case .goal:
+            YouGoalScreen()
+        case .connections, .connectHealth, .appearance, .notifications, .dataPrivacy, .about:
+            YouPageScreen(route: route)
+        case .onboarding, .planDay, .week, .race, .raceDay, .racePacing, .planEdit, .fuel, .strength,
+            .readiness, .shoes:
             // Never shown: `AppNavigation` lets no route without a screen onto a stack.
             PlaceholderScreen(route: route)
         }

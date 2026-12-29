@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -48,9 +49,11 @@ import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.LocalSharedTransitionScope
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.navigation.LocalOpenCheckIn
 import org.stride.core.navigation.LocalTabReselected
 import org.stride.core.navigation.OnboardingRoute
 import org.stride.core.navigation.StrideNavigator
+import org.stride.core.navigation.TodayRoute
 import org.stride.core.ui.TestTags
 
 /**
@@ -125,7 +128,18 @@ fun StrideApp(
         navigationBarItemColors = NavigationBarItemDefaults.colors(selectedTextColor = selectedLabel),
         navigationRailItemColors = NavigationRailItemDefaults.colors(selectedTextColor = selectedLabel)
     )
-    CompositionLocalProvider(LocalNavigator provides navigationState, LocalTabReselected provides navigationState.reselected) {
+    val checkIn by rememberUpdatedState(onCheckIn)
+    val openCheckIn = remember(navigationState) {
+        {
+            navigationState.navigate(TodayRoute)
+            checkIn()
+        }
+    }
+    CompositionLocalProvider(
+        LocalNavigator provides navigationState,
+        LocalTabReselected provides navigationState.reselected,
+        LocalOpenCheckIn provides openCheckIn
+    ) {
         NavigationSuiteScaffold(
             // Test tags are resource ids for Maestro and the benchmarks (docs/design/revamp/TESTTAGS.md).
             modifier = modifier.semantics { testTagsAsResourceId = true },

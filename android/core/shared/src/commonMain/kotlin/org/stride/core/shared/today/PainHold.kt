@@ -89,9 +89,11 @@ enum class PainRedFlag {
 private val SEVERE = Regex("""severe\s+(?=pains?\b)""", RegexOption.IGNORE_CASE)
 
 /** The red flag in this report's note, as the safety layer screens it; null without one. */
-fun PainReport.redFlag(): PainRedFlag? {
-    fun stops(text: String) = shouldHalt(detectRedFlags(RedFlagInput(text = text)))
-    val text = note.orEmpty()
+fun PainReport.redFlag(): PainRedFlag? = redFlagIn(note.orEmpty())
+
+/** The same for any [text] the runner wrote about themselves. */
+fun redFlagIn(text: String): PainRedFlag? {
+    fun stops(words: String) = shouldHalt(detectRedFlags(RedFlagInput(text = words)))
     return when {
         !stops(text) -> null
         stops(text.replace(SEVERE, "")) -> PainRedFlag.CARDIAC

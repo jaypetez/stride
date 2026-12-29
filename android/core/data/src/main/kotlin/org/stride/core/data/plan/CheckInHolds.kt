@@ -63,7 +63,8 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
 
     private val last = MutableStateFlow<LastAnswer?>(null)
 
-    private class Asked(val demo: Boolean, val sign: AskedSign) : SignQuestion
+    /** [words]: what is asked; null when the caller does not say. [saved]: the stop reached the file. */
+    private class Asked(val demo: Boolean, val sign: AskedSign, val words: String?, var saved: Boolean = false) : SignQuestion
 
     /** The question still open, in memory only: an app closed before the answer keeps the stop. */
     private var asked: Asked? = null
@@ -74,15 +75,15 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     val state: Flow<CheckInHoldState> = holder.current
         .flatMapLatest {
             val demo = holder.isDemo
-            combine(store.kept(demo), store.sickDays(demo), clock.dates(), last) { kept, sick, _, _ ->
-                kept to sick
-            }.transformLatest { (kept, sick) ->
-                val now = stateOf(kept, sick, demo)
+            combine(store.kept(demo), store.sickDays(demo), store.unsavedAnswers(demo), clock.dates(), last) { kept, sick, unsaved, _, _ ->
+                Triple(kept, sick, unsaved.checkIn)
+            }.transformLatest { (kept, sick, unsaved) ->
+                val now = stateOf(kept, sick, demo).copy(unsaved = unsaved)
                 emit(now)
                 if (now.canTakeBack) {
                     // What is left of the ten minutes: a screen opened later, or midnight, does not start them again.
                     delay(takeBackLeft(kept, demo) ?: 0)
-                    emit(stateOf(kept, sick, demo).copy(canTakeBack = false))
+                    emit(stateOf(kept, sick, demo).copy(canTakeBack = false, unsaved = unsaved))
                 }
             }
         }
@@ -90,7 +91,11 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
 
     suspend fun now(): CheckInHoldState = holder.isDemo.let { demo ->
         stateOf(store.kept(demo).first(), store.sickDays(demo).first(), demo)
+            .copy(unsaved = store.unsavedAnswers(demo).first().checkIn)
     }
+
+    /** The stop is in the file too, so it is still there once the app was closed. An answer that cannot be read is a stop. */
+    suspend fun stopSaved(): Boolean = store.saved(holder.isDemo).checkIn.with().state(clock.today().toString()).stopped
 
     /** Keeps [next]. What ends or eases the hold in force counts only once it is saved; anything else holds at once. */
     private suspend fun write(next: IllnessAnswers, demo: Boolean, cleared: Boolean = false) {
@@ -98,12 +103,22 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         store.write(next.kept(), demo, cleared, next.sick, onlyIfSaved = eases)
     }
 
-    /** Keeps [symptom] as the rule allows: a milder answer changes nothing while a cardiac or a fever hold is on. */
+    /** Saves what is kept when the file has not taken it. */
+    suspend fun save() {
+        val demo = holder.isDemo
+        val now = kept(demo)
+        if (store.saved(demo).checkIn != now.kept()) write(now, demo)
+    }
+
+    /**
+     * Keeps [symptom] as the rule allows: a milder answer changes nothing while a cardiac or a fever hold is on. An answer that
+     * changes nothing still saves what is kept, or the hold would be gone once the app was closed.
+     */
     suspend fun answer(symptom: IllnessKind) {
         val demo = holder.isDemo
         asked = null
         val before = kept(demo)
-        val next = before.answered(symptom, clock.today().toString()) ?: return
+        val next = before.answered(symptom, clock.today().toString()) ?: return save()
         last.value = GivenAnswer.of(before, next, clock.now().toEpochMilli())?.let { LastAnswer(demo, it) }
         write(next, demo)
     }
@@ -112,16 +127,35 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
      * The stop for a warning sign the runner wrote: it was not tapped by mistake, so nothing can be taken back after it, also
      * when a stop was already kept. The question about it is returned, still open; null when there is none to ask. Only a "no"
      * to it ([denied]) ends the stop without a clinician. Core:shared's CheckInAnswers has the same rule for iOS.
+     *
+     * When the stop cannot be saved this throws and nobody was asked: the next try with the same question, by its [words],
+     * returns it then.
      */
-    suspend fun stopForWords(): SignQuestion? {
+    suspend fun stopForWords(words: String? = null): SignQuestion? {
         val demo = holder.isDemo
         last.value = null
-        asked = null
         val before = kept(demo)
-        val stop = before.answered(IllnessKind.CARDIAC, clock.today().toString()) ?: return null
-        write(stop, demo)
-        asked = AskedSign.of(before, stop)?.let { Asked(demo, it) }
-        return asked
+        val stop = before.answered(IllnessKind.CARDIAC, clock.today().toString())
+        val open = if (stop == null) {
+            asked?.takeIf { it.asks(words, before, demo) }
+        } else {
+            AskedSign.of(before, stop)?.let { Asked(demo, it, words) }
+        }
+        val isNew = open?.saved == false
+        asked = open
+        // Also a stop that is there already: the file may not have taken it the last time.
+        write(stop ?: before, demo)
+        open?.saved = true
+        return open?.takeIf { isNew }
+    }
+
+    /** The question is still open for the stop in [kept], and it is the one in [words]. */
+    private fun Asked.asks(words: String?, kept: IllnessAnswers, demo: Boolean): Boolean =
+        words != null && words == this.words && demo == this.demo && sign.denied(kept) != null
+
+    /** "Yes" to [question]: the stop is kept again, should anything have ended it since; nothing on the other side, demo or real. */
+    suspend fun confirmed(question: SignQuestion) {
+        if ((question as? Asked)?.demo == holder.isDemo) stopForWords()
     }
 
     /**

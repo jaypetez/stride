@@ -28,12 +28,16 @@ struct AppRoot: View {
     @State private var imports = ImportCenter()
     /// Links from tapped notifications (IOS-105): the morning report opens Today.
     @State private var notificationLinks = NotificationLinks.shared
+    /// What "Delete all data" left to say; with a reason, nothing works until the next launch.
+    @State private var restart = RestartNotice.shared
     private let store = NavigationStore()
 
     var body: some View {
         Group {
             if FloodlitShowcaseScreen.isRequested {
                 FloodlitShowcaseScreen()
+            } else if let reason = restart.reason {
+                YouRestartScreen(reason: reason)
             } else if onboardingComplete {
                 NavigationShell(navigation: navigation)
                     // The keyboard commands act on the focused window's navigation (IOS-060).
@@ -46,10 +50,19 @@ struct AppRoot: View {
                 }
             }
         }
+        .alert(YouText.watchLeftTitle, isPresented: $restart.showsWatch) {
+            Button(YouText.okay, role: .cancel) {}
+        } message: {
+            Text(YouText.watchLeft)
+        }
         .onAppear(perform: restoreOnce)
         .onChange(of: navigation.state) { _, state in
             restoreOnce()
             store.save(state, window: windowID)
+        }
+        // "Delete all data" leads back to onboarding: the next runner starts on Today, not on the page it was tapped on.
+        .onChange(of: onboardingComplete) { _, isComplete in
+            if !isComplete { navigation.restore(NavigationState()) }
         }
         // The Today widget's snapshot (IOS-092): at launch, after a sync or an import, back in front and on a new day.
         .task { await TodayWidgetPublisher.refresh() }

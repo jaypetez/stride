@@ -50,6 +50,7 @@ import org.stride.core.shared.today.TodayWeekProgress
 import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.dayPicture
+import org.stride.core.shared.today.withPain
 
 /** Today as one consistent picture (core:shared's [DayPicture], shared with iOS since IOS-116), with how the plan and the settings are saved. */
 data class TodaySnapshot(val day: DayPicture, val saved: SavedPlan, val settings: UserSettings) {
@@ -220,7 +221,7 @@ class TodayRepository @Inject constructor(
 
     /** The illness check-in (PLAN-064). It holds with a plan or without, and "I feel fine" does not end a stop or a fever. */
     suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome = adaptation.checkIn(symptom) ?: adaptation.hold.first().let { kept ->
-        checkInWithoutPlan(CheckInSymptom.valueOf(kept.illness.name), kept.hold?.phase)
+        checkInWithoutPlan(CheckInSymptom.valueOf(kept.illness.name), kept.hold?.phase).withPain(kept)
     }
 
     /** "I tapped this by mistake", right after answering. */
@@ -258,6 +259,9 @@ class TodayRepository @Inject constructor(
 
     /** As [applyPain] for the kept answer, when its draft is gone: after a restart or on a later day. */
     suspend fun applyKeptPain(): PlanSaveResult = editing.applyKeptPain()
+
+    /** Saves the kept answers that could not be saved before. */
+    suspend fun saveAnswers(): Boolean = adaptation.saveAnswers()
 
     /** Deletes the saved pain answer: the plan is as saved again. */
     suspend fun deletePain(): Boolean = adaptation.deletePain()
