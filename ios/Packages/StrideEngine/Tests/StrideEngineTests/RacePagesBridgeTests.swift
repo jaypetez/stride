@@ -60,7 +60,8 @@ import Testing
                 "startingAt": { c in
                     let inputs = try c.decode(RacePlanInputs.self, "inputs")
                     let time = try #require(c.string("time"))
-                    let zone = try #require(TimeZone(identifier: try #require(c.string("zone"))))
+                    let zoneName = try #require(c.string("zone"))
+                    let zone = try #require(TimeZone(identifier: zoneName))
                     return try Golden.tree(
                         try engine.starting(inputs, at: time, epochSec: Int64(try int(c, "at")), zone: zone))
                 },
