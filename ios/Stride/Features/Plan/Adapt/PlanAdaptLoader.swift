@@ -6,7 +6,7 @@ import StrideEngine
 /// waits, whether undo and "Re-plan now" are possible.
 struct PlanAdaptSnapshot: Sendable, Equatable {
     let banner: PlanAdaptBanner
-    /// A previous revision is kept: undo can restore it.
+    /// A previous revision is kept, and undo can restore it: not once a day of the change was run (#1330).
     let canUndo: Bool
     /// The plan is a Daniels plan: "Re-plan now" can rebuild it.
     let canReplan: Bool
@@ -80,10 +80,20 @@ enum PlanAdaptLoader {
 
     /// The banner's facts for the saved plan.
     static func snapshot(
-        _ store: StrideStore, record: SavedPlanRecord, plan: TrainingPlan, engine: StrideEngine = .shared
+        _ store: StrideStore, record: SavedPlanRecord, plan: TrainingPlan, progress: PlanProgress,
+        engine: StrideEngine = .shared
     ) throws -> PlanAdaptSnapshot {
-        PlanAdaptSnapshot(
-            banner: try engine.adaptBanner(stateJson: record.stateJson), canUndo: try store.previousPlan() != nil,
+        var canUndo = false
+        if let previous = try store.previousPlan() {
+            // One that cannot be read is still offered: the undo then says that it failed.
+            let before = try? TrainingPlan(json: previous.planJson)
+            canUndo =
+                before.map {
+                    engine.mayUndo(plan, state: record.stateJson, previous: $0, progress: progress)
+                } ?? true
+        }
+        return PlanAdaptSnapshot(
+            banner: try engine.adaptBanner(stateJson: record.stateJson), canUndo: canUndo,
             canReplan: plan.methodology == "daniels")
     }
 

@@ -94,5 +94,6 @@
     <string name="session_undone_less">Your plan is back, with shorter long runs. %1$s</string>
     <string name="session_undone_less_held">Your plan is back, with shorter long runs. %1$s The days your check-in holds stay easy or off.</string>
     <string name="session_undo_stays">Nothing was undone. %1$s</string>
+    <string name="session_undo_refused">Nothing was undone. This change is too old, or your plan has changed since.</string>
     <string name="session_plan_changed">Your plan changed in the meantime. Look at the change again.</string>
 </resources>

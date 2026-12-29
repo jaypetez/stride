@@ -104,9 +104,12 @@ fun SessionFlow(
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
-            val refused = effect == SessionEffect.Failed || effect == SessionEffect.PlanChanged || effect is SessionEffect.UndoStays
+            val refused = when (effect) {
+                SessionEffect.Failed, SessionEffect.PlanChanged, SessionEffect.UndoRefused, is SessionEffect.UndoStays -> true
+                else -> false
+            }
             if (refused) haptics.reject() else haptics.confirm()
-            val edited = effect is SessionEffect.Edited
+            val edited = effect as? SessionEffect.Edited
             val answer = snackbar.showSnackbar(
                 message = when (effect) {
                     is SessionEffect.Edited -> effect.title
@@ -114,10 +117,10 @@ fun SessionFlow(
                     is SessionEffect.UndoStays -> resources.getString(effect.message, effect.why)
                     else -> resources.getString(effect.message)
                 },
-                actionLabel = if (edited) resources.getString(R.string.session_undo) else null,
-                duration = if (edited) SnackbarDuration.Long else SnackbarDuration.Short
+                actionLabel = if (edited != null) resources.getString(R.string.session_undo) else null,
+                duration = if (edited != null) SnackbarDuration.Long else SnackbarDuration.Short
             )
-            if (answer == SnackbarResult.ActionPerformed) viewModel.undoEdit()
+            if (edited != null && answer == SnackbarResult.ActionPerformed) viewModel.undoEdit(edited)
         }
     }
     SessionScreen(
@@ -157,6 +160,7 @@ private val SessionEffect.message: Int
         SessionEffect.UndoneHeld -> R.string.session_undone_held
         is SessionEffect.UndoneLess -> if (daysHeld) R.string.session_undone_less_held else R.string.session_undone_less
         is SessionEffect.UndoStays -> R.string.session_undo_stays
+        SessionEffect.UndoRefused -> R.string.session_undo_refused
         SessionEffect.PlanChanged -> R.string.session_plan_changed
         SessionEffect.Failed -> R.string.session_mark_failed
     }

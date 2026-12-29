@@ -20,6 +20,7 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
@@ -29,6 +30,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.MainDispatcherRule
@@ -176,6 +178,59 @@ class PlanViewModelTest {
         vm.effects.test {
             assertIs<PlanEffect.Replanned>(awaitItem())
             assertEquals(PlanEffect.Undone, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1336: the Undo of a re-plan already undone does not take back the change made after it, which has the same number. */
+    @Test
+    fun theUndoOfARePlanAlreadyUndoneLeavesTheNextChangeAlone() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.effects.test {
+            vm.replanNow()
+            val first = assertIs<PlanEffect.Replanned>(awaitItem())
+            vm.undo(first.plan)
+            assertEquals(PlanEffect.Undone, awaitItem())
+            val editing = fx.planEditing()
+            val run = plan.weeks.flatMap { it.days }.mapNotNull { it.date }.filter { it > "2026-11-18" }
+                .firstNotNullOf { day -> editing.preview(PlanEditRequest.Skip(day))?.takeIf { it.preview.canApply } }
+            val edited = assertIs<PlanSaveResult.Saved>(editing.apply(run)).plan
+            assertEquals(first.plan.revision, edited.revision)
+
+            vm.undo(first.plan)
+            assertEquals(PlanEffect.UndoRefused, awaitItem())
+            assertEquals(edited, fx.plans.current()?.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1330: once the shorter run is done, its undo is not offered, and an old one says why nothing happens. */
+    @Test
+    fun aChangeOfARunThatIsDoneIsNotUndone() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val editing = fx.planEditing()
+        val (day, shorter) = plan.weeks.flatMap { it.days }.mapNotNull { it.date }.filter { it > "2026-11-18" }
+            .firstNotNullOf { day ->
+                editing.preview(PlanEditRequest.Shorten(day, 20.0))?.takeIf { it.preview.canApply }?.let { day to it }
+            }
+        val saved = assertIs<PlanSaveResult.Saved>(editing.apply(shorter)).plan
+        fx.clock.instant = java.time.Instant.parse("${day}T12:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitWhere { it.adaptation?.canUndo == true }
+            vm.mark("$day.0", PlanProgressAction.DONE)
+            awaitWhere { it.adaptation?.canUndo == false }
+            vm.undo()
+            val why = assertIs<PlanEffect.UndoStays>(vm.effects.first()).why
+            assertTrue(why.startsWith("You already ran on "), why)
+            assertEquals(saved, fx.plans.current()?.plan)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -113,8 +113,8 @@ data class PlanEditUiState(
 )
 
 sealed interface PlanEditEffect {
-    /** Saved: [title] says what, in the words of the preview; the snackbar offers Undo. */
-    data class Applied(val title: String) : PlanEditEffect
+    /** Saved as [plan]: [title] says what, in the words of the preview; the snackbar offers Undo of this change. */
+    data class Applied(val title: String, val plan: TrainingPlan) : PlanEditEffect
 
     data object Undone : PlanEditEffect
 
@@ -276,9 +276,6 @@ class PlanEditViewModel @Inject constructor(
         previewFor { proposalRequest(it, proposal) }
     }
 
-    /** The plan's revision after the last change made here. */
-    private var savedRevision: Int? = null
-
     fun cancel() {
         draft.value = Draft()
     }
@@ -289,10 +286,9 @@ class PlanEditViewModel @Inject constructor(
             draft.update { it.copy(applying = true) }
             when (val saved = runCatching { editing.apply(shown) }.getOrNull()) {
                 is PlanSaveResult.Saved -> {
-                    savedRevision = saved.plan.revision
                     draft.value = Draft()
                     form.value = emptyForm()
-                    effectChannel.send(PlanEditEffect.Applied(shown.preview.title))
+                    effectChannel.send(PlanEditEffect.Applied(shown.preview.title, saved.plan))
                 }
 
                 // Nothing was saved: the same change on the plan as it is now, for the athlete to look at again.
@@ -306,10 +302,10 @@ class PlanEditViewModel @Inject constructor(
         }
     }
 
-    /** Undoes the change just saved, unless the plan changed again since. */
-    fun undo() {
+    /** Undoes the change that saved [plan], unless the plan changed again since. */
+    fun undo(plan: TrainingPlan) {
         viewModelScope.launch {
-            val r = runCatching { editing.undo(savedRevision) }.getOrNull()
+            val r = runCatching { editing.undo(plan) }.getOrNull()
             effectChannel.send(
                 when (r) {
                     is UndoResult.Restored -> {

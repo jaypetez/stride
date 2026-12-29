@@ -145,7 +145,8 @@ enum PlanLoader {
                 season: day.planSeason(),
                 paces: day.planPaces(),
                 fitness: day.fitnessScore(),
-                adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine),
+                adapt: try PlanAdaptLoader.snapshot(
+                    store, record: record, plan: plan, progress: progress, engine: engine),
                 checkIn: checkIn,
                 canTakeBack: canTakeBack)
         }

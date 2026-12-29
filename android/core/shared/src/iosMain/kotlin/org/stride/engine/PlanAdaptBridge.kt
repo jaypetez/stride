@@ -19,6 +19,7 @@ import org.stride.core.shared.plan.AdaptationKind
 import org.stride.core.shared.plan.AppliedAdaptation
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
+import org.stride.core.shared.plan.adaptationLogOrNull
 import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
@@ -205,6 +206,15 @@ object PlanAdaptBridge {
         }
         val stateJson = state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }
         return EngineUndo(back.next?.plan, stateJson, back.reasons, back.daysHeld)
+    }
+
+    /**
+     * False once a run was done on a day the last change of [plan] is about ([PlanAdapt.ranSince]): its undo is then refused,
+     * so the app does not offer it. [previous] is the kept revision, [progress] what was run of [plan].
+     */
+    fun mayUndo(plan: TrainingPlan, stateJson: String?, previous: TrainingPlan, progress: PlanProgress?): Boolean {
+        val stored = AdaptPlan(plan, PlanGuardrailContext(), adaptationLogOrNull(stateJson))
+        return PlanAdapt.ranSince(stored, previous, progress) == null
     }
 
     /**

@@ -56,16 +56,22 @@ import Testing
                 },
                 "undo": { c in
                     let previous = try TrainingPlan(json: try c.json("previous"))
+                    let (plan, request) = (try plan(c), try request(c))
+                    let progress = try engine.planProgress(
+                        planId: plan.id,
+                        rows: ProgressRows(entries: request.rows.entries, overrides: request.rows.overrides))
+                    let offered = engine.mayUndo(
+                        plan, state: request.stateJson, previous: previous, progress: progress)
                     let undo = try engine.undo(
-                        try plan(c), request: try request(c), previous: previous,
+                        plan, request: request, previous: previous,
                         previousState: c.string("previousState"))
                     switch undo {
                     case .stays(let reasons):
-                        return ["plan": NSNull(), "reasons": reasons] as [String: Any]
+                        return ["plan": NSNull(), "reasons": reasons, "offered": offered] as [String: Any]
                     case .restored(let plan, let state, let reasons, let daysHeld):
                         return [
                             "plan": try Golden.parse(plan.json), "state": try Golden.parse(state), "reasons": reasons,
-                            "daysHeld": daysHeld,
+                            "daysHeld": daysHeld, "offered": offered,
                         ] as [String: Any]
                     }
                 },

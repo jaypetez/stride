@@ -30,6 +30,7 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.PainReport
@@ -37,6 +38,7 @@ import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.neverAddsLoad
+import org.stride.core.science.plan.plainDate
 import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.plan.SessionAction
 import org.stride.core.shared.plan.SessionState
@@ -187,15 +189,76 @@ class PlanEditingTest {
         val first = assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[0].date))))).plan
         val second = assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[1].date))))).plan
 
-        assertEquals(UndoResult.TooLate, editing.undo(first.revision))
+        assertEquals(UndoResult.TooLate, editing.undo(first))
         assertEquals(second, env.plans.current()?.plan)
         assertEquals(listOf(first.revision), assertNotNull(env.adaptation.state.first()).history.map { it.revision })
 
-        assertIs<UndoResult.Restored>(editing.undo(second.revision))
+        assertIs<UndoResult.Restored>(editing.undo(second))
         assertEquals(first, env.plans.current()?.plan)
         val state = assertNotNull(env.adaptation.state.first())
         assertFalse(state.canUndo, "one level")
         assertEquals(listOf(first.revision), state.history.map { it.revision })
+    }
+
+    /** #1336: an undo gives the revision number back. The next change gets it, but not the undo of the one before. */
+    @Test
+    fun anUndoneChangeIsNotTakenForTheNextOne() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val runs = planSessions(plan).filter { it.date > TODAY }
+        suspend fun skip(n: Int) =
+            assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[n].date))))).plan
+        val firsts: List<suspend () -> TrainingPlan> =
+            listOf({ skip(0) }, { assertIs<ManualReplanResult.Replanned>(env.adaptation.replanNow()).plan })
+        for (change in firsts) {
+            val first = change()
+            assertIs<UndoResult.Restored>(editing.undo(first))
+            assertEquals(plan, env.plans.current()?.plan)
+            val second = skip(1)
+            assertEquals(first.revision, second.revision)
+
+            assertEquals(UndoResult.TooLate, editing.undo(first))
+            assertEquals(second, env.plans.current()?.plan, "refused: nothing is written")
+            assertIs<UndoResult.Restored>(editing.undo(second))
+            assertEquals(plan, env.plans.current()?.plan)
+        }
+    }
+
+    /** #1330: a moved run that is done would be planned again. A rebuild is still undone, whatever was run. */
+    @Test
+    fun aMovedRunThatIsDoneIsNotPlannedAgain() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val long = planSessions(plan).first { it.date > TODAY && it.session.type == WorkoutType.LONG }.date
+        val (to, draft) = generateSequence(LocalDate.parse(TODAY).plusDays(1)) { it.plusDays(1) }.map { it.toString() }
+            .takeWhile { it < long }.toList()
+            .firstNotNullOf { day ->
+                editing.preview(PlanEditRequest.Move(long, day))?.takeIf { it.preview.canApply }?.let { day to it }
+            }
+        val moved = assertIs<PlanSaveResult.Saved>(editing.apply(draft)).plan
+        assertFalse(env.adaptation.changeWasRun.first())
+
+        env.ranUntil(moved, to)
+        assertTrue(env.adaptation.changeWasRun.first(), "not offered")
+        val stays = assertIs<UndoResult.Stays>(editing.undo(moved))
+        assertEquals("You already ran on ${plainDate(to)}, one of the days this change is about.", stays.why)
+        assertEquals(moved, env.plans.current()?.plan)
+
+        val rebuilt = assertIs<ManualReplanResult.Replanned>(env.adaptation.replanNow()).plan
+        val next = planSessions(rebuilt).first { it.date > to && it.session.type != WorkoutType.REST }.date
+        env.ranUntil(rebuilt, next)
+        assertFalse(env.adaptation.changeWasRun.first())
+        assertIs<UndoResult.Restored>(editing.undo(rebuilt))
+    }
+
+    /** The day after [last], with every run of [plan] until then done and matched. */
+    private suspend fun TestEnv.ranUntil(plan: TrainingPlan, last: String) {
+        val today = LocalDate.parse(last).plusDays(1)
+        clock.instant = Instant.parse("${today}T07:00:00Z")
+        db.activityDao().upsert(planRuns(plan, today).map { it.toEntity(clock.zone()) })
+        progress.refresh()
     }
 
     /** Weeks later a change is history: it is not shown first, and undoing it would bring back days that are over. */

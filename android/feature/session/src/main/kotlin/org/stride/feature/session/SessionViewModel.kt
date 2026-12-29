@@ -28,6 +28,7 @@ import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.session.SessionMoveDay
@@ -73,8 +74,8 @@ sealed interface SessionEffect {
     data object Skipped : SessionEffect
     data object Cleared : SessionEffect
 
-    /** The plan changed; the snackbar offers Undo. */
-    data class Edited(val title: String) : SessionEffect
+    /** The plan changed and is now [plan]; the snackbar offers Undo of this change. [movedFrom]: the day its session left. */
+    data class Edited(val title: String, val plan: TrainingPlan, val movedFrom: String? = null) : SessionEffect
     data object Undone : SessionEffect
 
     /** Undone, but not all longer long runs (#1219) came back; [why] says why. */
@@ -85,6 +86,9 @@ sealed interface SessionEffect {
 
     /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
     data class UndoStays(val why: String) : SessionEffect
+
+    /** Nothing was undone: the plan changed again since, or the change is too old. */
+    data object UndoRefused : SessionEffect
 
     /** The plan changed since the preview, so nothing was saved. */
     data object PlanChanged : SessionEffect
@@ -104,12 +108,6 @@ class SessionViewModel @AssistedInject constructor(
     private val shownDate = MutableStateFlow(date)
     private val edit = MutableStateFlow<SessionEditState?>(null)
     private var draft: PlanEditDraft? = null
-
-    /** The day to go back to when a move is undone. */
-    private var movedFrom: String? = null
-
-    /** The plan's revision after the last edit: the snackbar's Undo never undoes a later change. */
-    private var editedRevision: Int? = null
 
     private val effectChannel = Channel<SessionEffect>(Channel.BUFFERED)
     val effects: Flow<SessionEffect> = effectChannel.receiveAsFlow()
@@ -201,15 +199,14 @@ class SessionViewModel @AssistedInject constructor(
         attempt {
             when (val saved = editing.apply(d)) {
                 is PlanSaveResult.Saved -> {
-                    editedRevision = saved.plan.revision
                     val to = when (request) {
                         is PlanEditRequest.Move -> request.to
                         is PlanEditRequest.Swap -> request.second
                         else -> null
                     }
-                    movedFrom = shownDate.value.takeIf { to != null }
+                    val movedFrom = shownDate.value.takeIf { to != null }
                     to?.let { shownDate.value = it }
-                    effectChannel.send(SessionEffect.Edited(d.preview.title))
+                    effectChannel.send(SessionEffect.Edited(d.preview.title, saved.plan, movedFrom))
                 }
 
                 PlanSaveResult.PlanChanged -> {
@@ -226,18 +223,18 @@ class SessionViewModel @AssistedInject constructor(
         }
     }
 
-    fun undoEdit() = attempt {
-        when (val r = editing.undo(editedRevision)) {
+    /** Undoes [edit], unless the plan changed again since. */
+    fun undoEdit(edit: SessionEffect.Edited) = attempt {
+        when (val r = editing.undo(edit.plan)) {
             is UndoResult.Restored -> {
-                movedFrom?.let { shownDate.value = it }
-                movedFrom = null
+                edit.movedFrom?.let { shownDate.value = it }
                 val whole = if (r.daysHeld) SessionEffect.UndoneHeld else SessionEffect.Undone
                 effectChannel.send(r.less?.let { SessionEffect.UndoneLess(it, r.daysHeld) } ?: whole)
             }
 
             is UndoResult.Stays -> effectChannel.send(SessionEffect.UndoStays(r.why))
 
-            else -> effectChannel.send(SessionEffect.Failed)
+            UndoResult.TooLate, UndoResult.NothingToUndo -> effectChannel.send(SessionEffect.UndoRefused)
         }
     }
 

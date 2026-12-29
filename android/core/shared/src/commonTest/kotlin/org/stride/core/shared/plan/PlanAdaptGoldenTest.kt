@@ -8,6 +8,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
@@ -21,10 +22,12 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.stride.core.model.Activity
 import org.stride.core.model.AthleteProfile as AppProfile
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.SportType
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
@@ -70,12 +73,15 @@ class PlanAdaptGoldenTest {
     private fun state(s: AdaptState): String = json.encodeToString(AdaptState.serializer(), s)
 
     /** The stored rows on [TODAY]: the demo season with the break cut out, its progress matched by the sync. */
-    private val rows: AdaptRows = run {
+    private val rows: AdaptRows = rows(plan, TODAY)
+
+    /** The rows on [today] with [more] runs, their progress matched to [plan]. */
+    private fun rows(plan: TrainingPlan, today: String, more: List<Activity> = emptyList()): AdaptRows {
         val demo = DemoDataGenerator.generate(LocalDate.parse(TODAY))
-        val activities = demo.activities.map { it.activity }.filter { it.localDate(TimeZone.UTC) !in BREAK_FROM..BREAK_TO }
-        val matched = PlanMatcher(plan, activities, AppProfile(), LocalDate.parse(TODAY), TimeZone.UTC)
-            .match(emptyList(), emptyList(), NOW)
-        AdaptRows(
+        val activities = demo.activities.map { it.activity }.filter { it.localDate(TimeZone.UTC) !in BREAK_FROM..BREAK_TO } + more
+        val matched = PlanMatcher(plan, activities, AppProfile(), LocalDate.parse(today), TimeZone.UTC)
+            .match(emptyList(), emptyList(), noon(today))
+        return AdaptRows(
             activities = activities,
             profile = AppProfile(),
             entries = matched.entries,
@@ -89,11 +95,15 @@ class PlanAdaptGoldenTest {
 
     private fun stored(s: AdaptState) = AdaptPlan(plan, s.context ?: PlanGuardrailContext(), s.adaptation)
 
-    private fun request(s: AdaptState, kept: CheckInAnswers? = null): JsonObject = buildJsonObject {
+    private fun request(
+        s: AdaptState,
+        kept: CheckInAnswers? = null,
+        on: StoredDay = StoredDay(TODAY, rows)
+    ): JsonObject = buildJsonObject {
         put("stateJson", state(s))
-        put("rows", json.encodeToJsonElement(AdaptRows.serializer(), rows))
-        put("today", TODAY)
-        put("now", NOW)
+        put("rows", json.encodeToJsonElement(AdaptRows.serializer(), on.rows))
+        put("today", on.date)
+        put("now", noon(on.date))
         put("zone", "UTC")
         kept?.let { put("checkIns", it.stored) }
     }
@@ -186,12 +196,19 @@ class PlanAdaptGoldenTest {
         return assertIs<ManualReplan.Replanned>(m).next
     }
 
-    private fun undoUnder(kept: CheckInAnswers, replanned: AdaptPlan): UndoDecision {
-        val inputs = PlanAdapt.inputs(replanned.plan, rows.sources(replanned.plan, TODAY, TimeZone.UTC), TODAY, NOW)
-        val known = replanned.heldTo(kept.lastHeldDay(TODAY))
-        val held = kept.heldDays(TODAY, replanned.plan)
-        return PlanAdapt.undo(known, stored(builtState), inputs, TODAY, held, kept.pain.on(TODAY, replanned.plan))
+    /** What is stored on [date]. */
+    private class StoredDay(val date: String, val rows: AdaptRows)
+
+    private fun undoUnder(kept: CheckInAnswers, replanned: AdaptPlan, on: StoredDay = StoredDay(TODAY, rows)): UndoDecision {
+        val today = on.date
+        val inputs = PlanAdapt.inputs(replanned.plan, on.rows.sources(replanned.plan, today, TimeZone.UTC), today, noon(today))
+        val known = replanned.heldTo(kept.lastHeldDay(today))
+        val held = kept.heldDays(today, replanned.plan)
+        return PlanAdapt.undo(known, stored(builtState), inputs, today, held, kept.pain.on(today, replanned.plan))
     }
+
+    private fun offered(replanned: AdaptPlan, on: StoredDay = StoredDay(TODAY, rows)): Boolean =
+        PlanAdapt.ranSince(replanned, plan, on.rows.sources(replanned.plan, on.date, TimeZone.UTC).progress) == null
 
     private val mildPain = CheckInAnswers().sore(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false), TODAY)
 
@@ -201,36 +218,93 @@ class PlanAdaptGoldenTest {
     /** [plan] with the next coming [type] run, on a day the answers hold, moved to a rest day after them, before any answer. */
     private fun movedAway(type: WorkoutType = WorkoutType.THRESHOLD): AdaptPlan {
         val days = plan.weeks.flatMap { it.days }.filter { it.date.orEmpty() > TODAY }
-        val from = days.first { d -> d.sessions.any { it.type == type } }
+        val from = days.first { d -> d.sessions.any { it.type == type } }.date.orEmpty()
         val until = (fever.heldDays(TODAY, plan) + severePain.heldDays(TODAY, plan)).maxOf { it.to }
-        val to = days.first { d -> d.date.orEmpty() > until && d.sessions.all { it.type == WorkoutType.REST } }
+        val to = days.first { d -> d.date.orEmpty() > until && d.sessions.all { it.type == WorkoutType.REST } }.date.orEmpty()
+        return swapped(from, to)
+    }
+
+    /** [plan] with the sessions of the days [a] and [b] in each other's place, as an edit saves it. */
+    private fun swapped(a: String, b: String, key: String = "edit:$TODAY:2"): AdaptPlan {
+        val days = plan.weeks.flatMap { it.days }.associate { it.date to it.sessions }
         val moved = plan.copy(
             revision = 2,
             weeks = plan.weeks.map { w ->
                 w.copy(
                     days = w.days.map { d ->
                         when (d.date) {
-                            from.date -> d.copy(sessions = to.sessions.map { it.copy(date = d.date) })
-                            to.date -> d.copy(sessions = from.sessions.map { it.copy(date = d.date) })
+                            a -> d.copy(sessions = days.getValue(b).map { it.copy(date = a) })
+                            b -> d.copy(sessions = days.getValue(a).map { it.copy(date = b) })
                             else -> d
                         }
                     }
                 )
             }
         )
-        val change = AppliedAdaptation("edit:$TODAY:2", AdaptationKind.MANUAL, TODAY, 2, listOf("Moved a run."))
+        val change = AppliedAdaptation(key, AdaptationKind.MANUAL, TODAY, 2, listOf("Moved a run."))
         return AdaptPlan(moved, stored(builtState).context, AdaptationLog(lastChange = change))
     }
 
-    private fun undoCase(name: String, kept: CheckInAnswers, replanned: AdaptPlan = replannedUnder(kept)): JsonObject {
-        val u = undoUnder(kept, replanned)
+    /** Sunday's long run moved to Thursday, and Friday with that run done on Thursday. */
+    private fun ranOnItsNewDay(key: String = "edit:$TODAY:2"): Pair<AdaptPlan, StoredDay> {
+        val moved = swapped(SUNDAY, THURSDAY, key)
+        val long = moved.plan.weeks.flatMap { it.days }.single { it.date == THURSDAY }.sessions.single()
+        assertEquals(WorkoutType.LONG, long.type)
+        val seconds = assertNotNull(long.targetDurationSec)
+        val like = DemoDataGenerator.generate(LocalDate.parse(TODAY)).activities.map { it.activity }.last { it.sport == SportType.RUN }
+        val run = like.copy(
+            id = like.id + 1_000,
+            startEpochSec = Instant.parse("${THURSDAY}T07:00:00Z").epochSeconds,
+            timeZone = "UTC",
+            durationSec = seconds,
+            movingTimeSec = seconds,
+            distanceM = long.targetDistanceM ?: (seconds * 2.8),
+            hasStreams = false,
+            isRaceFlagged = false
+        )
+        val friday = StoredDay(FRIDAY, rows(moved.plan, FRIDAY, listOf(run)))
+        assertEquals(run.id.toString(), friday.rows.entries.single { it.date == THURSDAY }.activityId)
+        return moved to friday
+    }
+
+    /** #1330: the undo of a move would plan the long run of Thursday again for Sunday, three days after it was done. */
+    @Test
+    fun aMovedRunThatIsDoneIsNotPlannedAgain() {
+        val (moved, friday) = ranOnItsNewDay()
+        assertTrue(offered(moved), "before the run")
+        assertEquals(plan, undoUnder(CheckInAnswers(), moved).next?.plan, "before the run")
+
+        assertFalse(offered(moved, friday))
+        for (kept in listOf(CheckInAnswers(), fever)) {
+            val stays = undoUnder(kept, moved, friday)
+            assertNull(stays.next)
+            assertEquals(listOf("You already ran on Thu 14 Jan, one of the days this change is about."), stays.reasons)
+        }
+
+        // A day it did not change, and a change that worked the days ahead out again.
+        val skipped = swapped("2027-01-19", "2027-01-20")
+        val other = StoredDay(FRIDAY, rows(skipped.plan, FRIDAY, friday.rows.activities.takeLast(1)))
+        assertTrue(offered(skipped, other))
+        assertNotNull(undoUnder(CheckInAnswers(), skipped, other).next)
+        val (rebuilt, after) = ranOnItsNewDay(key = "manual:$TODAY:2")
+        assertTrue(offered(rebuilt, after))
+        assertNotNull(undoUnder(CheckInAnswers(), rebuilt, after).next)
+    }
+
+    private fun undoCase(
+        name: String,
+        kept: CheckInAnswers,
+        replanned: AdaptPlan = replannedUnder(kept),
+        on: StoredDay = StoredDay(TODAY, rows)
+    ): JsonObject {
+        val u = undoUnder(kept, replanned, on)
         val next = u.next
         return case(
             name,
             "undo",
             buildJsonObject {
                 put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), replanned.plan))
-                put("request", request(AdaptState(replanned.context, replanned.log), kept))
+                put("request", request(AdaptState(replanned.context, replanned.log), kept, on))
                 put("previous", json.encodeToJsonElement(TrainingPlan.serializer(), plan))
                 put("previousState", state(builtState))
             },
@@ -239,6 +313,7 @@ class PlanAdaptGoldenTest {
                 if (next != null) put("state", json.encodeToJsonElement(AdaptState.serializer(), AdaptState(next.context, next.log)))
                 put("reasons", json.encodeToJsonElement(ListSerializer(String.serializer()), u.reasons))
                 put("daysHeld", JsonPrimitive(u.daysHeld))
+                put("offered", offered(replanned, on))
             }
         )
     }
@@ -350,9 +425,11 @@ class PlanAdaptGoldenTest {
                     put("state", json.encodeToJsonElement(AdaptState.serializer(), AdaptState(next.context, next.log)))
                     put("reasons", json.encodeToJsonElement(ListSerializer(String.serializer()), u.reasons))
                     put("daysHeld", JsonPrimitive(u.daysHeld))
+                    put("offered", offered(stored(afterBreak)))
                 }
             )
         }
+        val (moved, friday) = ranOnItsNewDay()
         val cases = listOf(
             decideCase("back from a 10-day break: eased, though a run already done is now over its share of the week", builtState),
             decideCase("the break waits for tomorrow after a re-plan today", sameDay),
@@ -364,7 +441,8 @@ class PlanAdaptGoldenTest {
             undoCase("undo a re-plan with severe pain: no held day gets longer or hard again", severePain),
             undoCase("undo a move during a fever: the run may not go back, so the plan stays", fever, movedAway()),
             undoCase("undo a move with severe pain: the run may not go back, so the plan stays", severePain, movedAway()),
-            undoCase("undo a move of an easy run with mild pain: its day allows easy running", mildPain, movedAway(WorkoutType.EASY))
+            undoCase("undo a move of an easy run with mild pain: its day allows easy running", mildPain, movedAway(WorkoutType.EASY)),
+            undoCase("undo a move after the moved run was done: the plan stays", CheckInAnswers(), moved, friday)
         ) + CheckInSymptom.entries.map(::checkInCase)
         checkKotlinGolden(
             "plan-adapt.json",
@@ -410,7 +488,12 @@ class PlanAdaptGoldenTest {
     private companion object {
         const val TODAY = "2027-01-13"
         const val NOW = "2027-01-13T12:00:00Z"
+        const val THURSDAY = "2027-01-14"
+        const val FRIDAY = "2027-01-15"
+        const val SUNDAY = "2027-01-17"
         const val BREAK_FROM = "2026-12-30"
         const val BREAK_TO = "2027-01-08"
+
+        fun noon(date: String) = "${date}T12:00:00Z"
     }
 }

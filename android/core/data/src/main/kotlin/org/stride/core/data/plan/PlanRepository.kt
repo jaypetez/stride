@@ -143,7 +143,10 @@ sealed interface SavedPlan {
 @Serializable
 data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
 
-/** One automatic change of one plan. A revision number alone is free again after an undo and starts over with a new plan. */
+/**
+ * One automatic change of one plan. A revision number alone is free again after an undo and starts over with a new plan; the
+ * [key] of an undone automatic change is never used again. Two changes the athlete made on one day can share all three.
+ */
 data class PlanChangeRef(val planId: String, val revision: Int, val key: String)
 
 /** The change [PlanRepository.undo] would undo; null when there is none. */
@@ -504,15 +507,16 @@ class PlanRepository @Inject constructor(
      * log stays with the plan, and the undone automatic change is marked dismissed, so the next sync does not apply
      * it again. Plan progress is keyed by plan id, so it is kept; the caller re-matches it.
      *
-     * Only the newest change can be undone. [revision] is the one the athlete was looking at: when another change was
-     * saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]). [only] names the
-     * change itself, for an undo asked for long after the athlete looked (a notification).
+     * Only the newest change can be undone. [saved] is the plan as the change the athlete was looking at saved it: when
+     * another change was saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]).
+     * The plan itself is compared, not its revision number, which an undo gives free again (#1336). [only] names an
+     * automatic change, for an undo asked for long after the athlete looked (a notification).
      *
      * What a check-in holds and the longer long runs are not restored exactly: [limits] gives what may be restored of the
      * current and the previous plan ([PlanAdapt.undo]).
      */
     suspend fun undo(
-        revision: Int? = null,
+        saved: TrainingPlan? = null,
         only: PlanChangeRef? = null,
         limits: suspend (
             StoredPlan,
@@ -521,19 +525,19 @@ class PlanRepository @Inject constructor(
     ): UndoResult = withContext(dispatcher) {
         writes.withLock {
             // Checked under the lock: no other change can come in between.
-            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, limits)
+            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(saved, limits)
         }
     }
 
     private suspend fun restorePrevious(
-        revision: Int?,
+        saved: TrainingPlan?,
         limits: suspend (StoredPlan, AdaptPlan) -> UndoDecision
     ): UndoResult {
         val now = current()
         val undone = now?.adaptation?.lastChange
         val prev = now?.previous
         return when {
-            now != null && revision != null && revision != (now.plan.revision ?: 1) -> UndoResult.TooLate
+            now != null && saved != null && !now.isSaved(saved) -> UndoResult.TooLate
 
             now == null || prev == null -> UndoResult.NothingToUndo
 
@@ -552,6 +556,9 @@ class PlanRepository @Inject constructor(
             }
         }
     }
+
+    /** This is still [saved], also when its pain answer was deleted since: that only takes words out of the plan. */
+    private fun StoredPlan.isSaved(saved: TrainingPlan): Boolean = plan == saved || plan == saved.withPainForgotten()
 
     private suspend fun restore(now: StoredPlan, back: AdaptPlan, how: UndoDecision): UndoResult {
         write(

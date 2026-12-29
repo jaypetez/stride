@@ -66,6 +66,32 @@ struct PlanUndoTests {
         #expect(try fixture.plan().json == before)
     }
 
+    @Test("A moved run that is done is not planned again, and undo is not offered any more (#1330)")
+    func undoAfterTheRun() async throws {
+        let fixture = try await PlanEditTests.fixture("undo-ran")
+        await fixture.model.move(from: fixture.from, to: fixture.target)
+        await fixture.model.apply()
+        let moved = try fixture.plan().json
+        let noon = try #require(ISO8601DateFormatter().date(from: "\(fixture.target)T12:00:00Z"))
+        var later = PlanFixture.context(fixture.store, at: noon.addingTimeInterval(86_400))
+        later.preferences = fixture.context.preferences
+        #expect(try PlanLoader.load(context: later).saved?.adapt.canUndo == true)
+
+        try PlanAdaptLoader.mark(
+            "\(fixture.target).0", action: .done, store: fixture.store, preferences: later.preferences,
+            clock: later.clock)
+        #expect(try PlanLoader.load(context: later).saved?.adapt.canUndo == false)
+        guard
+            case .stays(let message) = try PlanAdaptLoader.undo(
+                fixture.store, preferences: later.preferences, clock: later.clock)
+        else {
+            Issue.record("the undo was not refused")
+            return
+        }
+        #expect(message.hasPrefix("Nothing was undone. You already ran on "))
+        #expect(try fixture.plan().json == moved)
+    }
+
     @Test("While training is stopped the change stays, and the card says why")
     func undoWhileStopped() async throws {
         let fixture = try await PlanEditTests.fixture("undo-stopped")

@@ -90,17 +90,53 @@ class PlanEditViewModelTest {
             assertEquals(env.plan, env.fx.plans.current()?.plan, "a preview saves nothing")
 
             vm.apply()
-            assertEquals(PlanEditEffect.Applied(preview.title), vm.effects.first())
+            val applied = assertIs<PlanEditEffect.Applied>(vm.effects.first())
+            assertEquals(preview.title, applied.title)
             assertNull(awaitWhere { it.preview == null && !it.applying }.preview)
             val saved = assertNotNull(env.fx.plans.current()).plan
             val off = saved.weeks.flatMap { it.days }.filter { it.date.orEmpty() in "2026-11-28".."2026-12-03" }
             assertTrue(off.isNotEmpty() && off.all { d -> d.sessions.all { it.type == WorkoutType.REST } }, "no run in the break")
 
-            vm.undo()
+            vm.undo(applied.plan)
             assertEquals(PlanEditEffect.Undone, vm.effects.first())
             assertEquals(env.plan, env.fx.plans.current()?.plan)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** #1336: an undo gives the revision number back, so the next change has the same one. The first Undo is not for it. */
+    @Test
+    fun theUndoOfAChangeAlreadyUndoneLeavesTheNextOneAlone() = runTest {
+        val env = env()
+        val vm = env.vm
+        vm.uiState.test {
+            awaitWhere { it.hasPlan }
+            val first = timeOffUntil("2026-12-03", vm)
+            vm.undo(first.plan)
+            assertEquals(PlanEditEffect.Undone, vm.effects.first())
+            val second = timeOffUntil("2026-12-02", vm)
+            assertEquals(first.plan.revision, second.plan.revision)
+
+            vm.undo(first.plan)
+            assertEquals(PlanEditEffect.UndoRefused, vm.effects.first())
+            assertEquals(second.plan, env.fx.plans.current()?.plan)
+
+            vm.undo(second.plan)
+            assertEquals(PlanEditEffect.Undone, vm.effects.first())
+            assertEquals(env.plan, env.fx.plans.current()?.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private suspend fun ReceiveTurbine<PlanEditUiState>.timeOffUntil(last: String, vm: PlanEditViewModel): PlanEditEffect.Applied {
+        vm.edit { it.copy(timeOffFrom = LocalDate.parse("2026-11-28"), timeOffTo = LocalDate.parse(last)) }
+        vm.previewTimeOff()
+        val preview = assertNotNull(awaitWhere { it.preview != null }.preview)
+        assertTrue(preview.canApply, preview.message)
+        vm.apply()
+        val applied = assertIs<PlanEditEffect.Applied>(vm.effects.first())
+        awaitWhere { it.preview == null && !it.applying }
+        return applied
     }
 
     /** A day in the past cannot change; the refusal says why and nothing can be applied. */
@@ -190,14 +226,14 @@ class PlanEditViewModelTest {
             assertTrue(preview.canApply, preview.message)
             assertEquals(added, env.fx.plans.current()?.plan, "a preview saves nothing")
             vm.apply()
-            assertIs<PlanEditEffect.Applied>(vm.effects.first())
+            val moved = assertIs<PlanEditEffect.Applied>(vm.effects.first())
             assertEquals(
                 listOf(TuneUpRow("2027-01-03", "Park 5K", 5_000.0)),
                 awaitWhere { s -> s.tuneUps.any { it.date == "2027-01-03" } }.tuneUps
             )
             assertEquals((added.revision ?: 1) + 1, env.fx.plans.current()?.plan?.revision)
 
-            vm.undo()
+            vm.undo(moved.plan)
             assertEquals(PlanEditEffect.Undone, vm.effects.first())
             assertEquals(added, env.fx.plans.current()?.plan)
             cancelAndIgnoreRemainingEvents()
@@ -294,7 +330,7 @@ class PlanEditViewModelTest {
             vm.move(from, to)
             assertEquals(MovedNote.UNTIL_REBUILD, awaitWhere { it.preview != null }.movedNote)
             vm.apply()
-            assertIs<PlanEditEffect.Applied>(vm.effects.first())
+            val moved = assertIs<PlanEditEffect.Applied>(vm.effects.first())
             assertTrue(assertNotNull(env.fx.planAdaptation().state.first()).movedDays.contains(to))
 
             awaitWhere { it.preview == null && !it.applying }
@@ -304,7 +340,7 @@ class PlanEditViewModelTest {
             assertTrue(rebuilt.preview?.canApply == true, "$from to $to, then the goal: ${rebuilt.preview}")
             assertEquals(MovedNote.GOES_BACK, rebuilt.movedNote)
             vm.cancel()
-            vm.undo()
+            vm.undo(moved.plan)
             assertEquals(PlanEditEffect.Undone, vm.effects.first())
             assertTrue(assertNotNull(env.fx.planAdaptation().state.first()).movedDays.isEmpty(), "undone, so nothing is moved")
             cancelAndIgnoreRemainingEvents()

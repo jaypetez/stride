@@ -158,7 +158,7 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
             message = effect.from?.let { context.getString(R.string.plan_replanned_from, Format.day(it)) }
                 ?: context.getString(R.string.plan_replanned),
             action = undo,
-            onAction = { viewModel.undo(effect.revision) }
+            onAction = { viewModel.undo(effect.plan) }
         )
 
         is PlanEffect.ReplanRefused -> showSnackbar(effect.message.resolve(context))
