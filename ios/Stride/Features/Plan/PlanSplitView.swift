@@ -67,13 +67,13 @@ struct PlanAgendaList: View {
                         ForEach(week.days, id: \.day) { day in
                             let key = PlanDayKey(week: week.weekNumber, day: day.day)
                             PlanAgendaRow(day: day, isSelected: selection == key)
-                                // The key itself, not an optional: a list whose tags are optionals selects nothing
-                                // on a tap.
                                 .tag(key)
                                 .id(key)
                                 // VoiceOver opens the day by this and not by a tap on the row's middle, which is under
                                 // the sidebar.
                                 .accessibilityAction { selection = key }
+                                // The list does not select a row that is tapped, so the row does it itself.
+                                .simultaneousGesture(TapGesture().onEnded { selection = key })
                                 .accessibilityIdentifier(PlanID.agendaDay(key))
                                 .listRowBackground(FloodlitColors.background.color)
                         }
