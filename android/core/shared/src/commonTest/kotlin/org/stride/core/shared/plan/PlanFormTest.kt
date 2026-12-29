@@ -9,13 +9,22 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.TimeZone
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.makeSession
+import org.stride.core.science.model.PlanHold
+import org.stride.core.science.model.PlanHoldCause
+import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanDayRecord
+import org.stride.core.science.plan.holdOn
+import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.today.CheckInAnswer
@@ -92,6 +101,59 @@ class PlanFormTest {
         // A saved plan it replaces does keep its rest days.
         val replaced = PlanForm(race, context, sore, before = rested).build()
         assertTrue((replaced as? PlanBuildOutcome.Built)?.plan?.weeks != alone.weeks)
+    }
+
+    private fun TrainingPlan.byDate() = weeks.flatMap { w -> w.days.map { planDayDate(this, w, it) to it.sessions } }.toMap()
+
+    /** This plan with 25 easy minutes on every day, or what [stages] leaves of them. */
+    private fun TrainingPlan.withEasyDays(stages: List<PlanHold> = emptyList()) = copy(
+        id = "old",
+        holds = stages.ifEmpty { null },
+        weeks = weeks.map { w ->
+            w.copy(
+                days = w.days.map { d ->
+                    val date = planDayDate(this, w, d)
+                    val stage = holdOn(stages, date)
+                    val minutes = if (stage?.kind == PlanHoldKind.REST) 0.0 else 25.0 * (stage?.share ?: 1.0)
+                    val type = if (minutes == 0.0) WorkoutType.REST else WorkoutType.EASY
+                    d.copy(sessions = listOf(makeSession(type, minutes, 3.5, date = date)))
+                }
+            )
+        }
+    )
+
+    /** The twin of Android's HeldDaysRebuildTest: also when the old one already had the pain's stages in it. */
+    @Test
+    fun aNewPlanGivesAHeldDayNoMoreThanTheOldOne() {
+        val sore = sore(PainSeverity.SEVERE)
+        val healthy = assertIs<PlanBuildOutcome.Built>(form().build()).plan
+        val stages = assertNotNull(sore.state(PlanFixtures.TODAY).pain).stages
+        val until = stages.maxOf { it.to }
+        assertTrue(until > healthy.startDate)
+        fun worse(before: TrainingPlan, now: TrainingPlan): List<String> {
+            fun minutes(plan: TrainingPlan, day: String) = plan.byDate()[day].orEmpty().sumOf { it.targetDurationSec ?: 0.0 } / 60
+            return now.byDate().filter { (day, sessions) ->
+                day <= until && (sessions.any(::isPlannedQuality) || minutes(now, day) > minutes(before, day) + 0.01)
+            }.keys.toList()
+        }
+        assertTrue(worse(healthy.withEasyDays(), healthy).isNotEmpty(), "without an answer it does")
+        for (before in listOf(healthy.withEasyDays(), healthy.withEasyDays(stages))) {
+            val form = PlanForm(race, PlanFixtures.context(), sore, before = before)
+            val built = assertIs<PlanBuildOutcome.Built>(form.build())
+            assertEquals(emptyList(), worse(before, built.plan), "the old plan had the stages: ${before.holds != null}")
+            assertNull(built.plan.holds)
+        }
+    }
+
+    /** Time off belongs to the plan it was taken in: the new one runs on those days. */
+    @Test
+    fun theTimeOffOfTheOldPlanIsNotTakenOver() {
+        val sore = sore(PainSeverity.MODERATE)
+        val old = assertIs<PlanBuildOutcome.Built>(form().build()).plan.copy(id = "old")
+        val away = PlanHold("2027-01-18", "2027-01-24", PlanHoldKind.REST, cause = PlanHoldCause.TIME_OFF)
+        fun after(before: TrainingPlan) =
+            assertIs<PlanBuildOutcome.Built>(PlanForm(race, PlanFixtures.context(), sore, before = before).build()).plan
+        assertEquals(after(old), after(old.copy(holds = listOf(away))))
     }
 
     /** No plan, pace or goal time is talked about while training is stopped. */

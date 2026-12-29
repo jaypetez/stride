@@ -54,10 +54,12 @@ import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.isExtraLongRunWeek
 import org.stride.core.science.plan.limitWords
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.restoreLongRuns
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
+import org.stride.core.shared.today.painStages
 
 /*
  * The plan builder form's rules and the Daniels generation behind it (IOS-046), shared by Android (core:data's
@@ -490,7 +492,8 @@ private const val NO_ROOM_TO_RECOVER = "The plan does not fit the days you need 
 
 /**
  * This new plan with the [held] days of a check-in no harder and no longer than [before], the plan it replaces, had them
- * (Android's `PlanRepository.create`). Only a built plan changes, and only to one that still passes the guardrails.
+ * (Android's `PlanRepository.create`). The pain days saved in [before] stay as easy, also once the kept answer holds no day of
+ * its own; its time off belongs to that plan. Only a built plan changes, and only to one that still passes the guardrails.
  * [easedUntil] as in [withoutEarlyLongRuns]. A [deleted] plan eases no day of the new one: only its longer long runs wait.
  */
 fun PlanBuildOutcome.easedOn(
@@ -501,12 +504,19 @@ fun PlanBuildOutcome.easedOn(
     deleted: TrainingPlan? = null
 ): PlanBuildOutcome {
     if (this !is PlanBuildOutcome.Built) return this
-    val rested = easeHeldDays(plan, before, held, progress = null, asOf = today, ctx = context)?.plan.takeIf { held.isNotEmpty() } ?: plan
-    val (eased, off) = rested.withoutEarlyLongRuns(before ?: deleted, held, today, easedUntil)
+    val old = before?.let { it.copy(holds = it.painStages()) }
+    val rested = easeHeldDays(plan, old, held, progress = null, asOf = today, ctx = context)?.plan ?: plan
+    val (eased, off) = rested.withoutEarlyLongRuns(old ?: deleted, held, today, easedUntil)
     if (eased == plan) return this
     val check = validatePlan(eased, context)
     if (!check.valid) return PlanBuildOutcome.Failed(NO_ROOM_TO_RECOVER, listOf(NO_ROOM_TO_RECOVER))
-    return copy(plan = eased, validation = check, extraLongRuns = off ?: extraLongRuns, safety = PlanSafety.stillIn(safety, eased))
+    return copy(
+        plan = eased,
+        validation = check,
+        marathon = marathon?.let { remeasureMarathonInfo(it, eased) },
+        extraLongRuns = off ?: extraLongRuns,
+        safety = PlanSafety.stillIn(safety, eased)
+    )
 }
 
 /**
