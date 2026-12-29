@@ -1836,14 +1836,16 @@
             "dateText": "Sat 16 Jan",
             "before": "Rest day",
             "after": "Long run, 1h 37m · 15.1 km",
-            "reason": "Moved from Sun 17 Jan."
+            "reason": "Moved from Sun 17 Jan.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-17",
             "dateText": "Sun 17 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Rest day",
-            "reason": "Traded places with Sat 16 Jan."
+            "reason": "Traded places with Sat 16 Jan.",
+            "saysWhy": false
           }
         ],
         "weeks": [],
@@ -1874,14 +1876,16 @@
             "dateText": "Thu 14 Jan",
             "before": "Threshold run, 44m · 8.1 km",
             "after": "Rest day",
-            "reason": "Skipped. The missed running is not added elsewhere."
+            "reason": "Skipped. The missed running is not added elsewhere.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-17",
             "dateText": "Sun 17 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Long run, 1h 12m · 11.3 km",
-            "reason": "Eased, so the week keeps its training limits."
+            "reason": "Eased, so the week keeps its training limits.",
+            "saysWhy": false
           }
         ],
         "weeks": [
@@ -1920,14 +1924,16 @@
             "dateText": "Thu 14 Jan",
             "before": "Threshold run, 44m · 8.1 km",
             "after": "Easy run, 30m · 4.7 km",
-            "reason": "Short on time."
+            "reason": "Short on time.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-17",
             "dateText": "Sun 17 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Long run, 1h 25m · 13.3 km",
-            "reason": "Eased, so the week keeps its training limits."
+            "reason": "Eased, so the week keeps its training limits.",
+            "saysWhy": false
           }
         ],
         "weeks": [
@@ -1968,63 +1974,72 @@
             "dateText": "Wed 13 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Easy run, 38m · 6.0 km",
-            "reason": "Eased, so the week keeps its training limits."
+            "reason": "Eased, so the week keeps its training limits.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-14",
             "dateText": "Thu 14 Jan",
             "before": "Threshold run, 44m · 8.1 km",
             "after": "Rest day",
-            "reason": "Time off."
+            "reason": "Time off.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-15",
             "dateText": "Fri 15 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Rest day",
-            "reason": "Time off."
+            "reason": "Time off.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-17",
             "dateText": "Sun 17 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Rest day",
-            "reason": "Time off."
+            "reason": "Time off.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-19",
             "dateText": "Tue 19 Jan",
             "before": "Interval run, 42m · 7.7 km",
             "after": "Easy run, 34m · 5.2 km",
-            "reason": "Easy running only, about 80% of the plan, after your time off."
+            "reason": "Easy running only, about 80% of the plan, after your time off.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-20",
             "dateText": "Wed 20 Jan",
             "before": "Easy run, 45m · 7.0 km",
             "after": "Easy run, 35m · 5.4 km",
-            "reason": "About 80% of the plan after your time off."
+            "reason": "About 80% of the plan after your time off.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-21",
             "dateText": "Thu 21 Jan",
             "before": "Marathon-pace run, 1h 15m · 13.6 km",
             "after": "Marathon-pace run, 53m · 9.7 km",
-            "reason": "About 80% of the plan after your time off."
+            "reason": "About 80% of the plan after your time off.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-22",
             "dateText": "Fri 22 Jan",
             "before": "Easy run, 45m · 7.0 km",
             "after": "Easy run, 35m · 5.4 km",
-            "reason": "About 80% of the plan after your time off."
+            "reason": "About 80% of the plan after your time off.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-24",
             "dateText": "Sun 24 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Long run, 1h 9m · 10.8 km",
-            "reason": "About 80% of the plan after your time off."
+            "reason": "About 80% of the plan after your time off.",
+            "saysWhy": false
           }
         ],
         "weeks": [
@@ -2099,28 +2114,32 @@
             "dateText": "Tue 2 Feb",
             "before": "Interval run, 44m · 8.0 km",
             "after": "Easy run, 44m · 6.9 km",
-            "reason": "The 5 km race on Sun 7 Feb is this week's hard session."
+            "reason": "The 5 km race on Sun 7 Feb is this week's hard session.",
+            "saysWhy": false
           },
           {
             "date": "2027-02-04",
             "dateText": "Thu 4 Feb",
             "before": "Marathon-pace run, 1h 35m · 16.9 km",
             "after": "Easy run, 1h 35m · 14.8 km",
-            "reason": "The 5 km race on Sun 7 Feb is this week's hard session."
+            "reason": "The 5 km race on Sun 7 Feb is this week's hard session.",
+            "saysWhy": false
           },
           {
             "date": "2027-02-07",
             "dateText": "Sun 7 Feb",
             "before": "Long run, 1h 46m · 16.5 km",
             "after": "Race, 23m · 5.0 km",
-            "reason": "Tune-up race: the 5 km race on Sun 7 Feb."
+            "reason": "Tune-up race: the 5 km race on Sun 7 Feb.",
+            "saysWhy": false
           },
           {
             "date": "2027-02-09",
             "dateText": "Tue 9 Feb",
             "before": "Interval run, 45m · 8.2 km",
             "after": "Easy run, 45m · 7.0 km",
-            "reason": "Easy after the 5 km race on Sun 7 Feb."
+            "reason": "Easy after the 5 km race on Sun 7 Feb.",
+            "saysWhy": false
           }
         ],
         "weeks": [
@@ -2188,28 +2207,32 @@
             "dateText": "Wed 13 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Easy run, 43m · 6.7 km",
-            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-14",
             "dateText": "Thu 14 Jan",
             "before": "Threshold run, 44m · 8.1 km",
             "after": "Easy run, 33m · 5.2 km",
-            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-15",
             "dateText": "Fri 15 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Easy run, 43m · 6.7 km",
-            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-17",
             "dateText": "Sun 17 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Long run, 1h 14m · 11.5 km",
-            "reason": "Eased, so the week keeps its training limits."
+            "reason": "Eased, so the week keeps its training limits.",
+            "saysWhy": false
           }
         ],
         "weeks": [
@@ -2248,49 +2271,56 @@
             "dateText": "Wed 13 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Rest day",
-            "reason": "Rest because of the pain you reported."
+            "reason": "Rest because of the pain you reported.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-14",
             "dateText": "Thu 14 Jan",
             "before": "Threshold run, 44m · 8.1 km",
             "after": "Rest day",
-            "reason": "Rest because of the pain you reported."
+            "reason": "Rest because of the pain you reported.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-15",
             "dateText": "Fri 15 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Easy run, 29m · 4.5 km",
-            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-17",
             "dateText": "Sun 17 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Easy run, 48m · 7.6 km",
-            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-19",
             "dateText": "Tue 19 Jan",
             "before": "Interval run, 42m · 7.7 km",
             "after": "Easy run, 32m · 4.9 km",
-            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-20",
             "dateText": "Wed 20 Jan",
             "before": "Easy run, 45m · 7.0 km",
             "after": "Easy run, 33m · 5.1 km",
-            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-24",
             "dateText": "Sun 24 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Long run, 1h 22m · 12.9 km",
-            "reason": "Eased, so the week keeps its training limits."
+            "reason": "Eased, so the week keeps its training limits.",
+            "saysWhy": false
           }
         ],
         "weeks": [
@@ -2335,77 +2365,88 @@
             "dateText": "Wed 13 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Rest day",
-            "reason": "Rest because of the pain you reported."
+            "reason": "Rest because of the pain you reported.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-14",
             "dateText": "Thu 14 Jan",
             "before": "Threshold run, 44m · 8.1 km",
             "after": "Rest day",
-            "reason": "Rest because of the pain you reported."
+            "reason": "Rest because of the pain you reported.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-15",
             "dateText": "Fri 15 Jan",
             "before": "Easy run, 59m · 9.1 km",
             "after": "Rest day",
-            "reason": "Rest because of the pain you reported."
+            "reason": "Rest because of the pain you reported.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-17",
             "dateText": "Sun 17 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Rest day",
-            "reason": "Rest because of the pain you reported."
+            "reason": "Rest because of the pain you reported.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-19",
             "dateText": "Tue 19 Jan",
             "before": "Interval run, 42m · 7.7 km",
             "after": "Rest day",
-            "reason": "Rest because of the pain you reported."
+            "reason": "Rest because of the pain you reported.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-20",
             "dateText": "Wed 20 Jan",
             "before": "Easy run, 45m · 7.0 km",
             "after": "Easy run, 22m · 3.5 km",
-            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-21",
             "dateText": "Thu 21 Jan",
             "before": "Marathon-pace run, 1h 15m · 13.6 km",
             "after": "Easy run, 38m · 5.9 km",
-            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-22",
             "dateText": "Fri 22 Jan",
             "before": "Easy run, 45m · 7.0 km",
             "after": "Easy run, 22m · 3.5 km",
-            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-24",
             "dateText": "Sun 24 Jan",
             "before": "Long run, 1h 37m · 15.1 km",
             "after": "Easy run, 1h 5m · 10.2 km",
-            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-26",
             "dateText": "Tue 26 Jan",
             "before": "Interval run, 42m · 7.7 km",
             "after": "Easy run, 42m · 6.6 km",
-            "reason": "Easy running only while you come back from pain."
+            "reason": "Easy running only while you come back from pain.",
+            "saysWhy": false
           },
           {
             "date": "2027-01-31",
             "dateText": "Sun 31 Jan",
             "before": "Long run, 1h 46m · 16.5 km",
             "after": "Long run, 1h 40m · 15.6 km",
-            "reason": "Eased, so the week keeps its training limits."
+            "reason": "Eased, so the week keeps its training limits.",
+            "saysWhy": false
           }
         ],
         "weeks": [

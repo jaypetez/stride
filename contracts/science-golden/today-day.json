@@ -25155,14 +25155,16 @@
                   "dateText": "Thu 10 Dec",
                   "before": "Interval run, 39m · 7.5 km",
                   "after": "Easy run, 29m · 4.8 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-11",
                   "dateText": "Fri 11 Dec",
                   "before": "Easy run, 53m · 8.7 km",
                   "after": "Easy run, 39m · 6.5 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 }
               ],
               "weeks": [
@@ -26130,70 +26132,80 @@
                   "dateText": "Thu 10 Dec",
                   "before": "Interval run, 39m · 7.5 km",
                   "after": "Rest day",
-                  "reason": "Rest because of the pain you reported."
+                  "reason": "Rest because of the pain you reported.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-11",
                   "dateText": "Fri 11 Dec",
                   "before": "Easy run, 53m · 8.7 km",
                   "after": "Rest day",
-                  "reason": "Rest because of the pain you reported."
+                  "reason": "Rest because of the pain you reported.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-13",
                   "dateText": "Sun 13 Dec",
                   "before": "Marathon-pace run, 1h 15m · 14.4 km",
                   "after": "Rest day",
-                  "reason": "Rest because of the pain you reported."
+                  "reason": "Rest because of the pain you reported.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-15",
                   "dateText": "Tue 15 Dec",
                   "before": "Threshold run, 44m · 8.6 km",
                   "after": "Rest day",
-                  "reason": "Rest because of the pain you reported."
+                  "reason": "Rest because of the pain you reported.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-16",
                   "dateText": "Wed 16 Dec",
                   "before": "Easy run, 54m · 8.9 km",
                   "after": "Rest day",
-                  "reason": "Rest because of the pain you reported."
+                  "reason": "Rest because of the pain you reported.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-17",
                   "dateText": "Thu 17 Dec",
                   "before": "Fast repeats, 37m · 7.1 km",
                   "after": "Easy run, 19m · 3.1 km",
-                  "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-18",
                   "dateText": "Fri 18 Dec",
                   "before": "Easy run, 54m · 8.9 km",
                   "after": "Easy run, 27m · 4.5 km",
-                  "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-20",
                   "dateText": "Sun 20 Dec",
                   "before": "Long run, 1h 27m · 14.4 km",
                   "after": "Easy run, 36m · 6.0 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-22",
                   "dateText": "Tue 22 Dec",
                   "before": "Threshold run, 44m · 8.6 km",
                   "after": "Easy run, 33m · 5.5 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-24",
                   "dateText": "Thu 24 Dec",
                   "before": "Interval run, 44m · 8.5 km",
                   "after": "Easy run, 44m · 7.3 km",
-                  "reason": "Easy running only while you come back from pain."
+                  "reason": "Easy running only while you come back from pain.",
+                  "saysWhy": false
                 }
               ],
               "weeks": [
@@ -26935,14 +26947,16 @@
                   "dateText": "Thu 10 Dec",
                   "before": "Easy run, 39m · 6.4 km",
                   "after": "Easy run, 29m · 4.8 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-11",
                   "dateText": "Fri 11 Dec",
                   "before": "Easy run, 53m · 8.7 km",
                   "after": "Easy run, 39m · 6.5 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 }
               ],
               "weeks": [
@@ -27905,49 +27919,56 @@
                   "dateText": "Thu 10 Dec",
                   "before": "Easy run, 39m · 6.4 km",
                   "after": "Rest day",
-                  "reason": "Rest because of the pain you reported."
+                  "reason": "Rest because of the pain you reported.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-11",
                   "dateText": "Fri 11 Dec",
                   "before": "Easy run, 53m · 8.7 km",
                   "after": "Rest day",
-                  "reason": "Rest because of the pain you reported."
+                  "reason": "Rest because of the pain you reported.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-13",
                   "dateText": "Sun 13 Dec",
                   "before": "Marathon-pace run, 1h 15m · 14.4 km",
                   "after": "Easy run, 37m · 6.2 km",
-                  "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 50% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-15",
                   "dateText": "Tue 15 Dec",
                   "before": "Threshold run, 44m · 8.6 km",
                   "after": "Easy run, 33m · 5.5 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-16",
                   "dateText": "Wed 16 Dec",
                   "before": "Easy run, 54m · 8.9 km",
                   "after": "Easy run, 41m · 6.7 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-17",
                   "dateText": "Thu 17 Dec",
                   "before": "Fast repeats, 37m · 7.1 km",
                   "after": "Easy run, 28m · 4.6 km",
-                  "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+                  "reason": "Easy running only, about 75% of the plan, while you come back from pain.",
+                  "saysWhy": false
                 },
                 {
                   "date": "2026-12-20",
                   "dateText": "Sun 20 Dec",
                   "before": "Long run, 1h 27m · 14.4 km",
                   "after": "Long run, 1h 5m · 10.8 km",
-                  "reason": "Eased, so the week keeps its training limits."
+                  "reason": "Eased, so the week keeps its training limits.",
+                  "saysWhy": false
                 }
               ],
               "weeks": [
