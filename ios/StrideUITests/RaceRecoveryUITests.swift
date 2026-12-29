@@ -76,8 +76,10 @@ final class RaceRecoveryUITests: XCTestCase {
     }
 
     @MainActor
-    private func deletePlan(in app: XCUIApplication) {
-        app.openDestination("Plan", id: "plan", timeout: Self.timeout)
+    private func deletePlan(in app: XCUIApplication) throws {
+        // From the race page a tap on the Plan tab only goes back to where it was.
+        app.open(try XCTUnwrap(URL(string: "stride://plan")))
+        XCTAssertTrue(element("screen.plan", in: app).waitForExistence(timeout: Self.timeout))
         app.openPlanMenu(to: "plan.delete", timeout: Self.timeout).tap()
         let confirm = app.buttons["Delete"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
@@ -124,7 +126,7 @@ final class RaceRecoveryUITests: XCTestCase {
         try AuditRules.audit(app, measuresContrast: true)
         tapOnPage(change, in: app)
         XCTAssertTrue(element("race.outcome.not_started", in: app).waitForExistence(timeout: Self.timeout))
-        deletePlan(in: app)
+        try deletePlan(in: app)
     }
 
     /// A finish that was tapped too early is taken back on the race page, and the race clock goes on.
@@ -157,6 +159,6 @@ final class RaceRecoveryUITests: XCTestCase {
         app.open(day)
         XCTAssertTrue(live.waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(finish.waitForExistence(timeout: Self.timeout))
-        deletePlan(in: app)
+        try deletePlan(in: app)
     }
 }
