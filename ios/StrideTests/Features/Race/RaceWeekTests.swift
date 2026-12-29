@@ -247,7 +247,8 @@ struct RaceWeekTests {
     @Test("A goal that is too fast is never paced for without saying so")
     func source() throws {
         let page = try RaceWeekFixture.page("race day with a start")
-        let pacing = try #require(try #require(page.ahead).pacing)
+        let ahead = try #require(page.ahead)
+        let pacing = try #require(ahead.pacing)
         let target = Data(#"{"sec": 6300, "source": "goal", "goalTooFast": true}"#.utf8)
         let tooFast = try JSONDecoder().decode(RaceTarget.self, from: target)
         #expect(RaceWeekText.source(tooFast, pacing: pacing).contains("faster than your prediction"))
