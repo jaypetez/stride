@@ -18,7 +18,7 @@ settings:
     # scripts/ios-version.mjs and `pnpm test:scripts` fails if they drift.
     # Info.plist reads them into CFBundleShortVersionString / CFBundleVersion.
     MARKETING_VERSION: 0.3.0
-    CURRENT_PROJECT_VERSION: 1
+    CURRENT_PROJECT_VERSION: 2
     # Swift 6 language mode: complete strict concurrency checking is on.
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
