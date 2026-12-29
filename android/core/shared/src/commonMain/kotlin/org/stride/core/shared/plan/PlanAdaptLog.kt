@@ -135,8 +135,8 @@ internal fun AdaptationLog.withMoved(days: List<String>): AdaptationLog {
 
 /**
  * The saved plan as the adaptation loop reads and writes it (IOS-047): the plan, the guardrail context it passed and
- * the loop's log, and what was changed to keep it [safety]. Android keeps the same in `StoredPlan`; iOS stores [AdaptState]
- * next to the plan's JSON.
+ * the loop's log, and what was changed to keep it [safety]: in a new revision the whole list, or null to keep the saved one.
+ * Android keeps the same in `StoredPlan`; iOS stores [AdaptState] next to the plan's JSON.
  */
 data class AdaptPlan(
     val plan: TrainingPlan,
@@ -148,8 +148,15 @@ data class AdaptPlan(
 )
 
 /**
+ * The safety list of this saved plan once a rebuild [added] to it (#1323); null when there is nothing to add, so the saved
+ * one stays. What the plan no longer holds stays in the list: an undo brings it back.
+ */
+internal fun AdaptPlan.safetyWith(added: List<SafetyChange>): List<SafetyChange>? =
+    if (added.isEmpty()) null else (safety.orEmpty() + added).distinct()
+
+/**
  * What the iOS store keeps next to a plan revision's JSON: its guardrail context, the loop's log, and what the guardrails
- * changed as the plan was built: empty when they changed nothing, null for a plan built before that was kept.
+ * changed as the plan was built or rebuilt: empty when they changed nothing, null for a plan built before that was kept.
  */
 @Serializable
 data class AdaptState(

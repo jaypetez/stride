@@ -205,5 +205,6 @@ private fun StoredPlan.revised(next: AdaptPlan) = copy(
     adaptation = next.log,
     marathon = marathon
         ?.takeIf { resolveRaceDistanceM(plan.goal) == resolveRaceDistanceM(next.plan.goal) }
-        ?.let { remeasureMarathonInfo(it, next.plan) }
+        ?.let { remeasureMarathonInfo(it, next.plan) },
+    safety = next.safety ?: safety
 )

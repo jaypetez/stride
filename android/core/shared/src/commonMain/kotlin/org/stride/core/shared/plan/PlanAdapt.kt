@@ -35,6 +35,7 @@ import org.stride.core.science.plan.RecentRun
 import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.ReplanException
 import org.stride.core.science.plan.ReplanOptions
+import org.stride.core.science.plan.TRIMMED_NOTE
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.TrainingGap
@@ -394,6 +395,7 @@ object PlanAdapt {
         val reasons = listOfNotNull(
             opts.reason,
             if (eased) NOT_REBUILT else cp.reason.takeIf { cp.action == CheckpointAction.RAISE },
+            TRIMMED_NOTE.takeIf { result.untrimmed != null },
             // #1219: the runner asked for longer long runs, and the rebuilt weeks have none.
             result.extraLongRuns?.reason
         )
@@ -403,7 +405,8 @@ object PlanAdapt {
                 log = log.copy(
                     lastChange = change,
                     easedUntil = easedUntil(stored, held)
-                ).withMoved(if (eased) log.movedFrom(today) else emptyList())
+                ).withMoved(if (eased) log.movedFrom(today) else emptyList()),
+                safety = stored.safetyWith(PlanSafety.trimmed(result.plan, result.untrimmed))
             ),
             change
         )
@@ -784,13 +787,13 @@ object PlanAdapt {
         val next = revision(stored, applied.result.plan, inputs, today, plan.takeIf { eased })
             ?: return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
         return Step.Saved(
-            next,
+            next.copy(safety = stored.safetyWith(PlanSafety.trimmed(applied.result.plan, applied.result.untrimmed))),
             AppliedAdaptation(
                 if (eased) easedKey(cp) else key,
                 if (eased) AdaptationKind.EASED else AdaptationKind.CHECKPOINT_RAISE,
                 today,
                 next.plan.revision ?: 1,
-                listOf(if (eased) EASED_FOR_NOW else cp.reason)
+                listOfNotNull(if (eased) EASED_FOR_NOW else cp.reason, TRIMMED_NOTE.takeIf { applied.result.untrimmed != null })
             )
         )
     }
@@ -824,7 +827,7 @@ object PlanAdapt {
         val next = revision(stored, adapted, inputs, today, before = stored.plan)
             ?: return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
         return Step.Saved(
-            next,
+            next.copy(safety = stored.safetyWith(PlanSafety.trimmed(adapted, g.untrimmed))),
             AppliedAdaptation(key, AdaptationKind.GAP, today, next.plan.revision ?: 1, g.result.reasons, g.result.changes)
         )
     }

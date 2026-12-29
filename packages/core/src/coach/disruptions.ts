@@ -110,6 +110,8 @@ import {
   type ReplanGap,
   type ReplanOptions,
   replan,
+  TRIMMED_NOTE,
+  untrimmedFor,
 } from './replan';
 import {
   classifyIllness,
@@ -1810,6 +1812,8 @@ export interface GapAdaptation extends DisruptionResult {
   moveRace?: { daysToRace: number; recommended: boolean };
   /** The DRF4 Table 9.2 weekly km limits of the return (7+ days off). */
   returnPlan?: ReturnType<typeof returnToRunPlan>;
+  /** The plan with its first days as rebuilt, before they were cut (#1323); see `ReplanResult.untrimmed`. */
+  untrimmed?: TrainingPlan;
 }
 
 function preBreakKm(gap: TrainingGap, opts: GapOptions, plan: TrainingPlan): number {
@@ -1933,6 +1937,7 @@ export function adaptForGap(
     }. Missed volume is not made up.`,
   );
   let rebuilt = plan;
+  let uncut: TrainingPlan | undefined;
   const notRebuilt = (why: string) =>
     reasons.push(
       `The rest of the plan could not be rebuilt${why}, so the existing plan is held to the return loads instead.`,
@@ -1951,6 +1956,7 @@ export function adaptForGap(
       ...(easedUntil ? { easedUntil } : {}),
     });
     rebuilt = r.plan;
+    uncut = r.untrimmed;
     if (r.savedPlanEased) notRebuilt('');
   } catch (err) {
     if (!(err instanceof ReplanError)) throw err;
@@ -2013,6 +2019,12 @@ export function adaptForGap(
     predictionWidenPct: GAP_PREDICTION_WIDEN_PCT,
     returnPlan: rtr,
   };
+  // The return already holds its own days: only the others that were cut are told.
+  const untrimmed = out.plan && untrimmedFor(out.plan, { plan: rebuilt, untrimmed: uncut });
+  if (untrimmed) {
+    out.untrimmed = untrimmed;
+    out.reasons.push(TRIMMED_NOTE);
+  }
   out.reasons.push(
     `Race predictions are about ${GAP_PREDICTION_WIDEN_PCT}% less certain after a break this long (Feely et al. 2023).`,
   );

@@ -17,6 +17,7 @@ import org.stride.core.science.plan.LoadRules
 import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.sessionDistanceM
+import org.stride.core.science.plan.trimmedDays
 
 /** Why a guardrail changed part of a new plan; the screens have the words. */
 @Serializable
@@ -108,6 +109,32 @@ object PlanSafety {
             val fixes = repairs.filter { it.weekNumber == week.weekNumber }
             val was = old[week.weekNumber]
             if (fixes.isEmpty() || was == null) emptyList() else weekChanges(was, week, fixes) { planDayDate(after, week, it) }
+        }
+    }
+
+    /**
+     * The days of [plan], a rebuilt one, that got less running than in [untrimmed] to stay close to what was run lately
+     * (#1323). Empty when nothing was cut for that.
+     */
+    fun trimmed(plan: TrainingPlan, untrimmed: TrainingPlan?): List<SafetyChange> {
+        val dates = trimmedDays(plan, untrimmed).toSet()
+        val old = untrimmed?.weeks.orEmpty().flatMap { w -> w.days.map { planDayDate(plan, w, it) to it } }.toMap()
+        return plan.weeks.sortedBy { it.weekNumber }.flatMap { w ->
+            w.days.sortedBy { it.day }.mapNotNull { day ->
+                val date = planDayDate(plan, w, day)
+                val from = old[date]?.takeIf { date in dates && (isShorter(it, day) || titleOf(it) != titleOf(day)) }
+                from?.let {
+                    SafetyChange(
+                        weekNumber = w.weekNumber,
+                        date = date,
+                        reasons = listOf(SafetyReason.BUILD_UP),
+                        beforeTitle = titleOf(it),
+                        afterTitle = titleOf(day),
+                        beforeM = distanceM(it),
+                        afterM = distanceM(day)
+                    )
+                }
+            }
         }
     }
 

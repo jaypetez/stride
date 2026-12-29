@@ -1,11 +1,14 @@
 import {
+  demoReplanProgress,
   demoReplanView,
   REPLAN_REASON_MAX,
   type ReplanView,
   type ReplanViewError,
   replanStoredPlan,
+  TRIMMED_NOTE,
   undoStoredReplan,
 } from '@stride/core';
+import type { PlanProgress } from '@stride/schemas';
 import { loadApp, refNowIso } from '../app';
 import { dim, errorMsg, info, printPlan, success } from '../ui';
 
@@ -19,7 +22,12 @@ function refusal(r: ReplanViewError): string {
   return `Re-plan refused: ${r.message}`;
 }
 
-function printReplan(view: ReplanView, saved: boolean, asOf: string): void {
+function printReplan(
+  view: ReplanView,
+  saved: boolean,
+  asOf: string,
+  progress: PlanProgress | null,
+): void {
   const r = view.replan;
   if (saved) success(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); saved.`);
   else info(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); demo, not saved.`);
@@ -35,9 +43,12 @@ function printReplan(view: ReplanView, saved: boolean, asOf: string): void {
       ? `  VDOT checkpoint: raised ${cp.from} -> ${cp.to}.`
       : `  VDOT checkpoint: ${cp.reason}`,
   );
+  if (r.trimmedDays) info(`  ${TRIMMED_NOTE}`);
   if (r.extraLongRuns?.reason) info(`  No longer long runs: ${r.extraLongRuns.reason}`);
   // PLAN-046: "this week" and the plan summary follow the reference clock.
-  printPlan(view.plan, view.validation, { asOf });
+  // A run that is done keeps the name it was run under (#1223).
+  const done = progress?.planId === view.plan.id ? progress : undefined;
+  printPlan(view.plan, view.validation, { asOf, progress: done });
   if (saved) dim('\n  Undo with `stride plan --undo-replan`.');
 }
 
@@ -75,7 +86,8 @@ export async function planReplanCommand(opts: {
     console.log(JSON.stringify({ saved, demo: Boolean(opts.demo), ...result }, null, 2));
     return;
   }
-  printReplan(result, saved, nowIso);
+  const progress = saved ? await app.store.loadPlanProgress() : demoReplanProgress(nowIso);
+  printReplan(result, saved, nowIso, progress);
 }
 
 /** `stride plan --undo-replan [--json]`: restore the plan the last re-plan replaced. */

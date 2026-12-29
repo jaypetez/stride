@@ -113,6 +113,43 @@ describe('stride plan --replan', () => {
     expect(output()).toContain('--undo-replan');
   });
 
+  it('a done long run keeps its name, however short it was (#1223)', async () => {
+    const store = new LocalStore(dir);
+    const plan = demoReplanPlan(NOW);
+    const long = plan.weeks[1]?.days.flatMap((d) => d.sessions).find((s) => s.type === 'long');
+    const day = plan.weeks[1]?.days.find((d) => d.sessions.some((s) => s === long));
+    if (!long || !day) throw new Error('the demo plan has no long run in week 2');
+    const { steps: _steps, ...rest } = long;
+    const short = {
+      ...rest,
+      label: 'E' as const,
+      title: 'Long run (21 min)',
+      rationale: 'The long run builds endurance.',
+      targetDistanceM: 3700,
+      targetDurationSec: 1260,
+    };
+    day.sessions = [short];
+    const date = new Date(Date.parse(plan.startDate) + (7 + day.day - 1) * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const run = {
+      ...demoActivity(),
+      id: 'short-long-run',
+      startDate: `${date}T08:00:00Z`,
+      startDateLocal: `${date}T08:00:00`,
+      distance: 3700,
+      movingTime: 1260,
+      elapsedTime: 1260,
+    };
+    const others = demoHistory().filter((a) => !(a.startDateLocal ?? a.startDate).startsWith(date));
+    await store.saveProfile(DEMO_PROFILE);
+    await store.savePlan(plan);
+    await store.saveActivities([...others, run]);
+    await planReplanCommand({});
+    expect(output()).toContain('Long run (21 min)');
+    expect(output()).not.toContain('Easy run (21 min)');
+  });
+
   it('refuses without a saved plan, an over-long reason, and a demo undo', async () => {
     await planReplanCommand({});
     expect(errors()).toContain('No saved plan');

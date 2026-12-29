@@ -40,6 +40,7 @@ import {
   replan,
   replanWeekStart,
   restoreLongRuns,
+  trimmedDays,
 } from './coach/replan';
 import { classifyIllness, detectRedFlags } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
@@ -74,6 +75,8 @@ export interface ReplanView {
     savedPlanEased?: boolean;
     /** #1219: whether the longer long runs the runner asked for are in, and why not. */
     extraLongRuns?: ExtraLongRuns;
+    /** #1323: the days ahead that got less running, to stay close to what was run lately. */
+    trimmedDays?: string[];
     reason?: string;
     keptDays: string[];
     regeneratedDays: string[];
@@ -218,6 +221,7 @@ function runReplan(
           fromWeek: r.fromWeek,
           ...(r.savedPlanEased ? { savedPlanEased: true } : {}),
           ...(r.extraLongRuns ? { extraLongRuns: r.extraLongRuns } : {}),
+          ...(r.untrimmed ? { trimmedDays: trimmedDays(r) } : {}),
           ...(plan.replanReason ? { reason: plan.replanReason } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
@@ -268,13 +272,19 @@ export function demoReplanPlan(nowIso: string): TrainingPlan {
   }).result.plan;
 }
 
+/** What was done of {@link demoReplanPlan}: the bundled runs matched to it. */
+export function demoReplanProgress(nowIso: string): PlanProgress {
+  const activities = [...demoHistory(), demoActivity()];
+  return matchPlan(demoReplanPlan(nowIso), activities, [], nowIso, { profile: DEMO_PROFILE });
+}
+
 /** The demo re-plan: read-only, deterministic for a given `nowIso`. */
 export function demoReplanView(nowIso: string, reason?: string): ReplanView | ReplanViewError {
   const stop = reasonStop(reason);
   if (stop) return stop;
   const plan = demoReplanPlan(nowIso);
   const activities = [...demoHistory(), demoActivity()];
-  const progress = matchPlan(plan, activities, [], nowIso, { profile: DEMO_PROFILE });
+  const progress = demoReplanProgress(nowIso);
   const out = runReplan(
     {
       plan,
