@@ -120,13 +120,17 @@ enum RaceTimes {
     private static let strategy = Date.ISO8601FormatStyle(timeZone: .gmt)
 
     /// The time on 1 January 2026 in UTC, any day does; nil when it cannot be read.
-    static func date(_ key: String) -> Date? { try? Date("2026-01-01T\(key):00Z", strategy: strategy) }
+    static func date(_ key: String) -> Date? {
+        // "25:99" is read as a time of the next day.
+        let date = try? Date("2026-01-01T\(key):00Z", strategy: strategy)
+        return date.flatMap { self.key($0) == key ? $0 : nil }
+    }
 
     static func key(_ date: Date) -> String {
         date.formatted(Date.VerbatimFormatStyle.hourAndMinute)
     }
 
-    /// "09:30" or "9:30 AM", as the phone shows times; nil without one, or when it cannot be read.
+    /// "9:30" or "9:30 AM", as the phone shows times; nil without one, or when it cannot be read.
     static func text(_ key: String?, locale: Locale = .autoupdatingCurrent) -> String? {
         guard let key, let date = date(key) else { return nil }
         return Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: .gmt).format(date)

@@ -27,7 +27,8 @@ extension PlanModel {
             }
         }.value
         adaptMessage = marked ? nil : PlanAdaptText.markFailed
-        if marked { planChanged() }
+        // The week on the Apple Watch stays as it is.
+        if marked { context.checkIns.announce(onlyPlan: true) }
         await load()
         if !marked { announce(PlanAdaptText.markFailed) }
     }
@@ -233,9 +234,10 @@ extension PlanModel {
     }
 
     /// Every screen in every window reads its data again: none keeps a session of a plan that changed or is gone. It is
-    /// the check-in's own signal, which `reloadsOnDataChange` listens to.
+    /// the check-in's own signal, which `reloadsOnDataChange` listens to. ``CheckInFollower`` hears it too, so that a
+    /// week that was sent to the Apple Watch goes or changes with the plan.
     func planChanged() {
-        context.checkIns.announce(onlyPlan: true)
+        context.checkIns.announce()
     }
 
     func announce(_ message: String) {
