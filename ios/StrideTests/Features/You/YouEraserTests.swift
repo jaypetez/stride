@@ -271,7 +271,7 @@ struct YouEraserTests {
     @Test("A watch that does not answer does not hold up the wipe")
     func silentWatch() async {
         // Turns of its own: this watch would hold up every other test's for ever.
-        let turns = await WatchTurns()
+        let turns = WatchTurns()
         #expect(!(await WatchWipe.run(SilentWatch(), wasSent: true, limit: .milliseconds(20), turns: turns)))
         #expect(await WatchWipe.run(SilentWatch(), wasSent: false, limit: .milliseconds(20), turns: turns))
         #expect(await WatchWipe.run(FakeWatchScheduler(.denied, supported: false), wasSent: true))
