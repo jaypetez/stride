@@ -244,7 +244,9 @@ struct RaceClockTests {
             #expect(RaceTimes.key(try #require(RaceTimes.date(key))) == key)
         }
         #expect(RaceTimes.date("25:99") == nil && RaceTimes.text("soon") == nil && RaceTimes.text(nil) == nil)
-        #expect(RaceTimes.text("09:30", locale: Locale(identifier: "en_GB")) == "09:30")
+        // With or without the first zero, as the system writes it.
+        let british = try #require(RaceTimes.text("09:30", locale: Locale(identifier: "en_GB")))
+        #expect(["9:30", "09:30"].contains(british))
         let american = try #require(RaceTimes.text("14:05", locale: Locale(identifier: "en_US")))
         #expect(american.hasPrefix("2:05") && american.hasSuffix("PM"))
     }

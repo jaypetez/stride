@@ -56,7 +56,7 @@ struct RunDetailTests {
         #expect(RunsText.zonesSummary(shown.zones).hasPrefix("Time in heart-rate zones: zone 1 11%, zone 2 44%"))
 
         try store.write { db in
-            try RaceOverrideRecord(activityId: run.id, verdict: "NOT_RACE", setAt: "2026-12-10T12:00:00Z").save(db)
+            try RaceOverrideRecord(activityId: run.id, verdict: "rejected", setAt: "2026-12-10T12:00:00Z").save(db)
         }
         #expect(try page(run.id, store)?.page.isRace == false)
     }
@@ -102,18 +102,19 @@ struct RunDetailTests {
         #expect(try page(run, store) == pageBefore)
     }
 
-    /// Two hours with a sample a second and every channel.
+    /// Two hours with a sample a second and every channel, as long as the run's line, which places the moments on it.
     private func twoHours(in store: StrideStore) throws -> Int64 {
-        let run = try RunsFixture.routedRun(in: store)
+        let run = try RunsFixture.routedRun(in: store, longest: true)
+        let speed = run.distanceM / 7_200
         let seconds = (0..<7_200).map(Double.init)
         let streams = ActivityStreams(
             activityId: run.id, timeSec: seconds, heartRate: seconds.map { 140 + sin($0 / 300) * 12 },
-            speedMps: seconds.map { 3 + cos($0 / 500) * 0.3 }, distanceM: seconds.map { $0 * 3 },
+            speedMps: seconds.map { speed + cos($0 / 500) * 0.3 }, distanceM: seconds.map { $0 * speed },
             altitudeM: seconds.map { 50 + sin($0 / 900) * 40 }, cadenceSpm: seconds.map { _ in 172 })
         try store.write { db in
             try StreamRecord(streams).save(db)
             try db.execute(
-                sql: "UPDATE activity SET duration_sec = 7200, moving_time_sec = 7200, distance_m = 21600 WHERE id = ?",
+                sql: "UPDATE activity SET duration_sec = 7200, moving_time_sec = 7200 WHERE id = ?",
                 arguments: [run.id])
         }
         return run.id

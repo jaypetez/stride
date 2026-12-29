@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import StrideEngine
+import Testing
 
 @testable import Stride
 
@@ -42,6 +43,22 @@ enum RunsFixture {
     /// The season with a plan whose sessions a sync matched, every run's metrics worked out.
     static func planned(_ name: String) throws -> Planned {
         let (store, plan) = try PlanFixture.adaptStore("runs-page-\(name)")
+        return try synced(store, plan)
+    }
+
+    /// The season with the plan of sync-recompute.json: some of its easy runs were longer than planned, which the page
+    /// answers with advice for the next easy day (run-detail-screen.json).
+    static func plannedLonger(_ name: String) throws -> Planned {
+        let store = try PlanFixture.store()
+        var context = PlanFixture.context(store)
+        context.preferences = SyncPreferences(
+            defaults: try #require(UserDefaults(suiteName: "runs-page-longer-\(name)")))
+        let plan = try TrainingPlan(json: SyncGolden.planJSON())
+        try store.savePlan(id: plan.id, json: plan.json, keepingPrevious: false)
+        return try synced(store, context)
+    }
+
+    private static func synced(_ store: StrideStore, _ plan: PlanContext) throws -> Planned {
         try MetricsRecomputer(store: store, preferences: plan.preferences, clock: plan.clock)
             .recompute(changed: nil, from: nil)
         try PlanProgressRefresher(store: store, preferences: plan.preferences, clock: plan.clock).refresh()
@@ -52,12 +69,12 @@ enum RunsFixture {
         return Planned(store: store, plan: plan, run: run)
     }
 
-    /// The newest outdoor run with streams and a route: the one the detail snapshots show.
-    static func routedRun(in store: StrideStore) throws -> ActivityRecord {
+    /// The newest outdoor run with streams and a route: the one the detail snapshots show. Or the longest.
+    static func routedRun(in store: StrideStore, longest: Bool = false) throws -> ActivityRecord {
         try store.read { db in
             let routed = Set(try RouteRecord.fetchAll(db).map(\.activityId))
             let runs = try ActivityRecord.filter(Column("has_streams") == true)
-                .order(Column("start_epoch_sec").desc)
+                .order(Column(longest ? "distance_m" : "start_epoch_sec").desc)
                 .fetchAll(db)
             guard let run = runs.first(where: { routed.contains($0.id) }) else {
                 throw FixtureError.noRoutedRun

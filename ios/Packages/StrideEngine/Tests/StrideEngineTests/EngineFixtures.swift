@@ -36,7 +36,7 @@ enum EngineFixtures {
 
     /// The faster session of run-detail-screen.json over the season's `plan`, as the app stores a run.
     static func fasterSession(planJson: String, zone: String) throws -> FasterSession {
-        let plan = try EngineBridge.shared.planFromJson(json: planJson)
+        let plan = try EngineBridge.shared.decodePlan(json: planJson)
         let session = try RunPageGoldenFixtures.shared.fasterSession(plan: plan, zone: zone)
         return FasterSession(
             activityJson: session.activityJson, streamsJson: session.streamsJson,

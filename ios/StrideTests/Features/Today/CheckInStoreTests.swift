@@ -153,9 +153,9 @@ struct CheckInStoreTests {
 
         let harness = try YouHarness()
         defer { harness.remove() }
-        try CheckInStore.app.answer(.cardiac, .real, clock: Self.clock())
+        try harness.services.checkIns.answer(.cardiac, .real, clock: Self.clock())
         try await YouDataEraser.wipeEverything(services: harness.services)
-        #expect(CheckInStore.app.kept(.real).stored == nil)
+        #expect(harness.services.checkIns.kept(.real).stored == nil)
     }
 
     @Test("The answer the app kept before the pain check-in still holds, and moves to the new file")

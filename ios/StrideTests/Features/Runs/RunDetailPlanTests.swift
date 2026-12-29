@@ -54,10 +54,12 @@ struct RunDetailPlanTests {
 
     @Test("While training is stopped the run and its result stay, and nothing is said about the next runs")
     func aStopKeepsTheRecord() throws {
-        let planned = try RunsFixture.planned("stop")
+        let planned = try RunsFixture.plannedLonger("stop")
         let (store, plan) = (planned.store, planned.plan)
-        try Self.lengthenRuns(in: store)
-        let runs = try store.read { db in try ActivityRecord.fetchAll(db) }.map(\.id)
+        // Not today's: its session is held by the stop.
+        let runs = try store.read { db in
+            try ActivityRecord.filter(Column("local_date") < plan.clock.today).fetchAll(db)
+        }.map(\.id)
         let before = try runs.map { try #require(try page($0, store, plan: plan)) }
         #expect(before.contains { $0.page.load?.figures.contains { $0.kind == .decoupling } == true })
         #expect(before.contains { ($0.page.detail.execution?.summary ?? "").localizedStandardContains("next") })
@@ -108,15 +110,6 @@ struct RunDetailPlanTests {
         #expect(try mark() == nil)
     }
 
-    /// Longer than their sessions, which the page answers with advice for the next easy day.
-    private static func lengthenRuns(in store: StrideStore) throws {
-        try store.write { db in
-            try db.execute(
-                sql: "UPDATE activity SET distance_m = distance_m * 1.5, duration_sec = duration_sec * 1.5, "
-                    + "moving_time_sec = moving_time_sec * 1.5")
-        }
-    }
-
     /// What the page says about each number behind the load.
     private static func loadWords(_ page: RunPage) -> [String] {
         guard let load = page.load else { return [] }
@@ -137,13 +130,11 @@ struct RunDetailPlanTests {
 
     @Test("When only today cannot be worked out, the run and its session stay, without advice for the next runs")
     func aDayThatFailsCostsOnlyTheAdvice() throws {
-        let planned = try RunsFixture.planned("lost-day")
+        let planned = try RunsFixture.plannedLonger("lost-day")
         let (store, plan) = (planned.store, planned.plan)
-        try Self.lengthenRuns(in: store)
         let saved = try #require(try store.savedPlan())
-        let runs = try store.planProgress(planId: saved.planId).entries.compactMap {
-            $0.activityId.flatMap { Int64($0) }
-        }
+        let runs = try store.planProgress(planId: saved.planId).entries.filter { $0.date < plan.clock.today }
+            .compactMap { $0.activityId.flatMap { Int64($0) } }
         let before = try runs.map { try #require(try page($0, store, plan: plan)).page.detail }
         #expect(before.contains { ($0.execution?.summary ?? "").localizedStandardContains("next") })
 

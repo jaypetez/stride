@@ -115,7 +115,10 @@ struct PlanEditTests {
         #expect(fixture.model.change.shown?.preview.canApply == true)
         await fixture.model.apply()
         #expect(fixture.model.change.successes == 1)
-        #expect(try past() == before)
+        // A bar is as long as its share of the week's longest session, which may have changed.
+        let differences = SyncGolden.diff(try MetricTilesGolden.tree(before), try MetricTilesGolden.tree(try past()))
+            .filter { !$0.contains(".lengthFraction:") }
+        #expect(differences.isEmpty, "\(differences.joined(separator: "\n"))")
     }
 
     @Test("When the plan changed under the preview nothing is saved, and the same change is shown again")
