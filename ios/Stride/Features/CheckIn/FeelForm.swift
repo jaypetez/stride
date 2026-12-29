@@ -80,7 +80,6 @@ private struct FeelScale: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.xSmall) {
-            // The bars below say the same, one by one.
             SideBySide(alignment: .center) {
                 Text(CheckInText.label(question))
                     .font(StrideFont.body(TypeScale.medium))
@@ -89,12 +88,12 @@ private struct FeelScale: View {
                     .font(StrideFont.body(TypeScale.small, weight: .semiBold))
                     .foregroundStyle((answer > 0 ? question.tone(answer).textColor : FloodlitColors.textMuted).color)
             }
-            .accessibilityHidden(true)
+            // Read as one: the question, then the answer picked or what to do.
+            .accessibilityElement(children: .combine)
             HStack(alignment: .bottom, spacing: FloodlitSpacing.xSmall) {
+                // Each bar says its question too.
                 ForEach(1...5, id: \.self) { bar($0) }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(CheckInText.label(question))
         }
     }
 
