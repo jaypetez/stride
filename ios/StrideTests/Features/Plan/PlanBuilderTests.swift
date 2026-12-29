@@ -7,7 +7,7 @@ import Testing
 /// The plan builder (IOS-128): what it shows before a plan is made, making it, and what a check-in or a health answer
 /// changes. The numbers and words are the engine's (`plan-builder.json`).
 @MainActor
-@Suite("Plan builder")
+@Suite("Plan builder", .appCheckInsStayEmpty)
 struct PlanBuilderTests {
     /// A marathon far enough away for longer long runs; the demo runner does not run enough for them.
     private static func marathon(_ model: PlanModel) {

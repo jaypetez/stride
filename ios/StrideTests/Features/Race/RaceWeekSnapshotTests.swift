@@ -10,7 +10,7 @@ import UIKit
 /// an iPhone and on a full-screen iPad. Race day looks the same in both themes. Baselines are recorded on CI only (the
 /// `iOS` workflow's `record-snapshots` input).
 @MainActor
-@Suite("Race week snapshots", .serialized)
+@Suite("Race week snapshots", .serialized, .appCheckInsStayEmpty)
 struct RaceWeekSnapshotTests {
     enum Sample: String, CaseIterable, Sendable {
         case week, early, holdBefore, notSaved

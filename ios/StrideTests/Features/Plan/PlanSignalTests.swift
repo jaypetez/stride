@@ -6,7 +6,7 @@ import Testing
 /// What changes the saved plan or a time trial tells every window (`reloadsOnDataChange`): Today in a second one never keeps
 /// a session of a plan that is gone.
 @MainActor
-@Suite("Plan change signal", .serialized)
+@Suite("Plan change signal", .serialized, .appCheckInsStayEmpty)
 struct PlanSignalTests {
     /// Runs `act` and expects the signal, or none.
     private static func expect(

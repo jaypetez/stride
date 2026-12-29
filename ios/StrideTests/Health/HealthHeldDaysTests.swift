@@ -7,7 +7,7 @@ import Testing
 
 /// An Apple Health read is a sync for the log of held days, as a Garmin sync is (#1311; Android `HealthConnectSyncer`).
 @MainActor
-@Suite("Apple Health and the held days")
+@Suite("Apple Health and the held days", .appCheckInsStayEmpty)
 struct HealthHeldDaysTests {
     @Test("A read is a sync for the held days, also without a new run, so deleting the answers takes them")
     func readsSettleHeldWeeks() async throws {

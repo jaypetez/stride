@@ -8,7 +8,7 @@ import WorkoutKit
 
 /// What a stop does to the week that was sent to the watch.
 @MainActor
-@Suite("The watch during a stop")
+@Suite("The watch during a stop", .appCheckInsStayEmpty)
 struct WatchStopTests {
     @Test("A stop takes the sent week off the watch, also when the plan cannot be read, and it comes back after")
     func aStopClearsTheWatch() async throws {

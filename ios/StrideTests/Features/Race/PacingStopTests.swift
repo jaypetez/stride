@@ -7,7 +7,7 @@ import Testing
 
 /// What a check-in leaves of the pacing page (IOS-142), and what another plan leaves of the race it was set up for.
 @MainActor
-@Suite("Race pacing: stops, holds and another race")
+@Suite("Race pacing: stops, holds and another race", .appCheckInsStayEmpty)
 struct PacingStopTests {
     /// A target, a course and a forecast, so that there is something a stop must not show.
     private static func setUp(_ fixture: TodayFixture.Synced) throws {

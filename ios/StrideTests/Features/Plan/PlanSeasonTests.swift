@@ -8,7 +8,7 @@ import Testing
 /// Plan → Season (IOS-125; Android `PlanScreenTest`): the weeks a check-in leaves, a tap that opens a week, a stop, and the
 /// list of what was changed to keep the plan safe.
 @MainActor
-@Suite("Plan season", .serialized)
+@Suite("Plan season", .serialized, .appCheckInsStayEmpty)
 struct PlanSeasonTests {
     @Test("Every week of the season is in one part and opens in This week")
     func opensAWeek() async throws {

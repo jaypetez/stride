@@ -7,7 +7,7 @@ import Testing
 /// The clock on race day (IOS-143): midnight, a start that is missing, tapped or put right, and a zone that changes on
 /// the way to the race.
 @MainActor
-@Suite("Race day clock")
+@Suite("Race day clock", .appCheckInsStayEmpty)
 struct RaceClockTests {
     private let race = RaceWeekFixture.raceDate
 

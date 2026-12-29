@@ -20,7 +20,7 @@ private final class ReadCount: Sendable {
 /// The plan screen's model (IOS-046, Android `PlanViewModel`): the form's defaults, its checks, creating and
 /// deleting a plan.
 @MainActor
-@Suite("Plan model")
+@Suite("Plan model", .appCheckInsStayEmpty)
 struct PlanModelTests {
     @Test("The form opens on the engine's default race date and build length")
     func formDefaults() async throws {

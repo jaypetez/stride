@@ -8,7 +8,7 @@ import Testing
 /// `SessionViewModelTest`): nothing is saved before it was shown and confirmed, a refusal changes nothing, a check-in
 /// comes first, and only the last change can be taken back.
 @MainActor
-@Suite("Plan changes")
+@Suite("Plan changes", .appCheckInsStayEmpty)
 struct PlanEditTests {
     struct Fixture {
         let store: StrideStore
@@ -104,21 +104,20 @@ struct PlanEditTests {
     @Test("Past days and the runs already done stay as they are")
     func pastStays() async throws {
         let fixture = try await Self.fixture("past")
-        func past() throws -> [PlanWeekDay] {
-            let day = try TodayLoader(fixture.store, context: fixture.context).day()
-            return (1...5).compactMap { day.planWeek($0) }.flatMap(\.days).filter(\.isPast)
-        }
-        let before = try past()
-        #expect(before.contains { $0.sessions.contains { $0.state == .done } })
+        let before = try PastDays(fixture)
+        #expect(before.shown.contains { $0.sessions.contains { $0.state == .done } })
         fixture.model.edit { $0.runDays = 4 }
         await fixture.model.preview(.days)
         #expect(fixture.model.change.shown?.preview.canApply == true)
         await fixture.model.apply()
         #expect(fixture.model.change.successes == 1)
-        // A bar is as long as its share of the week's longest session, which may have changed.
-        let differences = SyncGolden.diff(try MetricTilesGolden.tree(before), try MetricTilesGolden.tree(try past()))
-            .filter { !$0.contains(".lengthFraction:") }
+        let after = try PastDays(fixture)
+        #expect(!before.saved.isEmpty && after.saved == before.saved)
+        let differences = SyncGolden.diff(try before.withoutBarLengths(), try after.withoutBarLengths())
         #expect(differences.isEmpty, "\(differences.joined(separator: "\n"))")
+        // Only a bar's length may differ, and only because the longest session of its week did.
+        try before.expectBarLengths()
+        try after.expectBarLengths()
     }
 
     @Test("When the plan changed under the preview nothing is saved, and the same change is shown again")
@@ -317,6 +316,59 @@ extension PlanEditTests {
 }
 
 /// The dated sessions of a saved plan, for how long they take.
+/// The days before today, in the saved plan and as Plan draws them.
+@MainActor
+private struct PastDays {
+    /// Each one's own JSON, keys in order.
+    var saved: [String] = []
+    var shown: [PlanWeekDay] = []
+    /// How long the sessions of each week take, by day.
+    private let weeks: [[(date: String?, seconds: [Double])]]
+
+    init(_ fixture: PlanEditTests.Fixture) throws {
+        let json = Data(try fixture.plan().json.utf8)
+        let today = fixture.context.clock.today
+        let root = try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
+        for week in try #require(root["weeks"] as? [[String: Any]]) {
+            for day in try #require(week["days"] as? [[String: Any]]) {
+                guard let date = day["date"] as? String, date < today else { continue }
+                let data = try JSONSerialization.data(withJSONObject: day, options: .sortedKeys)
+                saved.append(try #require(String(data: data, encoding: .utf8)))
+            }
+        }
+        weeks = try JSONDecoder().decode(SavedDays.self, from: json).weeks.map { week in
+            week.days.map { ($0.date, $0.sessions.map { $0.targetDurationSec ?? 0 }) }
+        }
+        let day = try TodayLoader(fixture.store, context: fixture.context).day()
+        shown = (1...weeks.count).compactMap { day.planWeek($0) }.flatMap(\.days).filter(\.isPast)
+    }
+
+    func withoutBarLengths() throws -> Any {
+        let days = try #require(try MetricTilesGolden.tree(shown) as? [[String: Any]])
+        return try days.map { day in
+            var day = day
+            day["sessions"] = try #require(day["sessions"] as? [[String: Any]]).map { session in
+                session.filter { $0.key != "lengthFraction" }
+            }
+            return day
+        }
+    }
+
+    /// A bar is its session's time over that of the week's longest session.
+    func expectBarLengths() throws {
+        for day in shown {
+            let week = try #require(weeks.first { $0.contains { $0.date == day.date } })
+            let seconds = try #require(week.first { $0.date == day.date }).seconds
+            let longest = week.flatMap(\.seconds).max() ?? 0
+            #expect(seconds.count == day.sessions.count)
+            for (own, session) in zip(seconds, day.sessions) {
+                let share = longest > 0 ? own / longest : 0
+                #expect(abs(session.lengthFraction - share) < 1e-9, "\(session.key)")
+            }
+        }
+    }
+}
+
 private struct SavedDays: Decodable { let weeks: [SavedWeek] }
 
 private struct SavedWeek: Decodable { let days: [SavedDay] }

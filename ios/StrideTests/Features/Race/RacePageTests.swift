@@ -7,7 +7,7 @@ import Testing
 /// The race page (IOS-141; Android `RaceScreenTest`): what the hero says, that a stop and a held race show no goal,
 /// prediction or target, that what the runner entered is read, and that nothing leads to a page the app has not got.
 @MainActor
-@Suite("Race page")
+@Suite("Race page", .appCheckInsStayEmpty)
 struct RacePageTests {
     @Test("Before the race: the days left, the range as a sentence, and the goal against it")
     func ahead() throws {

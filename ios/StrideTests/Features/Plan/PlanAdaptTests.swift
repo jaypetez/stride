@@ -9,7 +9,7 @@ import Testing
 /// changes demo data, and the check-in is never saved. The engine decides; these tests prove the store keeps what
 /// it decided.
 @MainActor
-@Suite("Adaptive plan", .serialized)
+@Suite("Adaptive plan", .serialized, .appCheckInsStayEmpty)
 struct PlanAdaptTests {
     private static let today = PlanFixture.adaptToday
 

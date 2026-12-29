@@ -8,7 +8,7 @@ import Testing
 /// A stop takes the place of the whole race page (IOS-141): with a race, without one, without a plan, and while the page
 /// is open.
 @MainActor
-@Suite("Race page stop")
+@Suite("Race page stop", .appCheckInsStayEmpty)
 struct RaceStopTests {
     @Test("A warning sign leaves only the stop: the next day, with a new plan, after an undo and after the race")
     func stopped() throws {

@@ -21,7 +21,7 @@ final class SwitchedStore: Sendable {
 
 /// The sheet of "How did it feel?" as one window keeps it: above the layouts, and open again for what came too late.
 @MainActor
-@Suite("The sheet for how a run felt")
+@Suite("The sheet for how a run felt", .appCheckInsStayEmpty)
 struct RunFeelSheetsTests {
     private static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
 

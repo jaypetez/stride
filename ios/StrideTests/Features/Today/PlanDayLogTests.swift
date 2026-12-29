@@ -7,7 +7,7 @@ import Testing
 
 /// The log of the days a check-in held or tired readings eased (#1311; Android `PlanDayLogTest`): nothing on them counts
 /// against the runner, and the log is kept and deleted as the answers are.
-@Suite("Plan day log")
+@Suite("Plan day log", .appCheckInsStayEmpty)
 struct PlanDayLogTests {
     private struct Folder {
         let url = FileManager.default.temporaryDirectory.appending(

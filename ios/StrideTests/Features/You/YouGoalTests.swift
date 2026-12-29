@@ -7,7 +7,7 @@ import Testing
 /// The goal race on You (IOS-134): the plan's race, else the runner's own; and what is left of it while the runner's
 /// last health answer stops or holds training. The rules are the shared engine's (`GoalRaceBridgeTests`).
 @MainActor
-@Suite("You: the goal race")
+@Suite("You: the goal race", .appCheckInsStayEmpty)
 struct YouGoalTests {
     /// The harness on day `day` after 10 December 2026, as after a restart: only files and preferences are left.
     private static func services(_ harness: YouHarness, day: Int = 0) -> YouServices {

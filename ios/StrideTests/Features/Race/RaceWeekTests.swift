@@ -7,7 +7,7 @@ import Testing
 /// Race week and race day (IOS-143; Android `RaceDayScreenTest`): the checklist, the stops and a held race, on race
 /// morning too, and what is saved.
 @MainActor
-@Suite("Race week")
+@Suite("Race week", .appCheckInsStayEmpty)
 struct RaceWeekTests {
     private static let morning = "\(RaceWeekFixture.raceDate)T07:00:00Z"
 

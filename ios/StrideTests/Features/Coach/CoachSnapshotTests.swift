@@ -12,7 +12,7 @@ import UIKit
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
 @MainActor
-@Suite("Coach snapshots", .serialized)
+@Suite("Coach snapshots", .serialized, .appCheckInsStayEmpty)
 struct CoachSnapshotTests {
     private static let displayScale: CGFloat = 2
 

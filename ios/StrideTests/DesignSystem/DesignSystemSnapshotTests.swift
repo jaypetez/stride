@@ -14,7 +14,7 @@ import UIKit
 /// scale is pinned so the iPhone and the iPad simulator runs render the same
 /// pixels for the same device configuration.
 @MainActor
-@Suite("Design system snapshots", .serialized)
+@Suite("Design system snapshots", .serialized, .appCheckInsStayEmpty)
 struct DesignSystemSnapshotTests {
     /// Every snapshot renders at 2x, whatever the simulator's own screen scale.
     private static let displayScale: CGFloat = 2

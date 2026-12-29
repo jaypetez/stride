@@ -13,7 +13,7 @@ import UIKit
 /// load in tests (MAP-021). Baselines live in `__Snapshots__/` and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input).
 @MainActor
-@Suite("Run page snapshots", .serialized)
+@Suite("Run page snapshots", .serialized, .appCheckInsStayEmpty)
 struct RunDetailSnapshotTests {
     enum Sample: String, CaseIterable, Sendable {
         /// A run of the plan with a route, and with a moment picked in its charts.

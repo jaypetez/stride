@@ -7,7 +7,7 @@ import Testing
 
 /// Taking back the last change to the plan (IOS-126), also while a check-in holds days (#1277).
 @MainActor
-@Suite("Undo of a plan change")
+@Suite("Undo of a plan change", .appCheckInsStayEmpty)
 struct PlanUndoTests {
     @Test("One undo brings the plan back as it was")
     func undo() async throws {

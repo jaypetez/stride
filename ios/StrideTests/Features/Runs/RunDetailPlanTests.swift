@@ -6,7 +6,7 @@ import Testing
 @testable import Stride
 
 /// A run's page beside the saved plan (IOS-130): the session it was, and what is said of the next runs.
-@Suite("Run page and plan")
+@Suite("Run page and plan", .appCheckInsStayEmpty)
 struct RunDetailPlanTests {
     private func page(_ id: Int64, _ store: StrideStore, plan: PlanContext) throws -> RunDetailModel? {
         try RunsLoader.detail(activityId: id, context: RunsFixture.context(store, plan: plan))

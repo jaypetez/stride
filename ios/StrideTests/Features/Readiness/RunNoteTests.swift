@@ -8,7 +8,7 @@ import Testing
 /// A warning sign in the note on how a run felt (#1313; Android `RunFeelCheckInTest`): training stops first, then the page
 /// asks, and nothing but a clear "no" or a clinician's clearance ends it.
 @MainActor
-@Suite("A warning sign in a run's note")
+@Suite("A warning sign in a run's note", .appCheckInsStayEmpty)
 struct RunNoteTests {
     static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
     static let sign = "chest pain, nearly passed out"

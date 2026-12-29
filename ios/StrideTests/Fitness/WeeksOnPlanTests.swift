@@ -10,7 +10,7 @@ import Testing
 /// break them, more than the plan never helps, and they are words and a count, never a zero or a reason. The count
 /// itself is the engine's, which `weeks-on-plan.json` pins for both apps.
 @MainActor
-@Suite("Weeks on plan")
+@Suite("Weeks on plan", .appCheckInsStayEmpty)
 struct WeeksOnPlanTests {
     /// The two sessions of the last full week that the tests leave out: a Tuesday and a Wednesday.
     private static let leftOut = ["2026-12-01", "2026-12-02"]

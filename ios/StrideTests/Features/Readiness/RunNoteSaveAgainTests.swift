@@ -7,7 +7,7 @@ import Testing
 /// The stop for a warning sign in a run's note that could not be saved (#1322; Android `RunFeelCheckInTest`): what the page
 /// offers has to save it, or the next start of the app would show normal training.
 @MainActor
-@Suite("Try again for a stop that is not saved")
+@Suite("Try again for a stop that is not saved", .appCheckInsStayEmpty)
 struct RunNoteSaveAgainTests {
     private typealias Kept = RunNoteTests.Kept
 

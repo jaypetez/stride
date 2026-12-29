@@ -12,7 +12,7 @@ import UIKit
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
 @MainActor
-@Suite("Plan snapshots", .serialized)
+@Suite("Plan snapshots", .serialized, .appCheckInsStayEmpty)
 struct PlanSnapshotTests: PlanSnapshotting {
     /// The whole screen as the device shows it.
     private static func assertScreen(

@@ -13,7 +13,7 @@ import UIKit
 /// `record-snapshots` input), never by hand. The iPhone's are compared on the iPhone simulator and the iPad's on the
 /// iPad: each draws text a little differently.
 @MainActor
-@Suite("Onboarding snapshots", .serialized)
+@Suite("Onboarding snapshots", .serialized, .appCheckInsStayEmpty)
 struct OnboardingSnapshotTests {
     /// Every snapshot renders at 2x, whatever the simulator's own screen scale.
     private static let displayScale: CGFloat = 2

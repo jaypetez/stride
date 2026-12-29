@@ -7,7 +7,7 @@ import Testing
 /// The first start's model (IOS-040, IOS-135), as Android's `OnboardingViewModelTest`: the steps and the way back, the
 /// profile check from the engine, the health questions and the disclaimer nobody can skip, and what finishing saves.
 @MainActor
-@Suite("Onboarding model")
+@Suite("Onboarding model", .appCheckInsStayEmpty)
 struct OnboardingModelTests {
     @Test("The steps run in order, and the system's back takes them off one by one")
     func stepsAndBack() throws {

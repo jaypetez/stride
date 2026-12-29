@@ -8,7 +8,7 @@ import Testing
 /// else, a question about a warning sign comes before every advice, the plan changes only when the runner says so, and
 /// Today, the widget and the morning report follow without the reason.
 @MainActor
-@Suite("Pain check-in")
+@Suite("Pain check-in", .appCheckInsStayEmpty)
 struct PainCheckInTests {
     private static func model(_ fixture: TodayFixture.Synced, _ checkIns: CheckInStore) -> PlanModel {
         let model = PlanModel(context: TodayCheckInTests.context(fixture, checkIns, fixture.clock))

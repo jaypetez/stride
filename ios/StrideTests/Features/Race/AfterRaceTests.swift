@@ -7,7 +7,7 @@ import Testing
 /// The days after the race (IOS-144; Android `RaceScreenTest`): how it went and taking that back, the gentle days,
 /// which a check-in only ever slows, and a stop, which leaves the result as a record.
 @MainActor
-@Suite("After the race")
+@Suite("After the race", .appCheckInsStayEmpty)
 struct AfterRaceTests {
     private static let raceDate = RaceWeekFixture.raceDate
 

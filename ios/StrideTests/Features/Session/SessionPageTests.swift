@@ -8,7 +8,7 @@ import Testing
 /// The session page (IOS-122; Android `SessionScreenTest` and `SessionViewModelTest`): what the hero says and offers, that
 /// a stop shows nothing else, that the watch gets the steps on the page, and that a mark is stored.
 @MainActor
-@Suite("Session page")
+@Suite("Session page", .appCheckInsStayEmpty)
 struct SessionPageTests {
     @Test("Today's session: its number, time, steps, and the marks")
     func today() throws {

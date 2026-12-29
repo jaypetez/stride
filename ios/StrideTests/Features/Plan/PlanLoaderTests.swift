@@ -7,7 +7,7 @@ import Testing
 /// The plan builder (IOS-046) from the store to the screen: the app makes the same plan as Android for every kind of
 /// plan (`contracts/science-golden/plan-builder.json`, which Android's `PlanBuilderParityTest` also holds), saves it,
 /// shows it, and refuses what the engine refuses.
-@Suite("Plan loader")
+@Suite("Plan loader", .appCheckInsStayEmpty)
 struct PlanLoaderTests {
     // MARK: - The same plan as Android
 

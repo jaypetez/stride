@@ -7,7 +7,7 @@ import Testing
 /// The readiness page (IOS-123): what it shows of each day the engine gives, and that the runner's own answers change it
 /// as on Android and never lift a hold.
 @MainActor
-@Suite("Readiness page")
+@Suite("Readiness page", .appCheckInsStayEmpty)
 struct ReadinessPageTests {
     private static let bad = (energy: 1, soreness: 5, stress: 5)
     private static let great = (energy: 5, soreness: 1, stress: 1)

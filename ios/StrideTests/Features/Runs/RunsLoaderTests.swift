@@ -7,7 +7,7 @@ import Testing
 
 /// The runs list's data (IOS-042; a run's page is in RunDetailTests): the demo season read from the store, grouped and formatted by the engine,
 /// with the same wording as Android's Runs screens.
-@Suite("Runs loader")
+@Suite("Runs loader", .appCheckInsStayEmpty)
 struct RunsLoaderTests {
     private let engine = StrideEngine.shared
 

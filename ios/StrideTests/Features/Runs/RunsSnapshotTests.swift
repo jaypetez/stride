@@ -14,7 +14,7 @@ import UIKit
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
 @MainActor
-@Suite("Runs snapshots", .serialized)
+@Suite("Runs snapshots", .serialized, .appCheckInsStayEmpty)
 struct RunsSnapshotTests {
     /// Every snapshot renders at 2x, whatever the simulator's own screen scale.
     private static let displayScale: CGFloat = 2

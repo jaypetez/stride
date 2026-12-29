@@ -13,7 +13,7 @@ import UIKit
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
 @MainActor
-@Suite("Adaptive plan snapshots", .serialized)
+@Suite("Adaptive plan snapshots", .serialized, .appCheckInsStayEmpty)
 struct PlanAdaptSnapshotTests {
     private static let displayScale: CGFloat = 2
 

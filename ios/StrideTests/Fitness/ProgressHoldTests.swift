@@ -10,7 +10,7 @@ import UIKit
 /// The kept "How do you feel?" answer on Progress (#1244): a stop takes the training paces and the race times for as
 /// long as the engine says, in every window, whenever it was given.
 @MainActor
-@Suite("Progress under a check-in")
+@Suite("Progress under a check-in", .appCheckInsStayEmpty)
 struct ProgressHoldTests {
     private let engine = StrideEngine.shared
 

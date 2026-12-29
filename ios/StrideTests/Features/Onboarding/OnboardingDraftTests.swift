@@ -7,7 +7,7 @@ import Testing
 /// A first start that was cut off goes on where it was (IOS-135), its health answers never leave the device, and
 /// nobody who has finished sees it again.
 @MainActor
-@Suite("Onboarding: cut off and opened again")
+@Suite("Onboarding: cut off and opened again", .appCheckInsStayEmpty)
 struct OnboardingDraftTests {
     @Test("Closing Stride at any step comes back to it with everything entered", arguments: OnboardingStep.allCases)
     func comesBack(to step: OnboardingStep) throws {

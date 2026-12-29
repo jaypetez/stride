@@ -10,7 +10,7 @@ import WorkoutKit
 /// "Delete all data" when something goes wrong (#1284): the databases, the keys, the watch, or the app being closed half
 /// way. It deletes everything, or says what is left; it never empties the settings and leaves the runs behind.
 @MainActor
-@Suite("You: delete all data when something goes wrong")
+@Suite("You: delete all data when something goes wrong", .appCheckInsStayEmpty)
 struct YouEraserTests {
     /// What the runner was told.
     private final class Reports: Sendable {

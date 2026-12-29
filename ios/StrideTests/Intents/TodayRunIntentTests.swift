@@ -6,7 +6,7 @@ import Testing
 
 /// "What's my run today?" (IOS-092): the answer is the engine's sentence for today's session in the plan screen's own
 /// words, read from the database only.
-@Suite("Today's run intent")
+@Suite("Today's run intent", .appCheckInsStayEmpty)
 struct TodayRunIntentTests {
     @Test("The answer gives today's session with the plan screen's title, totals and step text")
     func answerIsThePlanScreensText() async throws {

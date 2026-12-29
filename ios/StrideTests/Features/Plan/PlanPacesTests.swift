@@ -7,7 +7,7 @@ import Testing
 /// Plan → Paces (IOS-127; Android `PlanPacesViewModelTest`): heat only slows, a time trial changes the fitness score and
 /// removing it changes it back, what cannot be right is refused, and a stop shows none of it.
 @MainActor
-@Suite("Plan paces", .serialized)
+@Suite("Plan paces", .serialized, .appCheckInsStayEmpty)
 struct PlanPacesTests {
     private static func model(_ context: PlanContext) async throws -> (PlanModel, SavedPlan) {
         let model = PlanModel(context: context)

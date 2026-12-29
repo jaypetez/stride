@@ -8,7 +8,7 @@ import Testing
 
 /// A run's page (IOS-130): the demo season read from the store into the engine's page. RunPageBridgeTests holds the
 /// engine's side to Android's.
-@Suite("Run page")
+@Suite("Run page", .appCheckInsStayEmpty)
 struct RunDetailTests {
     private let engine = StrideEngine.shared
 

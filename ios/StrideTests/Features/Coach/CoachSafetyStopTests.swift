@@ -7,7 +7,7 @@ import Testing
 /// The coach while a check-in stops training: nothing is sent or shown for any subject, whenever the answer is given
 /// (Android `CoachViewModel.safetyStop`).
 @MainActor
-@Suite("Coach safety stop")
+@Suite("Coach safety stop", .appCheckInsStayEmpty)
 struct CoachSafetyStopTests {
     private static let metric = CoachMetric(id: .form, range: .fourWeeks)
 

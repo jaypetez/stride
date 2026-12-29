@@ -5,7 +5,7 @@ import Testing
 @testable import Stride
 
 /// An answer that adds a hold counts at once, saved or not; one that would end or ease a hold only once it is saved.
-@Suite("A check-in that cannot be saved")
+@Suite("A check-in that cannot be saved", .appCheckInsStayEmpty)
 struct CheckInNotSavedTests {
     private static func clock(day: Int = 0) -> StrideClock {
         .pinned(at: PlanFixture.now.addingTimeInterval(Double(day) * 86_400), zone: .gmt)

@@ -8,7 +8,7 @@ import Testing
 
 /// "Build my plan" (IOS-128) while the store is read again, and for a plan that could not be worked out first.
 @MainActor
-@Suite("Plan builder: making the plan")
+@Suite("Plan builder: making the plan", .appCheckInsStayEmpty)
 struct PlanBuilderCreateTests {
     /// Holds back the read of `turn` until it is let go; the reads before and after it go on.
     private final class HeldRead: Sendable {

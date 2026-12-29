@@ -8,7 +8,7 @@ import Testing
 /// answer given on the plan screen changes today's session, a sync never brings the session back, none of them suggests
 /// a workout the illness rules forbid, and what leaves the app never says why (ADR 0011).
 @MainActor
-@Suite("Today after a check-in")
+@Suite("Today after a check-in", .appCheckInsStayEmpty)
 struct TodayCheckInTests {
     /// Answers `symptom` on the plan screen, keeping it in `checkIns`.
     private static func answer(

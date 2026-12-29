@@ -9,7 +9,7 @@ import Testing
 /// core:shared pins for the demo season (progress-screen.json, the ones Android draws), and picking a day moves the
 /// numbers and nothing else. `ProgressHoldTests` has the check-in's hold.
 @MainActor
-@Suite("Progress screen")
+@Suite("Progress screen", .appCheckInsStayEmpty)
 struct ProgressScreenTests {
     private let engine = StrideEngine.shared
 

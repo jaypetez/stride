@@ -9,7 +9,7 @@ import UIKit
 /// The race page after the race in every state (IOS-144): light, dark and at the largest accessibility text size, on an iPhone and on a full-screen iPad. Baselines live in `__Snapshots__/` and are recorded on CI only (the `iOS`
 /// workflow's `record-snapshots` input).
 @MainActor
-@Suite("After the race snapshots", .serialized)
+@Suite("After the race snapshots", .serialized, .appCheckInsStayEmpty)
 struct AfterRaceSnapshotTests {
     enum Sample: String, CaseIterable, Sendable {
         case ask, notSaved, finished, waitingForTheRun, fromTheRun, notFinished, notStarted

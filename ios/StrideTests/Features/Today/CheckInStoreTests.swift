@@ -6,7 +6,7 @@ import Testing
 
 /// The kept check-in answers (#1134, #1135, IOS-121): on this phone only, in a protected file that no backup, export,
 /// watch workout, calendar file or coach request carries, with the runner able to delete it.
-@Suite("Kept check-in")
+@Suite("Kept check-in", .appCheckInsStayEmpty)
 struct CheckInStoreTests {
     /// A clock on day `day` after the plan fixture's 10 December 2026, `minutes` after noon.
     private static func clock(day: Int = 0, minutes: Double = 0) -> StrideClock {

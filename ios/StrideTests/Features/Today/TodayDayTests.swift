@@ -6,7 +6,7 @@ import Testing
 
 /// Today's question about a run that was not the session, and the race Today counts down to (IOS-120).
 @MainActor
-@Suite("Today's run and race")
+@Suite("Today's run and race", .appCheckInsStayEmpty)
 struct TodayDayTests {
     @Test("A run that is not the session is asked about once, and the answer counts everywhere")
     func ranSomethingElse() async throws {

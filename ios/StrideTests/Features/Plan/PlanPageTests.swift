@@ -7,7 +7,7 @@ import Testing
 /// The plan's three pages (IOS-124; Android `PlanWeekPageTest` and `PlanViewModelTest`): which week opens, what the hero
 /// says, that a held day keeps its words, that a stop leaves nothing of the plan, and that a delete can be undone.
 @MainActor
-@Suite("Plan pages", .serialized)
+@Suite("Plan pages", .serialized, .appCheckInsStayEmpty)
 struct PlanPageTests {
     /// A model over the demo season's plan `days` after the demo day.
     private static func model(

@@ -10,7 +10,7 @@ import UIKit
 /// same ones): full height, light, dark and at the largest accessibility text size, on an iPhone and on a full-screen
 /// iPad. Baselines live in `__Snapshots__/` and are recorded on CI only (the `iOS` workflow's `record-snapshots` input).
 @MainActor
-@Suite("Plan change snapshots", .serialized)
+@Suite("Plan change snapshots", .serialized, .appCheckInsStayEmpty)
 struct PlanEditSnapshotTests {
     enum Sample: String, CaseIterable, Sendable {
         case move, timeOff, days, race, unreadable, tuneUp, fitness

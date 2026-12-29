@@ -7,7 +7,7 @@ import Testing
 /// "How did it feel?" after a run (IOS-123; Android `RunFeelRepositoryTest`): kept, changed and removed, in the export the
 /// runner makes and in nothing the coach is sent.
 @MainActor
-@Suite("How a run felt")
+@Suite("How a run felt", .appCheckInsStayEmpty)
 struct RunFeelTests {
     private static let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
 

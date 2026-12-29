@@ -13,7 +13,7 @@ import UIKit
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand. Each device compares its own.
 @MainActor
-@Suite("Today snapshots", .serialized)
+@Suite("Today snapshots", .serialized, .appCheckInsStayEmpty)
 struct TodaySnapshotTests {
     /// One state of the page.
     enum Sample: String, CaseIterable, Sendable {

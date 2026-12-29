@@ -8,7 +8,7 @@ import Testing
 /// The pages opened from Progress (IOS-133) over the app's database: the numbers core:shared's goldens pin, a check-in
 /// that reaches them at once, and what cannot be read.
 @MainActor
-@Suite("Week review, running load and durability")
+@Suite("Week review, running load and durability", .appCheckInsStayEmpty)
 struct ReviewLoaderTests {
     private let engine = StrideEngine.shared
 

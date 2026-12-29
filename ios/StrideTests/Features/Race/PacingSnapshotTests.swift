@@ -10,7 +10,7 @@ import UIKit
 /// and on a full-screen iPad, and the pace band alone, as it is shared. Baselines are recorded on CI only (the `iOS`
 /// workflow's `record-snapshots` input).
 @MainActor
-@Suite("Race pacing snapshots", .serialized)
+@Suite("Race pacing snapshots", .serialized, .appCheckInsStayEmpty)
 struct PacingSnapshotTests {
     enum Sample: String, CaseIterable, Sendable {
         case plain, hilly, warm, tooHot, impossible, refusedCourse, notSaved, holdBefore

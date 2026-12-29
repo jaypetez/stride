@@ -7,7 +7,7 @@ import Testing
 /// The coach's consent (#1175): it names every kind of value any request can send, and a user who agreed to an older
 /// list is asked again before anything is sent.
 @MainActor
-@Suite("Coach consent")
+@Suite("Coach consent", .appCheckInsStayEmpty)
 struct CoachConsentTests {
     /// The words the consent must hold for a metric page's numbers. A metric missing here fails the test: name it here,
     /// in ``CoachText/sentKinds``, and with a new ``CoachPreferences/consentVersion``.

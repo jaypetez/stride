@@ -6,7 +6,7 @@ import Testing
 
 /// The Today widget's snapshot (IOS-092): what the app writes to the app group after a sync, what the widget reads
 /// back, when it rewrites it, and what each state of the day says.
-@Suite("Today widget")
+@Suite("Today widget", .appCheckInsStayEmpty)
 struct TodayWidgetTests {
     @Test("The snapshot the app writes reads back in the widget with every engine string")
     func snapshotRoundTrip() throws {
