@@ -26,7 +26,7 @@ enum WeekText {
     static var sharePrivacy: String {
         weekString(
             """
-            The picture is made on your phone and holds only what you see here: no name, no route, no heart rate and no \
+            The picture is made on this device and holds only what you see here: no name, no route, no heart rate and no \
             sleep.
             """)
     }

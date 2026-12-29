@@ -464,13 +464,13 @@
         }
       }
     },
-    "Read on your phone. The words are not saved.": {
+    "Read on this device. The words are not saved.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read on your phone. The words are not saved."
+            "value": "Read on this device. The words are not saved."
           }
         }
       }

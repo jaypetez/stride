@@ -70,7 +70,7 @@ enum PacingText {
     static var removeCourse: String { text("Remove the course") }
     static var courseProblem: String { text("Course not used") }
     static var courseUnopened: String { text("Stride could not open that file. Try picking it again.") }
-    static var coursePrivate: String { text("The file is read on your phone and never uploaded.") }
+    static var coursePrivate: String { text("The file is read on this device and never uploaded.") }
     static func hills(_ low: String, _ high: String) -> String { text("Height from \(low) to \(high)") }
     static func paces(_ slowest: String, _ fastest: String) -> String {
         text("Planned pace from \(slowest) to \(fastest)")

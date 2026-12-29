@@ -57,7 +57,7 @@ enum CheckInText {
 
     static var changesStride: String { text("It changes how I run") }
     static var note: String { text("Anything else? (optional)") }
-    static var noteHint: String { text("Read on your phone. The words are not saved.") }
+    static var noteHint: String { text("Read on this device. The words are not saved.") }
     static var submit: String { text("What should I do?") }
 
     static func advice(_ level: PainAdvice.Level) -> String {
