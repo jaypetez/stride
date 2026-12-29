@@ -91,7 +91,8 @@ struct PlanBuilderCreateTests {
         }
         let json = try #require(try store.savedPlan()).planJson
         let plan = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
-        let until = try #require(PlanDates.date(fromKey: try #require(plan["longRunsNotUntil"] as? String)))
+        let untilDay = try #require(plan["longRunsNotUntil"] as? String)
+        let until = try #require(PlanDates.date(fromKey: untilDay))
         #expect(until.timeIntervalSince(try #require(PlanDates.date(fromKey: off))) >= 14 * 86_400)
     }
 
