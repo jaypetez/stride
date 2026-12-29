@@ -121,21 +121,23 @@ struct RaceSigns: View {
     let signs: [String]
 
     var body: some View {
-        StrideHero(tone: .stop, title: RaceWeekText.signsLead) {
-            Text(PlanAdaptText.emergency)
-                .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-        }
-        RowGroup {
-            ForEach(signs, id: \.self) { sign in
-                GroupItem {
-                    Text(sign)
-                        .font(StrideFont.body(TypeScale.large, weight: .semiBold))
-                        .wholeWords(of: sign)
+        Group {
+            StrideHero(tone: .stop, title: RaceWeekText.signsLead) {
+                Text(PlanAdaptText.emergency)
+                    .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            }
+            RowGroup {
+                ForEach(signs, id: \.self) { sign in
+                    GroupItem {
+                        Text(sign)
+                            .font(StrideFont.body(TypeScale.large, weight: .semiBold))
+                    }
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(RaceWeekID.signList)
+            CheckInLine(RaceWeekText.signsMore, weight: .semiBold)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(RaceWeekID.signList)
-        CheckInLine(RaceWeekText.signsMore, weight: .semiBold)
+        .wholeWords(of: signs)
     }
 }

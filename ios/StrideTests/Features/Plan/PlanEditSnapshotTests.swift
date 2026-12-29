@@ -147,6 +147,7 @@ struct PlanEditSnapshotTests {
             .frame(width: width)
             .background(FloodlitColors.background.color)
             .ignoresSafeArea()
+            .environment(\.horizontalSizeClass, isPad ? .regular : .compact)
             .environment(\.dynamicTypeSize, text)
             .environment(\.reduceMotionOverride, true)
             .environment(\.colorScheme, style == .dark ? .dark : .light)

@@ -91,6 +91,7 @@ struct RunDetailSnapshotTests {
             .background(FloodlitColors.background.color)
             .ignoresSafeArea()
             .environment(\.routeMapTiles, false)
+            .environment(\.horizontalSizeClass, isPad ? .regular : .compact)
             .environment(\.dynamicTypeSize, text)
             .environment(\.reduceMotionOverride, true)
             .environment(\.colorScheme, style == .dark ? .dark : .light)

@@ -62,20 +62,23 @@ struct OnboardingHealthCheck: View {
 
     var body: some View {
         OnboardingTitle(title: OnboardingText.parqTitle, subtitle: OnboardingText.parqSubtitle)
-        ForEach(Array(model.questions.enumerated()), id: \.offset) { index, question in
-            FloodlitCard {
-                OnboardingWords(text: question)
-                ChoiceChips(
-                    [answer(true, index, question), answer(false, index, question)],
-                    selected: model.parqAnswers[index], groupLabel: question,
-                    onTap: { model.answer(index, yes: $0) })
+        Group {
+            ForEach(Array(model.questions.enumerated()), id: \.offset) { index, question in
+                FloodlitCard {
+                    OnboardingWords(text: question)
+                    ChoiceChips(
+                        [answer(true, index, question), answer(false, index, question)],
+                        selected: model.parqAnswers[index], groupLabel: question,
+                        onTap: { model.answer(index, yes: $0) })
+                }
+            }
+            OnboardingGuidance(screening: model.screening)
+            if model.questionsLeft > 0 {
+                // Says why Continue waits: a missed question may be out of sight.
+                OnboardingWords(text: OnboardingText.questionsLeft(model.questionsLeft), isMuted: true)
             }
         }
-        OnboardingGuidance(screening: model.screening)
-        if model.questionsLeft > 0 {
-            // Says why Continue waits: a missed question may be out of sight.
-            OnboardingWords(text: OnboardingText.questionsLeft(model.questionsLeft), isMuted: true)
-        }
+        .wholeWords(of: model.questions)
     }
 
     private func answer(_ yes: Bool, _ index: Int, _ question: String) -> SwitchSegment<Bool> {
