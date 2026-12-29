@@ -40,6 +40,14 @@ final class ReadinessUITests: XCTestCase {
         settle()
     }
 
+    /// Taps something on a page, clear of the tab bar. A sheet has no bar under it: ``scroll(to:in:)`` is enough there.
+    @MainActor
+    private func tapOnPage(_ target: XCUIElement, in app: XCUIApplication) {
+        scroll(to: target, in: app)
+        app.scrollIntoClearArea(target)
+        target.tap()
+    }
+
     /// Lets a scroll or a push come to rest: an audit started before that measures moving text.
     @MainActor
     private func settle() {
@@ -49,8 +57,7 @@ final class ReadinessUITests: XCTestCase {
     @MainActor
     private func openReadiness(in app: XCUIApplication) {
         let card = element("today.readiness", in: app)
-        scroll(to: card, in: app)
-        card.tap()
+        tapOnPage(card, in: app)
         XCTAssertTrue(element("readiness.page", in: app).waitForExistence(timeout: Self.timeout))
         settle()
     }
@@ -80,18 +87,16 @@ final class ReadinessUITests: XCTestCase {
         // The demo keeps its answers between launches on the same day.
         let remove = element("today.feel.remove", in: app)
         if remove.exists {
-            scroll(to: remove, in: app)
-            remove.tap()
+            tapOnPage(remove, in: app)
             XCTAssertTrue(remove.waitForNonExistence(timeout: 30))
         }
         for id in ["feel.energy.1", "feel.soreness.5", "feel.stress.5"] {
             let bar = element(id, in: app)
-            scroll(to: bar, in: app)
-            bar.tap()
+            tapOnPage(bar, in: app)
         }
         XCTAssertTrue(remove.waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Ease off"].firstMatch.waitForExistence(timeout: 30))
-        remove.tap()
+        tapOnPage(remove, in: app)
         XCTAssertTrue(remove.waitForNonExistence(timeout: 30))
         XCTAssertTrue(element("feel.energy.1", in: app).waitForExistence(timeout: 30))
     }
@@ -101,8 +106,7 @@ final class ReadinessUITests: XCTestCase {
     func testAStopIsAllThatIsLeft() throws {
         let app = launchToday()
         let open = element("today.checkin", in: app)
-        scroll(to: open, in: app)
-        open.tap()
+        tapOnPage(open, in: app)
         let cardiac = element("checkin.option.cardiac", in: app)
         XCTAssertTrue(cardiac.waitForExistence(timeout: 30))
         cardiac.tap()
@@ -120,19 +124,17 @@ final class ReadinessUITests: XCTestCase {
             XCTAssertFalse(element(id, in: app).exists, id)
         }
         settle()
-        try AuditRules.audit(app)
+        try AuditRules.audit(app, measuresContrast: true)
     }
 
     @MainActor
     func testARunsAnswerCanBeGivenChangedAndRemoved() throws {
         let app = launchToday()
         let run = element("today.lastrun", in: app)
-        scroll(to: run, in: app)
-        run.tap()
+        tapOnPage(run, in: app)
         let card = element("run.feel", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: Self.timeout))
-        scroll(to: card, in: app)
-        card.tap()
+        tapOnPage(card, in: app)
         let save = element("run.feel.save", in: app)
         XCTAssertTrue(save.waitForExistence(timeout: 30))
         let remove = element("run.feel.remove", in: app)
@@ -145,7 +147,7 @@ final class ReadinessUITests: XCTestCase {
         }
         XCTAssertFalse(save.isEnabled)
         settle()
-        try AuditRules.audit(app)
+        try AuditRules.audit(app, measuresContrast: true)
         element("run.feel.effort.7", in: app).tap()
         scroll(to: save, in: app)
         save.tap()
@@ -167,12 +169,10 @@ final class ReadinessUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = launchToday()
         let run = element("today.lastrun", in: app)
-        scroll(to: run, in: app)
-        run.tap()
+        tapOnPage(run, in: app)
         let card = element("run.feel", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: Self.timeout))
-        scroll(to: card, in: app)
-        card.tap()
+        tapOnPage(card, in: app)
         let note = element("run.feel.note", in: app)
         XCTAssertTrue(note.waitForExistence(timeout: 30))
         scroll(to: note, in: app)
@@ -193,12 +193,10 @@ final class ReadinessUITests: XCTestCase {
     func testAWarningSignInARunsNoteStopsTraining() throws {
         let app = launchToday()
         let run = element("today.lastrun", in: app)
-        scroll(to: run, in: app)
-        run.tap()
+        tapOnPage(run, in: app)
         let card = element("run.feel", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: Self.timeout))
-        scroll(to: card, in: app)
-        card.tap()
+        tapOnPage(card, in: app)
         let note = element("run.feel.note", in: app)
         XCTAssertTrue(note.waitForExistence(timeout: 30))
         scroll(to: note, in: app)
@@ -210,13 +208,12 @@ final class ReadinessUITests: XCTestCase {
         let yes = element("checkin.sign.yes", in: app)
         XCTAssertTrue(yes.waitForExistence(timeout: Self.timeout))
         settle()
-        try AuditRules.audit(app)
+        try AuditRules.audit(app, measuresContrast: true)
         scroll(to: yes, in: app)
         yes.tap()
         let open = element("run.note.action", in: app)
         XCTAssertTrue(open.waitForExistence(timeout: 30))
-        scroll(to: open, in: app)
-        open.tap()
+        tapOnPage(open, in: app)
         XCTAssertTrue(element("checkin.hold.cleared", in: app).waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(element("today.session", in: app).exists)
     }

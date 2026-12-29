@@ -37,6 +37,14 @@ final class PlanEditUITests: XCTestCase {
         settle()
     }
 
+    /// Taps something on a page, clear of the tab bar. A sheet has no bar under it: ``scroll(to:in:)`` is enough there.
+    @MainActor
+    private func tapOnPage(_ target: XCUIElement, in app: XCUIApplication) {
+        scroll(to: target, in: app)
+        app.scrollIntoClearArea(target)
+        target.tap()
+    }
+
     /// Lets a scroll, a push or a sheet come to rest: an audit started before that measures moving text.
     @MainActor
     private func settle() {
@@ -54,8 +62,7 @@ final class PlanEditUITests: XCTestCase {
         }
         if form.exists {
             let create = element("plan.create", in: app)
-            scroll(to: create, in: app)
-            create.tap()
+            tapOnPage(create, in: app)
         }
         XCTAssertTrue(hero.waitForExistence(timeout: Self.timeout))
         app.open(try XCTUnwrap(URL(string: "stride://plan/edit")))
@@ -67,8 +74,7 @@ final class PlanEditUITests: XCTestCase {
     @MainActor
     private func showNextWeek(in app: XCUIApplication) {
         let next = element("plan.move.next", in: app)
-        scroll(to: next, in: app)
-        next.tap()
+        tapOnPage(next, in: app)
         settle()
     }
 
@@ -81,8 +87,7 @@ final class PlanEditUITests: XCTestCase {
     @MainActor
     private func previewAMove(in app: XCUIApplication) {
         let move = firstMove(in: app)
-        scroll(to: move, in: app)
-        move.tap()
+        tapOnPage(move, in: app)
         let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plan.move.to.'")).firstMatch
         XCTAssertTrue(day.waitForExistence(timeout: 30))
         day.tap()
@@ -96,11 +101,9 @@ final class PlanEditUITests: XCTestCase {
         try openPage(in: app)
         // A week off always fits; a move may be refused.
         let section = element("plan.edit.timeOff", in: app)
-        scroll(to: section, in: app)
-        section.tap()
+        tapOnPage(section, in: app)
         let preview = element("plan.off.preview", in: app)
-        scroll(to: preview, in: app)
-        preview.tap()
+        tapOnPage(preview, in: app)
         let apply = element("plan.preview.apply", in: app)
         XCTAssertTrue(element("plan.preview", in: app).waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(element("plan.message", in: app).exists, "Nothing is saved yet.")
@@ -134,8 +137,7 @@ final class PlanEditUITests: XCTestCase {
         for id in ["plan.edit.timeOff", "plan.edit.days", "plan.edit.race", "plan.edit.tuneUp"] {
             let section = element(id, in: app)
             guard section.waitForExistence(timeout: 5) else { continue }
-            scroll(to: section, in: app)
-            section.tap()
+            tapOnPage(section, in: app)
             settle()
             try AuditRules.audit(app, measuresContrast: true)
             section.tap()
@@ -155,16 +157,13 @@ final class PlanEditUITests: XCTestCase {
         try openPage(in: app)
         app.open(try XCTUnwrap(URL(string: "stride://plan")))
         let next = element("plan.week.next", in: app)
-        scroll(to: next, in: app)
-        next.tap()
+        tapOnPage(next, in: app)
         settle()
         let session = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plan.session.'")).firstMatch
-        scroll(to: session, in: app)
-        session.tap()
+        tapOnPage(session, in: app)
         let move = element("session.move", in: app)
         XCTAssertTrue(move.waitForExistence(timeout: Self.timeout))
-        scroll(to: move, in: app)
-        move.tap()
+        tapOnPage(move, in: app)
         let day = app.buttons.matching(
             NSPredicate(format: "identifier MATCHES %@", "session\\.move\\.[0-9-]+")
         ).firstMatch

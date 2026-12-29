@@ -143,7 +143,7 @@ final class RaceRecoveryUITests: XCTestCase {
         let live = element("raceday.live", in: app)
         XCTAssertTrue(live.waitForExistence(timeout: Self.timeout))
         settle()
-        try AuditRules.audit(app)
+        try AuditRules.audit(app, measuresContrast: true)
         tapOnPage(element("raceday.start", in: app), in: app)
         let finish = element("raceday.finish", in: app)
         XCTAssertTrue(finish.waitForExistence(timeout: Self.timeout))

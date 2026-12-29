@@ -126,9 +126,9 @@ final class RunsUITests: XCTestCase {
         for id in [nil, "run.traces", "run.askCoach"] {
             if let id { scroll(to: id, in: app) }
             if isPad {
-                try AuditRules.audit(app, for: TextGrowth.otherChecks)
+                try AuditRules.audit(app, for: TextGrowth.otherChecks, measuresContrast: true)
             } else {
-                try AuditRules.audit(app)
+                try AuditRules.audit(app, measuresContrast: true)
             }
         }
     }

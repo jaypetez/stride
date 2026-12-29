@@ -157,6 +157,6 @@ final class RacePacingUITests: XCTestCase {
             XCTAssertFalse(element(id, in: app).exists, id)
         }
         settle()
-        try AuditRules.audit(app)
+        try AuditRules.audit(app, measuresContrast: true)
     }
 }
