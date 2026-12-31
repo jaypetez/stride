@@ -21,7 +21,7 @@
     "@stride/core": "workspace:*",
     "@stride/schemas": "workspace:*",
     "dotenv": "catalog:",
-    "hono": "^5.0.4",
+    "hono": "^5.0.6",
     "zod": "catalog:"
   }
 }
